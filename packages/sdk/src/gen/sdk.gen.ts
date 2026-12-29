@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { ActivateLicenseData, ActivateLicenseErrors, ActivateLicenseResponses, AnalyzeScamData, AnalyzeScamErrors, AnalyzeScamResponses, CheckLinkData, CheckLinkErrors, CheckLinkResponses, GetEntitlementsData, GetEntitlementsResponses, GetLatestRulesData, GetLatestRulesErrors, GetLatestRulesResponses, GetLicenseStateData, GetLicenseStateResponses, HealthCheckData, HealthCheckResponses, IncidentHistoryData, IncidentHistoryErrors, IncidentHistoryResponses, IngestEventData, IngestEventErrors, IngestEventResponses, ListDevicesData, ListDevicesErrors, ListDevicesResponses, ListIncidentsData, ListIncidentsErrors, ListIncidentsResponses, ListPcapSessionsData, ListPcapSessionsErrors, ListPcapSessionsResponses, ListZeekAlertsData, ListZeekAlertsErrors, ListZeekAlertsResponses, SubmitFeedbackData, SubmitFeedbackErrors, SubmitFeedbackResponses, UpdateIncidentData, UpdateIncidentErrors, UpdateIncidentResponses } from './types.gen.js';
+import type { ActivateLicenseData, ActivateLicenseErrors, ActivateLicenseResponses, AnalyzeScamData, AnalyzeScamErrors, AnalyzeScamResponses, CheckLinkData, CheckLinkErrors, CheckLinkResponses, GetEntitlementsData, GetEntitlementsResponses, GetLatestRulesData, GetLatestRulesErrors, GetLatestRulesResponses, GetLicenseStateData, GetLicenseStateResponses, HealthCheckData, HealthCheckResponses, IncidentHistoryData, IncidentHistoryErrors, IncidentHistoryResponses, IngestEventData, IngestEventErrors, IngestEventResponses, ListAgentsData, ListAgentsErrors, ListAgentsResponses, ListDevicesData, ListDevicesErrors, ListDevicesResponses, ListIncidentsData, ListIncidentsErrors, ListIncidentsResponses, ListPcapSessionsData, ListPcapSessionsErrors, ListPcapSessionsResponses, ListZeekAlertsData, ListZeekAlertsErrors, ListZeekAlertsResponses, RequestResponseData, RequestResponseErrors, RequestResponseResponses, ResponsePanelData, ResponsePanelErrors, ResponsePanelResponses, SubmitFeedbackData, SubmitFeedbackErrors, SubmitFeedbackResponses, SyncEndpointData, SyncEndpointErrors, SyncEndpointResponses, UpdateIncidentData, UpdateIncidentErrors, UpdateIncidentResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,12 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+export const listAgents = <ThrowOnError extends boolean = false>(options?: Options<ListAgentsData, ThrowOnError>): RequestResult<ListAgentsResponses, ListAgentsErrors, ThrowOnError> => (options?.client ?? client).get<ListAgentsResponses, ListAgentsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/desktop/agents',
+    ...options
+});
 
 export const listDevices = <ThrowOnError extends boolean = false>(options?: Options<ListDevicesData, ThrowOnError>): RequestResult<ListDevicesResponses, ListDevicesErrors, ThrowOnError> => (options?.client ?? client).get<ListDevicesResponses, ListDevicesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -46,6 +52,22 @@ export const incidentHistory = <ThrowOnError extends boolean = false>(options: O
     ...options
 });
 
+export const responsePanel = <ThrowOnError extends boolean = false>(options: Options<ResponsePanelData, ThrowOnError>): RequestResult<ResponsePanelResponses, ResponsePanelErrors, ThrowOnError> => (options.client ?? client).get<ResponsePanelResponses, ResponsePanelErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/desktop/incidents/{id}/response',
+    ...options
+});
+
+export const requestResponse = <ThrowOnError extends boolean = false>(options: Options<RequestResponseData, ThrowOnError>): RequestResult<RequestResponseResponses, RequestResponseErrors, ThrowOnError> => (options.client ?? client).post<RequestResponseResponses, RequestResponseErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/desktop/incidents/{id}/response',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const updateIncident = <ThrowOnError extends boolean = false>(options: Options<UpdateIncidentData, ThrowOnError>): RequestResult<UpdateIncidentResponses, UpdateIncidentErrors, ThrowOnError> => (options.client ?? client).post<UpdateIncidentResponses, UpdateIncidentErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/desktop/incidents/{id}/status',
@@ -66,6 +88,16 @@ export const listZeekAlerts = <ThrowOnError extends boolean = false>(options?: O
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/desktop/zeek/alerts',
     ...options
+});
+
+export const syncEndpoint = <ThrowOnError extends boolean = false>(options: Options<SyncEndpointData, ThrowOnError>): RequestResult<SyncEndpointResponses, SyncEndpointErrors, ThrowOnError> => (options.client ?? client).post<SyncEndpointResponses, SyncEndpointErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/endpoint/sync',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 export const getEntitlements = <ThrowOnError extends boolean = false>(options?: Options<GetEntitlementsData, ThrowOnError>): RequestResult<GetEntitlementsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetEntitlementsResponses, unknown, ThrowOnError>({ url: '/api/v1/entitlements', ...options });

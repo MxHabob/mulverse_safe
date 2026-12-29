@@ -1,23 +1,30 @@
 // Runs a disposable loopback server and feeds synthetic events through the public SDK.
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import {
+  generateKeyPairSync,
+  createHash,
+  randomBytes,
+  randomUUID,
+} from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { createSafeClient, type Observation } from "../packages/sdk/src/index";
+import { createSafeClient, type Observation, type TelemetryEvent } from "../packages/sdk/src/index";
 
+const withAgent = process.argv.includes("--agent");
 const preview = process.argv.includes("--preview");
 const port = preview ? 8018 : 18018;
 const baseUrl = "http://127.0.0.1:" + port;
 const device = randomUUID();
 const organization = randomUUID();
-const correlation = randomUUID();
+let correlation: string = randomUUID();
+const sampleHash = createHash("sha256").update("harmless test fixture").digest("hex");
 const keys = Array.from({ length: 4 }, () => randomBytes(32).toString("hex"));
 const roles = [
   "reader",
   "gateway",
   { endpoint: device },
-  { analyst: randomUUID() },
+  withAgent ? { responder: randomUUID() } : { analyst: randomUUID() },
 ];
 const credentials = roles.map((role, i) => ({
   role,
@@ -32,7 +39,51 @@ const [reader, gateway, endpoint, analyst] = keys.map((key) =>
   }),
 );
 let child: ReturnType<typeof Bun.spawn> | undefined;
+const signingFile = join(dir, "signing.key");
+const agentFile = join(dir, "agent.json");
+async function simulate() {
+  const proc = Bun.spawn(
+    [
+      join(import.meta.dir, "../apps/api-rust/target/debug/safe-agent"),
+      "--simulate-once",
+      agentFile,
+    ],
+    { stdout: "ignore", stderr: "inherit" },
+  );
+  assert.equal(await proc.exited, 0, "Agent simulation failed");
+}
 try {
+  if (withAgent) {
+    const pair = generateKeyPairSync("ed25519");
+    const priv = pair.privateKey.export({ format: "jwk" });
+    const pub = pair.publicKey.export({ format: "jwk" });
+    assert.ok(priv.d && pub.x);
+    await writeFile(
+      signingFile,
+      Buffer.from(priv.d, "base64url").toString("hex"),
+      { mode: 0o600 },
+    );
+    await writeFile(
+      agentFile,
+      JSON.stringify({
+        api_url: baseUrl,
+        management_ip: "127.0.0.1",
+        organization_id: organization,
+        device_id: device,
+        policy_public_key: Buffer.from(pub.x, "base64url").toString("hex"),
+        minimum_policy_version: 1,
+        endpoint_key: keys[2],
+        detection: {
+          malicious_sha256: [sampleHash],
+          malicious_ips: ["192.0.2.20"],
+          protected_files: ["C:\\Lab\\config.ini"],
+        },
+        allow_isolation: true,
+        enforce: false,
+      }),
+      { mode: 0o600 },
+    );
+  }
   await writeFile(
     config,
     JSON.stringify([
@@ -41,6 +92,7 @@ try {
         retention_days: 7,
         policy_version: 1,
         auto_isolate: true,
+        response_devices: withAgent ? [device] : [],
         credentials,
       },
     ]),
@@ -53,6 +105,7 @@ try {
         ...process.env,
         SAFE_TENANTS_FILE: config,
         SAFE_DATA_DIR: dir,
+        SAFE_POLICY_KEY_FILE: withAgent ? signingFile : undefined,
         MULVERSE_API_URL: "http://127.0.0.1:1",
         BIND_HOST: "127.0.0.1",
         PORT: String(port),
@@ -118,21 +171,67 @@ try {
       started_at: now,
     },
   });
-  const finding = {
-    device_id: device,
-    correlation_id: correlation,
-    observed_at: now,
-  };
-  await send(gateway, {
-    finding: { ...finding, kind: "confirmed_malicious_connection" },
-  });
-  await send(endpoint, {
-    finding: { ...finding, kind: "malicious_execution" },
-  });
+  if (withAgent) {
+    const guid = randomUUID();
+    const paths = [];
+    for (const [id, fields] of [
+      [11, '<Data Name="TargetFilename">C:\\Lab\\config.ini</Data>'],
+      [1, '<Data Name="Hashes">SHA256=' + sampleHash + "</Data>"],
+      [3, '<Data Name="Initiated">true</Data><Data Name="DestinationIp">192.0.2.20</Data>'],
+    ] as const) {
+      const path = join(dir, "event-" + id + ".xml");
+      await writeFile(path,
+        '<Event><System><Provider Name="Microsoft-Windows-Sysmon"/><Channel>Microsoft-Windows-Sysmon/Operational</Channel>' +
+        '<TimeCreated SystemTime="' + now + '"/><EventRecordID>' + id + '</EventRecordID><EventID>' + id +
+        '</EventID></System><EventData><Data Name="ProcessGuid">{' + guid + '}</Data>' +
+        fields + '</EventData></Event>');
+      paths.push(path);
+    }
+    const replay = Bun.spawnSync([
+      join(import.meta.dir, "../apps/api-rust/target/debug/safe-agent"),
+      "--inspect-log", agentFile, ...paths,
+    ]);
+    assert.equal(replay.exitCode, 0, replay.stderr.toString());
+    const output = replay.stdout.toString();
+    assert.ok(!output.includes(guid) && !output.includes("config.ini") && !output.includes(sampleHash));
+    const events: TelemetryEvent[] = output.trim().split("\n").map((line) => JSON.parse(line));
+    assert.equal(events.length, 3);
+    for (const [i, body] of events.entries()) {
+      const receipt = await endpoint.ingestEvent({ body, throwOnError: true });
+      assert.equal(receipt.data.duplicate, false);
+      if (i === 1) {
+        assert.ok(receipt.data.incident_id);
+        correlation = receipt.data.incident_id;
+        const pending = await reader.listIncidents({ throwOnError: true });
+        assert.ok(pending.data.every((item) => item.assessment?.recommendation === "investigate"));
+        await simulate();
+        const panel = await analyst.responsePanel({ path: {id: correlation}, throwOnError: true });
+        assert.equal(panel.data.records.length, 0);
+      }
+      if (i === 2) assert.equal(receipt.data.incident_id, correlation);
+      const duplicate = await endpoint.ingestEvent({ body, throwOnError: true });
+      assert.equal(duplicate.data.duplicate, true);
+    }
+  } else {
+    const finding = { device_id: device, correlation_id: correlation, observed_at: now };
+    await send(gateway, { finding: {
+      ...finding, kind: "confirmed_malicious_connection", destination_ip: "192.0.2.20",
+    } });
+    await send(endpoint, { finding: { ...finding, kind: "malicious_execution" } });
+  }
   const incidents = (await reader.listIncidents({ throwOnError: true })).data;
-  assert.equal(incidents.length, 1);
-  assert.equal(incidents[0].assessment?.recommendation, "isolate_device");
-  assert.equal(incidents[0].status, "open");
+  assert.equal(incidents.length, withAgent ? 2 : 1);
+  const linked = incidents.find((item) => item.id === correlation);
+  assert.equal(linked?.assessment?.recommendation, "isolate_device");
+  assert.equal(linked?.status, "open");
+  if (withAgent) {
+    const file = incidents.find((item) => item.id !== correlation);
+    assert.deepEqual(file?.assessment?.evidence, ["protected_file_change"]);
+    assert.deepEqual(linked?.assessment?.sysmon_records?.map((ref) => ref.record_id), [1, 3]);
+    assert.equal(file?.assessment?.sysmon_records?.[0].record_id, 11);
+    assert.equal(file?.assessment?.recommendation, "investigate");
+    console.log("Local file, process, connection and duplicate-event handling verified.");
+  }
   assert.equal(
     (await reader.listDevices({ throwOnError: true })).data.length,
     1,
@@ -154,6 +253,40 @@ try {
       .can_manage,
     false,
   );
+  if (withAgent) {
+    const readPanel = async () =>
+      (await analyst.responsePanel({ path, throwOnError: true })).data;
+    await simulate();
+    let panel = await readPanel();
+    assert.equal(panel.contact?.mode, "simulate");
+    const agents = await reader.listAgents({ throwOnError: true });
+    assert.equal(agents.data.length, 1);
+    assert.equal(agents.data[0].device_id, device);
+    assert.equal(panel.records[0].command.action, "isolate");
+    assert.equal(panel.records[0].outcome, "simulated");
+    if (!preview) {
+      for (const action of ["release", "block_ip", "release"] as const) {
+        assert.ok(panel.available.includes(action));
+        const { data } = await analyst.requestResponse({
+          path,
+          body: {
+            action,
+            expected_revision: history.revision,
+            previous_id: panel.records[0].command.id,
+          },
+          throwOnError: true,
+        });
+        await simulate();
+        panel = await readPanel();
+        assert.equal(panel.records[0].command.id, data.id);
+        assert.equal(panel.records[0].outcome, "simulated");
+      }
+      assert.equal(panel.records.length, 4);
+    }
+    console.log(
+      "Signed device policy and simulated acknowledgements verified.",
+    );
+  }
   if (!preview) {
     const changed = await analyst.updateIncident({
       path,
@@ -175,7 +308,15 @@ try {
   if (preview) {
     console.log("Temporary synthetic workspace analyst key", keys[3]);
     await new Promise<void>((resolve) => {
+      const poll = withAgent
+        ? setInterval(() => {
+            void simulate().catch(() =>
+              console.error("Simulation unavailable"),
+            );
+          }, 5000)
+        : undefined;
       function finish() {
+        clearInterval(poll);
         clearTimeout(timer);
         process.off("SIGINT", finish);
         process.off("SIGTERM", finish);

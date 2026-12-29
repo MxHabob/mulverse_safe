@@ -114,10 +114,23 @@ pub fn validate(
         Observation::Finding(f) => (
             !f.device_id.is_nil()
                 && !f.correlation_id.is_nil()
-                && f.destination_ip.as_ref().is_none_or(|ip| f.kind==EvidenceKind::ConfirmedMaliciousConnection && ip.parse::<IpAddr>().is_ok_and(safe_domain::entities::response::eligible_destination))
+                && f.sysmon_record_id.is_none_or(|id| {
+                    principal == Principal::Endpoint(f.device_id)
+                        && (1..=9_007_199_254_740_991).contains(&id)
+                })
+                && f.destination_ip.as_ref().is_none_or(|ip| {
+                    f.kind == EvidenceKind::ConfirmedMaliciousConnection
+                        && ip
+                            .parse::<IpAddr>()
+                            .is_ok_and(safe_domain::entities::response::eligible_destination)
+                })
                 && (principal == Principal::Endpoint(f.device_id)
                     || (principal == Principal::Gateway
-                        && f.kind != EvidenceKind::MaliciousExecution)),
+                        && matches!(
+                            f.kind,
+                            EvidenceKind::ConfirmedMaliciousConnection
+                                | EvidenceKind::SuspiciousConnection
+                        ))),
             f.observed_at,
         ),
     };
@@ -144,7 +157,8 @@ pub fn correlate(
         assessment: Some(IncidentAssessment {
             device_id: finding.device_id,
             evidence: vec![],
-            destination_ip:None,
+            sysmon_records: vec![],
+            destination_ip: None,
             sensors: vec![],
             recommendation: Recommendation::Investigate,
             policy_version: policy.version,
@@ -155,10 +169,16 @@ pub fn correlate(
     if assessment.device_id != finding.device_id {
         return None;
     }
-    if let Some(ip)=&finding.destination_ip{
-        let canonical=ip.parse::<IpAddr>().ok()?.to_string();
-        if assessment.destination_ip.as_ref().is_some_and(|old|*old!=canonical){return None;}
-        assessment.destination_ip=Some(canonical);
+    if let Some(ip) = &finding.destination_ip {
+        let canonical = ip.parse::<IpAddr>().ok()?.to_string();
+        if assessment
+            .destination_ip
+            .as_ref()
+            .is_some_and(|old| *old != canonical)
+        {
+            return None;
+        }
+        assessment.destination_ip = Some(canonical);
     }
     incident.revision = incident.revision.checked_add(1)?;
     if !assessment.evidence.contains(&finding.kind) {
@@ -169,6 +189,19 @@ pub fn correlate(
             incident.status = IncidentStatus::Open;
         }
         assessment.evidence.push(finding.kind);
+    }
+    if let Some(record_id) = finding.sysmon_record_id
+        && sensor == Sensor::Endpoint
+        && !assessment
+            .sysmon_records
+            .iter()
+            .any(|r| r.kind == finding.kind)
+    {
+        assessment.sysmon_records.push(SysmonReference {
+            kind: finding.kind,
+            record_id,
+            observed_at: finding.observed_at,
+        });
     }
     if !assessment.sensors.contains(&sensor) {
         assessment.sensors.push(sensor);
@@ -193,6 +226,12 @@ pub fn correlate(
         ),
         (true, false) => (ThreatSeverity::High, "Malicious connection"),
         (false, true) => (ThreatSeverity::High, "Malicious execution"),
+        _ if assessment.evidence.contains(&FileHashMatch) => {
+            (ThreatSeverity::High, "File hash match")
+        }
+        _ if assessment.evidence.contains(&ProtectedFileChange) => {
+            (ThreatSeverity::Medium, "Protected file change")
+        }
         _ => (ThreatSeverity::Medium, "Suspicious connection"),
     };
     incident.title = title.into();

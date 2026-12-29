@@ -32,12 +32,16 @@
   const evidence=$derived({
     suspicious_connection:copy("اتصال مشبوه","Suspicious connection"),
     confirmed_malicious_connection:copy("اتصال ضار مؤكّد","Confirmed malicious connection"),
+    file_hash_match:copy("تطابق بصمة ملف ضار","Malicious file hash match"),
+    protected_file_change:copy("تغيير ملف محمي","Protected file change"),
     malicious_execution:copy("تشغيل ملف ضار","Malicious execution")
   });
   function incidentTitle(assessment:IncidentAssessment){
     if(assessment.evidence.includes("malicious_execution") && assessment.evidence.includes("confirmed_malicious_connection"))
       return copy("اتصال ضار وتشغيل ملف مرتبط","Malicious connection and execution");
-    return evidence[assessment.evidence.includes("malicious_execution")?"malicious_execution":assessment.evidence.includes("confirmed_malicious_connection")?"confirmed_malicious_connection":"suspicious_connection"];
+    const kind = (["malicious_execution","confirmed_malicious_connection","file_hash_match","protected_file_change"] as const)
+      .find(item=>assessment.evidence.includes(item));
+    return evidence[kind ?? "suspicious_connection"];
   }
   const deviceNames=$derived(new Map(data.devices.map(d=>[d.id,d.hostname])));
   const rows=$derived.by(():Row[]=>{
@@ -155,10 +159,16 @@
     <div class="details">
       {#if assessment}
         <p>{copy("توصية وقت التقييم","Recommendation at evaluation")} · <strong>{recommendations[assessment.recommendation]}</strong></p>
-        <small>{copy("لم يصل تأكيد بتنفيذ إجراء على الجهاز.","No device enforcement has been confirmed.")}</small>
+        <small>{copy("التوصية وحدها لا تؤكد احتواء الحادثة.","A recommendation alone does not confirm containment.")}</small>
         <dl>
           <div><dt>{copy("معرّف الجهاز","Device ID")}</dt><dd><bdi>{assessment.device_id}</bdi></dd></div>
           <div><dt>{copy("الأدلة","Evidence")}</dt><dd>{assessment.evidence.map(id=>evidence[id]).join(ar?"، ":", ")}</dd></div>
+          {#each assessment.sysmon_records ?? [] as record}
+            <div>
+              <dt>{copy("سجل Sysmon","Sysmon record")} · <bdi>#{record.record_id}</bdi></dt>
+              <dd>{evidence[record.kind]} · {formatTime(record.observed_at,ar)}</dd>
+            </div>
+          {/each}
           <div><dt>{copy("المصادر","Sensors")}</dt><dd>{assessment.sensors.map(sensor=>sensor==="gateway"?copy("البوابة","Gateway"):copy("الجهاز","Endpoint")).join(" · ")}</dd></div>
           <div><dt>{copy("إصدار السياسة","Policy version")}</dt><dd>{assessment.policy_version}</dd></div>
           <div><dt>{copy("وقت التقييم","Evaluated")}</dt><dd>{formatTime(assessment.evaluated_at,ar)}</dd></div>

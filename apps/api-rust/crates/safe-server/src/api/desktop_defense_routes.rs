@@ -29,6 +29,17 @@ async fn report<T: Projection>(service: Monitor, headers: HeaderMap) -> Report<T
     ))
 }
 
+#[utoipa::path(get,path="/api/v1/desktop/agents",security(("monitoring_key"=[])),responses(
+    (status=200,description="Last contact per agent, capped at 1000. See X-Safe-Truncated.",body=Vec<AgentContact>),
+    (status=401,description="Invalid credential"),(status=403,description="Reader required"),(status=503,description="Monitoring unavailable")
+))]
+pub async fn list_agents(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+) -> Report<AgentContact> {
+    report(service, headers).await
+}
+
 #[utoipa::path(get,path="/api/v1/desktop/devices",security(("monitoring_key"=[])),responses(
     (status=200,description="Most recent records, capped at 1000. See X-Safe-Truncated.",body=Vec<NetworkDevice>),
     (status=401,description="Invalid credential"),(status=403,description="Reader required"),(status=503,description="Monitoring unavailable")
@@ -96,6 +107,12 @@ pub async fn ingest_event(
 
 pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
     Router::new()
+        .route(
+            "/desktop/incidents/:id/response",
+            get(response_panel).post(request_response),
+        )
+        .route("/endpoint/sync", post(sync_endpoint))
+        .route("/desktop/agents", get(list_agents))
         .route("/desktop/devices", get(list_devices))
         .route("/desktop/zeek/alerts", get(list_zeek_alerts))
         .route("/desktop/pcap/sessions", get(list_pcap_sessions))
@@ -138,7 +155,10 @@ pub async fn incident_history(
             access.organization,
             id,
             access.policy.retention_days,
-            matches!(access.principal, Principal::Analyst(_)),
+            matches!(
+                access.principal,
+                Principal::Analyst(_) | Principal::Responder(_)
+            ),
         )
         .await
         .map_err(store_status)?;
@@ -160,7 +180,7 @@ pub async fn update_incident(
 ) -> Result<Json<SecurityIncident>, StatusCode> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
     let access = service.authorize(&headers, true)?;
-    let Principal::Analyst(actor) = access.principal else {
+    let (Principal::Analyst(actor) | Principal::Responder(actor)) = access.principal else {
         return Err(StatusCode::FORBIDDEN);
     };
     service
@@ -175,4 +195,111 @@ pub async fn update_incident(
         .await
         .map(Json)
         .map_err(store_status)
+}
+
+use ed25519_dalek::Signer;
+use safe_domain::entities::response::*;
+type Private<T> = Result<([(&'static str, &'static str); 1], Json<T>), StatusCode>;
+fn private<T>(value: T) -> Private<T> {
+    Ok(([("cache-control", "no-store")], Json(value)))
+}
+
+#[utoipa::path(get,path="/api/v1/desktop/incidents/{id}/response",security(("monitoring_key"=[])),
+    params(("id"=Uuid,Path,description="Incident ID")),responses(
+    (status=200,description="Latest 20 device actions and permitted next steps",body=ResponsePanel),
+    (status=403,description="Reader required"),(status=404,description="Unknown incident")
+))]
+pub async fn response_panel(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> Private<ResponsePanel> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let access = service.authorize(&headers, true)?;
+    private(
+        service
+            .store
+            .response_panel(
+                access.organization,
+                id,
+                access.policy,
+                service.enabled_devices(access.organization),
+                matches!(access.principal, Principal::Responder(_)),
+            )
+            .await
+            .map_err(store_status)?,
+    )
+}
+
+#[utoipa::path(post,path="/api/v1/desktop/incidents/{id}/response",security(("monitoring_key"=[])),
+    params(("id"=Uuid,Path,description="Incident ID")),request_body=ActionRequest,responses(
+    (status=200,description="Queued time-limited action",body=Command),
+    (status=403,description="Responder required"),(status=404,description="Unknown incident"),
+    (status=409,description="Stale request"),(status=422,description="Action not permitted")
+))]
+pub async fn request_response(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+    Json(request): Json<ActionRequest>,
+) -> Private<Command> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let access = service.authorize(&headers, true)?;
+    let Principal::Responder(actor) = access.principal else {
+        return Err(StatusCode::FORBIDDEN);
+    };
+    private(
+        service
+            .store
+            .request_action(
+                access.organization,
+                id,
+                access.policy,
+                service.enabled_devices(access.organization),
+                actor,
+                request,
+            )
+            .await
+            .map_err(store_status)?,
+    )
+}
+
+#[utoipa::path(post,path="/api/v1/endpoint/sync",security(("monitoring_key"=[])),request_body=SyncRequest,responses(
+    (status=200,description="Signed desired state bound to this device and request",body=SignedPolicy),
+    (status=403,description="Endpoint credential required"),(status=422,description="Invalid nonce"),
+    (status=503,description="Policy signing not configured")
+))]
+pub async fn sync_endpoint(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+    Json(request): Json<SyncRequest>,
+) -> Private<SignedPolicy> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let access = service.authorize(&headers, false)?;
+    let Principal::Endpoint(device) = access.principal else {
+        return Err(StatusCode::FORBIDDEN);
+    };
+    let signer = service
+        .signer
+        .as_ref()
+        .ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    if request.nonce.is_nil() {
+        return Err(StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    let enabled = service
+        .enabled_devices(access.organization)
+        .contains(&device);
+    let policy = service
+        .store
+        .sync_actions(
+            access.organization,
+            device,
+            access.policy,
+            &request,
+            enabled,
+        )
+        .await
+        .map_err(store_status)?;
+    let signature = hex::encode(signer.sign(&policy.signing_bytes()).to_bytes());
+    private(SignedPolicy { policy, signature })
 }

@@ -16,6 +16,8 @@ struct Organization {
     #[serde(default)]
     auto_isolate: bool,
     credentials: Vec<Credential>,
+    #[serde(default)]
+    response_devices: Vec<Uuid>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -29,6 +31,7 @@ struct Credential {
 enum Role {
     Reader,
     Analyst(Uuid),
+    Responder(Uuid),
     Gateway,
     Endpoint(Uuid),
 }
@@ -42,6 +45,8 @@ pub struct Access {
 pub struct Monitoring {
     pub store: TelemetryStore,
     grants: Vec<([u8; 32], Access)>,
+    response_devices: std::collections::HashMap<Uuid, Vec<Uuid>>,
+    pub(crate) signer: Option<ed25519_dalek::SigningKey>,
 }
 
 pub type Monitor = Option<Arc<Monitoring>>;
@@ -53,6 +58,7 @@ impl Monitoring {
         let mut orgs = HashSet::new();
         let mut keys = HashSet::new();
         let mut grants = Vec::new();
+        let mut response_devices = std::collections::HashMap::new();
         for tenant in tenants {
             let organization = tenant.organization_id;
             if organization.is_nil()
@@ -68,6 +74,15 @@ impl Monitoring {
                 auto_isolate: tenant.auto_isolate,
                 retention_days: tenant.retention_days,
             };
+            if tenant.response_devices.iter().any(|id| {
+                !tenant
+                    .credentials
+                    .iter()
+                    .any(|c| matches!(c.role,Role::Endpoint(device) if device==*id))
+            }) {
+                return Err("response device is not enrolled");
+            }
+            response_devices.insert(organization, tenant.response_devices);
             for credential in tenant.credentials {
                 let mut hash = [0u8; 32];
                 hex::decode_to_slice(&credential.sha256, &mut hash)
@@ -77,6 +92,7 @@ impl Monitoring {
                 }
                 let principal = match credential.role {
                     Role::Reader => Principal::Reader,
+                    Role::Responder(id) if !id.is_nil() => Principal::Responder(id),
                     Role::Analyst(id) if !id.is_nil() => Principal::Analyst(id),
                     Role::Gateway => Principal::Gateway,
                     Role::Endpoint(id) if !id.is_nil() => Principal::Endpoint(id),
@@ -98,7 +114,27 @@ impl Monitoring {
         let store = TelemetryStore::open(url)
             .await
             .map_err(|_| "cannot open monitoring database")?;
-        Ok(Self { store, grants })
+        Ok(Self {
+            store,
+            grants,
+            response_devices,
+            signer: None,
+        })
+    }
+
+    pub fn with_signer(mut self, key: [u8; 32]) -> Self {
+        self.signer = Some(ed25519_dalek::SigningKey::from_bytes(&key));
+        self
+    }
+
+    pub fn enabled_devices(&self, org: Uuid) -> &[Uuid] {
+        if self.signer.is_none() {
+            return &[];
+        }
+        self.response_devices
+            .get(&org)
+            .map(Vec::as_slice)
+            .unwrap_or_default()
     }
 
     pub async fn from_env() -> Monitor {
@@ -109,11 +145,16 @@ impl Monitoring {
         );
         let json = std::fs::read(path).expect("cannot read tenant configuration");
         let database = directory.join("monitoring.db");
-        let service = Arc::new(
-            Self::load(&json, &format!("sqlite://{}?mode=rwc", database.display()))
-                .await
-                .expect("monitoring initialization failed"),
-        );
+        let mut service = Self::load(&json, &format!("sqlite://{}?mode=rwc", database.display()))
+            .await
+            .expect("monitoring initialization failed");
+        if let Some(path) = std::env::var_os("SAFE_POLICY_KEY_FILE") {
+            let secret = std::fs::read_to_string(path).expect("cannot read policy signing key");
+            let mut seed = [0u8; 32];
+            hex::decode_to_slice(secret.trim(), &mut seed).expect("invalid policy signing key");
+            service = service.with_signer(seed);
+        }
+        let service = Arc::new(service);
         let weak = Arc::downgrade(&service);
         tokio::spawn(async move {
             while let Some(service) = weak.upgrade() {
@@ -151,7 +192,11 @@ impl Monitoring {
             }
         }
         let access = found.ok_or(StatusCode::UNAUTHORIZED)?;
-        if matches!(access.principal, Principal::Reader | Principal::Analyst(_)) != read {
+        if matches!(
+            access.principal,
+            Principal::Reader | Principal::Analyst(_) | Principal::Responder(_)
+        ) != read
+        {
             return Err(StatusCode::FORBIDDEN);
         }
         Ok(access)

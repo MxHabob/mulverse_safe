@@ -10,6 +10,7 @@
   import { previewSnapshot } from "#lib/preview";
   import Activity from "#lib/Activity.svelte";
   import Metrics from "#lib/Metrics.svelte";
+  import AgentHealth from "#lib/AgentHealth.svelte";
   import Records from "#lib/Records.svelte";
   import "./console.css";
 
@@ -264,7 +265,7 @@
           <h2>{copy("الاتصال بالمؤسسة","Connect to organization")}</h2>
           <bdi>{apiUrl}</bdi>
           {#if canSendKey()}
-            <p>{copy("استخدم مفتاح القارئ أو المحلل. يُحذف عند قطع الاتصال أو إعادة تحميل الصفحة.","Use a reader or analyst key. It is cleared on disconnect or page reload.")}</p>
+            <p>{copy("استخدم مفتاح الوصول الخاص بدورك. يُحذف عند قطع الاتصال أو إعادة تحميل الصفحة.","Use the access key for your role. It is cleared on disconnect or page reload.")}</p>
             <input class="reader-key" type="password" dir="ltr" autocomplete="off" required minlength="32" maxlength="256" bind:value={draftKey}
               aria-label={copy("مفتاح الوصول","Access key")} placeholder={copy("مفتاح الوصول","Access key")}/>
             {#if failed}<p role="alert">{copy("تعذّر تحميل البيانات. تحقق من المفتاح وتوفّر الخادم.","Could not load data. Check your key and server availability.")}</p>{/if}
@@ -273,7 +274,7 @@
             <p role="alert">{copy("يلزم اتصال HTTPS آمن بخادم المؤسسة.","A secure HTTPS connection is required.")}</p>
           {/if}
         </form>
-      {:else if snapshot && Object.values(snapshot).every(rows=>rows.length===0)}
+      {:else if snapshot && section!=="devices" && Object.values(snapshot).every(rows=>rows.length===0)}
         <div class="panel blank">
           <ShieldCheck size={42}/>
           <h2>{copy("لم تصل بيانات المراقبة بعد","No monitoring data received yet")}</h2>
@@ -286,6 +287,11 @@
           <Activity {ar} dates={dates.slice(period)} alerts={series[1].slice(period)}
             incidents={dailyCounts(dates.slice(period),recent.incidents.map(row=>row.created_at))}
             {severity} {labels} filter={value=>navigate("incidents",value)}/>
+        {/if}
+        {#if section==="devices" && !demo && accessKey}
+          {#key accessKey}
+            <AgentHealth {accessKey} {ar} devices={snapshot?.devices ?? []} />
+          {/key}
         {/if}
         {#key section+"-"+period+"-"+demo}
           <Records {accessKey} {refresh} updated={incident=>{

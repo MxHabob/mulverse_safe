@@ -4,9 +4,50 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type Acknowledgement = {
+    command_id: string;
+    outcome: Outcome;
+};
+
+export type Action = 'block_ip' | 'isolate' | 'release';
+
+export type ActionRecord = {
+    command: Command;
+    outcome?: Outcome | null;
+    reported_at?: string | null;
+};
+
+export type ActionRequest = {
+    action: Action;
+    expected_revision: number;
+    previous_id?: string | null;
+};
+
 export type ActivateLicenseRequest = {
     organization_id?: string | null;
     product_key: string;
+};
+
+export type AgentContact = {
+    detection?: DetectionHealth | null;
+    device_id?: string | null;
+    last_seen_at: string;
+    mode?: AgentMode | null;
+};
+
+export type AgentMode = 'simulate' | 'enforce';
+
+export type Collector = 'sysmon' | 'linux' | 'macos';
+
+export type Command = {
+    action: Action;
+    destination_ip?: string | null;
+    expires_at: string;
+    id: string;
+    incident_id: string;
+    issued_at: string;
+    policy_version: number;
+    requested_by?: string | null;
 };
 
 export type CompiledModuleDto = {
@@ -16,7 +57,29 @@ export type CompiledModuleDto = {
     route_prefix: string;
 };
 
-export type EvidenceKind = 'suspicious_connection' | 'confirmed_malicious_connection' | 'malicious_execution';
+export type DetectionHealth = {
+    collector?: Collector | null;
+    errors: number;
+    last_connection_at?: string | null;
+    last_file_at?: string | null;
+    last_process_at?: string | null;
+    last_scan_at?: string | null;
+    missing_hashes: number;
+    partial?: boolean | null;
+    pending: number;
+    subscribed: boolean;
+};
+
+export type DevicePolicy = {
+    command?: Command | null;
+    device_id: string;
+    issued_at: string;
+    nonce: string;
+    organization_id: string;
+    version: number;
+};
+
+export type EvidenceKind = 'suspicious_connection' | 'confirmed_malicious_connection' | 'malicious_execution' | 'file_hash_match' | 'protected_file_change';
 
 export type FeedbackRequest = {
     notes?: string | null;
@@ -26,9 +89,11 @@ export type FeedbackRequest = {
 
 export type Finding = {
     correlation_id: string;
+    destination_ip?: string | null;
     device_id: string;
     kind: EvidenceKind;
     observed_at: string;
+    sysmon_record_id?: number | null;
 };
 
 export type HealthResponse = {
@@ -38,12 +103,14 @@ export type HealthResponse = {
 };
 
 export type IncidentAssessment = {
+    destination_ip?: string | null;
     device_id: string;
     evaluated_at: string;
     evidence: Array<EvidenceKind>;
     policy_version: number;
     recommendation: Recommendation;
     sensors: Array<Sensor>;
+    sysmon_records?: Array<SysmonReference>;
 };
 
 export type IncidentChange = {
@@ -108,6 +175,8 @@ export type OrganizationEntitlementsDto = {
     organization_id: string;
 };
 
+export type Outcome = 'simulated' | 'filters_installed' | 'released' | 'rejected' | 'failed';
+
 export type PacketCaptureSession = {
     bpf_filter?: string | null;
     bytes_captured: number;
@@ -124,6 +193,13 @@ export type Receipt = {
 };
 
 export type Recommendation = 'investigate' | 'block_destination' | 'request_approval' | 'isolate_device';
+
+export type ResponsePanel = {
+    available: Array<Action>;
+    contact?: AgentContact | null;
+    enabled: boolean;
+    records: Array<ActionRecord>;
+};
 
 export type ReviewAction = 'verify_independently' | 'do_not_proceed';
 
@@ -162,12 +238,30 @@ export type SecurityIncident = {
 
 export type Sensor = 'endpoint' | 'gateway';
 
+export type SignedPolicy = {
+    policy: DevicePolicy;
+    signature: string;
+};
+
 export type SignedRuleBundle = {
     public_key_id: string;
     published_at: string;
     rules_count: number;
     signature_ed25519: string;
     version: string;
+};
+
+export type SyncRequest = {
+    acknowledgement?: Acknowledgement | null;
+    detection?: DetectionHealth | null;
+    mode?: AgentMode | null;
+    nonce: string;
+};
+
+export type SysmonReference = {
+    kind: EvidenceKind;
+    observed_at: string;
+    record_id: number;
 };
 
 export type TelemetryEvent = {
@@ -188,6 +282,37 @@ export type ZeekAlert = {
     source_ip: string;
     uid: string;
 };
+
+export type ListAgentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/desktop/agents';
+};
+
+export type ListAgentsErrors = {
+    /**
+     * Invalid credential
+     */
+    401: unknown;
+    /**
+     * Reader required
+     */
+    403: unknown;
+    /**
+     * Monitoring unavailable
+     */
+    503: unknown;
+};
+
+export type ListAgentsResponses = {
+    /**
+     * Last contact per agent, capped at 1000. See X-Safe-Truncated.
+     */
+    200: Array<AgentContact>;
+};
+
+export type ListAgentsResponse = ListAgentsResponses[keyof ListAgentsResponses];
 
 export type ListDevicesData = {
     body?: never;
@@ -330,6 +455,78 @@ export type IncidentHistoryResponses = {
 
 export type IncidentHistoryResponse = IncidentHistoryResponses[keyof IncidentHistoryResponses];
 
+export type ResponsePanelData = {
+    body?: never;
+    path: {
+        /**
+         * Incident ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/desktop/incidents/{id}/response';
+};
+
+export type ResponsePanelErrors = {
+    /**
+     * Reader required
+     */
+    403: unknown;
+    /**
+     * Unknown incident
+     */
+    404: unknown;
+};
+
+export type ResponsePanelResponses = {
+    /**
+     * Latest 20 device actions and permitted next steps
+     */
+    200: ResponsePanel;
+};
+
+export type ResponsePanelResponse = ResponsePanelResponses[keyof ResponsePanelResponses];
+
+export type RequestResponseData = {
+    body: ActionRequest;
+    path: {
+        /**
+         * Incident ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/desktop/incidents/{id}/response';
+};
+
+export type RequestResponseErrors = {
+    /**
+     * Responder required
+     */
+    403: unknown;
+    /**
+     * Unknown incident
+     */
+    404: unknown;
+    /**
+     * Stale request
+     */
+    409: unknown;
+    /**
+     * Action not permitted
+     */
+    422: unknown;
+};
+
+export type RequestResponseResponses = {
+    /**
+     * Queued time-limited action
+     */
+    200: Command;
+};
+
+export type RequestResponseResponse = RequestResponseResponses[keyof RequestResponseResponses];
+
 export type UpdateIncidentData = {
     body: IncidentUpdate;
     path: {
@@ -439,6 +636,37 @@ export type ListZeekAlertsResponses = {
 };
 
 export type ListZeekAlertsResponse = ListZeekAlertsResponses[keyof ListZeekAlertsResponses];
+
+export type SyncEndpointData = {
+    body: SyncRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/endpoint/sync';
+};
+
+export type SyncEndpointErrors = {
+    /**
+     * Endpoint credential required
+     */
+    403: unknown;
+    /**
+     * Invalid nonce
+     */
+    422: unknown;
+    /**
+     * Policy signing not configured
+     */
+    503: unknown;
+};
+
+export type SyncEndpointResponses = {
+    /**
+     * Signed desired state bound to this device and request
+     */
+    200: SignedPolicy;
+};
+
+export type SyncEndpointResponse = SyncEndpointResponses[keyof SyncEndpointResponses];
 
 export type GetEntitlementsData = {
     body?: never;

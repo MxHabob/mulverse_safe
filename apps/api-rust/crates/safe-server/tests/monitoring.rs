@@ -30,7 +30,11 @@ async fn app(data: &[u8], url: &str) -> Router {
 }
 async fn call(router: &Router, key: char, path: &str, body: Option<Value>) -> (u16, Value) {
     let request = Request::builder()
-        .uri(format!("/desktop/{path}"))
+        .uri(if path == "sync" {
+            "/endpoint/sync".to_string()
+        } else {
+            format!("/desktop/{path}")
+        })
         .method(if body.is_some() { "POST" } else { "GET" })
         .header(
             "authorization",
@@ -224,4 +228,190 @@ async fn only_local_analysts_can_transition_and_every_change_is_audited() {
             .0,
         200
     );
+}
+
+async fn response_app(device: Uuid, automatic: bool) -> Router {
+    let mut data: Value = serde_json::from_slice(&config(device)).unwrap();
+    data[0]["auto_isolate"] = json!(automatic);
+    data[0]["response_devices"] = json!([device]);
+    data[0]["credentials"].as_array_mut().unwrap().extend([
+        credential('r', json!({"responder":Uuid::new_v4()})),
+        credential('w', json!({"endpoint":Uuid::new_v4()})),
+    ]);
+    data[1]["credentials"]
+        .as_array_mut()
+        .unwrap()
+        .push(credential('q', json!({"responder":Uuid::new_v4()})));
+    let service = Monitoring::load(&serde_json::to_vec(&data).unwrap(), "sqlite::memory:")
+        .await
+        .unwrap()
+        .with_signer([9; 32]);
+    desktop_defense_routes::router().layer(Extension(Some(Arc::new(service))))
+}
+
+#[tokio::test]
+async fn action_scope_evidence_and_acknowledgement() {
+    use safe_domain::entities::response::SignedPolicy;
+    let device = Uuid::new_v4();
+    let id = Uuid::new_v4();
+    let router = response_app(device, false).await;
+    let path = format!("incidents/{id}/response");
+    let mut event = finding(device, id, "confirmed_malicious_connection");
+    event["payload"]["finding"]["destination_ip"] = json!("192.0.2.20");
+    assert_eq!(call(&router, 'g', "events", Some(event)).await.0, 200);
+    let edit = |action: &str, previous_id: Value| {
+        Some(json!({"action":action,"previous_id":previous_id,"expected_revision":1}))
+    };
+    let panel = call(&router, 'r', &path, None).await.1;
+    assert_eq!(panel["available"], json!(["block_ip"]));
+    assert_eq!(
+        call(&router, 'a', &path, None).await.1["available"],
+        json!([])
+    );
+    for (actor, expected) in [('m', 403), ('g', 403), ('e', 403), ('q', 404), ('a', 403)] {
+        assert_eq!(
+            call(&router, actor, &path, edit("block_ip", Value::Null))
+                .await
+                .0,
+            expected
+        );
+    }
+    assert_eq!(
+        call(&router, 'r', &path, edit("isolate", Value::Null))
+            .await
+            .0,
+        422
+    );
+    let (code, cmd) = call(&router, 'r', &path, edit("block_ip", Value::Null)).await;
+    assert_eq!(code, 200);
+    assert_eq!(cmd["destination_ip"], "192.0.2.20");
+    assert_eq!(
+        call(&router, 'r', &path, edit("block_ip", Value::Null))
+            .await
+            .0,
+        409
+    );
+    let nonce = Uuid::new_v4();
+    let sync = || Some(json!({"nonce":nonce}));
+    assert_eq!(call(&router, 'g', "sync", sync()).await.0, 403);
+    assert_eq!(call(&router, 'r', "sync", sync()).await.0, 403);
+    assert!(call(&router, 'w', "sync", sync()).await.1["policy"]["command"].is_null());
+    let result = call(&router, 'e', "sync", sync()).await.1;
+    assert_eq!(result["policy"]["command"], cmd);
+    let signed: SignedPolicy = serde_json::from_value(result).unwrap();
+    assert_eq!(signed.policy.nonce, nonce);
+    let key = ed25519_dalek::SigningKey::from_bytes(&[9; 32]).verifying_key();
+    key.verify_strict(
+        &signed.policy.signing_bytes(),
+        &ed25519_dalek::Signature::from_slice(&hex::decode(signed.signature).unwrap()).unwrap(),
+    )
+    .unwrap();
+    let receipt = || {
+        Some(
+            json!({"nonce":Uuid::new_v4(),"acknowledgement":{"command_id":cmd["id"],"outcome":"simulated"}}),
+        )
+    };
+    assert_eq!(call(&router, 'w', "sync", receipt()).await.0, 200);
+    assert!(call(&router, 'a', &path, None).await.1["records"][0]["outcome"].is_null());
+    assert_eq!(call(&router, 'e', "sync", receipt()).await.0, 200);
+    assert_eq!(
+        call(&router, 'a', &path, None).await.1["records"][0]["outcome"],
+        "simulated"
+    );
+    assert_eq!(
+        call(&router, 'a', "incidents", None).await.1[0]["status"],
+        "open"
+    );
+    let released = call(&router, 'r', &path, edit("release", cmd["id"].clone())).await;
+    assert_eq!(released.0, 200);
+    assert_eq!(
+        call(&router, 'e', "sync", sync()).await.1["policy"]["command"]["action"],
+        "release"
+    );
+}
+
+#[tokio::test]
+async fn automatic_isolation_needs_both_evidence_types_and_never_renews() {
+    let device = Uuid::new_v4();
+    let id = Uuid::new_v4();
+    let router = response_app(device, true).await;
+    let sync = || Some(json!({"nonce":Uuid::new_v4()}));
+    for actor in ['g', 'e'] {
+        let f = finding(device, id, "confirmed_malicious_connection");
+        assert_eq!(call(&router, actor, "events", Some(f)).await.0, 200);
+        assert!(call(&router, 'e', "sync", sync()).await.1["policy"]["command"].is_null());
+    }
+    let execution = finding(device, id, "malicious_execution");
+    assert_eq!(call(&router, 'e', "events", Some(execution)).await.0, 200);
+    let result = call(&router, 'e', "sync", sync()).await.1;
+    let cmd = &result["policy"]["command"];
+    assert_eq!(cmd["action"], "isolate");
+    assert_eq!(
+        &call(&router, 'e', "sync", sync()).await.1["policy"]["command"],
+        cmd
+    );
+    let release = json!({"action":"release","expected_revision":3,"previous_id":cmd["id"]});
+    assert_eq!(
+        call(
+            &router,
+            'r',
+            &format!("incidents/{id}/response"),
+            Some(release)
+        )
+        .await
+        .0,
+        200
+    );
+    assert_eq!(
+        call(&router, 'e', "sync", sync()).await.1["policy"]["command"]["action"],
+        "release"
+    );
+}
+
+#[tokio::test]
+async fn file_findings_never_authorize_isolation_and_sensor_health_is_device_scoped() {
+    let device = Uuid::new_v4();
+    let router = response_app(device, true).await;
+    let id = Uuid::new_v4();
+    for kind in ["protected_file_change", "file_hash_match"] {
+        let file = finding(device, id, kind);
+        assert_eq!(
+            call(&router, 'g', "events", Some(file.clone())).await.0,
+            422
+        );
+        assert_eq!(call(&router, 'e', "events", Some(file)).await.0, 200);
+    }
+    let panel = format!("incidents/{id}/response");
+    assert_eq!(
+        call(&router, 'r', &panel, None).await.1["available"],
+        json!([])
+    );
+    assert_eq!(
+        call(&router, 'a', "incidents", None).await.1[0]["assessment"]["recommendation"],
+        "investigate"
+    );
+    let network = finding(device, id, "confirmed_malicious_connection");
+    assert_eq!(call(&router, 'e', "events", Some(network)).await.0, 200);
+    let health = json!({"subscribed":true,"last_process_at":null,"last_connection_at":null,"last_file_at":null,"missing_hashes":1,"errors":0,"pending":2});
+    let sync = Some(json!({"nonce":Uuid::new_v4(),"detection":health}));
+    assert_eq!(call(&router, 'w', "sync", sync.clone()).await.0, 200);
+    assert!(call(&router, 'r', &panel, None).await.1["contact"].is_null());
+    let (code, signed) = call(&router, 'e', "sync", sync).await;
+    assert_eq!(code, 200);
+    assert!(signed["policy"]["command"].is_null());
+    assert_eq!(
+        call(&router, 'r', &panel, None).await.1["contact"]["detection"],
+        health
+    );
+    let contacts = call(&router, 'a', "agents", None).await.1;
+    assert!(
+        contacts
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["device_id"] == device.to_string() && row["detection"] == health)
+    );
+    assert_eq!(call(&router, 'b', "agents", None).await.1, json!([]));
+    assert_eq!(call(&router, 'e', "agents", None).await.0, 403);
+    assert_eq!(call(&router, 'q', &panel, None).await.0, 404);
 }

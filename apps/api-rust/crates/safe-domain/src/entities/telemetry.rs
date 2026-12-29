@@ -17,6 +17,8 @@ pub enum EvidenceKind {
     SuspiciousConnection,
     ConfirmedMaliciousConnection,
     MaliciousExecution,
+    FileHashMatch,
+    ProtectedFileChange,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, ToSchema)]
@@ -26,7 +28,9 @@ pub struct Finding {
     pub correlation_id: Uuid,
     pub observed_at: DateTime<Utc>,
     pub kind: EvidenceKind,
-    #[serde(default,skip_serializing_if="Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sysmon_record_id: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub destination_ip: Option<String>,
 }
 
@@ -56,9 +60,18 @@ pub enum Recommendation {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, ToSchema)]
+pub struct SysmonReference {
+    pub kind: EvidenceKind,
+    pub record_id: u64,
+    pub observed_at: DateTime<Utc>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, ToSchema)]
 pub struct IncidentAssessment {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sysmon_records: Vec<SysmonReference>,
     pub device_id: Uuid,
-    #[serde(default,skip_serializing_if="Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub destination_ip: Option<String>,
     pub evidence: Vec<EvidenceKind>,
     pub sensors: Vec<Sensor>,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DeviceResponse from "./DeviceResponse.svelte";
   import { onMount } from "svelte";
   import type { IncidentHistory, IncidentStatus, SecurityIncident } from "@safe/sdk";
   import { api, canSendKey } from "./api/client";
@@ -94,6 +95,9 @@
     </p>
     <button class="primary-btn" onclick={refresh}>{copy("تحديث البيانات","Refresh data")}</button>
   {:else if history}
+    {#key incident.revision}
+      <DeviceResponse {incident} {accessKey} {ar}/>
+    {/key}
     {#if history.can_manage}
       <form onsubmit={event => { event.preventDefault(); void request(true); }}>
         <label>{copy("تغيير الحالة","Change status")}

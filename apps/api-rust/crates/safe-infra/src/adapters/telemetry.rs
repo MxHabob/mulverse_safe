@@ -38,6 +38,9 @@ pub trait Projection: DeserializeOwned {
     const KIND: &'static str;
 }
 use safe_domain::entities::security::{NetworkDevice, PacketCaptureSession, ZeekAlert};
+impl Projection for safe_domain::entities::response::AgentContact {
+    const KIND: &'static str = "agent";
+}
 impl Projection for NetworkDevice {
     const KIND: &'static str = "device";
 }
@@ -73,7 +76,10 @@ impl TelemetryStore {
         db.execute_unprepared("CREATE TABLE IF NOT EXISTS device_actions (
             seq INTEGER PRIMARY KEY AUTOINCREMENT, org TEXT NOT NULL, device TEXT NOT NULL, incident TEXT NOT NULL,
             id TEXT NOT NULL UNIQUE, command TEXT NOT NULL, created INTEGER NOT NULL, ack TEXT)").await?;
-        db.execute_unprepared("CREATE INDEX IF NOT EXISTS actions_by_device ON device_actions(org,device,seq DESC)").await?;
+        db.execute_unprepared(
+            "CREATE INDEX IF NOT EXISTS actions_by_device ON device_actions(org,device,seq DESC)",
+        )
+        .await?;
         db.execute_unprepared("CREATE INDEX IF NOT EXISTS actions_by_incident ON device_actions(org,incident,seq DESC)").await?;
         Ok(Self(db))
     }
@@ -89,7 +95,11 @@ impl TelemetryStore {
         txn.execute(sql("DELETE FROM incident_changes WHERE org=? AND NOT EXISTS
             (SELECT 1 FROM security_records r WHERE r.org=incident_changes.org AND r.kind='incident' AND r.id=incident_changes.incident)",
             vec![org.to_string().into()])).await?;
-        txn.execute(sql("DELETE FROM device_actions WHERE org=? AND created<=?",vec![org.to_string().into(),cutoff.into()])).await?;
+        txn.execute(sql(
+            "DELETE FROM device_actions WHERE org=? AND created<=?",
+            vec![org.to_string().into(), cutoff.into()],
+        ))
+        .await?;
         txn.commit().await?;
         Ok(())
     }
@@ -117,7 +127,9 @@ impl TelemetryStore {
         let sensor = match principal {
             Principal::Gateway => Sensor::Gateway,
             Principal::Endpoint(_) => Sensor::Endpoint,
-            Principal::Reader | Principal::Analyst(_) | Principal::Responder(_) => return Err(StoreError::Invalid),
+            Principal::Reader | Principal::Analyst(_) | Principal::Responder(_) => {
+                return Err(StoreError::Invalid);
+            }
         };
         let tenant = org.to_string();
         let event_id = event.event_id.to_string();

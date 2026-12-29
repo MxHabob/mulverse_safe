@@ -1,0 +1,16 @@
+{
+  "organization_id": "0e84ae34-0e49-43a7-90fa-e15932c21644",
+  "device_id": "d36ff8b8-87b0-4cfe-a53a-224e63833c0a",
+  "api_url": "https://safe.example.org",
+  "management_ip": "192.0.2.5",
+  "minimum_policy_version": 1,
+  "endpoint_key": "<replace-with-device-specific-credential>",
+  "policy_public_key": "<replace-with-hex-ed25519-verification-key>",
+  "allow_isolation": false,
+  "detection": {
+    "malicious_sha256": [],
+    "malicious_ips": [],
+    "protected_files": ["C:\\Windows\\System32\\drivers\\etc\\hosts"]
+  },
+  "enforce": false
+}
