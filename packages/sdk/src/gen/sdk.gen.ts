@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { ActivateLicenseData, ActivateLicenseErrors, ActivateLicenseResponses, AnalyzeScamData, AnalyzeScamErrors, AnalyzeScamResponses, CheckLinkData, CheckLinkErrors, CheckLinkResponses, GetEntitlementsData, GetEntitlementsResponses, GetLatestRulesData, GetLatestRulesErrors, GetLatestRulesResponses, GetLicenseStateData, GetLicenseStateResponses, HealthCheckData, HealthCheckResponses, IncidentHistoryData, IncidentHistoryErrors, IncidentHistoryResponses, IngestEventData, IngestEventErrors, IngestEventResponses, ListAgentsData, ListAgentsErrors, ListAgentsResponses, ListDevicesData, ListDevicesErrors, ListDevicesResponses, ListIncidentsData, ListIncidentsErrors, ListIncidentsResponses, ListPcapSessionsData, ListPcapSessionsErrors, ListPcapSessionsResponses, ListZeekAlertsData, ListZeekAlertsErrors, ListZeekAlertsResponses, RequestResponseData, RequestResponseErrors, RequestResponseResponses, ResponsePanelData, ResponsePanelErrors, ResponsePanelResponses, SubmitFeedbackData, SubmitFeedbackErrors, SubmitFeedbackResponses, SyncEndpointData, SyncEndpointErrors, SyncEndpointResponses, UpdateIncidentData, UpdateIncidentErrors, UpdateIncidentResponses } from './types.gen.js';
+import type { ActivateLicenseData, ActivateLicenseErrors, ActivateLicenseResponses, AnalyzeScamData, AnalyzeScamErrors, AnalyzeScamResponses, CheckLinkData, CheckLinkErrors, CheckLinkResponses, CreateOrganizationData, CreateOrganizationErrors, CreateOrganizationResponses, GetEntitlementsData, GetEntitlementsResponses, GetLatestRulesData, GetLatestRulesResponses, GetLicenseStateData, GetLicenseStateResponses, HealthCheckData, HealthCheckResponses, IncidentHistoryData, IncidentHistoryErrors, IncidentHistoryResponses, IngestEventData, IngestEventErrors, IngestEventResponses, ListAgentsData, ListAgentsErrors, ListAgentsResponses, ListDevicesData, ListDevicesErrors, ListDevicesResponses, ListIncidentsData, ListIncidentsErrors, ListIncidentsResponses, ListOrganizationsData, ListOrganizationsErrors, ListOrganizationsResponses, ListPcapSessionsData, ListPcapSessionsErrors, ListPcapSessionsResponses, ListZeekAlertsData, ListZeekAlertsErrors, ListZeekAlertsResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutResponses, MeData, MeErrors, MeResponses, RefreshData, RefreshErrors, RefreshResponses, RegisterData, RegisterErrors, RegisterResponses, RequestEmailCodeData, RequestEmailCodeErrors, RequestEmailCodeResponses, RequestResponseData, RequestResponseErrors, RequestResponseResponses, ResponsePanelData, ResponsePanelErrors, ResponsePanelResponses, SubmitFeedbackData, SubmitFeedbackResponses, SwitchOrganizationData, SwitchOrganizationErrors, SwitchOrganizationResponses, SyncEndpointData, SyncEndpointErrors, SyncEndpointResponses, SyncVaultData, SyncVaultErrors, SyncVaultResponses, UpdateIncidentData, UpdateIncidentErrors, UpdateIncidentResponses, VerifyEmailCodeData, VerifyEmailCodeErrors, VerifyEmailCodeResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,75 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+export const requestEmailCode = <ThrowOnError extends boolean = false>(options: Options<RequestEmailCodeData, ThrowOnError>): RequestResult<RequestEmailCodeResponses, RequestEmailCodeErrors, ThrowOnError> => (options.client ?? client).post<RequestEmailCodeResponses, RequestEmailCodeErrors, ThrowOnError>({
+    url: '/api/v1/auth/email/request-code',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const verifyEmailCode = <ThrowOnError extends boolean = false>(options: Options<VerifyEmailCodeData, ThrowOnError>): RequestResult<VerifyEmailCodeResponses, VerifyEmailCodeErrors, ThrowOnError> => (options.client ?? client).post<VerifyEmailCodeResponses, VerifyEmailCodeErrors, ThrowOnError>({
+    url: '/api/v1/auth/email/verify-code',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const login = <ThrowOnError extends boolean = false>(options: Options<LoginData, ThrowOnError>): RequestResult<LoginResponses, LoginErrors, ThrowOnError> => (options.client ?? client).post<LoginResponses, LoginErrors, ThrowOnError>({
+    url: '/api/v1/auth/login',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const logout = <ThrowOnError extends boolean = false>(options?: Options<LogoutData, ThrowOnError>): RequestResult<LogoutResponses, unknown, ThrowOnError> => (options?.client ?? client).post<LogoutResponses, unknown, ThrowOnError>({ url: '/api/v1/auth/logout', ...options });
+
+export const me = <ThrowOnError extends boolean = false>(options?: Options<MeData, ThrowOnError>): RequestResult<MeResponses, MeErrors, ThrowOnError> => (options?.client ?? client).get<MeResponses, MeErrors, ThrowOnError>({ url: '/api/v1/auth/me', ...options });
+
+export const listOrganizations = <ThrowOnError extends boolean = false>(options?: Options<ListOrganizationsData, ThrowOnError>): RequestResult<ListOrganizationsResponses, ListOrganizationsErrors, ThrowOnError> => (options?.client ?? client).get<ListOrganizationsResponses, ListOrganizationsErrors, ThrowOnError>({ url: '/api/v1/auth/organizations', ...options });
+
+export const createOrganization = <ThrowOnError extends boolean = false>(options: Options<CreateOrganizationData, ThrowOnError>): RequestResult<CreateOrganizationResponses, CreateOrganizationErrors, ThrowOnError> => (options.client ?? client).post<CreateOrganizationResponses, CreateOrganizationErrors, ThrowOnError>({
+    url: '/api/v1/auth/organizations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const switchOrganization = <ThrowOnError extends boolean = false>(options: Options<SwitchOrganizationData, ThrowOnError>): RequestResult<SwitchOrganizationResponses, SwitchOrganizationErrors, ThrowOnError> => (options.client ?? client).post<SwitchOrganizationResponses, SwitchOrganizationErrors, ThrowOnError>({
+    url: '/api/v1/auth/organizations/switch',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const refresh = <ThrowOnError extends boolean = false>(options: Options<RefreshData, ThrowOnError>): RequestResult<RefreshResponses, RefreshErrors, ThrowOnError> => (options.client ?? client).post<RefreshResponses, RefreshErrors, ThrowOnError>({
+    url: '/api/v1/auth/refresh',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const register = <ThrowOnError extends boolean = false>(options: Options<RegisterData, ThrowOnError>): RequestResult<RegisterResponses, RegisterErrors, ThrowOnError> => (options.client ?? client).post<RegisterResponses, RegisterErrors, ThrowOnError>({
+    url: '/api/v1/auth/register',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 export const listAgents = <ThrowOnError extends boolean = false>(options?: Options<ListAgentsData, ThrowOnError>): RequestResult<ListAgentsResponses, ListAgentsErrors, ThrowOnError> => (options?.client ?? client).get<ListAgentsResponses, ListAgentsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -113,7 +182,7 @@ export const activateLicense = <ThrowOnError extends boolean = false>(options: O
 
 export const getLicenseState = <ThrowOnError extends boolean = false>(options?: Options<GetLicenseStateData, ThrowOnError>): RequestResult<GetLicenseStateResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetLicenseStateResponses, unknown, ThrowOnError>({ url: '/api/v1/license/state', ...options });
 
-export const submitFeedback = <ThrowOnError extends boolean = false>(options: Options<SubmitFeedbackData, ThrowOnError>): RequestResult<SubmitFeedbackResponses, SubmitFeedbackErrors, ThrowOnError> => (options.client ?? client).post<SubmitFeedbackResponses, SubmitFeedbackErrors, ThrowOnError>({
+export const submitFeedback = <ThrowOnError extends boolean = false>(options: Options<SubmitFeedbackData, ThrowOnError>): RequestResult<SubmitFeedbackResponses, unknown, ThrowOnError> => (options.client ?? client).post<SubmitFeedbackResponses, unknown, ThrowOnError>({
     url: '/api/v1/mobile/feedback',
     ...options,
     headers: {
@@ -131,10 +200,19 @@ export const checkLink = <ThrowOnError extends boolean = false>(options: Options
     }
 });
 
-export const getLatestRules = <ThrowOnError extends boolean = false>(options?: Options<GetLatestRulesData, ThrowOnError>): RequestResult<GetLatestRulesResponses, GetLatestRulesErrors, ThrowOnError> => (options?.client ?? client).get<GetLatestRulesResponses, GetLatestRulesErrors, ThrowOnError>({ url: '/api/v1/mobile/rules/latest', ...options });
+export const getLatestRules = <ThrowOnError extends boolean = false>(options?: Options<GetLatestRulesData, ThrowOnError>): RequestResult<GetLatestRulesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetLatestRulesResponses, unknown, ThrowOnError>({ url: '/api/v1/mobile/rules/latest', ...options });
 
 export const analyzeScam = <ThrowOnError extends boolean = false>(options: Options<AnalyzeScamData, ThrowOnError>): RequestResult<AnalyzeScamResponses, AnalyzeScamErrors, ThrowOnError> => (options.client ?? client).post<AnalyzeScamResponses, AnalyzeScamErrors, ThrowOnError>({
     url: '/api/v1/mobile/scam/analyze',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const syncVault = <ThrowOnError extends boolean = false>(options: Options<SyncVaultData, ThrowOnError>): RequestResult<SyncVaultResponses, SyncVaultErrors, ThrowOnError> => (options.client ?? client).post<SyncVaultResponses, SyncVaultErrors, ThrowOnError>({
+    url: '/api/v1/vault/sync',
     ...options,
     headers: {
         'Content-Type': 'application/json',

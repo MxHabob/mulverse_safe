@@ -1,8 +1,7 @@
 {
   "extends": "@safe/tsconfig/base.json",
   "compilerOptions": {
-    "rootDir": "src",
-    "noEmit": true
+    "types": ["bun"]
   },
-  "include": ["src"]
+  "include": ["src/**/*.ts"]
 }

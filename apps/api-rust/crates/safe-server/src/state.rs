@@ -1,5 +1,8 @@
 use safe_app::ports::license::LicenseRuntime;
 use safe_infra::adapters::license_runtime::MulverseLicenseRuntime;
+use safe_infra::db::connect_database;
+use safe_infra::repositories::{AuditRepository, AuthRepository, MobileRepository, VaultRepository};
+use sea_orm::DatabaseConnection;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -7,6 +10,11 @@ use std::sync::Arc;
 pub struct AppState {
     pub monitor: crate::access::Monitor,
     pub license: Arc<dyn LicenseRuntime>,
+    pub db: DatabaseConnection,
+    pub auth: Arc<AuthRepository>,
+    pub vault: Arc<VaultRepository>,
+    pub mobile: Arc<MobileRepository>,
+    pub audit: Arc<AuditRepository>,
 }
 
 impl AppState {
@@ -27,9 +35,36 @@ impl AppState {
             tracing::warn!("License runtime initialization warning: {err}");
         }
 
+        let db_url = std::env::var("DATABASE_URL").unwrap_or_else(|_| {
+            format!(
+                "sqlite://{}?mode=rwc",
+                data_dir.join("safe-saas.db").display()
+            )
+        });
+        let jwt_secret = std::env::var("JWT_SECRET")
+            .unwrap_or_else(|_| "mulverse-safe-dev-jwt-secret-change-in-production".to_string());
+
+        let db = connect_database(&db_url)
+            .await
+            .expect("Failed to connect and migrate database");
+
+        let auth = Arc::new(AuthRepository::new(db.clone(), jwt_secret.clone()));
+        let vault = Arc::new(VaultRepository::new(db.clone()));
+        let mobile = Arc::new(MobileRepository::new(db.clone(), &jwt_secret));
+        mobile
+            .ensure_default_rule_bundle()
+            .await
+            .expect("Failed to seed default rule bundle");
+        let audit = Arc::new(AuditRepository::new(db.clone()));
+
         Self {
             license: runtime,
             monitor: crate::access::Monitoring::from_env().await,
+            db,
+            auth,
+            vault,
+            mobile,
+            audit,
         }
     }
 }

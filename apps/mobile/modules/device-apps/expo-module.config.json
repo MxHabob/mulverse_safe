@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["com.mulverse.safe.deviceapps.DeviceAppsModule"]
+  }
+}

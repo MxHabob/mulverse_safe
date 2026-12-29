@@ -50,13 +50,13 @@ export const KeyboardAwareView = React.memo<KeyboardAwareViewProps>(
           automaticOffset
           keyboardVerticalOffset={defaultOffset}
           className="flex-1"
-          style={style}
+          style={[{ flex: 1 }, style]}
         >
           <TouchableWithoutFeedback
             onPress={Keyboard.dismiss}
             accessible={false}
           >
-            <View className="flex-1" style={contentContainerStyle}>
+            <View className="flex-1" style={[{ flex: 1 }, contentContainerStyle]}>
               {children}
             </View>
           </TouchableWithoutFeedback>
@@ -67,7 +67,7 @@ export const KeyboardAwareView = React.memo<KeyboardAwareViewProps>(
     return (
       <KeyboardAwareScrollView
         className="flex-1"
-        style={style}
+        style={[{ flex: 1 }, style]}
         contentContainerStyle={contentContainerStyle}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"

@@ -1,0 +1,16 @@
+{
+  "safe_app_name": "Mulverse Safe",
+  "safe_tagline": "Cybersecurity, Network Defense & Mobile Shield Platform",
+  "safe_nav_alerts": "Alerts",
+  "safe_nav_scanner": "Scan",
+  "safe_nav_shield": "Shield",
+  "safe_nav_vault": "Vault",
+  "safe_nav_profile": "Profile",
+  "safe_auth_sign_in_title": "Sign in to Mulverse Safe",
+  "safe_auth_sign_in_subtitle": "Intelligent protection for network, messages, and links",
+  "safe_auth_identifier": "Email or username",
+  "safe_auth_password": "Password",
+  "safe_auth_sign_in_btn": "Sign In",
+  "safe_auth_forgot_password": "Forgot password?",
+  "safe_auth_guest_mode": "Continue with Local Shield"
+}

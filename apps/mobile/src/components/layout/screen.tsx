@@ -61,6 +61,7 @@ export function Screen({
     <View
       className="flex-1 w-full bg-background"
       style={[
+        { flex: 1 },
         backgroundColor ? { backgroundColor } : undefined,
         edgePadding,
         style,
@@ -71,7 +72,7 @@ export function Screen({
       {statusBarStyle ? <StatusBar style={statusBarStyle} /> : null}
 
       {header}
-      <View className="flex-1 w-full">{children}</View>
+      <View className="flex-1 w-full" style={{ flex: 1 }}>{children}</View>
       {footer}
     </View>
   );

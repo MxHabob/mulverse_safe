@@ -513,6 +513,7 @@ export function DrawerFooter({ children }: { children: ReactNode }) {
 export function DrawerScrollView({
   children,
   onScroll,
+  contentContainerStyle,
   ...props
 }: ScrollViewProps) {
   const { translateY, onClose } = useDrawer();
@@ -580,6 +581,7 @@ export function DrawerScrollView({
           scrollY.set(event.nativeEvent.contentOffset.y);
           onScroll?.(event);
         }}
+        contentContainerStyle={[{ paddingHorizontal: 24 }, contentContainerStyle]}
         {...props}
       >
         {children}
@@ -685,9 +687,9 @@ const styles = StyleSheet.create({
   },
   menuWrapper: {
     overflow: "hidden",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderRightWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 0,
+    borderLeftWidth: 0,
+    borderRightWidth: 0,
     borderBottomWidth: 0,
     borderTopLeftRadius: 14,
     borderTopRightRadius: 14,
@@ -723,18 +725,18 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
   },
   header: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingTop: 8,
     paddingBottom: 16,
     alignItems: "center",
     gap: 2,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 0,
   },
   footer: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingHorizontal: 24,
+    paddingTop: 12,
     paddingBottom: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 0,
   },
   title: {
     ...{ fontSize: 16, lineHeight: 22, fontWeight: "600" },

@@ -1,8 +1,7 @@
 /**
  * @module @safe/mobile/components/ui/checkbox
  *
- * Clean, accessible Checkbox aligned with @safe/ui tokens and natural
- * CSS direction flow (RTL & LTR) with 44pt minimum touch target.
+ * Mobile-native Checkbox aligned with @safe/ui tokens and RTL/LTR flow.
  */
 
 import { Check } from "@safe/icons/native";
@@ -30,12 +29,12 @@ export function Checkbox({
 
   const box = (
     <View
-      className={`h-5 w-5 shrink-0 items-center justify-center rounded-sm border ${
-        value ? "border-primary bg-primary" : "border-input bg-background"
+      className={`h-[22px] w-[22px] shrink-0 items-center justify-center rounded-lg border-2 ${
+        value ? "border-primary bg-primary" : "border-input bg-surface"
       }`}
     >
       {value ? (
-        <Check size={13} color={theme.primaryForeground} strokeWidth={2.6} />
+        <Check size={13} color={theme.primaryForeground} strokeWidth={2.8} />
       ) : null}
     </View>
   );
@@ -48,7 +47,7 @@ export function Checkbox({
       disabled={disabled}
       onPress={() => onValueChange?.(!value)}
       hitSlop={12}
-      className={`flex-row items-center gap-2.5 ${
+      className={`flex-row items-center gap-3 ${
         label ? "min-h-11" : ""
       } ${!disabled ? "active:opacity-75" : ""}`}
       style={disabled ? { opacity: 0.45 } : undefined}

@@ -129,7 +129,16 @@ export const Badge = React.memo<BadgeProps>(
       >
         {icon && <View className="mr-0.5">{icon}</View>}
         {children !== undefined ? (
-          typeof children === "string" || typeof children === "number" ? (
+          typeof children === "string" ||
+          typeof children === "number" ||
+          (Array.isArray(children) &&
+            children.every(
+              (c) =>
+                typeof c === "string" ||
+                typeof c === "number" ||
+                c === null ||
+                c === undefined,
+            )) ? (
             <Text
               className={`text-center text-xs leading-4 font-semibold ${variantClasses.text}`}
               style={textStyle}

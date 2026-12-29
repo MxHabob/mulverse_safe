@@ -1,0 +1,16 @@
+{
+  "safe_app_name": "Mulverse Safe",
+  "safe_tagline": "منصة الأمن السيبراني وحماية الأجهزة والشبكات",
+  "safe_nav_alerts": "التنبيهات",
+  "safe_nav_scanner": "الفحص",
+  "safe_nav_shield": "الدرع",
+  "safe_nav_vault": "الخزنة",
+  "safe_nav_profile": "الملف الشخصي",
+  "safe_auth_sign_in_title": "تسجيل الدخول إلى Mulverse Safe",
+  "safe_auth_sign_in_subtitle": "حماية ذكية للشبكة والرسائل والروابط",
+  "safe_auth_identifier": "البريد الإلكتروني أو اسم المستخدم",
+  "safe_auth_password": "كلمة المرور",
+  "safe_auth_sign_in_btn": "تسجيل الدخول",
+  "safe_auth_forgot_password": "نسيت كلمة المرور؟",
+  "safe_auth_guest_mode": "المتابعة بالحماية المحلية"
+}

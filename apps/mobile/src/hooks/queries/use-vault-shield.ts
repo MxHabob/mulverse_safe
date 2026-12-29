@@ -1,0 +1,370 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCameraPermissions } from "expo-camera";
+import { requireOptionalNativeModule } from "expo-modules-core";
+import { useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Platform } from "react-native";
+import { useToast } from "@/components/ui/toast";
+import { queryKeys, useAuth } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
+import { reviewContent } from "@/lib/local-review";
+import { parseOtpAuthUri } from "@/lib/vault/totp";
+import {
+  addCredential,
+  addTotpAccount,
+  addVaultNote,
+  analyzeVaultHealth,
+  authenticateVault,
+  deleteCredential,
+  deleteTotpAccount,
+  deleteVaultNote,
+  generateStrongPassword,
+  isStrongPassword,
+  listCredentials,
+  listTotpAccounts,
+  listVaultNotes,
+  type TotpAccount,
+  type VaultCredential,
+  type VaultNote,
+} from "@/lib/vault/vault-store";
+import { useSyncVaultMutation } from "./use-mobile-shield";
+
+export type VaultTab = "overview" | "passwords" | "totp" | "notes" | "health";
+
+export function useVaultShield() {
+  const { t } = useI18n();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const { isAuthenticated } = useAuth();
+  const [permission, requestPermission] = useCameraPermissions();
+  const params = useLocalSearchParams<{ create?: string; ts?: string }>();
+
+  const [tab, setTab] = useState<VaultTab>("overview");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [scannerMode, setScannerMode] = useState<"totp" | "service" | null>(null);
+  const scannerOpen = scannerMode !== null;
+
+  const [unlocked, setUnlocked] = useState(false);
+  const [addingCred, setAddingCred] = useState(false);
+  const [service, setService] = useState("");
+  const [domain, setDomain] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [addingNote, setAddingNote] = useState(false);
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteContent, setNoteContent] = useState("");
+
+  const totpQuery = useQuery<TotpAccount[]>({
+    queryKey: queryKeys.vault.totp(),
+    queryFn: listTotpAccounts,
+    staleTime: Infinity,
+  });
+
+  const credentialsQuery = useQuery<VaultCredential[]>({
+    queryKey: queryKeys.vault.credentials(),
+    queryFn: listCredentials,
+    enabled: unlocked,
+    staleTime: Infinity,
+  });
+
+  const notesQuery = useQuery<VaultNote[]>({
+    queryKey: queryKeys.vault.notes(),
+    queryFn: listVaultNotes,
+    enabled: unlocked,
+    staleTime: Infinity,
+  });
+
+  const syncMutation = useSyncVaultMutation();
+
+  const totpItems = useMemo(() => {
+    const all = totpQuery.data ?? [];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter(
+      (i) =>
+        i.issuer.toLowerCase().includes(q) ||
+        i.account.toLowerCase().includes(q),
+    );
+  }, [searchQuery, totpQuery.data]);
+
+  const creds = useMemo(() => {
+    const all = credentialsQuery.data ?? [];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter(
+      (c) =>
+        c.service.toLowerCase().includes(q) ||
+        c.domain.toLowerCase().includes(q) ||
+        c.username.toLowerCase().includes(q),
+    );
+  }, [credentialsQuery.data, searchQuery]);
+
+  const notes = useMemo(() => {
+    const all = notesQuery.data ?? [];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter(
+      (n) =>
+        n.title.toLowerCase().includes(q) ||
+        n.content.toLowerCase().includes(q),
+    );
+  }, [notesQuery.data, searchQuery]);
+
+  const health = useMemo(
+    () => analyzeVaultHealth(credentialsQuery.data ?? []),
+    [credentialsQuery.data],
+  );
+
+  useEffect(() => {
+    if (tab !== "totp" || totpItems.length === 0) return;
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [tab, totpItems.length]);
+
+  const openTotpScanner = useCallback(async () => {
+    if (!permission?.granted) {
+      const res = await requestPermission();
+      if (!res.granted) return;
+    }
+    setScannerMode("totp");
+  }, [permission?.granted, requestPermission]);
+
+  const openServiceScanner = useCallback(async () => {
+    if (!permission?.granted) {
+      const res = await requestPermission();
+      if (!res.granted) return;
+    }
+    setScannerMode("service");
+  }, [permission?.granted, requestPermission]);
+
+  const closeScanner = useCallback(() => {
+    setScannerMode(null);
+  }, []);
+
+  const handleScannedQr = useCallback(
+    async (raw: string) => {
+      const mode = scannerMode;
+      setScannerMode(null);
+      if (mode === "service") {
+        try {
+          const parsedUrl = new URL(raw.trim());
+          const host = parsedUrl.hostname.replace(/^www\./, "");
+          const label = host.split(".")[0] || host;
+          setDomain(host);
+          setService(label.charAt(0).toUpperCase() + label.slice(1));
+        } catch {
+          setService(raw.trim().slice(0, 40));
+        }
+        return;
+      }
+      const parsed = parseOtpAuthUri(raw);
+      if (!parsed) {
+        toast.error(t("safe_vault_invalid_qr"));
+        return;
+      }
+      const created = await addTotpAccount(parsed);
+      queryClient.setQueryData<TotpAccount[]>(queryKeys.vault.totp(), (prev = []) => [
+        created,
+        ...prev,
+      ]);
+    },
+    [queryClient, scannerMode, t, toast],
+  );
+
+  const removeTotp = useCallback(
+    async (id: string) => {
+      await deleteTotpAccount(id);
+      queryClient.setQueryData<TotpAccount[]>(queryKeys.vault.totp(), (prev = []) =>
+        prev.filter((item) => item.id !== id),
+      );
+    },
+    [queryClient],
+  );
+
+  const unlockVault = useCallback(async () => {
+    const ok = await authenticateVault(t("safe_vault_unlock_prompt"));
+    if (!ok) return;
+    setUnlocked(true);
+  }, [t]);
+
+  const generatePassword = useCallback(async () => {
+    const generated = await generateStrongPassword(18);
+    setPassword(generated);
+  }, []);
+
+  const saveCredential = useCallback(async () => {
+    if (!service.trim() || !username.trim() || !password) return;
+    if (domain.trim()) {
+      const review = reviewContent(domain.trim());
+      if (review.verdict === "high_risk") {
+        toast.error(t("safe_alerts_high_risk"));
+        return;
+      }
+    }
+    const created = await addCredential({
+      service: service.trim(),
+      domain: domain.trim(),
+      username: username.trim(),
+      password,
+    });
+    queryClient.setQueryData<VaultCredential[]>(
+      queryKeys.vault.credentials(),
+      (prev = []) => [created, ...prev],
+    );
+    setService("");
+    setDomain("");
+    setUsername("");
+    setPassword("");
+    setAddingCred(false);
+  }, [domain, password, queryClient, service, t, toast, username]);
+
+  const removeCredential = useCallback(
+    async (id: string) => {
+      await deleteCredential(id);
+      queryClient.setQueryData<VaultCredential[]>(
+        queryKeys.vault.credentials(),
+        (prev = []) => prev.filter((item) => item.id !== id),
+      );
+    },
+    [queryClient],
+  );
+
+  const saveNote = useCallback(async () => {
+    if (!noteTitle.trim() || !noteContent.trim()) return;
+    const created = await addVaultNote({
+      title: noteTitle.trim(),
+      content: noteContent.trim(),
+    });
+    queryClient.setQueryData<VaultNote[]>(queryKeys.vault.notes(), (prev = []) => [
+      created,
+      ...prev,
+    ]);
+    setNoteTitle("");
+    setNoteContent("");
+    setAddingNote(false);
+  }, [noteContent, noteTitle, queryClient]);
+
+  const removeNote = useCallback(
+    async (id: string) => {
+      await deleteVaultNote(id);
+      queryClient.setQueryData<VaultNote[]>(queryKeys.vault.notes(), (prev = []) =>
+        prev.filter((item) => item.id !== id),
+      );
+    },
+    [queryClient],
+  );
+
+  const syncCloudVault = useCallback(() => {
+    if (!isAuthenticated) return;
+    syncMutation.mutate(
+      { items: [] },
+      {
+        onSuccess: () => {
+          toast.success(t("safe_vault_sync_done"));
+        },
+      },
+    );
+  }, [isAuthenticated, syncMutation, t, toast]);
+
+  const copyValue = useCallback(
+    async (value: string) => {
+      try {
+        if (Platform.OS === "web" && typeof navigator !== "undefined" && navigator.clipboard) {
+          await navigator.clipboard.writeText(value);
+          toast.success(t("safe_vault_copied"));
+          return;
+        }
+        if (requireOptionalNativeModule("ExpoClipboard")) {
+          const Clipboard = await import("expo-clipboard");
+          await Clipboard.setStringAsync(value);
+          toast.success(t("safe_vault_copied"));
+          return;
+        }
+      } catch {
+        // Native clipboard module unavailable in current dev build
+      }
+      toast.info(value);
+    },
+    [t, toast],
+  );
+
+  const openSection = useCallback(
+    async (target: VaultTab) => {
+      if ((target === "passwords" || target === "notes") && !unlocked) {
+        const ok = await authenticateVault(t("safe_vault_unlock_prompt"));
+        if (!ok) return;
+        setUnlocked(true);
+      }
+      setSearchQuery("");
+      setTab(target);
+    },
+    [t, unlocked],
+  );
+
+  useEffect(() => {
+    if (!params.create || !params.ts) return;
+    if (params.create === "totp") {
+      setTab("totp");
+      void openTotpScanner();
+    } else if (params.create === "password") {
+      void openSection("passwords").then(() => setAddingCred(true));
+    } else if (params.create === "note") {
+      void openSection("notes").then(() => setAddingNote(true));
+    }
+  }, [params.create, params.ts, openSection, openTotpScanner]);
+
+  return {
+    tab,
+    setTab,
+    openSection,
+    counts: {
+      passwords: (credentialsQuery.data ?? []).length,
+      totp: (totpQuery.data ?? []).length,
+      notes: (notesQuery.data ?? []).length,
+      healthScore: health.score,
+    },
+    searchQuery,
+    setSearchQuery,
+    nowMs,
+    scannerOpen,
+    openTotpScanner,
+    openServiceScanner,
+    closeScanner,
+    handleScannedQr,
+    totpItems,
+    removeTotp,
+    unlocked,
+    unlockVault,
+    creds,
+    addingCred,
+    setAddingCred,
+    service,
+    setService,
+    domain,
+    setDomain,
+    username,
+    setUsername,
+    password,
+    setPassword,
+    generatePassword,
+    isStrongPassword,
+    saveCredential,
+    removeCredential,
+    notes,
+    addingNote,
+    setAddingNote,
+    noteTitle,
+    setNoteTitle,
+    noteContent,
+    setNoteContent,
+    saveNote,
+    removeNote,
+    health,
+    isAuthenticated,
+    isSyncing: syncMutation.isPending,
+    syncCloudVault,
+    copyValue,
+  };
+}

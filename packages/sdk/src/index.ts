@@ -7,6 +7,8 @@
 export * from "./gen/index.js";
 export {
   createSafeClient,
+  unwrap,
+  SafeSdkError,
   type AuthRecoveryContext,
   type SafeClientOptions,
   type SafeClient,

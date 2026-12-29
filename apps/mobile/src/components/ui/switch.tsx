@@ -1,17 +1,16 @@
 /**
  * @module @safe/mobile/components/ui/switch
  *
- * Calm, RTL-safe Switch aligned with the mobile design system.
+ * Mobile-native, RTL-safe Switch aligned with the mobile design system.
  */
 
 import React, { useEffect } from "react";
 import { Pressable } from "react-native";
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withTiming,
+  withSpring,
 } from "react-native-reanimated";
 import { useI18n } from "@/lib/i18n";
 
@@ -33,16 +32,19 @@ export function Switch({
   const progress = useSharedValue(value ? 1 : 0);
 
   useEffect(() => {
-    progress.set(
-      withTiming(value ? 1 : 0, {
-        duration: reduceMotion ? 0 : 140,
-        easing: Easing.out(Easing.cubic),
-      }),
-    );
+    progress.value = reduceMotion
+      ? value
+        ? 1
+        : 0
+      : withSpring(value ? 1 : 0, {
+          damping: 18,
+          stiffness: 280,
+          mass: 0.7,
+        });
   }, [progress, reduceMotion, value]);
 
   const thumbStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: progress.value * (isArabic ? -20 : 20) }],
+    transform: [{ translateX: progress.value * (isArabic ? -22 : 22) }],
   }));
 
   return (
@@ -52,13 +54,13 @@ export function Switch({
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       onPress={() => onValueChange?.(!value)}
-      hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-      className={`h-7 w-12 justify-center rounded-full p-0.5 ${
-        value ? "bg-primary" : "border border-border bg-muted"
-      } ${disabled ? "opacity-45" : "active:opacity-85"}`}
+      hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+      className={`h-[30px] w-[52px] justify-center rounded-full px-[3px] ${
+        value ? "bg-primary" : "bg-inset"
+      } ${disabled ? "opacity-45" : "active:opacity-90"}`}
     >
       <Animated.View
-        className="h-6 w-6 rounded-full bg-background shadow-sm"
+        className="h-6 w-6 rounded-full bg-white shadow-sm"
         style={thumbStyle}
       />
     </Pressable>

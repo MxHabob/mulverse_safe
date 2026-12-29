@@ -4,7 +4,7 @@ import { Linking, Platform } from "react-native";
 
 const MULVERSE_UPDATES_URL =
   "https://api.mulverse.com/api/v1/public/updates/check";
-const APPLICATION_KEY = "ORBIS";
+const APPLICATION_KEY = "MULVERSE_SAFE";
 const REQUEST_TIMEOUT_MS = 10_000;
 
 type PublicUpdateCheckResponse = {

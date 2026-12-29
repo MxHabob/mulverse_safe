@@ -30,9 +30,9 @@ const crimson = {
 
 function colors(dark: boolean) {
   const background = dark ? neutral[950] : neutral.white;
-  const surface = dark ? neutral[900] : neutral[50];
-  const inset = dark ? neutral[850] : neutral[100];
-  const card = dark ? surface : background;
+  const surface = dark ? "#16161A" : neutral[100];
+  const inset = dark ? "#222228" : "#EAECEF";
+  const card = dark ? "#121215" : neutral.white;
   const foreground = dark ? neutral[50] : neutral[900];
   const secondary = dark ? neutral[400] : neutral[600];
   const border = dark ? neutral[800] : neutral[200];
@@ -161,9 +161,9 @@ const radius = {
   sm: 4,
   md: 6,
   lg: 8,
-  xl: 12,
-  "2xl": 16,
-  "3xl": 20,
+  xl: 10,
+  "2xl": 12,
+  "3xl": 14,
   full: 9999,
 };
 const duration = { instant: 80, fast: 120, normal: 160 };

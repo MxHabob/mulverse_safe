@@ -1,0 +1,319 @@
+import Constants, { ExecutionEnvironment } from "expo-constants";
+import * as Crypto from "expo-crypto";
+import * as LocalAuthentication from "expo-local-authentication";
+import * as SecureStore from "expo-secure-store";
+import * as SQLite from "expo-sqlite";
+import { syncCredentialsToSystemAutofill } from "./autofill-bridge";
+
+const VAULT_DB_NAME = "safe-vault.db";
+const VAULT_KEY_STORAGE = "safe_vault_sqlcipher_key";
+const isExpoGo =
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+
+export interface TotpAccount {
+  id: string;
+  issuer: string;
+  account: string;
+  secret: string;
+  digits: number;
+  period: number;
+  created_at: number;
+}
+
+export interface VaultCredential {
+  id: string;
+  service: string;
+  domain: string;
+  username: string;
+  password: string;
+  created_at: number;
+}
+
+export interface VaultNote {
+  id: string;
+  title: string;
+  content: string;
+  created_at: number;
+}
+
+export interface VaultHealthSummary {
+  score: number;
+  totalCount: number;
+  weakCount: number;
+  reusedCount: number;
+}
+
+const memoryTotp: TotpAccount[] = [];
+const memoryCreds: VaultCredential[] = [];
+const memoryNotes: VaultNote[] = [];
+let dbPromise: Promise<SQLite.SQLiteDatabase> | undefined;
+
+async function openVaultDatabase(): Promise<SQLite.SQLiteDatabase> {
+  if (isExpoGo) {
+    throw new Error("SQLCipher unavailable in Expo Go");
+  }
+  if (!(await SecureStore.isAvailableAsync())) {
+    throw new Error("SecureStore unavailable");
+  }
+
+  let key = await SecureStore.getItemAsync(VAULT_KEY_STORAGE);
+  if (!key) {
+    const bytes = await Crypto.getRandomBytesAsync(32);
+    key = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    await SecureStore.setItemAsync(VAULT_KEY_STORAGE, key, {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
+  }
+
+  const db = await SQLite.openDatabaseAsync(VAULT_DB_NAME);
+  try {
+    await db.execAsync(`PRAGMA key = "x'${key}'";`);
+    const cipher = await db.getFirstAsync<{ cipher_version?: string }>(
+      "PRAGMA cipher_version",
+    );
+    if (!cipher?.cipher_version) {
+      throw new Error("SQLCipher not enabled");
+    }
+
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS totp_accounts (
+        id TEXT PRIMARY KEY NOT NULL,
+        issuer TEXT NOT NULL,
+        account TEXT NOT NULL,
+        secret TEXT NOT NULL,
+        digits INTEGER NOT NULL DEFAULT 6,
+        period INTEGER NOT NULL DEFAULT 30,
+        created_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS vault_credentials (
+        id TEXT PRIMARY KEY NOT NULL,
+        service TEXT NOT NULL,
+        domain TEXT NOT NULL,
+        username TEXT NOT NULL,
+        password TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS vault_notes (
+        id TEXT PRIMARY KEY NOT NULL,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+    `);
+    return db;
+  } catch (err) {
+    await db.closeAsync().catch(() => {});
+    throw err;
+  }
+}
+
+async function getVaultDb(): Promise<SQLite.SQLiteDatabase | null> {
+  if (!dbPromise) {
+    dbPromise = openVaultDatabase();
+  }
+  try {
+    return await dbPromise;
+  } catch {
+    dbPromise = undefined;
+    return null;
+  }
+}
+
+export async function authenticateVault(promptMessage: string): Promise<boolean> {
+  try {
+    const hasHardware = await LocalAuthentication.hasHardwareAsync();
+    const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+    if (!hasHardware || !isEnrolled) {
+      return true;
+    }
+    const res = await LocalAuthentication.authenticateAsync({
+      promptMessage,
+      fallbackLabel: "PIN",
+    });
+    return res.success;
+  } catch {
+    return false;
+  }
+}
+
+export async function listTotpAccounts(): Promise<TotpAccount[]> {
+  const db = await getVaultDb();
+  if (!db) return [...memoryTotp];
+  return db.getAllAsync<TotpAccount>(
+    "SELECT id, issuer, account, secret, digits, period, created_at FROM totp_accounts ORDER BY created_at DESC",
+  );
+}
+
+export async function addTotpAccount(
+  input: Omit<TotpAccount, "id" | "created_at">,
+): Promise<TotpAccount> {
+  const item: TotpAccount = {
+    ...input,
+    id: Crypto.randomUUID(),
+    created_at: Date.now(),
+  };
+  const db = await getVaultDb();
+  if (!db) {
+    memoryTotp.unshift(item);
+    return item;
+  }
+  await db.runAsync(
+    "INSERT INTO totp_accounts (id, issuer, account, secret, digits, period, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [
+      item.id,
+      item.issuer,
+      item.account,
+      item.secret,
+      item.digits,
+      item.period,
+      item.created_at,
+    ],
+  );
+  return item;
+}
+
+export async function deleteTotpAccount(id: string): Promise<void> {
+  const db = await getVaultDb();
+  if (!db) {
+    const idx = memoryTotp.findIndex((i) => i.id === id);
+    if (idx !== -1) memoryTotp.splice(idx, 1);
+    return;
+  }
+  await db.runAsync("DELETE FROM totp_accounts WHERE id = ?", [id]);
+}
+
+export async function listCredentials(): Promise<VaultCredential[]> {
+  const db = await getVaultDb();
+  const rows = !db
+    ? [...memoryCreds]
+    : await db.getAllAsync<VaultCredential>(
+        "SELECT id, service, domain, username, password, created_at FROM vault_credentials ORDER BY created_at DESC",
+      );
+  void syncCredentialsToSystemAutofill(rows);
+  return rows;
+}
+
+export async function addCredential(
+  input: Omit<VaultCredential, "id" | "created_at">,
+): Promise<VaultCredential> {
+  const item: VaultCredential = {
+    ...input,
+    id: Crypto.randomUUID(),
+    created_at: Date.now(),
+  };
+  const db = await getVaultDb();
+  if (!db) {
+    memoryCreds.unshift(item);
+    void syncCredentialsToSystemAutofill(memoryCreds);
+    return item;
+  }
+  await db.runAsync(
+    "INSERT INTO vault_credentials (id, service, domain, username, password, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    [
+      item.id,
+      item.service,
+      item.domain,
+      item.username,
+      item.password,
+      item.created_at,
+    ],
+  );
+  const all = await db.getAllAsync<VaultCredential>(
+    "SELECT id, service, domain, username, password, created_at FROM vault_credentials ORDER BY created_at DESC",
+  );
+  void syncCredentialsToSystemAutofill(all);
+  return item;
+}
+
+export async function deleteCredential(id: string): Promise<void> {
+  const db = await getVaultDb();
+  if (!db) {
+    const idx = memoryCreds.findIndex((i) => i.id === id);
+    if (idx !== -1) memoryCreds.splice(idx, 1);
+    void syncCredentialsToSystemAutofill(memoryCreds);
+    return;
+  }
+  await db.runAsync("DELETE FROM vault_credentials WHERE id = ?", [id]);
+  const all = await db.getAllAsync<VaultCredential>(
+    "SELECT id, service, domain, username, password, created_at FROM vault_credentials ORDER BY created_at DESC",
+  );
+  void syncCredentialsToSystemAutofill(all);
+}
+
+export async function listVaultNotes(): Promise<VaultNote[]> {
+  const db = await getVaultDb();
+  if (!db) return [...memoryNotes];
+  return db.getAllAsync<VaultNote>(
+    "SELECT id, title, content, created_at FROM vault_notes ORDER BY created_at DESC",
+  );
+}
+
+export async function addVaultNote(
+  input: Omit<VaultNote, "id" | "created_at">,
+): Promise<VaultNote> {
+  const note: VaultNote = {
+    ...input,
+    id: Crypto.randomUUID(),
+    created_at: Date.now(),
+  };
+  const db = await getVaultDb();
+  if (!db) {
+    memoryNotes.unshift(note);
+    return note;
+  }
+  await db.runAsync(
+    "INSERT INTO vault_notes (id, title, content, created_at) VALUES (?, ?, ?, ?)",
+    [note.id, note.title, note.content, note.created_at],
+  );
+  return note;
+}
+
+export async function deleteVaultNote(id: string): Promise<void> {
+  const db = await getVaultDb();
+  if (!db) {
+    const idx = memoryNotes.findIndex((i) => i.id === id);
+    if (idx !== -1) memoryNotes.splice(idx, 1);
+    return;
+  }
+  await db.runAsync("DELETE FROM vault_notes WHERE id = ?", [id]);
+}
+
+export async function generateStrongPassword(
+  length = 18,
+  includeSymbols = true,
+): Promise<string> {
+  const alphaNum =
+    "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  const symbols = "!@#$%^&*-_=+";
+  const charset = includeSymbols ? `${alphaNum}${symbols}` : alphaNum;
+  const bytes = await Crypto.getRandomBytesAsync(length);
+  return Array.from(bytes, (b) => charset[b % charset.length]).join("");
+}
+
+export function isStrongPassword(password: string): boolean {
+  return (
+    password.length >= 12 &&
+    /[A-Z]/.test(password) &&
+    /[a-z]/.test(password) &&
+    /\d/.test(password)
+  );
+}
+
+export function analyzeVaultHealth(creds: VaultCredential[]): VaultHealthSummary {
+  if (creds.length === 0) {
+    return { score: 100, totalCount: 0, weakCount: 0, reusedCount: 0 };
+  }
+  let weakCount = 0;
+  const counts = new Map<string, number>();
+  for (const c of creds) {
+    if (!isStrongPassword(c.password)) weakCount += 1;
+    counts.set(c.password, (counts.get(c.password) ?? 0) + 1);
+  }
+  let reusedCount = 0;
+  for (const count of counts.values()) {
+    if (count > 1) reusedCount += count;
+  }
+  const penalty = weakCount * 20 + reusedCount * 15;
+  const score = Math.max(0, Math.min(100, 100 - Math.round(penalty / creds.length)));
+  return { score, totalCount: creds.length, weakCount, reusedCount };
+}

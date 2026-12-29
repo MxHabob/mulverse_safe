@@ -37,6 +37,23 @@ export type AgentContact = {
 
 export type AgentMode = 'simulate' | 'enforce';
 
+export type AuthMeResponse = {
+    organization_id: string;
+    role: string;
+    session_id: string;
+    user_id: string;
+};
+
+export type AuthSessionResponse = {
+    access_token: string;
+    display_name: string;
+    email: string;
+    organization_id: string;
+    refresh_token: string;
+    role: string;
+    user_id: string;
+};
+
 export type Collector = 'sysmon' | 'linux' | 'macos';
 
 export type Command = {
@@ -55,6 +72,10 @@ export type CompiledModuleDto = {
     id: string;
     mandatory: boolean;
     route_prefix: string;
+};
+
+export type CreateOrganizationRequest = {
+    name: string;
 };
 
 export type DetectionHealth = {
@@ -77,6 +98,23 @@ export type DevicePolicy = {
     nonce: string;
     organization_id: string;
     version: number;
+};
+
+export type EmailCodeRequest = {
+    email: string;
+};
+
+export type EmailCodeResponse = {
+    dev_code?: string | null;
+    expires_in_seconds: number;
+    sent: boolean;
+};
+
+export type EmailVerifyRequest = {
+    code: string;
+    display_name?: string | null;
+    email: string;
+    organization_name?: string | null;
 };
 
 export type EvidenceKind = 'suspicious_connection' | 'confirmed_malicious_connection' | 'malicious_execution' | 'file_hash_match' | 'protected_file_change';
@@ -149,6 +187,11 @@ export type LinkCheckRequest = {
     url: string;
 };
 
+export type LoginRequest = {
+    email: string;
+    password: string;
+};
+
 export type NetworkDevice = {
     hostname: string;
     id: string;
@@ -175,6 +218,14 @@ export type OrganizationEntitlementsDto = {
     organization_id: string;
 };
 
+export type OrganizationSummaryDto = {
+    id: string;
+    name: string;
+    plan_tier: string;
+    role: string;
+    slug: string;
+};
+
 export type Outcome = 'simulated' | 'filters_installed' | 'released' | 'rejected' | 'failed';
 
 export type PacketCaptureSession = {
@@ -193,6 +244,17 @@ export type Receipt = {
 };
 
 export type Recommendation = 'investigate' | 'block_destination' | 'request_approval' | 'isolate_device';
+
+export type RefreshRequest = {
+    refresh_token: string;
+};
+
+export type RegisterRequest = {
+    display_name: string;
+    email: string;
+    organization_name: string;
+    password: string;
+};
 
 export type ResponsePanel = {
     available: Array<Action>;
@@ -251,6 +313,10 @@ export type SignedRuleBundle = {
     version: string;
 };
 
+export type SwitchOrganizationRequest = {
+    organization_id: string;
+};
+
 export type SyncRequest = {
     acknowledgement?: Acknowledgement | null;
     detection?: DetectionHealth | null;
@@ -271,6 +337,24 @@ export type TelemetryEvent = {
 
 export type ThreatSeverity = 'low' | 'medium' | 'high' | 'critical';
 
+export type VaultItemDto = {
+    ciphertext: string;
+    deleted: boolean;
+    id: string;
+    kind: string;
+    nonce: string;
+    updated_at: string;
+    version: number;
+};
+
+export type VaultSyncRequest = {
+    items: Array<VaultItemDto>;
+};
+
+export type VaultSyncResponse = {
+    items: Array<VaultItemDto>;
+};
+
 export type ZeekAlert = {
     destination_ip: string;
     destination_port: number;
@@ -282,6 +366,227 @@ export type ZeekAlert = {
     source_ip: string;
     uid: string;
 };
+
+export type RequestEmailCodeData = {
+    body: EmailCodeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/email/request-code';
+};
+
+export type RequestEmailCodeErrors = {
+    /**
+     * Invalid email
+     */
+    422: unknown;
+};
+
+export type RequestEmailCodeResponses = {
+    /**
+     * Email OTP code issued
+     */
+    200: EmailCodeResponse;
+};
+
+export type RequestEmailCodeResponse = RequestEmailCodeResponses[keyof RequestEmailCodeResponses];
+
+export type VerifyEmailCodeData = {
+    body: EmailVerifyRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/email/verify-code';
+};
+
+export type VerifyEmailCodeErrors = {
+    /**
+     * Invalid or expired code
+     */
+    401: unknown;
+};
+
+export type VerifyEmailCodeResponses = {
+    /**
+     * Authenticated session
+     */
+    200: AuthSessionResponse;
+};
+
+export type VerifyEmailCodeResponse = VerifyEmailCodeResponses[keyof VerifyEmailCodeResponses];
+
+export type LoginData = {
+    body: LoginRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/login';
+};
+
+export type LoginErrors = {
+    /**
+     * Invalid credentials
+     */
+    401: unknown;
+};
+
+export type LoginResponses = {
+    /**
+     * Authenticated session
+     */
+    200: AuthSessionResponse;
+};
+
+export type LoginResponse = LoginResponses[keyof LoginResponses];
+
+export type LogoutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/logout';
+};
+
+export type LogoutResponses = {
+    /**
+     * Session revoked
+     */
+    200: unknown;
+};
+
+export type MeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/me';
+};
+
+export type MeErrors = {
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+};
+
+export type MeResponses = {
+    /**
+     * Active session identity
+     */
+    200: AuthMeResponse;
+};
+
+export type MeResponse = MeResponses[keyof MeResponses];
+
+export type ListOrganizationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/organizations';
+};
+
+export type ListOrganizationsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+};
+
+export type ListOrganizationsResponses = {
+    /**
+     * User organizations
+     */
+    200: Array<OrganizationSummaryDto>;
+};
+
+export type ListOrganizationsResponse = ListOrganizationsResponses[keyof ListOrganizationsResponses];
+
+export type CreateOrganizationData = {
+    body: CreateOrganizationRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/organizations';
+};
+
+export type CreateOrganizationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+};
+
+export type CreateOrganizationResponses = {
+    /**
+     * Created organization and switched session
+     */
+    200: AuthSessionResponse;
+};
+
+export type CreateOrganizationResponse = CreateOrganizationResponses[keyof CreateOrganizationResponses];
+
+export type SwitchOrganizationData = {
+    body: SwitchOrganizationRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/organizations/switch';
+};
+
+export type SwitchOrganizationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+};
+
+export type SwitchOrganizationResponses = {
+    /**
+     * Switched active organization session
+     */
+    200: AuthSessionResponse;
+};
+
+export type SwitchOrganizationResponse = SwitchOrganizationResponses[keyof SwitchOrganizationResponses];
+
+export type RefreshData = {
+    body: RefreshRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/refresh';
+};
+
+export type RefreshErrors = {
+    /**
+     * Invalid or reused refresh token
+     */
+    401: unknown;
+};
+
+export type RefreshResponses = {
+    /**
+     * Rotated session tokens
+     */
+    200: AuthSessionResponse;
+};
+
+export type RefreshResponse = RefreshResponses[keyof RefreshResponses];
+
+export type RegisterData = {
+    body: RegisterRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/register';
+};
+
+export type RegisterErrors = {
+    /**
+     * Email already registered
+     */
+    409: unknown;
+};
+
+export type RegisterResponses = {
+    /**
+     * Registered organization and owner session
+     */
+    200: AuthSessionResponse;
+};
+
+export type RegisterResponse = RegisterResponses[keyof RegisterResponses];
 
 export type ListAgentsData = {
     body?: never;
@@ -730,17 +1035,6 @@ export type SubmitFeedbackData = {
     url: '/api/v1/mobile/feedback';
 };
 
-export type SubmitFeedbackErrors = {
-    /**
-     * Service unavailable
-     */
-    503: {
-        [key: string]: unknown;
-    };
-};
-
-export type SubmitFeedbackError = SubmitFeedbackErrors[keyof SubmitFeedbackErrors];
-
 export type SubmitFeedbackResponses = {
     /**
      * Feedback recorded for adaptive engine
@@ -782,17 +1076,6 @@ export type GetLatestRulesData = {
     url: '/api/v1/mobile/rules/latest';
 };
 
-export type GetLatestRulesErrors = {
-    /**
-     * Service unavailable
-     */
-    503: {
-        [key: string]: unknown;
-    };
-};
-
-export type GetLatestRulesError = GetLatestRulesErrors[keyof GetLatestRulesErrors];
-
 export type GetLatestRulesResponses = {
     /**
      * Latest Ed25519-signed protection rule bundle
@@ -828,6 +1111,29 @@ export type AnalyzeScamResponses = {
 };
 
 export type AnalyzeScamResponse = AnalyzeScamResponses[keyof AnalyzeScamResponses];
+
+export type SyncVaultData = {
+    body: VaultSyncRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/vault/sync';
+};
+
+export type SyncVaultErrors = {
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+};
+
+export type SyncVaultResponses = {
+    /**
+     * Zero-knowledge encrypted vault items
+     */
+    200: VaultSyncResponse;
+};
+
+export type SyncVaultResponse = SyncVaultResponses[keyof SyncVaultResponses];
 
 export type HealthCheckData = {
     body?: never;

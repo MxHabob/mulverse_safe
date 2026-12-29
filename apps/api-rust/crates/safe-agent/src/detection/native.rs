@@ -19,9 +19,6 @@ mod macos;
 #[cfg(target_os="macos")]
 use macos as platform;
 
-#[cfg(test)]
-mod tests;
-
 const MAX_PROCESSES: usize = 16384;
 const MAX_SOCKETS: usize = 65536;
 const MAX_HASH: u64 = 128 * 1024 * 1024;

@@ -1,12 +1,16 @@
 use axum::{
     Json, Router,
+    extract::State,
     http::StatusCode,
     routing::{get, post},
 };
 use safe_domain::entities::security::{ScamAnalysisResult, SignedRuleBundle};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use uuid::Uuid;
 
+use super::auth_routes::map_repo_error;
+use crate::state::AppState;
 use safe_app::review::analyze;
 
 #[derive(Deserialize, ToSchema)]
@@ -27,16 +31,6 @@ pub struct FeedbackRequest {
     pub target_id: String,
     pub verdict: String,
     pub notes: Option<String>,
-}
-
-// Rules and feedback must not simulate success without a provider.
-type Unavailable = (StatusCode, Json<serde_json::Value>);
-
-fn unavailable(code: &'static str) -> Unavailable {
-    (
-        StatusCode::SERVICE_UNAVAILABLE,
-        Json(serde_json::json!({ "code": code })),
-    )
 }
 
 #[utoipa::path(
@@ -85,12 +79,18 @@ pub async fn check_link(
     get,
     path = "/api/v1/mobile/rules/latest",
     responses(
-        (status = 200, description = "Latest Ed25519-signed protection rule bundle", body = SignedRuleBundle),
-        (status = 503, description = "Service unavailable", body = Object)
+        (status = 200, description = "Latest Ed25519-signed protection rule bundle", body = SignedRuleBundle)
     )
 )]
-pub async fn get_latest_rules() -> Result<Json<SignedRuleBundle>, Unavailable> {
-    Err(unavailable("rules_unavailable"))
+pub async fn get_latest_rules(
+    State(state): State<AppState>,
+) -> Result<Json<SignedRuleBundle>, (StatusCode, Json<serde_json::Value>)> {
+    state
+        .mobile
+        .latest_rule_bundle()
+        .await
+        .map(Json)
+        .map_err(map_repo_error)
 }
 
 #[utoipa::path(
@@ -98,17 +98,27 @@ pub async fn get_latest_rules() -> Result<Json<SignedRuleBundle>, Unavailable> {
     path = "/api/v1/mobile/feedback",
     request_body = FeedbackRequest,
     responses(
-        (status = 200, description = "Feedback recorded for adaptive engine"),
-        (status = 503, description = "Service unavailable", body = Object)
+        (status = 200, description = "Feedback recorded for adaptive engine")
     )
 )]
 pub async fn submit_feedback(
-    Json(_payload): Json<FeedbackRequest>,
-) -> Result<Json<serde_json::Value>, Unavailable> {
-    Err(unavailable("feedback_unavailable"))
+    State(state): State<AppState>,
+    Json(payload): Json<FeedbackRequest>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    let id = state
+        .mobile
+        .record_feedback(
+            Uuid::nil(),
+            &payload.target_id,
+            &payload.verdict,
+            payload.notes.as_deref(),
+        )
+        .await
+        .map_err(map_repo_error)?;
+    Ok(Json(serde_json::json!({ "accepted": true, "id": id })))
 }
 
-pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
+pub fn router() -> Router<AppState> {
     Router::new()
         .route("/mobile/scam/analyze", post(analyze_scam))
         .route("/mobile/links/check", post(check_link))

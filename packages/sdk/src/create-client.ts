@@ -270,3 +270,39 @@ export const createSafeClient = (options: SafeClientOptions) => {
 };
 
 export type SafeClient = ReturnType<typeof createSafeClient>;
+
+export class SafeSdkError extends Error {
+  status?: number;
+  code?: string;
+  details?: unknown;
+
+  constructor(message: string, opts?: { status?: number; code?: string; details?: unknown }) {
+    super(message);
+    this.name = "SafeSdkError";
+    this.status = opts?.status;
+    this.code = opts?.code;
+    this.details = opts?.details;
+  }
+}
+
+export async function unwrap<TData>(
+  promise: Promise<{ data?: TData; error?: unknown; response?: Response }>,
+): Promise<TData> {
+  const result = await promise;
+  if (result.error !== undefined || result.data === undefined) {
+    const errObj =
+      result.error && typeof result.error === "object"
+        ? (result.error as Record<string, unknown>)
+        : undefined;
+    const message =
+      typeof errObj?.message === "string"
+        ? errObj.message
+        : result.response?.statusText || "Request failed";
+    throw new SafeSdkError(message, {
+      status: result.response?.status,
+      code: typeof errObj?.code === "string" ? errObj.code : undefined,
+      details: result.error,
+    });
+  }
+  return result.data;
+}

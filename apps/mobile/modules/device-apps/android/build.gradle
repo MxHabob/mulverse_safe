@@ -1,0 +1,22 @@
+apply plugin: 'com.android.library'
+
+group = 'com.mulverse.safe.deviceapps'
+version = '0.1.0'
+
+def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
+apply from: expoModulesCorePlugin
+applyKotlinExpoModulesCorePlugin()
+useCoreDependencies()
+
+dependencies {
+  implementation "androidx.autofill:autofill:1.3.0"
+}
+
+android {
+  namespace "com.mulverse.safe.deviceapps"
+  compileSdk safeExtGet("compileSdkVersion", 35)
+  defaultConfig {
+    minSdk safeExtGet("minSdkVersion", 24)
+    targetSdk safeExtGet("targetSdkVersion", 35)
+  }
+}

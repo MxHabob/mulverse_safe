@@ -32,9 +32,9 @@ import { useEffectiveContext } from "@/providers/effective-context";
 
 type SupportCategory =
   | "technical_support"
-  | "academics_grading"
-  | "finance_accounting"
-  | "onboarding_setup"
+  | "scam_phishing"
+  | "vault_2fa"
+  | "shield_dns"
   | "feature_request"
   | "other";
 
@@ -45,16 +45,16 @@ const SUPPORT_CATEGORIES: {
   value: SupportCategory;
   labelKey:
     | "support_category_technical"
-    | "support_category_academics"
-    | "support_category_finance"
-    | "support_category_onboarding"
+    | "support_category_scam"
+    | "support_category_vault"
+    | "support_category_shield"
     | "support_category_feature_request"
     | "support_category_other";
 }[] = [
   { value: "technical_support", labelKey: "support_category_technical" },
-  { value: "academics_grading", labelKey: "support_category_academics" },
-  { value: "finance_accounting", labelKey: "support_category_finance" },
-  { value: "onboarding_setup", labelKey: "support_category_onboarding" },
+  { value: "scam_phishing", labelKey: "support_category_scam" },
+  { value: "vault_2fa", labelKey: "support_category_vault" },
+  { value: "shield_dns", labelKey: "support_category_shield" },
   { value: "feature_request", labelKey: "support_category_feature_request" },
   { value: "other", labelKey: "support_category_other" },
 ];

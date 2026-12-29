@@ -109,12 +109,9 @@ export function useNotificationsStream(): void {
                 void queryClient.invalidateQueries({
                   queryKey: queryKeys.notifications.all,
                 });
-
-                if (notif.source_event === "GuardianPaymentConfirmed") {
-                  void queryClient.invalidateQueries({
-                    queryKey: queryKeys.finance.all,
-                  });
-                }
+                void queryClient.invalidateQueries({
+                  queryKey: queryKeys.mobile.all,
+                });
 
                 // Display toast
                 const title =

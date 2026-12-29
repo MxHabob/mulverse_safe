@@ -3,12 +3,12 @@ use axum::{
     body::{Body, to_bytes},
     http::Request,
 };
-use safe_server::api::mobile_shield_routes;
+use safe_server::{api::mobile_shield_routes, state::AppState};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
 async fn post(path: &str, body: Value) -> (u16, Value) {
-    let router: Router = mobile_shield_routes::router();
+    let router: Router = mobile_shield_routes::router().with_state(AppState::from_env().await);
     let response = router
         .oneshot(
             Request::post(format!("/mobile/{path}"))

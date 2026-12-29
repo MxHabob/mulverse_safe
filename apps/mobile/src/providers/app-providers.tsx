@@ -9,7 +9,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
-    <GestureHandlerRootView className="flex-1">
+    <GestureHandlerRootView style={{ flex: 1 }} className="flex-1">
       <KeyboardProvider>
         <SafeAreaProvider>
           <I18nProvider>
