@@ -1,0 +1,13 @@
+services:
+  livekit:
+    image: livekit/livekit-server:v1.14
+    container_name: safe-livekit
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ../sidecars/livekit/livekit.yaml:/etc/livekit.yaml:ro
+    command: --config /etc/livekit.yaml
+    # Environment variables to set in safe-server:
+    #   LIVEKIT_URL=ws://<SERVER_LAN_IP>:7880
+    #   LIVEKIT_API_KEY=safe_live_key
+    #   LIVEKIT_API_SECRET=safe_live_secret_change_me_in_production_32b

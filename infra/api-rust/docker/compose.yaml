@@ -1,0 +1,41 @@
+services:
+  api:
+    image: "${SAFE_API_IMAGE:?Set SAFE_API_IMAGE in .env}"
+    init: true
+    restart: unless-stopped
+    user: "${SAFE_UID:-10001}:${SAFE_GID:-10001}"
+    environment:
+      BIND_HOST: 0.0.0.0
+      PORT: "3000"
+      SAFE_SERVER_CONFIG_FILE: /etc/safe/server.json
+      SAFE_LICENSE_DATA_DIR: /var/lib/safe/license
+      SAFE_WEB_ORIGINS: "${SAFE_WEB_ORIGINS:-}"
+      SAFE_DB_MAX_CONNECTIONS: "${SAFE_DB_MAX_CONNECTIONS:-10}"
+    ports:
+      - "${SAFE_BIND_ADDRESS:-127.0.0.1}:3000:3000"
+    volumes:
+      - safe_server_config:/etc/safe
+      - safe_license_data:/var/lib/safe/license
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - --fail
+        - --silent
+        - --show-error
+        - http://127.0.0.1:3000/api/v1/health
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+volumes:
+  safe_server_config:
+  safe_license_data:

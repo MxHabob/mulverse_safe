@@ -1,0 +1,12 @@
+{
+  "name": "@safe/api-rust",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "cargo build --release",
+    "dev": "cargo run -p safe-server --bin safe-server",
+    "test": "cargo test --workspace",
+    "lint": "cargo clippy --workspace --all-targets",
+    "generate:api": "cargo run -p safe-server --bin export_openapi"
+  }
+}

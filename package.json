@@ -1,0 +1,66 @@
+{
+  "name": "mulverse-safe",
+  "packageManager": "bun@1.4.5",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/api-rust",
+    "apps/desktop",
+    "apps/web",
+    "apps/mobile"
+  ],
+  "catalog": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "date-fns": "^4.4.0"
+  },
+  "scripts": {
+    "clean": "rm -rf node_modules && rm -rf packages/*/node_modules && rm -rf apps/*/node_modules && rm -rf apps/*/target && rm -rf apps/*/src-tauri/target",
+    "generate:api": "cargo run --manifest-path apps/api-rust/Cargo.toml -p safe-server --bin export_openapi",
+    "generate:sdk": "bun run --cwd packages/sdk generate",
+    "generate": "bun run generate:api && bun run generate:sdk",
+    "build": "turbo run build",
+    "dev": "turbo run dev --continue",
+    "test": "turbo run test",
+    "dev:api": "bun --env-file=.env run cargo run --manifest-path apps/api-rust/Cargo.toml -p safe-server --bin safe-server",
+    "dev:mobile": "turbo run dev --filter=@safe/mobile",
+    "dev:web": "turbo run dev --filter=@safe/web",
+    "build:web": "turbo run build --filter=@safe/web",
+    "dev:mobile:tunnel": "turbo run start:tunnel --filter=@safe/mobile",
+    "mobile:android": "turbo run android:device --filter=@safe/mobile",
+    "build:mobile:android": "bun run --cwd apps/mobile build:android:release",
+    "mobile:prebuild": "turbo run prebuild:clean --filter=@safe/mobile",
+    "dev:desktop": "turbo run tauri:dev --filter=@safe/desktop",
+    "dev:desktop:staging": "turbo run tauri:staging --filter=@safe/desktop",
+    "dev:desktop:prod": "turbo run tauri:prod --filter=@safe/desktop",
+    "build:desktop:staging": "turbo run tauri:build:staging --filter=@safe/desktop",
+    "build:desktop:prod": "turbo run tauri:build:prod --filter=@safe/desktop",
+    "format": "biome format --write . && cargo fmt --manifest-path apps/api-rust/Cargo.toml --all && cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --all",
+    "lint": "turbo run lint && manypkg check",
+    "typecheck": "turbo run typecheck",
+    "cli": "cargo run --manifest-path apps/api-rust/Cargo.toml -p safe-cli --bin safe",
+    "cli:init": "cargo run --manifest-path apps/api-rust/Cargo.toml -p safe-cli --bin safe -- init"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.3.13",
+    "@manypkg/cli": "^0.25.1",
+    "@safe/tsconfig": "workspace:*",
+    "@types/node": "^26.1.1",
+    "@typescript/native": "catalog:",
+    "turbo": "^2.11.17",
+    "typescript": "catalog:"
+  },
+  "overrides": {
+    "@expo/metro-config": {
+      "lightningcss": "1.30.1"
+    },
+    "@sveltejs/kit": "^3.5.3",
+    "@tailwindcss/postcss": "4.3.1",
+    "@tailwindcss/vite": "4.3.1",
+    "cross-spawn": "^7.1.1",
+    "js-yaml": "^4.3.2",
+    "unzipper": "^0.12.5"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Mulverse Safe",
+    "slug": "mulverse-safe",
+    "version": "0.1.0",
+    "scheme": "mulverse-safe",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Mulverse Safe to scan QR codes for phishing and link analysis."
+        }
+      ]
+    ],
+    "android": {
+      "package": "com.mulverse.safe"
+    },
+    "ios": {
+      "bundleIdentifier": "com.mulverse.safe"
+    }
+  }
+}

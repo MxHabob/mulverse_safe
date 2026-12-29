@@ -1,0 +1,323 @@
+<script lang="ts">
+import { onDestroy, untrack } from "svelte";
+import type { Snippet } from "svelte";
+import type {
+  SuggestionRequest,
+  SuggestionResult,
+  TranslationLanguage,
+} from "@safe/translation";
+import {
+  canApplyTranslationSuggestion,
+  detectDuplicateFallbackField,
+} from "./suggestion-policy";
+import { Input } from "../input/index.js";
+
+type FieldControlArgs = {
+  id: string;
+  placeholder: string;
+  required: boolean;
+  disabled: boolean;
+  ariaInvalid?: "true";
+  ariaDescribedBy?: string;
+  onInput: (value: string) => void;
+  onBlur?: () => void;
+};
+
+type Props = {
+  arId: string;
+  enId: string;
+  arLabel: string;
+  enLabel: string;
+  requestSuggestion: (
+    request: SuggestionRequest,
+  ) => SuggestionResult | Promise<SuggestionResult>;
+  kind: SuggestionRequest["kind"];
+  arValue?: string;
+  enValue?: string;
+  arPlaceholder?: string;
+  enPlaceholder?: string;
+  arDescription?: string;
+  enDescription?: string;
+  arControl?: Snippet<[FieldControlArgs]>;
+  arError?: string;
+  enError?: string;
+  onArBlur?: () => void;
+  onEnBlur?: () => void;
+  disabled?: boolean;
+  arRequired?: boolean;
+  enRequired?: boolean;
+  debounceMs?: number;
+  replaceUneditedInitialValues?: boolean;
+  loadingMessage: string;
+  failureMessage: string;
+};
+
+let {
+  arId,
+  enId,
+  arLabel,
+  enLabel,
+  requestSuggestion,
+  kind,
+  arValue = $bindable(),
+  enValue = $bindable(),
+  arPlaceholder = "",
+  enPlaceholder = "",
+  arDescription = "",
+  enDescription = "",
+  arControl,
+  arError,
+  enError,
+  onArBlur,
+  onEnBlur,
+  disabled = false,
+  arRequired = false,
+  enRequired = false,
+  debounceMs = 120,
+  replaceUneditedInitialValues = false,
+  loadingMessage,
+  failureMessage,
+}: Props = $props();
+
+// Strip DB fallback duplicates on initial mount (e.g. Arabic-only saved into both name & name_ar)
+const duplicateFallback = untrack(() =>
+  detectDuplicateFallbackField(arValue, enValue),
+);
+if (duplicateFallback === "en") {
+  enValue = "";
+} else if (duplicateFallback === "ar") {
+  arValue = "";
+}
+
+const initialArValue = untrack(() => arValue);
+const initialEnValue = untrack(() => enValue);
+let manuallyEditedAr = false;
+let manuallyEditedEn = false;
+let isLoading = $state(false);
+let requestFailed = $state(false);
+let generatedLanguage: TranslationLanguage | null = null;
+let generatedValue = "";
+let requestSequence = 0;
+let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+
+function otherLanguage(language: TranslationLanguage): TranslationLanguage {
+  return language === "ar" ? "en" : "ar";
+}
+
+function valueFor(language: TranslationLanguage): string {
+  return (language === "ar" ? arValue : enValue) ?? "";
+}
+
+function initialValueFor(language: TranslationLanguage): string {
+  return (language === "ar" ? initialArValue : initialEnValue) ?? "";
+}
+
+function hasBeenManuallyEdited(language: TranslationLanguage): boolean {
+  return language === "ar" ? manuallyEditedAr : manuallyEditedEn;
+}
+
+function setValue(language: TranslationLanguage, value: string) {
+  if (language === "ar") arValue = value;
+  else enValue = value;
+}
+
+function isGenerated(language: TranslationLanguage): boolean {
+  return (
+    generatedLanguage === language && valueFor(language) === generatedValue
+  );
+}
+
+function clearGeneratedLink() {
+  generatedLanguage = null;
+  generatedValue = "";
+}
+
+function invalidatePendingRequest() {
+  requestSequence += 1;
+  if (debounceTimer) clearTimeout(debounceTimer);
+  debounceTimer = undefined;
+  isLoading = false;
+  requestFailed = false;
+}
+
+function handleInput(text: string, sourceLanguage: TranslationLanguage) {
+  if (sourceLanguage === "ar") manuallyEditedAr = true;
+  else manuallyEditedEn = true;
+
+  if (!text.trim()) {
+    invalidatePendingRequest();
+    const targetLanguage = otherLanguage(sourceLanguage);
+    clearGeneratedTarget(targetLanguage);
+    clearGeneratedLink();
+    return;
+  }
+
+  // If the user is editing the auto-generated field directly, unlink it so
+  // it is treated as user-authored text from now on.
+  if (generatedLanguage === sourceLanguage) {
+    clearGeneratedLink();
+  }
+
+  scheduleSuggestion(text, sourceLanguage);
+}
+
+function clearGeneratedTarget(language: TranslationLanguage) {
+  if (!isGenerated(language)) return;
+  setValue(language, "");
+  clearGeneratedLink();
+}
+
+function scheduleSuggestion(text: string, sourceLanguage: TranslationLanguage) {
+  invalidatePendingRequest();
+  if (disabled) return;
+
+  const sequence = requestSequence;
+  const target = otherLanguage(sourceLanguage);
+  const targetAtRequest = valueFor(target);
+  const targetWasManuallyEdited = hasBeenManuallyEdited(target);
+  if (
+    !canApplyTranslationSuggestion({
+      targetValue: targetAtRequest,
+      targetContainsCurrentSuggestion: isGenerated(target),
+      linkedSourceStillMatches: false,
+      mayReplaceUneditedInitialValue:
+        replaceUneditedInitialValues &&
+        !targetWasManuallyEdited &&
+        targetAtRequest === initialValueFor(target),
+      targetWasManuallyEdited,
+    })
+  )
+    return;
+
+  const isCurrentRequest = () =>
+    sequence === requestSequence &&
+    !disabled &&
+    valueFor(sourceLanguage) === text &&
+    valueFor(target) === targetAtRequest;
+
+  debounceTimer = setTimeout(async () => {
+    debounceTimer = undefined;
+    if (!isCurrentRequest()) return;
+
+    isLoading = true;
+    try {
+      const result = await requestSuggestion({ text, sourceLanguage, kind });
+      if (!isCurrentRequest()) return;
+
+      if (result.status === "suggestion") {
+        setValue(target, result.text);
+        generatedLanguage = target;
+        generatedValue = result.text;
+      } else {
+        clearGeneratedTarget(target);
+        requestFailed = true;
+      }
+    } catch {
+      if (isCurrentRequest()) {
+        clearGeneratedTarget(target);
+        requestFailed = true;
+      }
+    } finally {
+      if (sequence === requestSequence) isLoading = false;
+    }
+  }, debounceMs);
+}
+
+onDestroy(() => {
+  invalidatePendingRequest();
+});
+</script>
+
+<div>
+<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+  <div class="flex flex-col gap-1.5">
+    <label for={arId} class="text-xs font-semibold text-muted-foreground">
+      {arLabel}{#if arRequired}<span class="text-destructive" aria-hidden="true"> *</span>{/if}
+    </label>
+    {#if arDescription}
+      <p id={`${arId}-description`} class="text-[11px] leading-5 text-muted-foreground">
+        {arDescription}
+      </p>
+    {/if}
+    <div class="relative">
+      {#if arControl}
+        {@render arControl({
+          id: arId,
+          placeholder: arPlaceholder,
+          required: arRequired,
+          disabled,
+          ariaInvalid: arError ? "true" : undefined,
+          ariaDescribedBy: [
+            arDescription ? `${arId}-description` : "",
+            arError ? `${arId}-error` : "",
+          ].filter(Boolean).join(" ") || undefined,
+          onInput: (value) => handleInput(value, "ar"),
+          onBlur: onArBlur,
+        })}
+      {:else}
+        <Input
+          id={arId}
+          type="text"
+          dir="rtl"
+          bind:value={arValue}
+          oninput={(event) => handleInput(event.currentTarget.value, "ar")}
+          onblur={onArBlur}
+          placeholder={arPlaceholder}
+          aria-invalid={arError ? "true" : undefined}
+          aria-describedby={[
+            arDescription ? `${arId}-description` : "",
+            arError ? `${arId}-error` : "",
+          ].filter(Boolean).join(" ") || undefined}
+          required={arRequired}
+          {disabled}
+          autocomplete="off"
+        />
+      {/if}
+    </div>
+    {#if arError}
+      <p id={`${arId}-error`} class="text-xs text-destructive" role="alert">{arError}</p>
+    {/if}
+  </div>
+
+  <div class="flex flex-col gap-1.5">
+    <label for={enId} class="text-xs font-semibold text-muted-foreground">
+      {enLabel}{#if enRequired}<span class="text-destructive" aria-hidden="true"> *</span>{/if}
+    </label>
+    {#if enDescription}
+      <p id={`${enId}-description`} class="text-[11px] leading-5 text-muted-foreground">
+        {enDescription}
+      </p>
+    {/if}
+    <div class="relative">
+      <Input
+        id={enId}
+        type="text"
+        dir="ltr"
+        bind:value={enValue}
+        oninput={(event) => handleInput(event.currentTarget.value, "en")}
+        onblur={onEnBlur}
+        placeholder={enPlaceholder}
+        aria-invalid={enError ? "true" : undefined}
+        aria-describedby={[
+          enDescription ? `${enId}-description` : "",
+          enError ? `${enId}-error` : "",
+        ].filter(Boolean).join(" ") || undefined}
+        required={enRequired}
+        {disabled}
+        autocomplete="off"
+      />
+    </div>
+    {#if enError}
+      <p id={`${enId}-error`} class="text-xs text-destructive" role="alert">{enError}</p>
+    {/if}
+  </div>
+</div>
+
+<div role="status" aria-live="polite" aria-atomic="true">
+  {#if !disabled && isLoading}
+    <span class="sr-only">{loadingMessage}</span>
+  {:else if !disabled && requestFailed}
+    <p class="mt-1 text-xs text-muted-foreground">{failureMessage}</p>
+  {/if}
+</div>
+</div>

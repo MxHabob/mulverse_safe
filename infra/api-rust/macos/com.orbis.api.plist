@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.safe.api</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Library/Safe/bin/safe-server</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Library/Safe</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>SAFE_SERVER_CONFIG_FILE</key>
+    <string>/Library/Application Support/Safe/server.json</string>
+    <key>SAFE_LICENSE_DATA_DIR</key>
+    <string>/Library/Application Support/Safe/license</string>
+    <key>PORT</key>
+    <string>3000</string>
+  </dict>
+  <key>UserName</key>
+  <string>nobody</string>
+  <key>GroupName</key>
+  <string>nobody</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>StandardOutPath</key>
+  <string>/Library/Logs/Safe/api.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Library/Logs/Safe/api-error.log</string>
+</dict>
+</plist>

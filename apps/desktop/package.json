@@ -1,0 +1,17 @@
+{
+  "name": "@safe/desktop",
+  "productName": "Mulverse Safe",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "format": "cargo fmt --manifest-path src-tauri/Cargo.toml"
+  },
+  "devDependencies": {
+    "@safe/web": "workspace:*",
+    "@tauri-apps/cli": "latest"
+  }
+}

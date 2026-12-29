@@ -1,0 +1,22 @@
+{
+  "name": "@safe/translation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test && bun run sizecheck",
+    "sizecheck": "bun scripts/check-size.ts",
+    "lint": "biome check ."
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./academic": "./src/dictionaries/academic.ts"
+  },
+  "devDependencies": {
+    "@safe/tsconfig": "workspace:*",
+    "@types/bun": "latest",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,19 @@
+[package]
+name = "safe-cli"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "safe"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+safe-domain = { workspace = true }
+safe-infra = { workspace = true }
+safe-app = { workspace = true }
+safe-entitlements = { workspace = true }

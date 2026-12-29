@@ -1,0 +1,30 @@
+[Unit]
+Description=Safe API server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=safe
+Group=safe
+Environment=SAFE_SERVER_CONFIG_FILE=/etc/safe/server.json
+Environment=SAFE_LICENSE_DATA_DIR=/var/lib/safe/license
+ExecStart=/opt/safe/bin/safe-server
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/etc/safe /var/lib/safe
+
+[Install]
+WantedBy=multi-user.target

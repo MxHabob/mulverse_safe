@@ -1,0 +1,16 @@
+<service>
+  <id>SafeApi</id>
+  <name>Safe API</name>
+  <description>Safe API server for a customer-operated Safe deployment.</description>
+  <executable>%BASE%\safe-server.exe</executable>
+  <workingdirectory>%BASE%</workingdirectory>
+  <serviceaccount>
+    <username>NT AUTHORITY\LocalService</username>
+  </serviceaccount>
+  <env name="SAFE_SERVER_CONFIG_FILE" value="%ProgramData%\Safe\server.json" />
+  <env name="SAFE_LICENSE_DATA_DIR" value="%ProgramData%\Safe\license" />
+  <logpath>%ProgramData%\Safe\logs</logpath>
+  <log mode="roll" />
+  <onfailure action="restart" delay="5 sec" />
+  <stoptimeout>30 sec</stoptimeout>
+</service>

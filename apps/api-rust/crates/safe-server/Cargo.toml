@@ -1,0 +1,39 @@
+[package]
+name = "safe-server"
+version = "0.1.0"
+edition = "2024"
+default-run = "safe-server"
+
+[[bin]]
+name = "safe-server"
+path = "src/main.rs"
+
+[[bin]]
+name = "export_openapi"
+path = "src/bin/export_openapi.rs"
+
+[features]
+default = ["core", "network_zeek", "packet_capture", "threat_hunting", "mobile_shield", "ai_risk"]
+core = []
+network_zeek = []
+packet_capture = []
+threat_hunting = []
+mobile_shield = []
+ai_risk = []
+
+[dependencies]
+safe-domain.workspace = true
+safe-app.workspace = true
+safe-infra.workspace = true
+safe-entitlements.workspace = true
+axum = { workspace = true, features = ["multipart"] }
+tokio.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+sea-orm.workspace = true
+uuid.workspace = true
+utoipa = { version = "4.2.3", features = ["axum_extras", "uuid", "chrono", "decimal"] }
+tower-http = { workspace = true, features = ["cors"] }

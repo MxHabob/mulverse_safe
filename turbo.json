@@ -1,0 +1,117 @@
+{
+  "globalDependencies": ["**/.env", ".env.example"],
+  "ui": "stream",
+  "tasks": {
+    "topo": {
+      "dependsOn": ["^topo"]
+    },
+    "generate:api": {
+      "dependsOn": ["^generate:api"],
+      "outputs": ["apps/api-rust/openapi/**", "packages/sdk/**"]
+    },
+    "generate:sdk": {
+      "dependsOn": ["generate:api"],
+      "outputs": ["packages/sdk/**"]
+    },
+    "build": {
+      "inputs": ["$TURBO_DEFAULT$", ".env"],
+      "dependsOn": ["^build"],
+      "env": ["EXPO_PUBLIC_MULVERSE_API_URL", "VITE_*"],
+      "outputs": [
+        ".svelte-kit/**",
+        ".expo/**",
+        "dist/**",
+        "build/**",
+        "lib/**",
+        "target/release/**"
+      ]
+    },
+    "start": {
+      "cache": false
+    },
+    "test": {
+      "cache": false
+    },
+    "dev": {
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.example"],
+      "persistent": true,
+      "cache": false,
+      "env": [
+        "APP_ENV",
+        "SAFE_ENV",
+        "PORT",
+        "CORS_ORIGINS",
+        "BIND_HOST",
+        "MAX_REQUEST_BYTES",
+        "TAURI_DEV_HOST",
+        "VITE_API_URL",
+        "EXPO_PUBLIC_API_URL",
+        "MULVERSE_API_URL",
+        "MULVERSE_SAFE_ENCRYPTION_KEY",
+        "EXPO_PUBLIC_MULVERSE_API_URL"
+      ],
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "JWT_SECRET",
+        "GEMINI_API_KEY",
+        "OPENAI_API_KEY"
+      ]
+    },
+    "start:tunnel": {
+      "persistent": true,
+      "cache": false
+    },
+    "android:device": {
+      "cache": false
+    },
+    "prebuild:clean": {
+      "cache": false
+    },
+    "jobs": {
+      "persistent": true,
+      "cache": false
+    },
+    "format": {},
+    "lint": {
+      "dependsOn": ["^topo"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "@safe/web#typecheck": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
+    "tauri:build": {
+      "cache": false
+    },
+    "tauri:dev": {
+      "persistent": true,
+      "cache": false,
+      "env": ["TAURI_DEV_HOST", "VITE_*"]
+    },
+    "tauri:staging": {
+      "persistent": true,
+      "cache": false,
+      "env": ["TAURI_DEV_HOST", "VITE_*"]
+    },
+    "tauri:prod": {
+      "persistent": true,
+      "cache": false,
+      "env": ["TAURI_DEV_HOST", "VITE_*"]
+    },
+    "tauri:build:staging": {
+      "cache": false,
+      "env": ["VITE_*"]
+    },
+    "tauri:build:prod": {
+      "cache": false,
+      "env": ["VITE_*"],
+      "passThroughEnv": [
+        "TAURI_SIGNING_PRIVATE_KEY",
+        "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"
+      ]
+    }
+  }
+}
