@@ -37,6 +37,7 @@
         "@safe/icons": "workspace:*",
         "@safe/schemas": "workspace:*",
         "@safe/sdk": "workspace:*",
+        "@safe/tokens": "workspace:*",
         "@tanstack/query-async-storage-persister": "5.104.2",
         "@tanstack/query-core": "5.104.2",
         "@tanstack/react-query": "5.104.2",
@@ -103,6 +104,7 @@
         "@safe/icons": "workspace:*",
         "@safe/schemas": "workspace:*",
         "@safe/sdk": "workspace:*",
+        "@safe/svelte-grid": "workspace:*",
         "@safe/ui": "workspace:*",
         "@safe/utils": "workspace:*",
         "@tanstack/svelte-query": "^6.1.40",
@@ -185,6 +187,25 @@
         "typescript": "catalog:",
       },
     },
+    "packages/svelte-grid": {
+      "name": "@safe/svelte-grid",
+      "version": "2.0.0",
+      "dependencies": {
+        "@safe/icons": "workspace:*",
+        "@safe/ui": "workspace:*",
+      },
+      "devDependencies": {
+        "svelte": "^5.56.1",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "svelte": "^5.0.0",
+      },
+    },
+    "packages/tokens": {
+      "name": "@safe/tokens",
+      "version": "1.0.0",
+    },
     "packages/translation": {
       "name": "@safe/translation",
       "version": "1.0.0",
@@ -206,6 +227,7 @@
         "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
         "@internationalized/date": "^3.12.0",
         "@safe/icons": "workspace:*",
+        "@safe/tokens": "workspace:*",
         "@safe/translation": "workspace:*",
         "@safe/utils": "workspace:*",
         "bits-ui": "^2.16.3",
@@ -781,6 +803,10 @@
     "@safe/schemas": ["@safe/schemas@workspace:packages/schemas"],
 
     "@safe/sdk": ["@safe/sdk@workspace:packages/sdk"],
+
+    "@safe/svelte-grid": ["@safe/svelte-grid@workspace:packages/svelte-grid"],
+
+    "@safe/tokens": ["@safe/tokens@workspace:packages/tokens"],
 
     "@safe/translation": ["@safe/translation@workspace:packages/translation"],
 

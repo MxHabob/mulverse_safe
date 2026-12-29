@@ -1,0 +1,13 @@
+{
+  "name": "@safe/tokens",
+  "version": "1.0.0",
+  "private": true,
+  "exports": {
+    ".": "./tokens.json",
+    "./theme.css": "./theme.css"
+  },
+  "scripts": {
+    "generate": "bun generate.ts",
+    "test": "bun generate.ts --check"
+  }
+}

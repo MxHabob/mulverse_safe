@@ -11,31 +11,10 @@
 // Scale types
 // ---------------------------------------------------------------------------
 
-/** Named spacing steps defined in `global.css` via `--spacing-*`. */
-export type SpacingScale =
-  | "half"
-  | "one"
-  | "two"
-  | "three"
-  | "four"
-  | "five"
-  | "six"
-  | "eight"
-  | "ten"
-  | "twelve"
-  | "sixteen";
+import type tokens from "@safe/tokens";
 
-/** Named radius steps defined in `global.css` via `--radius-*`. */
-export type RadiusScale =
-  | "none"
-  | "xs"
-  | "sm"
-  | "md"
-  | "lg"
-  | "xl"
-  | "2xl"
-  | "3xl"
-  | "full";
+export type SpacingScale = keyof typeof tokens.spacing;
+export type RadiusScale = keyof typeof tokens.radius;
 
 // ---------------------------------------------------------------------------
 // Class look-up maps

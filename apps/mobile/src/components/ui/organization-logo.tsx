@@ -31,7 +31,7 @@ export const OrganizationLogo = React.memo<OrganizationLogoProps>(
     uri,
     imageSource,
     color,
-    dotColor = "#A821D9",
+    dotColor,
     withContainer = false,
     containerStyle,
   }) => {
@@ -41,8 +41,8 @@ export const OrganizationLogo = React.memo<OrganizationLogoProps>(
     const [imageError, setImageError] = useState(false);
 
     // Primary arc color: in dark theme, high-contrast text/white or custom brand color
-    const primaryColor = color || (isDark ? "#FFFFFF" : theme.primary);
-    const resolvedDotColor = dotColor || "#A821D9";
+    const primaryColor = color || (isDark ? theme.text : theme.primary);
+    const resolvedDotColor = dotColor || theme.primaryLight;
 
     const resolvedLogoUrl = logoUrl ?? uri ?? null;
 
@@ -95,11 +95,11 @@ export const OrganizationLogo = React.memo<OrganizationLogoProps>(
               width: containerSize,
               height: containerSize,
               borderRadius: 24,
-              backgroundColor: isDark ? "#1C1929" : "#F5F3FF",
+              backgroundColor: theme.backgroundSelected,
               borderColor: isDark
                 ? "rgba(139, 92, 246, 0.3)"
                 : "rgba(139, 92, 246, 0.2)",
-              shadowColor: "#8B5CF6",
+              shadowColor: theme.primary,
               shadowOffset: { width: 0, height: 6 },
               shadowOpacity: 0.25,
               shadowRadius: 16,

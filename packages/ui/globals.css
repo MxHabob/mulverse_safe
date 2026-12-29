@@ -9,6 +9,7 @@
 @import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
 @import "@fontsource-variable/rubik";
 @import "tw-animate-css";
+@import "@safe/tokens/theme.css";
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant data-open (&[data-state="open"],
@@ -20,186 +21,18 @@
 @custom-variant data-unchecked (&[data-state="unchecked"],
 &[data-unchecked]);
 
-/* ============================================================
-   @safe/ui-svelte — S.C.R.A.P.S. Design System
-   ============================================================ */
-
 :root {
-  --radius: 0.5rem;
-  --duration-instant: 80ms;
-  --duration-fast: 120ms;
-  --duration-normal: 160ms;
+  --radius: var(--corner-lg);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-
-  /* Base — VS Code Light Modern neutral surfaces (zero color cast) */
-  --background: #f8f8f8;
-  --foreground: #1f1f1f;
-  --overlay: rgba(0, 0, 0, 0.14);
-
-  /* Surfaces */
-  --card: #ffffff;
-  --card-foreground: #1f1f1f;
-
-  --popover: #ffffff;
-  --popover-foreground: #1f1f1f;
-
-  /* Brand — Authoritative Educational / ERP Indigo-Violet */
-  --primary: #5b47b0;
-  --primary-foreground: #ffffff;
-  --primary-hover: #513ea3;
-  --primary-active: #45348f;
-  --primary-shadow: #3f2f82;
-
-  /* Neutral */
-  --secondary: #efefef;
-  --secondary-foreground: #1f1f1f;
-
-  --muted: #ececec;
-  --muted-foreground: #616161;
-
-  --accent: #e8e8e8;
-  --accent-foreground: #1f1f1f;
-
-  /* States */
-  --destructive: #c92a2a;
-  --destructive-foreground: #ffffff;
-  --destructive-hover: #b52222;
-  --destructive-active: #9e1c1c;
-  --destructive-shadow: #941b1b;
-  --success: #16794c;
-  --success-foreground: #ffffff;
-  --warning: #b45309;
-  --warning-foreground: #ffffff;
-  --info: #005fb8;
-  --info-foreground: #ffffff;
-
-  /* Inputs */
-  --border: #dcdcdc;
-  --border-hover: #c2c2c2;
-  --input: #e2e2e2;
-  --ring: #5b47b0;
-  --btn-shadow: #b8b8b8;
-  --btn-shadow-hover: #a3a3a3;
-
-  /* Charts */
-  --chart-1: #5b47b0;
-  --chart-2: #005fb8;
-  --chart-3: #16794c;
-  --chart-4: #c48f29;
-  --chart-5: #c92a2a;
-
-  /* Sidebar */
-  --sidebar: #f3f3f3;
-  --sidebar-foreground: #1f1f1f;
-
-  --sidebar-primary: #5b47b0;
-  --sidebar-primary-foreground: #ffffff;
-
-  --sidebar-accent: #e8e8e8;
-  --sidebar-accent-foreground: #1f1f1f;
-
-  --sidebar-border: #dcdcdc;
-  --sidebar-ring: #5b47b0;
-
-  /* Brand Palette */
-  --brand-purple: #5b47b0;
-  --brand-purple-light: #7c68cc;
-  --brand-purple-dark: #45348f;
-
-  --brand-lime: #5da66b;
-  --brand-lime-dark: #438550;
-
-  --brand-pink: #cc337a;
-  --brand-pink-light: #db5292;
-
-  --brand-violet: #1f1f1f;
-  --brand-indigo: #005fb8;
-  --brand-rose: #c92a2a;
 }
-.dark {
-  /* Base — VS Code Dark Modern pure neutral grays (zero purple/blue cast) */
-  --background: #181818;
-  --foreground: #e0e0e0;
 
-  /* Surfaces */
-  --card: #1f1f1f;
-  --card-foreground: #e0e0e0;
-
-  --popover: #252525;
-  --popover-foreground: #e0e0e0;
-
-  /* Brand */
-  --primary: #6d56c8;
-  --primary-foreground: #ffffff;
-  --primary-hover: #7861d4;
-  --primary-active: #5b47b0;
-  --primary-shadow: #45348f;
-
-  /* Neutral */
-  --secondary: #2a2a2a;
-  --secondary-foreground: #e0e0e0;
-
-  --muted: #262626;
-  --muted-foreground: #969696;
-
-  --accent: #2e2e2e;
-  --accent-foreground: #e0e0e0;
-
-  /* Inputs */
-  --border: #333333;
-  --border-hover: #454545;
-  --input: #2d2d2d;
-  --ring: #836ee0;
-  --btn-shadow: #3d3d3d;
-  --btn-shadow-hover: #4a4a4a;
-
-  /* States */
-  --destructive: #d33636;
-  --destructive-foreground: #ffffff;
-  --destructive-hover: #df4444;
-  --destructive-active: #b82828;
-  --destructive-shadow: #8f1d1d;
-  --success: #1e8e5a;
-  --success-foreground: #ffffff;
-  --warning: #d98218;
-  --warning-foreground: #181818;
-  --info: #0078d4;
-  --info-foreground: #ffffff;
-
-  /* Charts */
-  --chart-1: #836ee0;
-  --chart-2: #3794ff;
-  --chart-3: #3fb97c;
-  --chart-4: #d9a741;
-  --chart-5: #e05d5d;
-
-  /* Sidebar */
-  --sidebar: #181818;
-  --sidebar-foreground: #cccccc;
-
-  --sidebar-primary: #6d56c8;
-  --sidebar-primary-foreground: #ffffff;
-
-  --sidebar-accent: #2a2a2a;
-  --sidebar-accent-foreground: #e0e0e0;
-
-  --sidebar-border: #2b2b2b;
-  --sidebar-ring: #836ee0;
-
-  /* Brand Palette */
-  --brand-purple: #836ee0;
-  --brand-purple-light: #9e8ceb;
-  --brand-purple-dark: #5b47b0;
-
-  --brand-lime: #72bd80;
-  --brand-lime-dark: #549c62;
-
-  --brand-pink: #db5292;
-  --brand-pink-light: #e673a8;
-
-  --brand-violet: #e0e0e0;
-  --brand-indigo: #3794ff;
-  --brand-rose: #e05d5d;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @theme inline {
@@ -215,17 +48,22 @@
   --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
 
   /* Radius */
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-sm: var(--corner-sm);
+  --radius-md: var(--corner-md);
+  --radius-lg: var(--corner-lg);
+  --radius-xl: var(--corner-xl);
+  --radius-2xl: var(--corner-2xl);
+  --radius-3xl: var(--corner-3xl);
 
   /* Theme Mapping */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-overlay: var(--overlay);
+  --color-overlay: color-mix(in srgb, var(--overlay) 30%, transparent);
+  --color-surface: var(--surface);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-text: var(--brand-text);
+  --color-brand-tint: var(--brand-tint);
+  --color-error: var(--error);
 
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -354,7 +192,7 @@
 }
 
 /* ============================================================
-   S.C.R.A.P.S. TACTILE COMPONENTS
+   Mulverse Safe controls
    ============================================================ */
 
 @utility btn-tactile {
@@ -374,7 +212,8 @@
   }
 }
 
-.btn-tactile-primary {
+.btn-tactile-primary,
+.btn-tactile-lime {
   @apply btn-tactile bg-primary text-primary-foreground;
   box-shadow:
     0 2px 0 0 var(--primary-shadow),
@@ -418,24 +257,6 @@
   }
 }
 
-.btn-tactile-lime {
-  @apply btn-tactile text-sm font-semibold;
-  background-color: #9be048;
-  color: #1a240e;
-  box-shadow:
-    0 2px 0 0 #6ea82b,
-    0 1px 3px 0 rgba(0, 0, 0, 0.14);
-  &:hover {
-    background-color: #a6e854;
-    box-shadow:
-      0 2px 0 0 #6ea82b,
-      0 4px 10px -2px rgba(0, 0, 0, 0.18);
-  }
-  &:active {
-    background-color: #8dd13b;
-    box-shadow: 0 0 0 0 #6ea82b;
-  }
-}
 
 .dark .btn-tactile {
   box-shadow:
@@ -448,22 +269,6 @@
   }
   &:active {
     box-shadow: 0 0 0 0 var(--btn-shadow, #3d3d3d);
-  }
-}
-
-.dark .btn-tactile-primary {
-  box-shadow:
-    0 2px 0 0 var(--primary-shadow),
-    0 1px 4px 0 rgba(0, 0, 0, 0.45);
-  &:hover {
-    background-color: var(--primary-hover);
-    box-shadow:
-      0 2px 0 0 var(--primary-shadow),
-      0 4px 14px -2px rgba(0, 0, 0, 0.55);
-  }
-  &:active {
-    background-color: var(--primary-active);
-    box-shadow: 0 0 0 0 var(--primary-shadow);
   }
 }
 
@@ -483,21 +288,6 @@
   }
 }
 
-.dark .btn-tactile-lime {
-  box-shadow:
-    0 2px 0 0 #558520,
-    0 1px 4px 0 rgba(0, 0, 0, 0.45);
-  &:hover {
-    background-color: #a6e854;
-    box-shadow:
-      0 2px 0 0 #558520,
-      0 4px 14px -2px rgba(0, 0, 0, 0.55);
-  }
-  &:active {
-    background-color: #8dd13b;
-    box-shadow: 0 0 0 0 #558520;
-  }
-}
 
 @utility input-sunken {
   @apply w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow] duration-100;
@@ -808,6 +598,6 @@
 
   .text-gradient-brand {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, #5b47b0, #72bd80);
+    background-image: linear-gradient(135deg, var(--brand-text), var(--brand-accent));
   }
 }

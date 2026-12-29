@@ -1,5 +1,5 @@
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import palette from "@/lib/theme-palette.json";
+import palette from "@safe/tokens";
 
 export function useTheme() {
   const colors = useColorScheme() === "dark" ? palette.dark : palette.light;

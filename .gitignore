@@ -101,3 +101,13 @@ gitbutler/
 .orbis-license/*
 
 some/*
+
+# Mulverse Safe — reference repos, captures, keystores, and runtime data
+some/
+*.pcap
+*.pcapng
+*.keystore
+*.jks
+*.apk
+*.aab
+.safe.*

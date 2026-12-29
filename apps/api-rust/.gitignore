@@ -1,0 +1,18 @@
+/target/
+**/*.rs.bk
+*.pdb
+
+# Env & Local DB
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# License & Capture Runtime Files
+.safe.*
+*.pcap
+*.pcapng

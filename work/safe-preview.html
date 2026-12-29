@@ -1,0 +1,101 @@
+<div id="safe-review" lang="ar" dir="rtl">
+  <style>
+    #safe-review {
+      --paper:light-dark(#fff,#0a0a0a);
+      --base:light-dark(#fafafa,#18181b);
+      --inset:light-dark(#f4f4f5,#1f1f23);
+      --type:light-dark(#18181b,#fafafa);
+      --note:light-dark(#52525b,#a1a1aa);
+      --brand:light-dark(#d32f2f,#ef5350);
+      --danger:light-dark(#b91c1c,#fca5a5);
+      --success:light-dark(#166534,#86efac);
+      --edge:light-dark(#e4e4e7,#27272a);
+      --radius:8px;
+      font:14px/1.7 "IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif;
+      color:var(--type); container-type:inline-size;
+    }
+    #safe-review * {box-sizing:border-box}
+    #safe-review .stage {background:var(--inset);border-radius:12px;padding:12px;display:grid;grid-template-columns:1.3fr 1fr;gap:12px}
+    #safe-review article {min-width:0;background:var(--paper);border:1px solid var(--edge);border-radius:var(--radius);overflow:hidden}
+    #safe-review header {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--edge);background:var(--base);font-weight:600}
+    #safe-review .emblem {width:18px;height:20px;background:var(--brand);clip-path:polygon(50% 0,100% 15%,100% 56%,85% 79%,50% 100%,15% 79%,0 56%,0 15%);display:grid;place-items:center}
+    #safe-review .emblem::after {content:"";width:9px;height:4px;border-left:2px solid white;border-bottom:2px solid white;transform:translateY(-1px) rotate(-45deg)}
+    #safe-review header strong {font:600 15px/1.4 system-ui;letter-spacing:-.3px}
+    #safe-review header span {margin-inline-start:auto;font-size:12px;color:var(--note)}
+    #safe-review svg {color:var(--brand);width:19px;height:19px;flex:none}
+    #safe-review .detail {padding:18px}
+    #safe-review h2 {font-size:21px;font-weight:650;margin:10px 0 6px;line-height:1.55;letter-spacing:normal}
+    #safe-review p {color:var(--note);margin:0}
+    #safe-review .flag {display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;color:var(--success);border-radius:5px;background:color-mix(in srgb,currentColor 8%,var(--paper));padding:3px 9px}
+    #safe-review .flag svg {color:inherit;width:15px}
+    #safe-review .risk {color:var(--danger)}
+    #safe-review bdi {font:500 13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+    #safe-review .events {list-style:none;margin:16px 0 0;padding:0}
+    #safe-review li {display:flex;gap:10px;align-items:baseline;padding:8px 0;position:relative}
+    #safe-review li::before {content:"";width:8px;height:8px;flex:none;border:2px solid var(--note);background:var(--paper);border-radius:50%;box-sizing:border-box;z-index:1}
+    #safe-review li:first-child::before {border-color:var(--brand);background:var(--brand)}
+    #safe-review li:not(:last-child)::after {content:"";position:absolute;inset-inline-start:3.5px;top:20px;height:100%;width:1px;background:var(--edge)}
+    #safe-review time {font:12px ui-monospace,monospace;color:var(--note)}
+    #safe-review blockquote {margin:14px 0;background:var(--inset);border-radius:5px;padding:12px 14px;border:0;border-inline-start:3px solid var(--brand);color:var(--type)}
+    #safe-review blockquote bdi {display:block;margin-top:5px;text-align:right}
+    #safe-review details {border-top:1px solid var(--edge);margin-top:10px}
+    #safe-review summary {font-weight:600;color:var(--type);padding:12px 0 2px;min-height:44px}
+    #safe-review summary::marker {color:var(--brand)}
+    #safe-review .phone summary {background:#d32f2f;color:white;border-radius:6px;padding:10px 12px;text-align:center;margin-top:14px}
+    #safe-review .phone summary::marker {color:white}
+    #safe-review .phone details {border:0}
+    #safe-review details p {padding:5px 0 8px}
+    @container (max-width:610px) {#safe-review .stage {grid-template-columns:1fr;padding:8px;gap:10px}}
+  </style>
+  <div class="stage" aria-label="مثال توضيحي ببيانات تجريبية">
+    <article>
+      <header><div class="emblem" aria-hidden="true"></div><strong dir="ltr">Mulverse Safe</strong><span>حوادث الفرع</span></header>
+      <div class="detail">
+        <span class="flag"><i data-lucide="check" aria-hidden="true"></i>تأكّد الحظر</span>
+        <h2>حُظر الاتصال بموقع تصيّد</h2>
+        <p>حاسوب الاستقبال · <bdi dir="ltr">DESK-04</bdi></p>
+        <ul class="events">
+          <li><time dir="ltr">09:41</time>رصد الجهاز رابطًا ضارًا</li>
+          <li><time dir="ltr">09:41</time>أكّدت البوابة منع الاتصال</li>
+          <li><time dir="ltr">09:42</time>بقي الجهاز متصلًا بالشبكة</li>
+        </ul>
+        <details>
+          <summary class="cursor-interaction">لماذا لم يُعزل الجهاز؟</summary>
+          <p>رصد الجهاز والبوابة المحاولة نفسها. تتطلب سياسة الفرع دليلًا إضافيًا على إصابة الجهاز قبل عزله.</p>
+        </details>
+      </div>
+    </article>
+    <article class="phone">
+      <header><i data-lucide="scan-line" aria-hidden="true"></i>نتيجة فحص الرسالة<span>على الهاتف</span></header>
+      <div class="detail">
+        <span class="flag risk"><i data-lucide="triangle-alert" aria-hidden="true"></i>احتمال احتيال مرتفع</span>
+        <h2>لا تشارك رمز التحقق</h2>
+        <p>تطلب الرسالة رمزًا سريًا عبر موقع يختلف عن موقع البنك.</p>
+        <blockquote>أكّد حسابك خلال ٥ دقائق بإدخال الرمز<bdi dir="ltr">verify-bank.example</bdi></blockquote>
+        <p>افتح تطبيق البنك بنفسك للتحقق من حسابك.</p>
+        <details>
+          <summary class="cursor-interaction">شاركت الرمز بالفعل</summary>
+          <p>تواصل فورًا مع البنك من تطبيقه الرسمي واطلب تأمين حسابك ومراجعة آخر العمليات.</p>
+        </details>
+      </div>
+    </article>
+  </div>
+</div>
+<script>
+{
+  const preview = document.getElementById("safe-review");
+  const options = {radius:8, theme:"inherit"};
+  function applyAppearance() {
+    preview.style.setProperty("--radius", options.radius + "px");
+    preview.style.colorScheme = options.theme;
+  }
+  applyAppearance();
+  if (globalThis.Tweak) {
+    const controls = new Tweak({container:preview,onChange:applyAppearance});
+    controls.addSelect(options,"theme",{label:"المظهر",options:[
+      {label:"حسب النظام",value:"inherit"},{label:"فاتح",value:"light"},{label:"داكن",value:"dark"}
+    ]});
+    controls.addSlider(options,"radius",{label:"استدارة الحواف",min:4,max:24,step:2,unit:"px"});
+  }
+}
+</script>

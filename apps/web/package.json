@@ -20,6 +20,7 @@
     "@safe/icons": "workspace:*",
     "@safe/schemas": "workspace:*",
     "@safe/sdk": "workspace:*",
+    "@safe/svelte-grid": "workspace:*",
     "@safe/ui": "workspace:*",
     "@safe/utils": "workspace:*",
     "@tanstack/svelte-query": "^6.1.40",

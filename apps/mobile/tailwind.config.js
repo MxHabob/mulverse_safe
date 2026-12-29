@@ -1,5 +1,10 @@
 const plugin = require("tailwindcss/plugin");
-const palette = require("./src/lib/theme-palette.json");
+const palette = require("@safe/tokens");
+
+const pixels = (scale) =>
+  Object.fromEntries(
+    Object.entries(scale).map(([name, value]) => [name, value + "px"]),
+  );
 
 const tokenNames = Object.keys(palette.light);
 const cssVariables = (colors) =>
@@ -30,6 +35,9 @@ module.exports = {
   theme: {
     extend: {
       colors,
+      spacing: pixels(palette.spacing),
+      borderRadius: pixels(palette.radius),
+      fontSize: pixels(palette.type),
       fontFamily: {
         sans: ["IBMPlexSansArabic_400Regular", "System", "sans-serif"],
         mono: ["JetBrainsMono_400Regular", "monospace"],
