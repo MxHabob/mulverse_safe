@@ -738,7 +738,7 @@ pub fn generate_installation_id() -> String {
 }
 
 /// Validate a product key format: `SAFE-XXXXX-XXXXX-XXXXX-XXXXX`
-/// 5 segments of 5 alphanumeric characters each, separated by hyphens (29 chars total).
+/// The SAFE prefix is followed by four groups of five alphanumeric characters.
 pub fn validate_product_key(key: &str) -> Result<(), String> {
     let trimmed = key.trim().to_uppercase();
 
@@ -1031,7 +1031,8 @@ mod tests {
     fn test_validate_product_key_valid() {
         assert!(validate_product_key("SAFE-ABCDE-FGHIJ-KLMNO-PQRST").is_ok());
         assert!(validate_product_key("SAFE-12345-67890-ABCDE-FGHIJ").is_ok());
-        assert!(validate_product_key("orbis-abcde-fghij-klmno-pqrst").is_ok());
+        assert!(validate_product_key("safe-abcde-fghij-klmno-pqrst").is_ok());
+        assert!(validate_product_key("orbis-abcde-fghij-klmno-pqrst").is_err());
     }
 
     #[test]

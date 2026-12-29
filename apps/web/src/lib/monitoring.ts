@@ -5,7 +5,7 @@ import type {
   ThreatSeverity,
   ZeekAlert,
 } from "@safe/sdk";
-import { api } from "./api/client";
+import { api, canSendKey } from "./api/client";
 
 export type Snapshot = {
   devices: NetworkDevice[];
@@ -17,8 +17,16 @@ export type Snapshot = {
 export type Section = "overview" | keyof Snapshot;
 export const levels: ThreatSeverity[] = ["critical", "high", "medium", "low"];
 
-export async function loadSnapshot(signal: AbortSignal): Promise<Snapshot> {
-  const options = { signal, throwOnError: true } as const;
+export async function loadSnapshot(signal: AbortSignal, key: string) {
+  if (!canSendKey() || !key.trim())
+    throw new Error("Missing secure reader session");
+  const options = {
+    signal,
+    throwOnError: true,
+    redirect: "error",
+    cache: "no-store",
+    headers: { Authorization: "Bearer " + key },
+  } as const;
   const [devices, incidents, alerts, sessions] = await Promise.all([
     api.listDevices(options),
     api.listIncidents(options),
@@ -33,7 +41,10 @@ export async function loadSnapshot(signal: AbortSignal): Promise<Snapshot> {
   };
   if (!Object.values(snapshot).every(Array.isArray))
     throw new Error("Unexpected response");
-  return snapshot;
+  const truncated = [devices, incidents, alerts, sessions].some(
+    (result) => result.response.headers.get("x-safe-truncated") === "true",
+  );
+  return { snapshot, truncated };
 }
 
 export function startOfDay(date: Date, offset = 0) {

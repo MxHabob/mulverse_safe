@@ -5,7 +5,7 @@
     Calendar, ChevronDown, ArrowDownTray, Sidebar, BuildingOffice, XMark, InfoCircle
   } from "@safe/icons/svelte";
   import type { ThreatSeverity } from "@safe/sdk";
-  import { configuredApi } from "#lib/api/client";
+  import { apiUrl, canSendKey, configuredApi } from "#lib/api/client";
   import { dailyCounts, loadSnapshot, startOfDay, type Snapshot, type Section } from "#lib/monitoring";
   import { previewSnapshot } from "#lib/preview";
   import Activity from "#lib/Activity.svelte";
@@ -29,6 +29,9 @@
   let now=$state(new Date());
   let demo=$state(!configuredApi);
   let live=$state<Snapshot>();
+  let readerKey=$state("");
+  let draftKey=$state("");
+  let truncated=$state(false);
   let loading=$state(false);
   let failed=$state(false);
   let request:AbortController|undefined;
@@ -83,7 +86,9 @@
   async function refresh() {
     request?.abort();
     failed=false;
-    if(demo){
+    if(demo || !readerKey){
+      request=undefined;
+      truncated=false;
       live=undefined;
       loading=false;
       now=new Date();
@@ -94,14 +99,17 @@
     loading=true;
     const timeout=setTimeout(()=>controller.abort(),10000);
     try {
-      const data=await loadSnapshot(controller.signal);
+      const data=await loadSnapshot(controller.signal,readerKey);
       if(request===controller && !demo){
-        live=data;
+        live=data.snapshot;
+        truncated=data.truncated;
         now=new Date();
       }
     } catch {
       if(request===controller && !demo){
         failed=true;
+        readerKey="";
+        truncated=false;
         live=undefined;
       }
     } finally {
@@ -110,11 +118,17 @@
     }
   }
 
+  function disconnect(){
+    readerKey="";
+    draftKey="";
+    navigate("overview");
+    void refresh();
+  }
+
   function workspace(event:Event){
     demo=(event.currentTarget as HTMLSelectElement).value==="demo";
     localStorage.setItem("safe.workspace",demo?"demo":"connected");
-    navigate("overview");
-    void refresh();
+    disconnect();
   }
 
   onMount(()=>{
@@ -198,7 +212,7 @@
       <span class="divider">/</span><strong>{title}</strong>
       <div class="actions">
         {#if demo}<span class="demo-tag"><InfoCircle size={14}/>{copy("بيانات تجريبية","Demo data")}</span>{/if}
-        <button class="icon-action" title={copy("تحديث البيانات","Refresh")} aria-label={copy("تحديث البيانات","Refresh")} disabled={loading} onclick={refresh}><Refresh size={18}/></button>
+        <button class="icon-action" title={copy("تحديث البيانات","Refresh")} aria-label={copy("تحديث البيانات","Refresh")} disabled={loading||(!demo&&!readerKey)} onclick={refresh}><Refresh size={18}/></button>
         <button class="icon-action" aria-label={copy("تبديل المظهر","Switch theme")} onclick={()=>theme(dark?"light":"dark")}>
           {#if dark}<Sun size={19}/>{:else}<Moon size={19}/>{/if}
         </button>
@@ -226,16 +240,43 @@
             </select>
             <ChevronDown size={14}/>
           </label>
-          <button class="primary-btn" disabled={!recent||!records||loading} onclick={()=>records?.exportRows()}>
-            <ArrowDownTray size={17}/>{copy("تصدير التقرير","Export report")}
+          {#if readerKey}
+            <button class="language" onclick={disconnect}>{copy("قطع الاتصال","Disconnect")}</button>
+          {/if}
+          <button class="primary-btn" disabled={!recent||!records||loading||truncated} onclick={()=>records?.exportRows()}>
+            <ArrowDownTray size={17}/>{section==="overview"?copy("تصدير الحوادث","Export incidents"):copy("تصدير التقرير","Export report")}
           </button>
         </div>
       </div>
 
-      {#if failed || (snapshot && Object.values(snapshot).every(rows=>rows.length===0))}
+      {#if truncated}
+        <p role="status" class="limit">{copy("تعرض اللوحة أحدث 1000 سجل لكل فئة كحد أقصى. الأعداد جزئية والتصدير معطّل.","Only the latest 1,000 records per category are shown. Totals are partial and export is disabled.")}</p>
+      {/if}
+      {#if !demo && !readerKey}
+        <form class="panel blank" onsubmit={event=>{
+          event.preventDefault();
+          if(!canSendKey()||!draftKey.trim())return;
+          readerKey=draftKey.trim();
+          draftKey="";
+          void refresh();
+        }}>
+          <ShieldCheck size={42}/>
+          <h2>{copy("الاتصال بالمؤسسة","Connect to organization")}</h2>
+          <bdi>{apiUrl}</bdi>
+          {#if canSendKey()}
+            <p>{copy("استخدم مفتاح القراءة. يُحذف عند قطع الاتصال أو إعادة تحميل الصفحة.","Use a reader key. It is cleared on disconnect or page reload.")}</p>
+            <input class="reader-key" type="password" dir="ltr" autocomplete="off" required minlength="32" maxlength="256" bind:value={draftKey}
+              aria-label={copy("مفتاح القراءة","Reader key")} placeholder={copy("مفتاح القراءة","Reader key")}/>
+            {#if failed}<p role="alert">{copy("تعذّر تحميل البيانات. تحقق من المفتاح وتوفّر الخادم.","Could not load data. Check your key and server availability.")}</p>{/if}
+            <button class="primary-btn" disabled={draftKey.trim().length<32}>{copy("اتصال","Connect")}</button>
+          {:else}
+            <p role="alert">{copy("يلزم اتصال HTTPS آمن بخادم المؤسسة.","A secure HTTPS connection is required.")}</p>
+          {/if}
+        </form>
+      {:else if snapshot && Object.values(snapshot).every(rows=>rows.length===0)}
         <div class="panel blank">
           <ShieldCheck size={42}/>
-          <h2>{failed?copy("تعذّر تحميل بيانات المؤسسة","Unable to load organization data"):copy("لم تصل بيانات المراقبة بعد","No monitoring data received yet")}</h2>
+          <h2>{copy("لم تصل بيانات المراقبة بعد","No monitoring data received yet")}</h2>
           <p>{copy("لا يمكن تأكيد حالة الحماية حاليًا.","Protection status cannot be verified yet.")}</p>
           <button class="primary-btn" onclick={refresh} disabled={loading}>{copy("إعادة المحاولة","Retry")}</button>
         </div>

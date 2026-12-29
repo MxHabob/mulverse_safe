@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Search, ShieldCheck, Computer, GlobeAlt, Document, XMark } from "@safe/icons/svelte";
   import { downloadReport, formatTime, levels, type Snapshot } from "./monitoring";
-  import type { IncidentStatus, ThreatSeverity } from "@safe/sdk";
+  import type { IncidentAssessment, IncidentStatus, ThreatSeverity } from "@safe/sdk";
 
   let { data, ar, section, overview, labels, level=$bindable(), status=$bindable(), showAll, demo }:{
     data:Snapshot; ar:boolean; section:keyof Snapshot; overview:boolean;
@@ -20,12 +20,28 @@
     sessions:[copy("الجلسة","Session"),copy("الواجهة","Interface"),copy("الحزم","Packets"),copy("الحجم بالبايت","Bytes"),copy("وقت البدء","Started")]
   }[section]);
 
-  type Row = {id:string; cells:string[]; severity?:ThreatSeverity; status?:IncidentStatus; note:string};
+  type Row = {id:string; cells:string[]; severity?:ThreatSeverity; status?:IncidentStatus; note:string; assessment?:IncidentAssessment|null};
+  const recommendations=$derived({
+    investigate:copy("تحقق من النشاط","Investigate activity"),
+    block_destination:copy("حظر الوجهة","Block destination"),
+    request_approval:copy("طلب موافقة المسؤول","Request approval"),
+    isolate_device:copy("عزل الجهاز","Isolate device")
+  });
+  const evidence=$derived({
+    suspicious_connection:copy("اتصال مشبوه","Suspicious connection"),
+    confirmed_malicious_connection:copy("اتصال ضار مؤكّد","Confirmed malicious connection"),
+    malicious_execution:copy("تشغيل ملف ضار","Malicious execution")
+  });
+  function incidentTitle(assessment:IncidentAssessment){
+    if(assessment.evidence.includes("malicious_execution") && assessment.evidence.includes("confirmed_malicious_connection"))
+      return copy("اتصال ضار وتشغيل ملف مرتبط","Malicious connection and execution");
+    return evidence[assessment.evidence.includes("malicious_execution")?"malicious_execution":assessment.evidence.includes("confirmed_malicious_connection")?"confirmed_malicious_connection":"suspicious_connection"];
+  }
   const rows=$derived.by(():Row[]=>{
     switch(section){
       case "incidents":return data.incidents.map(item=>({
-        id:item.id,severity:item.severity,status:item.status,note:item.description,
-        cells:[item.title,labels[item.severity],item.source,statusText[item.status][ar?0:1],formatTime(item.created_at,ar)]
+        id:item.id,severity:item.severity,status:item.status,note:item.description,assessment:item.assessment,
+        cells:[item.assessment?incidentTitle(item.assessment):item.title,labels[item.severity],item.source,statusText[item.status][ar?0:1],formatTime(item.created_at,ar)]
       }));
       case "devices":return data.devices.map(item=>({
         id:item.id,note:"MAC · "+item.mac_address,
@@ -45,6 +61,7 @@
   let search=$state("");
   let page=$state(0);
   let selected=$state<Row>();
+  const assessment=$derived(selected?.assessment);
   let dialog:HTMLDialogElement;
   const filtered=$derived(rows.filter(row=>
     (!level || level===row.severity) &&
@@ -132,7 +149,18 @@
   {#if selected}
     <header><h2>{selected.cells[0]}</h2><button class="icon-action" aria-label={copy("إغلاق","Close")} onclick={()=>dialog.close()}><XMark size={18}/></button></header>
     <div class="details">
-      <p>{selected.note}</p>
+      {#if assessment}
+        <p>{copy("توصية وقت التقييم","Recommendation at evaluation")} · <strong>{recommendations[assessment.recommendation]}</strong></p>
+        <small>{copy("لم يصل تأكيد بتنفيذ إجراء على الجهاز.","No device enforcement has been confirmed.")}</small>
+        <dl>
+          <div><dt>{copy("الأدلة","Evidence")}</dt><dd>{assessment.evidence.map(id=>evidence[id]).join(ar?"، ":", ")}</dd></div>
+          <div><dt>{copy("المصادر","Sensors")}</dt><dd>{assessment.sensors.map(sensor=>sensor==="gateway"?copy("البوابة","Gateway"):copy("الجهاز","Endpoint")).join(" · ")}</dd></div>
+          <div><dt>{copy("إصدار السياسة","Policy version")}</dt><dd>{assessment.policy_version}</dd></div>
+          <div><dt>{copy("وقت التقييم","Evaluated")}</dt><dd>{formatTime(assessment.evaluated_at,ar)}</dd></div>
+        </dl>
+      {:else}
+        <p>{selected.note}</p>
+      {/if}
       <dl>
         <div><dt>{copy("المعرّف","ID")}</dt><dd><bdi>{selected.id}</bdi></dd></div>
         {#each headers.slice(1) as field,i}

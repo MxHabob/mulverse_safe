@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { ActivateLicenseData, ActivateLicenseErrors, ActivateLicenseResponses, AnalyzeScamData, AnalyzeScamResponses, CheckLinkData, CheckLinkResponses, GetEntitlementsData, GetEntitlementsResponses, GetLatestRulesData, GetLatestRulesResponses, GetLicenseStateData, GetLicenseStateResponses, HealthCheckData, HealthCheckResponses, ListDevicesData, ListDevicesResponses, ListIncidentsData, ListIncidentsResponses, ListPcapSessionsData, ListPcapSessionsResponses, ListZeekAlertsData, ListZeekAlertsResponses, SubmitFeedbackData, SubmitFeedbackResponses } from './types.gen.js';
+import type { ActivateLicenseData, ActivateLicenseErrors, ActivateLicenseResponses, AnalyzeScamData, AnalyzeScamErrors, AnalyzeScamResponses, CheckLinkData, CheckLinkErrors, CheckLinkResponses, GetEntitlementsData, GetEntitlementsResponses, GetLatestRulesData, GetLatestRulesErrors, GetLatestRulesResponses, GetLicenseStateData, GetLicenseStateResponses, HealthCheckData, HealthCheckResponses, IngestEventData, IngestEventErrors, IngestEventResponses, ListDevicesData, ListDevicesErrors, ListDevicesResponses, ListIncidentsData, ListIncidentsErrors, ListIncidentsResponses, ListPcapSessionsData, ListPcapSessionsErrors, ListPcapSessionsResponses, ListZeekAlertsData, ListZeekAlertsErrors, ListZeekAlertsResponses, SubmitFeedbackData, SubmitFeedbackErrors, SubmitFeedbackResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -18,13 +18,39 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
 
-export const listDevices = <ThrowOnError extends boolean = false>(options?: Options<ListDevicesData, ThrowOnError>): RequestResult<ListDevicesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListDevicesResponses, unknown, ThrowOnError>({ url: '/api/v1/desktop/devices', ...options });
+export const listDevices = <ThrowOnError extends boolean = false>(options?: Options<ListDevicesData, ThrowOnError>): RequestResult<ListDevicesResponses, ListDevicesErrors, ThrowOnError> => (options?.client ?? client).get<ListDevicesResponses, ListDevicesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/desktop/devices',
+    ...options
+});
 
-export const listIncidents = <ThrowOnError extends boolean = false>(options?: Options<ListIncidentsData, ThrowOnError>): RequestResult<ListIncidentsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListIncidentsResponses, unknown, ThrowOnError>({ url: '/api/v1/desktop/incidents', ...options });
+export const ingestEvent = <ThrowOnError extends boolean = false>(options: Options<IngestEventData, ThrowOnError>): RequestResult<IngestEventResponses, IngestEventErrors, ThrowOnError> => (options.client ?? client).post<IngestEventResponses, IngestEventErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/desktop/events',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
-export const listPcapSessions = <ThrowOnError extends boolean = false>(options?: Options<ListPcapSessionsData, ThrowOnError>): RequestResult<ListPcapSessionsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListPcapSessionsResponses, unknown, ThrowOnError>({ url: '/api/v1/desktop/pcap/sessions', ...options });
+export const listIncidents = <ThrowOnError extends boolean = false>(options?: Options<ListIncidentsData, ThrowOnError>): RequestResult<ListIncidentsResponses, ListIncidentsErrors, ThrowOnError> => (options?.client ?? client).get<ListIncidentsResponses, ListIncidentsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/desktop/incidents',
+    ...options
+});
 
-export const listZeekAlerts = <ThrowOnError extends boolean = false>(options?: Options<ListZeekAlertsData, ThrowOnError>): RequestResult<ListZeekAlertsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListZeekAlertsResponses, unknown, ThrowOnError>({ url: '/api/v1/desktop/zeek/alerts', ...options });
+export const listPcapSessions = <ThrowOnError extends boolean = false>(options?: Options<ListPcapSessionsData, ThrowOnError>): RequestResult<ListPcapSessionsResponses, ListPcapSessionsErrors, ThrowOnError> => (options?.client ?? client).get<ListPcapSessionsResponses, ListPcapSessionsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/desktop/pcap/sessions',
+    ...options
+});
+
+export const listZeekAlerts = <ThrowOnError extends boolean = false>(options?: Options<ListZeekAlertsData, ThrowOnError>): RequestResult<ListZeekAlertsResponses, ListZeekAlertsErrors, ThrowOnError> => (options?.client ?? client).get<ListZeekAlertsResponses, ListZeekAlertsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/desktop/zeek/alerts',
+    ...options
+});
 
 export const getEntitlements = <ThrowOnError extends boolean = false>(options?: Options<GetEntitlementsData, ThrowOnError>): RequestResult<GetEntitlementsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetEntitlementsResponses, unknown, ThrowOnError>({ url: '/api/v1/entitlements', ...options });
 
@@ -39,7 +65,7 @@ export const activateLicense = <ThrowOnError extends boolean = false>(options: O
 
 export const getLicenseState = <ThrowOnError extends boolean = false>(options?: Options<GetLicenseStateData, ThrowOnError>): RequestResult<GetLicenseStateResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetLicenseStateResponses, unknown, ThrowOnError>({ url: '/api/v1/license/state', ...options });
 
-export const submitFeedback = <ThrowOnError extends boolean = false>(options: Options<SubmitFeedbackData, ThrowOnError>): RequestResult<SubmitFeedbackResponses, unknown, ThrowOnError> => (options.client ?? client).post<SubmitFeedbackResponses, unknown, ThrowOnError>({
+export const submitFeedback = <ThrowOnError extends boolean = false>(options: Options<SubmitFeedbackData, ThrowOnError>): RequestResult<SubmitFeedbackResponses, SubmitFeedbackErrors, ThrowOnError> => (options.client ?? client).post<SubmitFeedbackResponses, SubmitFeedbackErrors, ThrowOnError>({
     url: '/api/v1/mobile/feedback',
     ...options,
     headers: {
@@ -48,7 +74,7 @@ export const submitFeedback = <ThrowOnError extends boolean = false>(options: Op
     }
 });
 
-export const checkLink = <ThrowOnError extends boolean = false>(options: Options<CheckLinkData, ThrowOnError>): RequestResult<CheckLinkResponses, unknown, ThrowOnError> => (options.client ?? client).post<CheckLinkResponses, unknown, ThrowOnError>({
+export const checkLink = <ThrowOnError extends boolean = false>(options: Options<CheckLinkData, ThrowOnError>): RequestResult<CheckLinkResponses, CheckLinkErrors, ThrowOnError> => (options.client ?? client).post<CheckLinkResponses, CheckLinkErrors, ThrowOnError>({
     url: '/api/v1/mobile/links/check',
     ...options,
     headers: {
@@ -57,9 +83,9 @@ export const checkLink = <ThrowOnError extends boolean = false>(options: Options
     }
 });
 
-export const getLatestRules = <ThrowOnError extends boolean = false>(options?: Options<GetLatestRulesData, ThrowOnError>): RequestResult<GetLatestRulesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetLatestRulesResponses, unknown, ThrowOnError>({ url: '/api/v1/mobile/rules/latest', ...options });
+export const getLatestRules = <ThrowOnError extends boolean = false>(options?: Options<GetLatestRulesData, ThrowOnError>): RequestResult<GetLatestRulesResponses, GetLatestRulesErrors, ThrowOnError> => (options?.client ?? client).get<GetLatestRulesResponses, GetLatestRulesErrors, ThrowOnError>({ url: '/api/v1/mobile/rules/latest', ...options });
 
-export const analyzeScam = <ThrowOnError extends boolean = false>(options: Options<AnalyzeScamData, ThrowOnError>): RequestResult<AnalyzeScamResponses, unknown, ThrowOnError> => (options.client ?? client).post<AnalyzeScamResponses, unknown, ThrowOnError>({
+export const analyzeScam = <ThrowOnError extends boolean = false>(options: Options<AnalyzeScamData, ThrowOnError>): RequestResult<AnalyzeScamResponses, AnalyzeScamErrors, ThrowOnError> => (options.client ?? client).post<AnalyzeScamResponses, AnalyzeScamErrors, ThrowOnError>({
     url: '/api/v1/mobile/scam/analyze',
     ...options,
     headers: {

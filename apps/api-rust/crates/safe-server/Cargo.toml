@@ -37,3 +37,9 @@ sea-orm.workspace = true
 uuid.workspace = true
 utoipa = { version = "4.2.3", features = ["axum_extras", "uuid", "chrono", "decimal"] }
 tower-http = { workspace = true, features = ["cors"] }
+sha2.workspace = true
+hex.workspace = true
+subtle = "2"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }

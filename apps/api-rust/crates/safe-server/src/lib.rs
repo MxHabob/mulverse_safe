@@ -54,7 +54,9 @@ pub fn compiled_module_registry() -> ModuleRegistry {
         version = "0.1.0",
         description = "Mulverse Safe SaaS Cybersecurity Platform API"
     ),
+    modifiers(&MonitoringSecurity),
     paths(
+        api::desktop_defense_routes::ingest_event,
         api::health_routes::health_check,
         api::entitlement_routes::get_entitlements,
         api::license_routes::get_license_state,
@@ -76,8 +78,17 @@ pub fn compiled_module_registry() -> ModuleRegistry {
         api::license_routes::LicenseStateResponse,
         api::mobile_shield_routes::ScamAnalyzeRequest,
         api::mobile_shield_routes::LinkCheckRequest,
-        api::mobile_shield_routes::LinkCheckResponse,
+        safe_domain::entities::security::ReviewAction,
+        safe_domain::entities::security::ReviewVerdict,
         api::mobile_shield_routes::FeedbackRequest,
+        safe_domain::entities::telemetry::Sensor,
+        safe_domain::entities::telemetry::EvidenceKind,
+        safe_domain::entities::telemetry::Finding,
+        safe_domain::entities::telemetry::Observation,
+        safe_domain::entities::telemetry::TelemetryEvent,
+        safe_domain::entities::telemetry::Recommendation,
+        safe_domain::entities::telemetry::IncidentAssessment,
+        safe_domain::entities::telemetry::Receipt,
         safe_domain::entities::security::ThreatSeverity,
         safe_domain::entities::security::IncidentStatus,
         safe_domain::entities::security::NetworkDevice,
@@ -92,6 +103,7 @@ pub struct ApiDoc;
 
 pub fn build_router(state: AppState) -> Router {
     let cors = CorsLayer::new()
+        .expose_headers([axum::http::HeaderName::from_static("x-safe-truncated")])
         .allow_origin(Any)
         .allow_methods(Any)
         .allow_headers(Any);
@@ -99,6 +111,21 @@ pub fn build_router(state: AppState) -> Router {
     Router::new()
         .merge(api::health_routes::router())
         .nest("/api/v1", api::router())
+        .layer(axum::Extension(state.monitor.clone()))
         .layer(cors)
         .with_state(state)
+}
+pub mod access;
+
+struct MonitoringSecurity;
+impl utoipa::Modify for MonitoringSecurity {
+    fn modify(&self, api: &mut utoipa::openapi::OpenApi) {
+        use utoipa::openapi::security::{Http, HttpAuthScheme, SecurityScheme};
+        if let Some(components) = api.components.as_mut() {
+            components.add_security_scheme(
+                "monitoring_key",
+                SecurityScheme::Http(Http::new(HttpAuthScheme::Bearer)),
+            );
+        }
+    }
 }

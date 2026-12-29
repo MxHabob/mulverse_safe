@@ -1,0 +1,25 @@
+{
+  "version": "2026.12.1",
+  "highRisk": 65,
+  "weights": {
+    "secret": 75,
+    "pressure": 15,
+    "payment": 30,
+    "hidden": 20,
+    "redirect": 25,
+    "identity": 45,
+    "insecure": 15,
+    "opaque": 20,
+    "action": 20
+  },
+  "patterns": {
+    "negated": "(?:لا\\s+(?:تشارك|ترسل|تعط)|(?:do not|don't|never)\\s+(?:share|send|give))",
+    "secret": "(?:ارسل|ادخل|شارك|اعطني|زودني|(?:^|[^a-z])(?:send|share|enter|provide|give me))[^.،!؟\\n]{0,40}(?:رمز|كود|كلمة (?:مرور|المرور|السر)|otp|verification code|password)",
+    "pressure": "فورا|تعليق حساب|ايقاف حساب|خلال \\S+ (?:دقائق|دقيقة)|urgent|immediately|account (?:has been |will be )?(?:locked|suspended)",
+    "payment": "حول المبلغ|ادفع|دفع رسوم|سدد|transfer money|pay (?:now|the fee)",
+    "action": "^(?:wifi|tel|sms|smsto|intent|javascript|data|file|mailto|otpauth|geo|market|facetime|whatsapp|bitcoin|tg):",
+    "links": "(?:https?://|www\\.)[^\\s<>\"'،]+",
+    "bare": "^[^\\s/]+\\.[a-z]{2,}(?:[/?#]\\S*)?$",
+    "redirect": "^(?:www\\.)?(?:bit\\.ly|t\\.co|tinyurl\\.com|is\\.gd|shorturl\\.at)$"
+  }
+}

@@ -1,3 +1,4 @@
+use super::telemetry::IncidentAssessment;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -66,6 +67,8 @@ pub struct SecurityIncident {
     pub status: IncidentStatus,
     pub source: String,
     pub created_at: DateTime<Utc>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assessment: Option<IncidentAssessment>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -74,7 +77,10 @@ pub struct ScamAnalysisResult {
     pub channel: String,
     pub risk_score: u8,
     pub severity: ThreatSeverity,
-    pub verdict: String,
+    pub verdict: ReviewVerdict,
+    pub rule_version: String,
+    pub action: ReviewAction,
+    pub limitations: Vec<String>,
     pub indicators: Vec<String>,
     pub analyzed_at: DateTime<Utc>,
 }
@@ -86,4 +92,19 @@ pub struct SignedRuleBundle {
     pub public_key_id: String,
     pub rules_count: u32,
     pub published_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ReviewVerdict {
+    Inconclusive,
+    Suspicious,
+    HighRisk,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ReviewAction {
+    VerifyIndependently,
+    DoNotProceed,
 }

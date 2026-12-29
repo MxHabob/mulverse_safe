@@ -1770,8 +1770,8 @@ mod tests {
         assert_eq!(loaded.installation_id, installation_id);
         assert_eq!(loaded.state, LicenseState::Active);
         assert!(app_data_dir.join(".safe.dat").exists());
-        assert!(app_data_dir.join(".orbis.id").exists());
-        assert!(app_data_dir.join(".orbis.k1").exists());
+        assert!(app_data_dir.join(".safe.id").exists());
+        assert!(app_data_dir.join(".safe.k1").exists());
         assert!(!app_data_dir.join("license_snapshot.json").exists());
         assert!(!app_data_dir.join(".installation-id").exists());
         assert!(!app_data_dir.join(".license-snapshot-key").exists());

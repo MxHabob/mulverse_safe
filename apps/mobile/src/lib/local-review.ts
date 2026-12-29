@@ -1,3 +1,9 @@
+import rules from "@safe/schemas/review-rules.json";
+import type { ReviewAction, ReviewVerdict } from "@safe/sdk";
+
+const patterns = rules.patterns;
+const match = (pattern: string, value: string) =>
+  new RegExp(pattern, "iu").test(value);
 const reasonText = {
   secret: [
     "تطلب الرسالة مشاركة رمز تحقق أو كلمة مرور.",
@@ -36,6 +42,8 @@ const reasonText = {
 type Reason = keyof typeof reasonText;
 
 export function reviewContent(input: string) {
+  if (!input.trim() || input.length > 8192)
+    throw new RangeError("Unsupported input length");
   const reasons = new Set<Reason>();
   const hosts = new Set<string>();
   const invisible = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
@@ -46,39 +54,13 @@ export function reviewContent(input: string) {
     .toLowerCase()
     .replace(/[\u064B-\u065F\u0640]/g, "")
     .replace(/[أإآ]/g, "ا");
-  const request = normalized.replace(
-    /(?:لا\s+(?:تشارك|ترسل|تعط)|(?:do not|don't|never)\s+(?:share|send|give))[^.،!؟\n]{0,55}/g,
-    "",
-  );
-  if (
-    /(?:ارسل|ادخل|شارك|اعطني|زودني|send|share|enter|provide).{0,40}(?:رمز|كود|كلمة (?:مرور|المرور|السر)|otp|verification code|password)/i.test(
-      request,
-    )
-  )
-    reasons.add("secret");
-  if (
-    /فورا|تعليق حساب|ايقاف حساب|خلال \S+ (?:دقائق|دقيقة)|urgent|immediately|account (?:has been |will be )?(?:locked|suspended)/i.test(
-      normalized,
-    )
-  )
-    reasons.add("pressure");
-  if (
-    /حول المبلغ|ادفع|دفع رسوم|سدد|transfer money|pay (?:now|the fee)/i.test(
-      normalized,
-    )
-  )
-    reasons.add("payment");
-  if (
-    /^(?:wifi|tel|sms|smsto|intent|javascript|data|file|mailto|otpauth):/i.test(
-      clean,
-    )
-  )
-    reasons.add("action");
-
-  const links: string[] =
-    clean.match(/(?:https?:\/\/|www\.)[^\s<>"'،]+/gi) ?? [];
-  if (!links.length && /^[^\s/]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(clean))
-    links.push(clean);
+  const request = normalized.replace(new RegExp(patterns.negated, "giu"), "");
+  if (match(patterns.secret, request)) reasons.add("secret");
+  if (match(patterns.pressure, normalized)) reasons.add("pressure");
+  if (match(patterns.payment, normalized)) reasons.add("payment");
+  if (match(patterns.action, clean)) reasons.add("action");
+  const links: string[] = clean.match(new RegExp(patterns.links, "giu")) ?? [];
+  if (!links.length && match(patterns.bare, clean)) links.push(clean);
   for (const link of links) {
     try {
       const url = new URL(/^https?:/i.test(link) ? link : "https://" + link);
@@ -91,18 +73,30 @@ export function reviewContent(input: string) {
         /(^|\.)xn--|^\d+\.\d+\.\d+\.\d+$|^\[/.test(host)
       )
         reasons.add("identity");
-      if (
-        /^(?:www\.)?(?:bit\.ly|t\.co|tinyurl\.com|is\.gd|shorturl\.at)$/.test(
-          host,
-        )
-      )
-        reasons.add("redirect");
+      if (match(patterns.redirect, host)) reasons.add("redirect");
       if (url.protocol === "http:") reasons.add("insecure");
     } catch {
       reasons.add("opaque");
     }
   }
+  const risk_score = Math.min(
+    100,
+    [...reasons].reduce((sum, id) => sum + rules.weights[id], 0),
+  );
+  const verdict: ReviewVerdict =
+    risk_score >= rules.highRisk
+      ? "high_risk"
+      : risk_score
+        ? "suspicious"
+        : "inconclusive";
+  const action: ReviewAction =
+    verdict === "high_risk" ? "do_not_proceed" : "verify_independently";
   return {
+    risk_score,
+    verdict,
+    action,
+    rule_version: rules.version,
+    indicators: [...reasons],
     hosts: [...hosts],
     reasons: [...reasons].map((reason) => reasonText[reason]),
     asksForSecret: reasons.has("secret"),

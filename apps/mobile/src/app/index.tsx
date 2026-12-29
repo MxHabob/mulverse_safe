@@ -51,7 +51,12 @@ export default function MobileShieldHome() {
 
   function inspect(value: string) {
     Keyboard.dismiss();
+    if (!value.trim() || value.length > 8192) return;
     setResult(reviewContent(value));
+  }
+  function closeScanner() {
+    scanning.current = false;
+    setScanner(false);
   }
   async function scan() {
     setCameraError(false);
@@ -161,12 +166,24 @@ export default function MobileShieldHome() {
                   fontFamily: "IBMPlexSansArabic_400Regular",
                 }}
               />
+              {input.length > 8192 && (
+                <Text
+                  accessibilityRole="alert"
+                  className="text-error"
+                  style={{ textAlign }}
+                >
+                  {copy(
+                    "النص طويل. افحص ما يصل إلى 8192 حرفًا في كل مرة.",
+                    "Check up to 8,192 characters at a time.",
+                  )}
+                </Text>
+              )}
               <Button
                 title={copy("افحص الآن", "Check now")}
                 fullWidth
                 style={{ minHeight: 48 }}
                 icon={<Search size={20} color={theme.primaryForeground} />}
-                disabled={!input.trim()}
+                disabled={!input.trim() || input.length > 8192}
                 onPress={() => inspect(input)}
               />
             </View>
@@ -219,12 +236,14 @@ export default function MobileShieldHome() {
                       "لا تشارك بياناتك السرية",
                       "Keep your credentials private",
                     )
-                  : result.reasons.length
-                    ? copy("انتبه قبل المتابعة", "Check before continuing")
-                    : copy(
-                        "لم نتمكن من تأكيد السلامة",
-                        "Safety could not be confirmed",
-                      )}
+                  : result.action === "do_not_proceed"
+                    ? copy("خطر مرتفع، لا تتابع", "High risk. Do not proceed.")
+                    : result.reasons.length
+                      ? copy("انتبه قبل المتابعة", "Check before continuing")
+                      : copy(
+                          "لم نتمكن من تأكيد السلامة",
+                          "Safety could not be confirmed",
+                        )}
               </Text>
               <View className="border border-border bg-surface rounded-xl p-4 gap-3">
                 {result.hosts.map((host) => (
@@ -286,7 +305,7 @@ export default function MobileShieldHome() {
       <Modal
         visible={scanner}
         animationType="slide"
-        onRequestClose={() => setScanner(false)}
+        onRequestClose={closeScanner}
       >
         {scanner && (
           <SafeAreaView className="flex-1 bg-background">
@@ -301,7 +320,7 @@ export default function MobileShieldHome() {
                 accessibilityRole="button"
                 accessibilityLabel={copy("إغلاق", "Close")}
                 className="p-3"
-                onPress={() => setScanner(false)}
+                onPress={closeScanner}
               >
                 <XMark size={22} color={theme.text} />
               </Pressable>
@@ -311,7 +330,7 @@ export default function MobileShieldHome() {
               facing="back"
               barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
               onMountError={() => {
-                setScanner(false);
+                closeScanner();
                 setCameraError(true);
               }}
               onBarcodeScanned={({ data }) => {

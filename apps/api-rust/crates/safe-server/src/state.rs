@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 #[derive(Clone)]
 pub struct AppState {
+    pub monitor: crate::access::Monitor,
     pub license: Arc<dyn LicenseRuntime>,
 }
 
@@ -19,17 +20,16 @@ impl AppState {
             .unwrap_or_else(|_| "https://api.mulverse.com".to_string());
 
         let runtime = Arc::new(
-            MulverseLicenseRuntime::new(
-                &data_dir,
-                env!("CARGO_PKG_VERSION"),
-                Some(&mulverse_url),
-            )
-            .expect("Failed to initialize MulverseLicenseRuntime"),
+            MulverseLicenseRuntime::new(&data_dir, env!("CARGO_PKG_VERSION"), Some(&mulverse_url))
+                .expect("Failed to initialize MulverseLicenseRuntime"),
         );
         if let Err(err) = runtime.initialize().await {
             tracing::warn!("License runtime initialization warning: {err}");
         }
 
-        Self { license: runtime }
+        Self {
+            license: runtime,
+            monitor: crate::access::Monitoring::from_env().await,
+        }
     }
 }

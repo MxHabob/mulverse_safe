@@ -381,3 +381,15 @@
     min-height: 42px;
   }
 }
+
+.console .reader-key {
+  width: min(340px, 100%);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  background: var(--background);
+}
+.console .limit,
+.console .blank [role="alert"] {
+  color: var(--warning);
+}

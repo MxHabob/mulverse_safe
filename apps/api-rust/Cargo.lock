@@ -2434,6 +2434,7 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "hex",
+ "regex",
  "rust_decimal",
  "safe-domain",
  "serde",
@@ -2441,6 +2442,8 @@ dependencies = [
  "sha2",
  "tokio",
  "tracing",
+ "unicode-normalization",
+ "url",
  "uuid",
 ]
 
@@ -2525,6 +2528,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "chrono",
+ "hex",
  "safe-app",
  "safe-domain",
  "safe-entitlements",
@@ -2532,7 +2536,10 @@ dependencies = [
  "sea-orm",
  "serde",
  "serde_json",
+ "sha2",
+ "subtle",
  "tokio",
+ "tower",
  "tower-http 0.5.2",
  "tracing",
  "tracing-subscriber",

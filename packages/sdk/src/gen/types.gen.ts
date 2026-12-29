@@ -16,16 +16,34 @@ export type CompiledModuleDto = {
     route_prefix: string;
 };
 
+export type EvidenceKind = 'suspicious_connection' | 'confirmed_malicious_connection' | 'malicious_execution';
+
 export type FeedbackRequest = {
     notes?: string | null;
     target_id: string;
     verdict: string;
 };
 
+export type Finding = {
+    correlation_id: string;
+    device_id: string;
+    kind: EvidenceKind;
+    observed_at: string;
+};
+
 export type HealthResponse = {
     service: string;
     status: string;
     version: string;
+};
+
+export type IncidentAssessment = {
+    device_id: string;
+    evaluated_at: string;
+    evidence: Array<EvidenceKind>;
+    policy_version: number;
+    recommendation: Recommendation;
+    sensors: Array<Sensor>;
 };
 
 export type IncidentStatus = 'open' | 'investigating' | 'contained' | 'resolved' | 'false_positive';
@@ -38,16 +56,7 @@ export type LicenseStateResponse = {
 };
 
 export type LinkCheckRequest = {
-    source: string;
-    url: string;
-};
-
-export type LinkCheckResponse = {
-    action: string;
-    is_lookalike_domain: boolean;
-    is_phishing: boolean;
-    matched_brand?: string | null;
-    risk_score: number;
+    consent: boolean;
     url: string;
 };
 
@@ -59,6 +68,16 @@ export type NetworkDevice = {
     mac_address: string;
     os_fingerprint?: string | null;
     risk_score: number;
+};
+
+export type Observation = {
+    device: NetworkDevice;
+} | {
+    alert: ZeekAlert;
+} | {
+    session: PacketCaptureSession;
+} | {
+    finding: Finding;
 };
 
 export type OrganizationEntitlementsDto = {
@@ -77,23 +96,38 @@ export type PacketCaptureSession = {
     status: string;
 };
 
+export type Receipt = {
+    duplicate: boolean;
+    incident_id?: string | null;
+};
+
+export type Recommendation = 'investigate' | 'block_destination' | 'request_approval' | 'isolate_device';
+
+export type ReviewAction = 'verify_independently' | 'do_not_proceed';
+
+export type ReviewVerdict = 'inconclusive' | 'suspicious' | 'high_risk';
+
 export type ScamAnalysisResult = {
+    action: ReviewAction;
     analyzed_at: string;
     channel: string;
     id: string;
     indicators: Array<string>;
+    limitations: Array<string>;
     risk_score: number;
+    rule_version: string;
     severity: ThreatSeverity;
-    verdict: string;
+    verdict: ReviewVerdict;
 };
 
 export type ScamAnalyzeRequest = {
     channel: string;
+    consent: boolean;
     content: string;
-    sender?: string | null;
 };
 
 export type SecurityIncident = {
+    assessment?: IncidentAssessment | null;
     created_at: string;
     description: string;
     id: string;
@@ -103,12 +137,19 @@ export type SecurityIncident = {
     title: string;
 };
 
+export type Sensor = 'endpoint' | 'gateway';
+
 export type SignedRuleBundle = {
     public_key_id: string;
     published_at: string;
     rules_count: number;
     signature_ed25519: string;
     version: string;
+};
+
+export type TelemetryEvent = {
+    event_id: string;
+    payload: Observation;
 };
 
 export type ThreatSeverity = 'low' | 'medium' | 'high' | 'critical';
@@ -132,14 +173,68 @@ export type ListDevicesData = {
     url: '/api/v1/desktop/devices';
 };
 
+export type ListDevicesErrors = {
+    /**
+     * Invalid credential
+     */
+    401: unknown;
+    /**
+     * Reader required
+     */
+    403: unknown;
+    /**
+     * Monitoring unavailable
+     */
+    503: unknown;
+};
+
 export type ListDevicesResponses = {
     /**
-     * Monitored network devices
+     * Most recent records, capped at 1000. See X-Safe-Truncated.
      */
     200: Array<NetworkDevice>;
 };
 
 export type ListDevicesResponse = ListDevicesResponses[keyof ListDevicesResponses];
+
+export type IngestEventData = {
+    body: TelemetryEvent;
+    path?: never;
+    query?: never;
+    url: '/api/v1/desktop/events';
+};
+
+export type IngestEventErrors = {
+    /**
+     * Invalid credential
+     */
+    401: unknown;
+    /**
+     * Sensor required
+     */
+    403: unknown;
+    /**
+     * Event identity conflict
+     */
+    409: unknown;
+    /**
+     * Observation outside sensor scope or invalid
+     */
+    422: unknown;
+    /**
+     * Monitoring unavailable
+     */
+    503: unknown;
+};
+
+export type IngestEventResponses = {
+    /**
+     * Stored or previously accepted
+     */
+    200: Receipt;
+};
+
+export type IngestEventResponse = IngestEventResponses[keyof IngestEventResponses];
 
 export type ListIncidentsData = {
     body?: never;
@@ -148,9 +243,24 @@ export type ListIncidentsData = {
     url: '/api/v1/desktop/incidents';
 };
 
+export type ListIncidentsErrors = {
+    /**
+     * Invalid credential
+     */
+    401: unknown;
+    /**
+     * Reader required
+     */
+    403: unknown;
+    /**
+     * Monitoring unavailable
+     */
+    503: unknown;
+};
+
 export type ListIncidentsResponses = {
     /**
-     * Threat hunting incidents
+     * Most recent records, capped at 1000. See X-Safe-Truncated.
      */
     200: Array<SecurityIncident>;
 };
@@ -164,9 +274,24 @@ export type ListPcapSessionsData = {
     url: '/api/v1/desktop/pcap/sessions';
 };
 
+export type ListPcapSessionsErrors = {
+    /**
+     * Invalid credential
+     */
+    401: unknown;
+    /**
+     * Reader required
+     */
+    403: unknown;
+    /**
+     * Monitoring unavailable
+     */
+    503: unknown;
+};
+
 export type ListPcapSessionsResponses = {
     /**
-     * Full packet capture sessions
+     * Most recent records, capped at 1000. See X-Safe-Truncated.
      */
     200: Array<PacketCaptureSession>;
 };
@@ -180,9 +305,24 @@ export type ListZeekAlertsData = {
     url: '/api/v1/desktop/zeek/alerts';
 };
 
+export type ListZeekAlertsErrors = {
+    /**
+     * Invalid credential
+     */
+    401: unknown;
+    /**
+     * Reader required
+     */
+    403: unknown;
+    /**
+     * Monitoring unavailable
+     */
+    503: unknown;
+};
+
 export type ListZeekAlertsResponses = {
     /**
-     * Zeek protocol & attack detection alerts
+     * Most recent records, capped at 1000. See X-Safe-Truncated.
      */
     200: Array<ZeekAlert>;
 };
@@ -251,6 +391,17 @@ export type SubmitFeedbackData = {
     url: '/api/v1/mobile/feedback';
 };
 
+export type SubmitFeedbackErrors = {
+    /**
+     * Service unavailable
+     */
+    503: {
+        [key: string]: unknown;
+    };
+};
+
+export type SubmitFeedbackError = SubmitFeedbackErrors[keyof SubmitFeedbackErrors];
+
 export type SubmitFeedbackResponses = {
     /**
      * Feedback recorded for adaptive engine
@@ -265,11 +416,22 @@ export type CheckLinkData = {
     url: '/api/v1/mobile/links/check';
 };
 
+export type CheckLinkErrors = {
+    /**
+     * Per-request consent required
+     */
+    403: unknown;
+    /**
+     * Unsupported or empty input
+     */
+    422: unknown;
+};
+
 export type CheckLinkResponses = {
     /**
-     * Phishing & lookalike domain check
+     * URL structure assessment
      */
-    200: LinkCheckResponse;
+    200: ScamAnalysisResult;
 };
 
 export type CheckLinkResponse = CheckLinkResponses[keyof CheckLinkResponses];
@@ -280,6 +442,17 @@ export type GetLatestRulesData = {
     query?: never;
     url: '/api/v1/mobile/rules/latest';
 };
+
+export type GetLatestRulesErrors = {
+    /**
+     * Service unavailable
+     */
+    503: {
+        [key: string]: unknown;
+    };
+};
+
+export type GetLatestRulesError = GetLatestRulesErrors[keyof GetLatestRulesErrors];
 
 export type GetLatestRulesResponses = {
     /**
@@ -297,9 +470,20 @@ export type AnalyzeScamData = {
     url: '/api/v1/mobile/scam/analyze';
 };
 
+export type AnalyzeScamErrors = {
+    /**
+     * Per-request consent required
+     */
+    403: unknown;
+    /**
+     * Unsupported or empty input
+     */
+    422: unknown;
+};
+
 export type AnalyzeScamResponses = {
     /**
-     * Scam & AI risk analysis result
+     * Heuristic risk assessment
      */
     200: ScamAnalysisResult;
 };
