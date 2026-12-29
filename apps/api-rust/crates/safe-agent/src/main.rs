@@ -1,4 +1,6 @@
 mod detection;
+#[cfg(unix)]
+mod unix;
 mod policy;
 #[cfg(test)]
 mod tests;
@@ -53,11 +55,12 @@ impl Firewall for Simulation {
 
 impl Config {
     fn load(path: &Path) -> Result<Self, ()> {
+        Self::read(std::fs::File::open(path).map_err(|_| ())?)
+    }
+    fn read(reader:impl std::io::Read)->Result<Self,()> {
         use std::io::Read;
-        let mut bytes = Vec::new();
-        std::fs::File::open(path)
-            .map_err(|_| ())?
-            .take(4_194_305)
+        let mut bytes=Vec::new();
+        reader.take(4_194_305)
             .read_to_end(&mut bytes)
             .map_err(|_| ())?;
         if bytes.len() > 4_194_304 {
@@ -238,7 +241,7 @@ fn main() -> std::process::ExitCode {
         }
         [_, mode, path] if mode == "--simulate-once" => simulate(Path::new(path)),
         #[cfg(unix)]
-        [_, mode, path] if mode == "--service" => service(Path::new(path)),
+        [_, mode, path] if mode == "--service" => unix::service(Path::new(path)),
         #[cfg(unix)]
         [_, mode, path] if mode == "--inspect-once" => detection::inspect_once(Path::new(path)),
         #[cfg(windows)]

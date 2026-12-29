@@ -3,18 +3,29 @@
   import { formatTime } from "./monitoring";
 
   let { sensor, ar }: { sensor?: DetectionHealth | null; ar: boolean } = $props();
+  const native = $derived(sensor?.collector === "linux" || sensor?.collector === "macos");
+  const source = $derived(sensor?.collector === "linux" ? "Linux" : sensor?.collector === "macos" ? "macOS" : "Sysmon");
   const copy = (arabic: string, english: string) => ar ? arabic : english;
 </script>
 
 {#if sensor}
   <details class="sensor">
-    <summary class={{warning: !sensor.subscribed || sensor.pending > 256}}>
-      {copy("الكشف المحلي","Local detection")} · {sensor.subscribed ? copy("اشتراك Sysmon متصل عند آخر مزامنة","Sysmon subscribed at last sync") : copy("مصدر الأحداث غير متصل","Event source disconnected")}
+    <summary class={{warning: !sensor.subscribed || sensor.partial || sensor.pending > 256}}>
+      {source} · {#if !sensor.subscribed}{copy("مصدر الأحداث غير متصل","Event source disconnected")}
+      {:else if sensor.partial}{copy("تغطية جزئية","Partial coverage")}
+      {:else if native}{copy("فحص دوري عند آخر مزامنة","Periodic scan at last sync")}
+      {:else}{copy("الاشتراك متصل عند آخر مزامنة","Subscribed at last sync")}{/if}
     </summary>
+    {#if sensor.last_scan_at}
+      <small>{copy("آخر دورة فحص","Last scan")} · {formatTime(sensor.last_scan_at, ar)}</small>
+    {/if}
+    {#if sensor.partial}
+      <small class="warning">{copy("تحقّق من صلاحيات القراءة وحدود الفحص.","Check read permissions and scan limits.")}</small>
+    {/if}
     {#each [
       {label:copy("العمليات","Processes"), at:sensor.last_process_at},
-      {label:copy("الملفات","Files"), at:sensor.last_file_at},
-      {label:copy("الاتصالات","Connections"), at:sensor.last_connection_at}
+      {label:native ? copy("آخر تنبيه ملف","Last file alert") : copy("الملفات","Files"), at:sensor.last_file_at},
+      {label:native ? copy("اتصال TCP قائم","Established TCP") : copy("الاتصالات","Connections"), at:sensor.last_connection_at}
     ] as row}
       <small>{row.label} · {row.at ? formatTime(row.at,ar) : copy("لم ترد أحداث","No events received")}</small>
     {/each}

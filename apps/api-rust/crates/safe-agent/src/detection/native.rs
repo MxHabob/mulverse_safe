@@ -173,10 +173,16 @@ impl Scanner {
             Err(_)=>{problem(&mut engine.health);HashMap::new()}
         };
         engine.health.subscribed=!processes.is_empty();
-        if !processes.is_empty(){engine.health.last_process_at=Some(Utc::now());}
+        if !processes.is_empty(){engine.health.last_process_at=Some(Utc::now());}else{problem(&mut engine.health);}
+        self.evaluate(engine,processes,peers,emit);
+        engine.health.last_scan_at=Some(Utc::now());
+    }
+
+    fn evaluate(&mut self,engine:&mut Engine,processes:Vec<Process>,peers:Peers,emit:&mut impl FnMut(TelemetryEvent)){
         let mut budget=BUDGET;
         let mut active=HashSet::new();
         let mut live=HashSet::new();
+        let mut live_ids=HashSet::new();
         for p in processes {
             if crate::STOP.load(std::sync::atomic::Ordering::Acquire){return;}
             live.insert(p.image);
@@ -193,10 +199,11 @@ impl Scanner {
                 self.hashes.get(&p.image).is_some_and(|h|engine.hashes.contains(h))
             };
             let ips=peers.get(&p.pid);
-            if !malicious && ips.is_none(){continue;}
+            if !malicious && ips.is_none() && self.primary.is_empty(){continue;}
             // Never attribute sockets or a hash after PID reuse, exec or an image change.
             if platform::process(p.pid).as_ref().ok()!=Some(&p){continue;}
             let id=engine.id(&format!("native/{}/{}/{:?}",p.pid,p.born,p.image));
+            live_ids.insert(id);
             if malicious {
                 active.insert((id,None));
                 if !self.active.contains(&(id,None)){
@@ -217,10 +224,9 @@ impl Scanner {
                 emit(finding(engine.device,correlation,kind,peer));
             }
         }
-        self.primary.retain(|id,ip|active.contains(&(*id,None)) || active.contains(&(*id,Some(*ip))));
+        self.primary.retain(|id,_|live_ids.contains(id));
         self.active=active;
         self.hashes.retain(|stamp,_|live.contains(stamp));
-        engine.health.last_scan_at=Some(Utc::now());
     }
 }
 

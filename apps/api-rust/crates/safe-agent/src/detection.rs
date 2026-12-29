@@ -76,6 +76,13 @@ pub struct Engine {
     pub health: DetectionHealth,
 }
 
+#[cfg(unix)]
+impl Rules {
+    pub fn valid_native(&self) -> bool {
+        self.protected_files.iter().all(|s|s.starts_with('/'))
+    }
+}
+
 impl Engine {
     pub fn new(config: &Config) -> Result<Self, ()> {
         let rules = config.detection.as_ref().ok_or(())?;
