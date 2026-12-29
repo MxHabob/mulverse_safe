@@ -3,25 +3,114 @@
     "name": "Mulverse Safe",
     "slug": "mulverse-safe",
     "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
     "scheme": "mulverse-safe",
-    "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "plugins": [
-      "expo-router",
-      "expo-secure-store",
-      "expo-sqlite",
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "Allow Mulverse Safe to scan QR codes for phishing and link analysis."
-        }
-      ]
-    ],
     "android": {
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.ACCESS_LOCAL_NETWORK",
+        "android.permission.CAMERA"
+      ],
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
       "package": "com.mulverse.safe"
     },
     "ios": {
-      "bundleIdentifier": "com.mulverse.safe"
+      "bundleIdentifier": "com.mulverse.safe",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Mulverse Safe uses your camera to scan QR codes for phishing and link risk analysis.",
+        "NSLocalNetworkUsageDescription": "Mulverse Safe connects to your local security console on the local network.",
+        "NSBonjourServices": [
+          "_safe-api._tcp"
+        ],
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "updates": {
+      "enabled": false,
+      "checkAutomatically": "NEVER"
+    },
+    "plugins": [
+      "expo-router",
+      "./plugins/with-direct-apk-updates.cjs",
+      [
+        "expo-status-bar",
+        {
+          "style": "auto"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F8F8F8",
+          "image": "./assets/images/splash-icon-light.png",
+          "imageWidth": 120,
+          "dark": {
+            "backgroundColor": "#181818",
+            "image": "./assets/images/android-icon-foreground.png"
+          }
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Mulverse Safe uses your camera to scan QR codes for phishing and link risk analysis."
+        }
+      ],
+      "expo-secure-store",
+      "expo-font",
+      "expo-image",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["ar", "en"],
+            "android": ["ar", "en"]
+          },
+          "supportsRTL": true
+        }
+      ],
+      "expo-web-browser",
+      "./plugins/with-android-cleartext-traffic.cjs",
+      "./plugins/with-android-network-security.cjs",
+      "./plugins/with-android-window-layout.cjs",
+      "./plugins/with-android-release-signing.cjs",
+      "./plugins/with-android-native-build-config.cjs",
+      "./plugins/with-android-release-optimization.cjs",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "cmakeVersion": "3.31.6",
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enablePngCrunchInReleaseBuilds": true
+          }
+        }
+      ],
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
     }
   }
 }

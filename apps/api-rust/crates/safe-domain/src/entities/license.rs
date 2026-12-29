@@ -28,11 +28,11 @@ use serde::{Deserialize, Serialize};
 // PRODUCT IDENTITY & CONSTANTS
 // ═══════════════════════════════════════════════════════════════
 
-/// Canonical Mulverse product stable key for Safe.
-pub const MULVERSE_PRODUCT_KEY: &str = "SAFE";
+/// Canonical Mulverse product stable key for Mulverse Safe.
+pub const MULVERSE_PRODUCT_KEY: &str = "MULVERSE_SAFE";
 
-/// Canonical Product ID for Safe in Mulverse catalog.
-pub const CANONICAL_PRODUCT_ID: &str = "11111111-1111-4111-8111-111111111111";
+/// Canonical Product ID for Mulverse Safe in Mulverse catalog.
+pub const CANONICAL_PRODUCT_ID: &str = "2c617d00-a489-409a-8cee-5d36ed856aed";
 
 /// Product key prefix used by Mulverse for Safe product keys.
 pub const PRODUCT_KEY_PREFIX: &str = "SAFE-";

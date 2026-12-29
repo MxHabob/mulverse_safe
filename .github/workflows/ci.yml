@@ -1,0 +1,264 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# ─────────────────────────────────────────────────────────────
+# Modular Architecture Pipeline Flow:
+#   changes (paths-filter)
+#     ├── js-checks        (when JS/TS or packages change)
+#     ├── rust-checks      (Feature Matrix: core, full, entitlements, workspace)
+#     ├── rust-integration (PostgreSQL 16 migrations & repo tests)
+#     └── desktop-checks   (Tauri desktop with core feature)
+# ─────────────────────────────────────────────────────────────
+
+jobs:
+  # ── Job 0: Detect changed areas to skip untouched pipelines ──
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    outputs:
+      js: ${{ steps.filter.outputs.js }}
+      rust: ${{ steps.filter.outputs.rust }}
+      desktop_rust: ${{ steps.filter.outputs.desktop_rust }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            js:
+              - 'apps/web/**'
+              - 'apps/mobile/**'
+              - 'packages/**'
+              - 'turbo.json'
+              - 'bun.lock'
+              - '.github/workflows/ci.yml'
+            rust:
+              - 'apps/api-rust/**'
+              - '.github/workflows/ci.yml'
+            desktop_rust:
+              - 'apps/desktop/src-tauri/**'
+              - 'apps/api-rust/**'
+              - '.github/workflows/ci.yml'
+
+  # ── Job 1: JavaScript / TypeScript (fast, no Rust, no Postgres) ──
+  js-checks:
+    name: JS · Lint, Typecheck & Test
+    needs: changes
+    if: needs.changes.outputs.js == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Audit & consistency checks
+        run: bunx manypkg check
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Run JavaScript & Desktop script tests
+        run: |
+          bun test
+          bun test apps/desktop/scripts/
+
+  # ── Job 2: Rust Feature-Flag Matrix & unit tests (no Postgres) ───
+  rust-checks:
+    name: Rust · Format, Feature Matrix & Unit Tests
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup sccache
+        id: sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+        continue-on-error: true
+
+      - name: Enable sccache
+        if: steps.sccache.outcome == 'success'
+        run: |
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+
+      - name: Install Linux native dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --yes --no-install-recommends pkg-config libdbus-1-dev
+
+      - name: Cache Rust build outputs
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            apps/api-rust -> target
+          shared-key: safe-rust
+
+      - name: Check Rust formatting
+        run: |
+          cargo fmt --manifest-path apps/api-rust/Cargo.toml --all -- --check
+          cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml -- --check
+
+      - name: Check & build entire Rust workspace (API + CLI + Entitlements)
+        working-directory: apps/api-rust
+        env:
+          CARGO_PROFILE_DEV_DEBUG: "0"
+        run: |
+          cargo check --workspace
+          cargo check -p safe-server --no-default-features --features core
+          cargo check -p safe-server --all-features
+
+      - name: Test Rust workspace & Feature Matrix
+        working-directory: apps/api-rust
+        env:
+          CARGO_PROFILE_TEST_DEBUG: "0"
+        run: |
+          cargo test --workspace
+          cargo test -p safe-server --no-default-features --features core --lib
+
+  # ── Job 3: Desktop Tauri Rust checks (only when Desktop/API Rust files change) ──
+  desktop-checks:
+    name: Desktop · Tauri Unit Tests
+    needs: changes
+    if: needs.changes.outputs.desktop_rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup sccache
+        id: sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+        continue-on-error: true
+
+      - name: Enable sccache
+        if: steps.sccache.outcome == 'success'
+        run: |
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+
+      - name: Install Linux Tauri dependencies & lld
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --yes --no-install-recommends \
+            pkg-config libdbus-1-dev libssl-dev lld \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - name: Cache Desktop Rust build outputs
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            apps/desktop/src-tauri -> target
+          shared-key: safe-desktop-ci
+
+      - name: Test Desktop Tauri crate
+        env:
+          CARGO_PROFILE_TEST_DEBUG: "0"
+          RUSTFLAGS: "-C link-arg=-fuse-ld=lld"
+        run: |
+          mkdir -p apps/web/build
+          cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --lib
+
+  # ── Job 5: OpenAPI -> @safe/sdk Contract Drift Gate ──────────
+  openapi-sdk-gate:
+    name: Contract · OpenAPI & SDK Drift Gate
+    needs: changes
+    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup sccache
+        id: sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+        continue-on-error: true
+
+      - name: Enable sccache
+        if: steps.sccache.outcome == 'success'
+        run: |
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+
+      - name: Install Linux native dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --yes --no-install-recommends pkg-config libdbus-1-dev
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-
+
+      - name: Cache Rust build outputs
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            apps/api-rust -> target
+          shared-key: safe-rust-openapi
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Verify OpenAPI and @safe/sdk are in sync
+        run: |
+          bun run generate
+          bunx biome format --write packages/sdk
+          git diff --stat --exit-code packages/sdk

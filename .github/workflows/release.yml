@@ -1,0 +1,426 @@
+name: Desktop Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (for example v1.2.3)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate desktop release
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      commit_sha: ${{ steps.meta.outputs.commit_sha }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate tag and version consistency
+        id: meta
+        env:
+          TAG_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          TAG="$TAG_INPUT"
+          if [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            TAG="v$TAG"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Desktop release version must use MAJOR.MINOR.PATCH, optionally prefixed with v."
+            exit 1
+          fi
+
+          git fetch origin main --tags --force
+          if ! git rev-parse --verify "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::The requested tag '$TAG' does not exist in the repository."
+            exit 1
+          fi
+
+          COMMIT_SHA="$(git rev-list -n 1 "$TAG")"
+          if ! git merge-base --is-ancestor "$COMMIT_SHA" origin/main; then
+            echo "::error::Tag '$TAG' does not point to a commit reachable from main."
+            exit 1
+          fi
+
+          VERSION="${TAG#v}"
+          DESKTOP_VERSION=$(node -p "require('./apps/desktop/package.json').version")
+          WEB_VERSION=$(node -p "require('./apps/web/package.json').version")
+          TAURI_VERSION=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
+          CARGO_VERSION=$(node -e "const fs=require('node:fs');const manifest=fs.readFileSync('apps/desktop/src-tauri/Cargo.toml','utf8');const match=manifest.match(/^version\\s*=\\s*\"([^\"]+)\"/m);process.stdout.write(match?.[1] ?? '')")
+          if [[ "$DESKTOP_VERSION" != "$VERSION" || "$WEB_VERSION" != "$VERSION" || "$TAURI_VERSION" != "$VERSION" || "$CARGO_VERSION" != "$VERSION" ]]; then
+            echo "::error::Tag v$VERSION does not match desktop, web, Tauri, and Cargo versions: desktop=$DESKTOP_VERSION web=$WEB_VERSION tauri=$TAURI_VERSION cargo=$CARGO_VERSION"
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build desktop bundles (${{ matrix.name }})
+    needs: validate
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x86_64
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundle_dir: t
+            artifact_dir: nsis
+            asset_pattern: '*.exe'
+          - name: macos-aarch64
+            runner: macos-latest
+            target: aarch64-apple-darwin
+            bundle_dir: apps/desktop/src-tauri/target
+            artifact_dir: macos
+            asset_pattern: '*.app.tar.gz'
+          - name: linux-x86_64
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            bundle_dir: apps/desktop/src-tauri/target
+            artifact_dir: appimage
+            asset_pattern: '*.AppImage'
+    steps:
+      - name: Checkout validated tag commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.commit_sha }}
+
+      - name: Checkout release tooling
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: release-tools
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Set short Cargo target directory
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          "CARGO_TARGET_DIR=$env:GITHUB_WORKSPACE\t" >> $env:GITHUB_ENV
+
+      - name: Cache Tauri Rust build outputs
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri -> ${{ runner.os == 'Windows' && '../../../t' || 'target' }}
+          shared-key: safe-tauri-${{ matrix.target }}
+
+      - name: Setup Rust compiler cache
+        id: sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+        if: runner.os != 'Windows'
+        continue-on-error: true
+
+      - name: Enable Rust compiler cache
+        if: runner.os != 'Windows' && steps.sccache.outcome == 'success'
+        shell: bash
+        run: |
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --yes --no-install-recommends \
+            pkg-config libdbus-1-dev libssl-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-
+
+      - name: Install workspace dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Prepare updater public-key configuration
+        working-directory: apps/desktop
+        env:
+          TAURI_UPDATER_PUBLIC_KEY: ${{ vars.TAURI_UPDATER_PUBLIC_KEY }}
+          TAURI_UPDATER_ENDPOINT: ${{ vars.TAURI_UPDATER_ENDPOINT }}
+          TAURI_UPDATER_CONFIG_PATH: ${{ github.workspace }}/apps/desktop/src-tauri/target/tauri-updater-release.conf.json
+        run: node ../../release-tools/apps/desktop/scripts/prepare-tauri-updater-config.mjs
+
+      - name: Build Tauri desktop bundle
+        working-directory: apps/desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: bun run tauri:build:prod -- --config src-tauri/target/tauri-updater-release.conf.json --target ${{ matrix.target }}
+
+      - name: Stage explicit updater artifacts
+        shell: bash
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p ci-artifacts
+          bundle_dir="${{ matrix.bundle_dir }}/${{ matrix.target }}/release/bundle/${{ matrix.artifact_dir }}"
+          if [[ ! -d "$bundle_dir" ]]; then
+            echo "::error::No bundle directory found for target ${{ matrix.target }} at $bundle_dir"
+            exit 1
+          fi
+
+          if [[ "${{ matrix.name }}" == "windows-x86_64" ]]; then
+            src_bin="$(find "$bundle_dir" -maxdepth 1 -type f -name '*.exe' | head -n 1)"
+            src_sig="$(find "$bundle_dir" -maxdepth 1 -type f -name '*.exe.sig' | head -n 1)"
+            dest_name="Mulverse Safe-${VERSION}-windows-x86_64-setup.exe"
+          elif [[ "${{ matrix.name }}" == "macos-aarch64" ]]; then
+            src_bin="$(find "$bundle_dir" -maxdepth 1 -type f -name '*.app.tar.gz' | head -n 1)"
+            src_sig="$(find "$bundle_dir" -maxdepth 1 -type f -name '*.app.tar.gz.sig' | head -n 1)"
+            dest_name="Mulverse Safe-${VERSION}-macos-aarch64.app.tar.gz"
+            dmg_dir="${{ matrix.bundle_dir }}/${{ matrix.target }}/release/bundle/dmg"
+            if [[ -d "$dmg_dir" ]]; then
+              src_dmg="$(find "$dmg_dir" -maxdepth 1 -type f -name '*.dmg' | head -n 1 || true)"
+              if [[ -n "$src_dmg" ]]; then
+                cp "$src_dmg" "ci-artifacts/Mulverse Safe-${VERSION}-macos-aarch64.dmg"
+              fi
+            fi
+          else
+            src_bin="$(find "$bundle_dir" -maxdepth 1 -type f -name '*.AppImage' | head -n 1)"
+            src_sig="$(find "$bundle_dir" -maxdepth 1 -type f -name '*.AppImage.sig' | head -n 1)"
+            dest_name="Mulverse Safe-${VERSION}-linux-x86_64.AppImage"
+            deb_dir="${{ matrix.bundle_dir }}/${{ matrix.target }}/release/bundle/deb"
+            if [[ -d "$deb_dir" ]]; then
+              src_deb="$(find "$deb_dir" -maxdepth 1 -type f -name '*.deb' | head -n 1 || true)"
+              src_deb_sig="$(find "$deb_dir" -maxdepth 1 -type f -name '*.deb.sig' | head -n 1 || true)"
+              if [[ -n "$src_deb" ]]; then
+                cp "$src_deb" "ci-artifacts/Mulverse Safe-${VERSION}-linux-x86_64.deb"
+              fi
+              if [[ -n "$src_deb_sig" ]]; then
+                cp "$src_deb_sig" "ci-artifacts/Mulverse Safe-${VERSION}-linux-x86_64.deb.sig"
+              fi
+            fi
+          fi
+
+          if [[ -z "$src_bin" || -z "$src_sig" ]]; then
+            echo "::error::Expected signed bundle and .sig in $bundle_dir"
+            exit 1
+          fi
+
+          cp "$src_bin" "ci-artifacts/${dest_name}"
+          cp "$src_sig" "ci-artifacts/${dest_name}.sig"
+          ls -l ci-artifacts
+
+      - name: Create updater metadata from signed artifacts
+        env:
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+          TAURI_UPDATER_TARGET: ${{ matrix.target }}
+          TAURI_UPDATER_ENDPOINT: ${{ vars.TAURI_UPDATER_ENDPOINT }}
+          CI_ARTIFACT_DIR: ci-artifacts
+          RELEASE_NOTES_PATH: ${{ github.workspace }}/releases/${{ needs.validate.outputs.tag }}.md
+        run: node release-tools/apps/desktop/scripts/create-tauri-updater-manifest.mjs
+
+      - name: Upload desktop artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.name }}-${{ needs.validate.outputs.version }}
+          path: ci-artifacts/**
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish desktop GitHub release
+    needs: [validate, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout R2 upload tooling
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.commit_sha }}
+          path: release-tools
+          sparse-checkout: |
+            apps/desktop/scripts/prepare-tauri-updater-config.mjs
+            apps/desktop/scripts/upload-tauri-updater-r2.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Download all desktop artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: false
+
+      - name: Validate updater metadata and artifact set
+        shell: bash
+        env:
+          TAG: ${{ needs.validate.outputs.tag }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = process.cwd();
+          const version = process.env.VERSION;
+          const releaseRoot = path.join(root, 'release-artifacts');
+          const files = [];
+          const walk = (dir) => {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(full);
+              else files.push(full);
+            }
+          };
+          walk(releaseRoot);
+
+          const latestCandidates = files.filter((file) => path.basename(file) === 'latest.json');
+          if (latestCandidates.length !== 3) {
+            throw new Error(`Expected three latest.json files in the downloaded artifacts; found ${latestCandidates.length}.`);
+          }
+
+          const manifests = latestCandidates.map((file) => JSON.parse(fs.readFileSync(file, 'utf8')));
+          const manifest = { ...manifests[0], platforms: {} };
+          for (const candidate of manifests) {
+            const metadataVersion = candidate.version ? String(candidate.version).replace(/^v/, '') : '';
+            if (metadataVersion !== version) {
+              throw new Error(`latest.json version ${candidate.version} does not match tag version ${version}.`);
+            }
+            if (typeof candidate.notes !== 'string' || !candidate.notes.trim()) {
+              throw new Error(`latest.json for ${metadataVersion} is missing release notes.`);
+            }
+            const normalizeNotes = (notes) => notes.replace(/\r\n?/g, '\n').trim();
+            if (normalizeNotes(candidate.notes) !== normalizeNotes(manifests[0].notes)) {
+              throw new Error('latest.json platform files contain different release notes.');
+            }
+            for (const [platform, entry] of Object.entries(candidate.platforms || {})) {
+              if (manifest.platforms[platform]) {
+                throw new Error(`Duplicate updater entry for platform '${platform}'.`);
+              }
+              manifest.platforms[platform] = entry;
+            }
+          }
+
+          const targets = manifest.platforms;
+          const expectedTargets = ['windows-x86_64', 'darwin-aarch64', 'linux-x86_64'];
+          const optionalTargets = ['linux-x86_64-appimage', 'linux-x86_64-deb'];
+          const targetKeys = Object.keys(targets);
+          for (const requiredTarget of expectedTargets) {
+            if (!targetKeys.includes(requiredTarget)) {
+              throw new Error(`Missing required updater entry for '${requiredTarget}'.`);
+            }
+          }
+          for (const key of targetKeys) {
+            if (!expectedTargets.includes(key) && !optionalTargets.includes(key)) {
+              throw new Error(`Unexpected updater target '${key}' in latest.json.`);
+            }
+          }
+          if (files.some((file) => /^solver-service-|^safe-solver-/.test(path.basename(file)))) {
+            throw new Error('Desktop releases must not include independently managed Solver binaries.');
+          }
+
+          const allNames = new Set(files.map((file) => path.basename(file)));
+          for (const target of targetKeys) {
+            const entry = targets[target];
+            if (!entry || !entry.url || !entry.signature) {
+              throw new Error(`Missing updater entry for supported target '${target}'.`);
+            }
+            const fileName = decodeURIComponent(new URL(entry.url).pathname.split('/').pop());
+            if (!fileName) {
+              throw new Error(`latest.json target ${target} points to an invalid asset URL.`);
+            }
+            const sigFile = `${fileName}.sig`;
+            if (!allNames.has(fileName) || !allNames.has(sigFile)) {
+              throw new Error(`Asset or signature missing for ${target}: ${fileName}.`);
+            }
+            const artifactFile = files.find((file) => path.basename(file) === fileName);
+            const sigPath = files.find((file) => path.basename(file) === sigFile);
+            const actualSignature = fs.readFileSync(sigPath, 'utf8').trim();
+            if (actualSignature !== String(entry.signature).trim()) {
+              throw new Error(`Signature mismatch for ${target}.`);
+            }
+            if (path.basename(artifactFile) !== fileName) {
+              throw new Error(`Artifact lookup failed for ${target}.`);
+            }
+          }
+
+          manifest.notes = manifest.notes.replace(/\r\n?/g, '\n').trim();
+          fs.writeFileSync(path.join(releaseRoot, 'merged-latest.json'), JSON.stringify(manifest, null, 2));
+          console.log('Validated desktop updater manifest before publish.');
+          NODE
+
+      - name: Select final desktop & GitHub release artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-package github-release-assets
+          find release-artifacts -type f \( -name 'Mulverse Safe-*.exe' -o -name 'Mulverse Safe-*.exe.sig' -o -name 'Mulverse Safe-*.app.tar.gz' -o -name 'Mulverse Safe-*.app.tar.gz.sig' -o -name 'Mulverse Safe-*.dmg' -o -name 'Mulverse Safe-*.AppImage' -o -name 'Mulverse Safe-*.AppImage.sig' -o -name 'Mulverse Safe-*.deb' -o -name 'Mulverse Safe-*.deb.sig' \) -exec cp {} release-package/ \;
+          cp release-artifacts/merged-latest.json release-package/latest.json
+          (cd release-package && sha256sum Mulverse Safe-* | sort -k2 > SHA256SUMS.txt)
+          test "$(find release-package -type f | wc -l)" -ge 8
+
+          # GitHub Releases only exposes essential end-user installers and checksums;
+          # internal updater archives (.app.tar.gz), .sig files, and latest.json stay on R2.
+          find release-package -maxdepth 1 -type f \( -name 'Mulverse Safe-*-setup.exe' -o -name 'Mulverse Safe-*.dmg' -o -name 'Mulverse Safe-*.deb' -o -name 'Mulverse Safe-*.AppImage' \) -exec cp {} github-release-assets/ \;
+          (cd github-release-assets && sha256sum Mulverse Safe-* | sort -k2 > SHA256SUMS.txt)
+          find github-release-assets -maxdepth 1 -type f | sort
+
+      - name: Upload signed desktop updates to Cloudflare R2
+        env:
+          TAURI_UPDATER_ENDPOINT: ${{ vars.TAURI_UPDATER_ENDPOINT }}
+          CLOUDFLARE_R2_ACCOUNT_ID: ${{ vars.CLOUDFLARE_R2_ACCOUNT_ID }}
+          CLOUDFLARE_R2_BUCKET: ${{ vars.CLOUDFLARE_R2_BUCKET }}
+          CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: "true"
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+          R2_RELEASE_PACKAGE: ${{ github.workspace }}/release-package
+          R2_RETAINED_RELEASES: ${{ vars.R2_RETAINED_RELEASES || '3' }}
+        run: |
+          aws --version
+          node release-tools/apps/desktop/scripts/upload-tauri-updater-r2.mjs
+
+      - name: Publish GitHub Release (notes only; artifacts hosted in R2)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.validate.outputs.tag }}
+          generate_release_notes: true
+
+  sync-mulverse:
+    name: Sync signed desktop release to Mulverse
+    needs: [validate, publish]
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/mulverse.yml
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      channel: stable
+    secrets:
+      MULVERSE_RELEASE_API_TOKEN: ${{ secrets.MULVERSE_RELEASE_API_TOKEN }}

@@ -1,0 +1,487 @@
+name: Backend Release (Server & Worker)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and publish for the Rust API (for example v1.2.3)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    name: Validate API release
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate API tag
+        id: meta
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::API release tags must use vMAJOR.MINOR.PATCH."
+            exit 1
+          fi
+          git fetch origin main --tags --force
+          if ! git rev-parse --verify "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::The requested tag '$TAG' does not exist in the repository."
+            exit 1
+          fi
+          TAG_COMMIT_SHA="$(git rev-list -n 1 "refs/tags/$TAG")"
+          if ! git merge-base --is-ancestor "$TAG_COMMIT_SHA" origin/main; then
+            echo "::error::Tag '$TAG' does not point to a commit reachable from main."
+            exit 1
+          fi
+          git checkout --detach "$TAG_COMMIT_SHA"
+          VERSION="${TAG#v}"
+          SERVER_VERSION=$(node -p "require('./apps/api-rust/package.json').version")
+          if [[ "$SERVER_VERSION" != "$VERSION" ]]; then
+            echo "::error::Tag v$VERSION does not match the API package version: $SERVER_VERSION"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build API binary (${{ matrix.target_name }})
+    needs: validate
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target_name: linux-x86_64
+            runner: ubuntu-latest
+          - target_name: windows-x86_64
+            runner: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.tag }}
+          fetch-depth: 1
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache API Rust build outputs
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/api-rust -> target
+          shared-key: safe-api-rust-${{ matrix.target_name }}
+
+      - name: Setup Rust compiler cache
+        id: sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+        continue-on-error: true
+
+      - name: Enable Rust compiler cache
+        if: steps.sccache.outcome == 'success'
+        shell: bash
+        run: |
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+
+      - name: Install native dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --yes --no-install-recommends pkg-config libdbus-1-dev
+
+      - name: Build Backend binaries (Server --features full & Worker)
+        working-directory: apps/api-rust
+        run: |
+          cargo build --locked --release -p safe-server --features full --bin safe-server
+          cargo build --locked --release -p safe-worker --bin safe-worker
+
+      - name: Package release archive (Linux)
+        if: runner.os != 'Windows'
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          mkdir -p release-output
+          cp apps/api-rust/target/release/safe-server release-output/safe-server
+          cp apps/api-rust/target/release/safe-worker release-output/safe-worker
+          chmod +x release-output/safe-server release-output/safe-worker
+          printf '%s\n' "$VERSION" > release-output/VERSION
+          tar -czf "Mulverse Safe-API-${VERSION}-linux-x86_64.tar.gz" -C release-output .
+
+      - name: Package release archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          New-Item -ItemType Directory -Force -Path release-output | Out-Null
+          Copy-Item apps/api-rust/target/release/safe-server.exe release-output/safe-server.exe
+          Copy-Item apps/api-rust/target/release/safe-worker.exe release-output/safe-worker.exe
+          Set-Content -Path release-output/VERSION -Value $env:VERSION
+          Compress-Archive -Path release-output/* -DestinationPath "Mulverse Safe-API-$env:VERSION-windows-x86_64.zip" -Force
+
+      - name: Upload API artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-${{ needs.validate.outputs.version }}-${{ matrix.target_name }}
+          path: Mulverse Safe-API-${{ needs.validate.outputs.version }}-${{ matrix.target_name }}.*
+          if-no-files-found: error
+          retention-days: 7
+
+  docker-build:
+    name: Build API Docker image (${{ matrix.arch }})
+    needs: validate
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            platform: linux/amd64
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout API release
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.tag }}
+
+      - name: Verify native runner architecture
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          actual="$(uname -m)"
+          case "$EXPECTED_ARCH:$actual" in
+            amd64:x86_64|arm64:aarch64) ;;
+            *)
+              echo "::error::Expected native $EXPECTED_ARCH runner, got $actual."
+              exit 1
+              ;;
+          esac
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@1.97.0
+
+      - name: Cache Rust build outputs
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/api-rust -> target
+          shared-key: safe-api-docker-${{ matrix.arch }}
+
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --yes --no-install-recommends libdbus-1-dev libssl-dev pkg-config
+
+      - name: Build Backend binaries for Docker (Server --features full & Worker)
+        working-directory: apps/api-rust
+        run: |
+          cargo build --locked --release -p safe-server --features full --bin safe-server
+          cargo build --locked --release -p safe-worker --bin safe-worker
+
+      - name: Prepare runtime image context
+        run: |
+          mkdir -p docker-context
+          cp apps/api-rust/target/release/safe-server docker-context/safe-server
+          cp apps/api-rust/target/release/safe-worker docker-context/safe-worker
+          cp infra/api-rust/docker/Dockerfile.runtime docker-context/Dockerfile
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish native architecture image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: docker-context
+          file: docker-context/Dockerfile
+          platforms: ${{ matrix.platform }}
+          push: true
+          tags: ghcr.io/mxhabob/safe-api:${{ needs.validate.outputs.version }}-${{ matrix.arch }}
+          cache-from: type=gha,scope=safe-api-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=safe-api-${{ matrix.arch }}
+
+      - name: Save image digest
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+          IMAGE_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          printf '%s\n' "$IMAGE_DIGEST" > "${IMAGE_ARCH}.digest"
+
+      - name: Upload image digest
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-image-digest-${{ matrix.arch }}
+          path: ${{ matrix.arch }}.digest
+          if-no-files-found: error
+          retention-days: 1
+
+  docker-manifest:
+    name: Publish multi-architecture API Docker image
+    needs: [validate, docker-build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_digest: ${{ steps.docker-package.outputs.image_digest }}
+    steps:
+      - name: Checkout API release
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.tag }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download architecture image digests
+        uses: actions/download-artifact@v4
+        with:
+          pattern: api-image-digest-*
+          path: image-digests
+          merge-multiple: true
+
+      - name: Publish multi-architecture manifest
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/mxhabob/safe-api"
+          amd64_digest="$(cat image-digests/amd64.digest)"
+          arm64_digest="$(cat image-digests/arm64.digest)"
+          [[ "$amd64_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          [[ "$arm64_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          docker buildx imagetools create \
+            --tag "$image:$VERSION" \
+            --tag "$image:latest" \
+            "$image@$amd64_digest" \
+            "$image@$arm64_digest"
+
+      - name: Package digest-pinned Docker Compose bundle
+        id: docker-package
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/mxhabob/safe-api:$VERSION"
+          image_digest="$(docker buildx imagetools inspect "$image" | awk '$1 == "Digest:" { digest = $2 } END { print digest }')"
+          if [[ ! "$image_digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "::error::Unable to resolve the published multi-architecture image digest."
+            exit 1
+          fi
+          bundle="safe-api-docker"
+          mkdir -p "$bundle"
+          cp infra/api-rust/docker/compose.yaml "$bundle/"
+          cp infra/api-rust/docker/README.md "$bundle/"
+          sed "s|^SAFE_API_IMAGE=.*|SAFE_API_IMAGE=ghcr.io/mxhabob/safe-api@${image_digest}|" \
+            infra/api-rust/docker/.env.example > "$bundle/.env.example"
+          tar -czf "Mulverse Safe-API-Docker-${VERSION}.tar.gz" "$bundle"
+          echo "image_digest=$image_digest" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Docker deployment bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-docker-${{ needs.validate.outputs.version }}
+          path: Mulverse Safe-API-Docker-${{ needs.validate.outputs.version }}.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  build-cli:
+    name: Build Mulverse Safe CLI (${{ matrix.target_name }})
+    needs: validate
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target_name: linux-x86_64
+            runner: ubuntu-latest
+            ext: ""
+            archive: tar.gz
+          - target_name: windows-x86_64
+            runner: windows-latest
+            ext: ".exe"
+            archive: zip
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.tag }}
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache CLI Rust build outputs
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/api-rust -> target
+          shared-key: safe-cli-${{ matrix.target_name }}
+
+      - name: Install Linux native dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --yes --no-install-recommends pkg-config libdbus-1-dev
+
+      - name: Build Mulverse Safe CLI
+        working-directory: apps/api-rust
+        run: cargo build --locked --release -p safe-cli --bin orbis
+
+      - name: Package CLI archive (Unix)
+        if: runner.os != 'Windows'
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          TARGET: ${{ matrix.target_name }}
+        run: |
+          mkdir -p cli-release
+          cp apps/api-rust/target/release/orbis cli-release/orbis
+          chmod +x cli-release/orbis
+          tar -czf "Mulverse Safe-CLI-${VERSION}-${TARGET}.tar.gz" -C cli-release .
+
+      - name: Package CLI archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          TARGET: ${{ matrix.target_name }}
+        run: |
+          New-Item -ItemType Directory -Force -Path cli-release | Out-Null
+          Copy-Item apps/api-rust/target/release/orbis.exe cli-release/orbis.exe
+          Compress-Archive -Path cli-release/* -DestinationPath "Mulverse Safe-CLI-$env:VERSION-$env:TARGET.zip" -Force
+
+      - name: Upload CLI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-${{ needs.validate.outputs.version }}-${{ matrix.target_name }}
+          path: Mulverse Safe-CLI-${{ needs.validate.outputs.version }}-${{ matrix.target_name }}.*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish API release
+    needs: [validate, build, build-cli, docker-manifest]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout R2 upload script
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.tag }}
+          sparse-checkout: |
+            apps/desktop/scripts/upload-tauri-updater-r2.mjs
+            apps/desktop/scripts/prepare-tauri-updater-config.mjs
+
+      - name: Download API artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: api-${{ needs.validate.outputs.version }}-*
+          path: api-artifacts
+          merge-multiple: true
+
+      - name: Download CLI artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: cli-${{ needs.validate.outputs.version }}-*
+          path: cli-artifacts
+          merge-multiple: true
+
+      - name: Download Docker deployment bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: api-docker-${{ needs.validate.outputs.version }}
+          path: docker-artifacts
+
+      - name: Upload API & CLI artifacts to Cloudflare R2
+        if: vars.CLOUDFLARE_R2_BUCKET != '' && vars.CLOUDFLARE_R2_ACCOUNT_ID != ''
+        env:
+          TAURI_UPDATER_ENDPOINT: ${{ vars.TAURI_UPDATER_ENDPOINT }}
+          CLOUDFLARE_R2_ACCOUNT_ID: ${{ vars.CLOUDFLARE_R2_ACCOUNT_ID }}
+          CLOUDFLARE_R2_BUCKET: ${{ vars.CLOUDFLARE_R2_BUCKET }}
+          CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: "true"
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+        run: |
+          aws --version
+          node apps/desktop/scripts/upload-tauri-updater-r2.mjs \
+            --component api:api-artifacts \
+            --component docker:docker-artifacts \
+            --component cli:cli-artifacts
+
+      - name: Ensure GitHub Release exists (artifacts hosted in R2)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.validate.outputs.tag }}
+          generate_release_notes: false
+
+      - name: Checkout Mulverse release metadata tooling
+        uses: actions/checkout@v4
+        with:
+          path: mulverse-release-tools
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/mulverse-release-metadata.mjs
+            apps/desktop/scripts/prepare-tauri-updater-config.mjs
+          sparse-checkout-cone-mode: false
+      - name: Archive the published API OCI image reference in R2
+        env:
+          TAURI_UPDATER_ENDPOINT: ${{ vars.TAURI_UPDATER_ENDPOINT }}
+          CLOUDFLARE_R2_ACCOUNT_ID: ${{ vars.CLOUDFLARE_R2_ACCOUNT_ID }}
+          CLOUDFLARE_R2_BUCKET: ${{ vars.CLOUDFLARE_R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_EC2_METADATA_DISABLED: "true"
+          RELEASE_APPLICATION: api
+          RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+          RELEASE_IMAGE_DIGEST: ${{ needs.docker-manifest.outputs.image_digest }}
+        run: node mulverse-release-tools/scripts/mulverse-release-metadata.mjs
+
+  sync-mulverse:
+    name: Sync api release to Mulverse
+    needs: [validate, publish]
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/mulverse.yml
+    with:
+      application: api
+      version: ${{ needs.validate.outputs.version }}
+    secrets:
+      MULVERSE_RELEASE_API_TOKEN: ${{ secrets.MULVERSE_RELEASE_API_TOKEN }}

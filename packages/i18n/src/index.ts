@@ -1,5 +1,36 @@
 export type Locale = "ar" | "en";
 
+export type FlatDictionary = Record<string, string>;
+
+export function mergeDictionaries(
+  ...dicts: Array<FlatDictionary | undefined>
+): FlatDictionary {
+  return Object.assign({}, ...dicts.filter(Boolean));
+}
+
+export function formatMessage(
+  dictOrTemplate: FlatDictionary | string,
+  keyOrParams?: string | Record<string, string | number>,
+  params?: Record<string, string | number>,
+  _locale?: string,
+  fallbackDict?: FlatDictionary,
+): string {
+  const template =
+    typeof dictOrTemplate === "string"
+      ? dictOrTemplate
+      : (dictOrTemplate[keyOrParams as string] ??
+        fallbackDict?.[keyOrParams as string] ??
+        String(keyOrParams ?? ""));
+  const resolvedParams =
+    typeof dictOrTemplate === "string"
+      ? (keyOrParams as Record<string, string | number> | undefined)
+      : params;
+  if (!resolvedParams) return template;
+  return template.replace(/\{(\w+)\}/g, (_, key: string) =>
+    key in resolvedParams ? String(resolvedParams[key]) : `{${key}}`,
+  );
+}
+
 export const messages = {
   ar: {
     appName: "Mulverse Safe",

@@ -7,24 +7,24 @@ use std::fs::{self, OpenOptions};
 use std::path::Path;
 use zeroize::{Zeroize, Zeroizing};
 
-const TRIAL_KEY_SERVICE: &str = "com.mulverse.orbis.trial-device";
+const TRIAL_KEY_SERVICE: &str = "com.mulverse.safe.trial-device";
 const TRIAL_KEY_ACCOUNT: &str = "device";
 const INSTALLATION_ID_ACCOUNT: &str = "installation-id";
-const DEPLOYMENT_KEY_SERVICE: &str = "com.mulverse.orbis.deployment";
+const DEPLOYMENT_KEY_SERVICE: &str = "com.mulverse.safe.deployment";
 const DEPLOYMENT_KEY_ACCOUNT: &str = "identity";
-const SNAPSHOT_KEY_SERVICE: &str = "com.mulverse.orbis.license";
+const SNAPSHOT_KEY_SERVICE: &str = "com.mulverse.safe.license";
 const SNAPSHOT_KEY_ACCOUNT: &str = "snapshot-key";
 #[cfg(windows)]
 const LEGACY_TRIAL_KEY_FILE: &str = "trial_device_key.dpapi";
-const TRIAL_KEY_LOCK_FILE: &str = ".orbis.lock";
-pub const HEADLESS_INSTALLATION_ID_FILE: &str = ".orbis.id";
-pub const HEADLESS_TRIAL_KEY_FILE: &str = ".orbis.k2";
+const TRIAL_KEY_LOCK_FILE: &str = ".safe.lock";
+pub const HEADLESS_INSTALLATION_ID_FILE: &str = ".safe.id";
+pub const HEADLESS_TRIAL_KEY_FILE: &str = ".safe.k2";
 #[cfg(target_os = "linux")]
-pub const HEADLESS_DEPLOYMENT_KEY_FILE: &str = ".orbis.k3";
-pub const HEADLESS_SNAPSHOT_KEY_FILE: &str = ".orbis.k1";
+pub const HEADLESS_DEPLOYMENT_KEY_FILE: &str = ".safe.k3";
+pub const HEADLESS_SNAPSHOT_KEY_FILE: &str = ".safe.k1";
 
 /// One-shot migration for existing deployments that persisted explicit legacy filenames.
-/// Moves legacy files to neutral `.orbis.*` storage names with `0600` permissions.
+/// Moves legacy files to neutral `.safe.*` storage names with `0600` permissions.
 pub fn migrate_legacy_license_store(app_data_dir: &Path) {
     if !app_data_dir.exists() {
         return;
@@ -640,7 +640,7 @@ mod tests {
     #[test]
     fn native_secure_store_keeps_trial_identity_stable() {
         let directory =
-            std::env::temp_dir().join(format!("orbis-trial-key-test-{}", Uuid::new_v4()));
+            std::env::temp_dir().join(format!("safe-trial-key-test-{}", Uuid::new_v4()));
         let service = format!("{TRIAL_KEY_SERVICE}.test-{}", Uuid::new_v4());
         let installation_id = Uuid::new_v4().to_string();
         let first = load_or_create_with_service(&directory, &installation_id, &service)
@@ -655,7 +655,7 @@ mod tests {
     #[test]
     fn secure_installation_identity_ignores_plaintext_changes() {
         let directory =
-            std::env::temp_dir().join(format!("orbis-installation-id-test-{}", Uuid::new_v4()));
+            std::env::temp_dir().join(format!("safe-installation-id-test-{}", Uuid::new_v4()));
         let service = format!("{TRIAL_KEY_SERVICE}.test-{}", Uuid::new_v4());
         let account = format!("{INSTALLATION_ID_ACCOUNT}-{}", Uuid::new_v4());
         let first = load_or_create_installation_id_with_service(&directory, &service, &account)
@@ -672,7 +672,7 @@ mod tests {
     #[test]
     fn plaintext_installation_identity_is_migrated_to_secure_store() {
         let directory =
-            std::env::temp_dir().join(format!("orbis-installation-id-test-{}", Uuid::new_v4()));
+            std::env::temp_dir().join(format!("safe-installation-id-test-{}", Uuid::new_v4()));
         let service = format!("{TRIAL_KEY_SERVICE}.test-{}", Uuid::new_v4());
         let account = format!("{INSTALLATION_ID_ACCOUNT}-{}", Uuid::new_v4());
         let legacy_id = safe_domain::entities::license::generate_installation_id();

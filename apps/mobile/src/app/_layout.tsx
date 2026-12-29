@@ -1,15 +1,13 @@
 import "../global.css";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AppProviders } from "@/providers/app-providers";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
-const queryClient = new QueryClient();
-
 export default function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
+    <AppProviders>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }} />
-    </QueryClientProvider>
+    </AppProviders>
   );
 }
