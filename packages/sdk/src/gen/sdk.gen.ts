@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { ActivateLicenseData, ActivateLicenseErrors, ActivateLicenseResponses, AnalyzeScamData, AnalyzeScamErrors, AnalyzeScamResponses, CheckLinkData, CheckLinkErrors, CheckLinkResponses, GetEntitlementsData, GetEntitlementsResponses, GetLatestRulesData, GetLatestRulesErrors, GetLatestRulesResponses, GetLicenseStateData, GetLicenseStateResponses, HealthCheckData, HealthCheckResponses, IngestEventData, IngestEventErrors, IngestEventResponses, ListDevicesData, ListDevicesErrors, ListDevicesResponses, ListIncidentsData, ListIncidentsErrors, ListIncidentsResponses, ListPcapSessionsData, ListPcapSessionsErrors, ListPcapSessionsResponses, ListZeekAlertsData, ListZeekAlertsErrors, ListZeekAlertsResponses, SubmitFeedbackData, SubmitFeedbackErrors, SubmitFeedbackResponses } from './types.gen.js';
+import type { ActivateLicenseData, ActivateLicenseErrors, ActivateLicenseResponses, AnalyzeScamData, AnalyzeScamErrors, AnalyzeScamResponses, CheckLinkData, CheckLinkErrors, CheckLinkResponses, GetEntitlementsData, GetEntitlementsResponses, GetLatestRulesData, GetLatestRulesErrors, GetLatestRulesResponses, GetLicenseStateData, GetLicenseStateResponses, HealthCheckData, HealthCheckResponses, IncidentHistoryData, IncidentHistoryErrors, IncidentHistoryResponses, IngestEventData, IngestEventErrors, IngestEventResponses, ListDevicesData, ListDevicesErrors, ListDevicesResponses, ListIncidentsData, ListIncidentsErrors, ListIncidentsResponses, ListPcapSessionsData, ListPcapSessionsErrors, ListPcapSessionsResponses, ListZeekAlertsData, ListZeekAlertsErrors, ListZeekAlertsResponses, SubmitFeedbackData, SubmitFeedbackErrors, SubmitFeedbackResponses, UpdateIncidentData, UpdateIncidentErrors, UpdateIncidentResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -38,6 +38,22 @@ export const listIncidents = <ThrowOnError extends boolean = false>(options?: Op
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/desktop/incidents',
     ...options
+});
+
+export const incidentHistory = <ThrowOnError extends boolean = false>(options: Options<IncidentHistoryData, ThrowOnError>): RequestResult<IncidentHistoryResponses, IncidentHistoryErrors, ThrowOnError> => (options.client ?? client).get<IncidentHistoryResponses, IncidentHistoryErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/desktop/incidents/{id}/history',
+    ...options
+});
+
+export const updateIncident = <ThrowOnError extends boolean = false>(options: Options<UpdateIncidentData, ThrowOnError>): RequestResult<UpdateIncidentResponses, UpdateIncidentErrors, ThrowOnError> => (options.client ?? client).post<UpdateIncidentResponses, UpdateIncidentErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/desktop/incidents/{id}/status',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 export const listPcapSessions = <ThrowOnError extends boolean = false>(options?: Options<ListPcapSessionsData, ThrowOnError>): RequestResult<ListPcapSessionsResponses, ListPcapSessionsErrors, ThrowOnError> => (options?.client ?? client).get<ListPcapSessionsResponses, ListPcapSessionsErrors, ThrowOnError>({

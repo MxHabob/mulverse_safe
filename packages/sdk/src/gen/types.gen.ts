@@ -46,7 +46,29 @@ export type IncidentAssessment = {
     sensors: Array<Sensor>;
 };
 
+export type IncidentChange = {
+    analyst_id?: string | null;
+    changed_at: string;
+    note: string;
+    previous: IncidentStatus;
+    revision: number;
+    status: IncidentStatus;
+};
+
+export type IncidentHistory = {
+    can_manage: boolean;
+    changes: Array<IncidentChange>;
+    revision: number;
+    truncated: boolean;
+};
+
 export type IncidentStatus = 'open' | 'investigating' | 'contained' | 'resolved' | 'false_positive';
+
+export type IncidentUpdate = {
+    expected_revision: number;
+    note: string;
+    status: IncidentStatus;
+};
 
 export type LicenseStateResponse = {
     expires_at?: string | null;
@@ -131,6 +153,7 @@ export type SecurityIncident = {
     created_at: string;
     description: string;
     id: string;
+    revision?: number;
     severity: ThreatSeverity;
     source: string;
     status: IncidentStatus;
@@ -266,6 +289,94 @@ export type ListIncidentsResponses = {
 };
 
 export type ListIncidentsResponse = ListIncidentsResponses[keyof ListIncidentsResponses];
+
+export type IncidentHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * Incident ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/desktop/incidents/{id}/history';
+};
+
+export type IncidentHistoryErrors = {
+    /**
+     * Credential required
+     */
+    401: unknown;
+    /**
+     * Reader required
+     */
+    403: unknown;
+    /**
+     * Incident not found
+     */
+    404: unknown;
+    /**
+     * Monitoring unavailable
+     */
+    503: unknown;
+};
+
+export type IncidentHistoryResponses = {
+    /**
+     * Latest 100 status changes in reverse order
+     */
+    200: IncidentHistory;
+};
+
+export type IncidentHistoryResponse = IncidentHistoryResponses[keyof IncidentHistoryResponses];
+
+export type UpdateIncidentData = {
+    body: IncidentUpdate;
+    path: {
+        /**
+         * Incident ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/desktop/incidents/{id}/status';
+};
+
+export type UpdateIncidentErrors = {
+    /**
+     * Credential required
+     */
+    401: unknown;
+    /**
+     * Analyst required
+     */
+    403: unknown;
+    /**
+     * Incident not found
+     */
+    404: unknown;
+    /**
+     * Incident changed, refresh before retrying
+     */
+    409: unknown;
+    /**
+     * Invalid status transition or note
+     */
+    422: unknown;
+    /**
+     * Monitoring unavailable
+     */
+    503: unknown;
+};
+
+export type UpdateIncidentResponses = {
+    /**
+     * Updated incident
+     */
+    200: SecurityIncident;
+};
+
+export type UpdateIncidentResponse = UpdateIncidentResponses[keyof UpdateIncidentResponses];
 
 export type ListPcapSessionsData = {
     body?: never;

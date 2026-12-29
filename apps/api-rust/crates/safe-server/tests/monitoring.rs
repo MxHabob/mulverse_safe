@@ -16,10 +16,10 @@ fn credential(key: char, role: Value) -> Value {
 fn config(device: Uuid) -> Vec<u8> {
     serde_json::to_vec(&json!([
         {"organization_id":Uuid::new_v4(),"retention_days":7,"policy_version":3,"auto_isolate":true,"credentials":[
-            credential('a',json!("reader")),credential('g',json!("gateway")),credential('e',json!({"endpoint":device}))
+            credential('a',json!("reader")), credential('m',json!({"analyst":Uuid::from_u128(1)})),credential('g',json!("gateway")),credential('e',json!({"endpoint":device}))
         ]},
         {"organization_id":Uuid::new_v4(),"retention_days":1,"policy_version":1,"credentials":[
-            credential('b',json!("reader")),credential('z',json!("gateway"))
+            credential('b',json!("reader")),credential('n',json!({"analyst":Uuid::from_u128(2)})),credential('z',json!("gateway"))
         ]}
     ])).unwrap()
 }
@@ -145,4 +145,83 @@ async fn persistence_and_late_device_reports() {
     assert_eq!(call(&reopened, 'b', "devices", None).await.1, json!([]));
     drop(reopened);
     std::fs::remove_file(path).unwrap();
+}
+
+#[tokio::test]
+async fn only_local_analysts_can_transition_and_every_change_is_audited() {
+    let device = Uuid::new_v4();
+    let case = Uuid::new_v4();
+    let app = app(&config(device), "sqlite::memory:").await;
+    let history = format!("incidents/{case}/history");
+    let path = format!("incidents/{case}/status");
+    let finding1 = finding(device, case, "confirmed_malicious_connection");
+    assert_eq!(call(&app, 'g', "events", Some(finding1)).await.0, 200);
+    let edit = |revision: u32, status: &str, note: &str| {
+        Some(json!({"status":status,"expected_revision":revision,"note":note}))
+    };
+    for (key, expected) in [('a', 403), ('e', 403), ('n', 404), ('g', 403)] {
+        assert_eq!(
+            call(&app, key, &path, edit(1, "investigating", "")).await.0,
+            expected
+        );
+    }
+    assert_eq!(call(&app, 'b', &history, None).await.0, 404);
+    assert_eq!(call(&app, 'a', &history, None).await.1["can_manage"], false);
+    assert_eq!(
+        call(&app, 'm', &path, edit(1, "contained", "claimed"))
+            .await
+            .0,
+        422
+    );
+    assert_eq!(
+        call(&app, 'm', &path, edit(1, "resolved", "premature"))
+            .await
+            .0,
+        422
+    );
+    let (one, two) = tokio::join!(
+        call(&app, 'm', &path, edit(1, "investigating", "first")),
+        call(&app, 'm', &path, edit(1, "investigating", "second"))
+    );
+    assert!(matches!((one.0, two.0), (200, 409) | (409, 200)));
+    assert_eq!(
+        call(&app, 'm', &path, edit(2, "resolved", "  ")).await.0,
+        422
+    );
+    assert_eq!(
+        call(&app, 'm', &path, edit(2, "resolved", "verified"))
+            .await
+            .0,
+        200
+    );
+    let finding2 = finding(device, case, "malicious_execution");
+    assert_eq!(call(&app, 'e', "events", Some(finding2)).await.0, 200);
+    let result = call(&app, 'm', &history, None).await.1;
+    assert_eq!(result["revision"], 4);
+    assert_eq!(result["changes"].as_array().unwrap().len(), 3);
+    assert_eq!(result["changes"][0]["status"], "open");
+    assert!(result["changes"][0]["analyst_id"].is_null());
+    assert_eq!(
+        result["changes"][1]["analyst_id"],
+        Uuid::from_u128(1).to_string()
+    );
+    assert_eq!(result["changes"][1]["note"], "verified");
+    assert_eq!(
+        call(&app, 'm', &path, edit(3, "false_positive", "old"))
+            .await
+            .0,
+        409
+    );
+    assert_eq!(
+        call(&app, 'm', &path, edit(4, "false_positive", "reviewed"))
+            .await
+            .0,
+        200
+    );
+    assert_eq!(
+        call(&app, 'm', &path, edit(5, "open", "needs review"))
+            .await
+            .0,
+        200
+    );
 }

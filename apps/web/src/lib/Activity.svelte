@@ -8,7 +8,9 @@
   } = $props();
 
   let hovered = $state<number | null>(null);
-  const peak = $derived(Math.max(4,Math.ceil(Math.max(...alerts,...incidents)/20)*20));
+  const maximum = $derived(Math.max(1,...alerts,...incidents));
+  const interval = $derived(maximum <= 16 ? 4 : 20);
+  const peak = $derived(Math.ceil(maximum / interval) * interval);
   const total = $derived(Object.values(severity).reduce((sum,n)=>sum+n,0));
   const locale = $derived(ar?"ar-EG-u-nu-latn":"en-GB");
   const tick = (day: Date) => day.toLocaleDateString(locale,{day:"numeric",month:"short"});

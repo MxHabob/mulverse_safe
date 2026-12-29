@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/safe-domain",
     "crates/safe-app",
+    "crates/safe-agent",
     "crates/safe-infra",
     "crates/safe-entitlements",
     "crates/safe-server",

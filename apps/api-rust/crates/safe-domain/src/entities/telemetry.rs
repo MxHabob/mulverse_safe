@@ -26,6 +26,8 @@ pub struct Finding {
     pub correlation_id: Uuid,
     pub observed_at: DateTime<Utc>,
     pub kind: EvidenceKind,
+    #[serde(default,skip_serializing_if="Option::is_none")]
+    pub destination_ip: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, ToSchema)]
@@ -56,6 +58,8 @@ pub enum Recommendation {
 #[derive(Clone, Debug, Serialize, Deserialize, ToSchema)]
 pub struct IncidentAssessment {
     pub device_id: Uuid,
+    #[serde(default,skip_serializing_if="Option::is_none")]
+    pub destination_ip: Option<String>,
     pub evidence: Vec<EvidenceKind>,
     pub sensors: Vec<Sensor>,
     pub recommendation: Recommendation,
@@ -67,4 +71,32 @@ pub struct IncidentAssessment {
 pub struct Receipt {
     pub duplicate: bool,
     pub incident_id: Option<Uuid>,
+}
+
+use super::security::IncidentStatus;
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct IncidentUpdate {
+    pub expected_revision: u32,
+    pub status: IncidentStatus,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct IncidentChange {
+    pub revision: u32,
+    pub previous: IncidentStatus,
+    pub status: IncidentStatus,
+    pub analyst_id: Option<Uuid>,
+    pub note: String,
+    pub changed_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct IncidentHistory {
+    pub can_manage: bool,
+    pub revision: u32,
+    pub changes: Vec<IncidentChange>,
+    pub truncated: bool,
 }

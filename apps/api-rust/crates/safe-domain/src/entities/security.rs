@@ -65,6 +65,8 @@ pub struct SecurityIncident {
     pub description: String,
     pub severity: ThreatSeverity,
     pub status: IncidentStatus,
+    #[serde(default)]
+    pub revision: u32,
     pub source: String,
     pub created_at: DateTime<Utc>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

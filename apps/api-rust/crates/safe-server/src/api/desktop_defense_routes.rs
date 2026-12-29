@@ -91,11 +91,7 @@ pub async fn ingest_event(
         .ingest(access.organization, access.principal, access.policy, event)
         .await
         .map(Json)
-        .map_err(|err| match err {
-            StoreError::Conflict => StatusCode::CONFLICT,
-            StoreError::Invalid => StatusCode::UNPROCESSABLE_ENTITY,
-            StoreError::Database(_) => StatusCode::SERVICE_UNAVAILABLE,
-        })
+        .map_err(store_status)
 }
 
 pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
@@ -105,5 +101,78 @@ pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/desktop/pcap/sessions", get(list_pcap_sessions))
         .route("/desktop/incidents", get(list_incidents))
         .route("/desktop/events", post(ingest_event))
+        .route("/desktop/incidents/:id/history", get(incident_history))
+        .route("/desktop/incidents/:id/status", post(update_incident))
         .layer(DefaultBodyLimit::max(16384))
+}
+
+use axum::extract::Path;
+use safe_app::defense::Principal;
+use uuid::Uuid;
+
+fn store_status(error: StoreError) -> StatusCode {
+    match error {
+        StoreError::NotFound => StatusCode::NOT_FOUND,
+        StoreError::Conflict => StatusCode::CONFLICT,
+        StoreError::Invalid => StatusCode::UNPROCESSABLE_ENTITY,
+        StoreError::Database(_) => StatusCode::SERVICE_UNAVAILABLE,
+    }
+}
+
+#[utoipa::path(get,path="/api/v1/desktop/incidents/{id}/history",security(("monitoring_key"=[])),
+    params(("id"=Uuid,Path,description="Incident ID")),responses(
+    (status=200,description="Latest 100 status changes in reverse order",body=IncidentHistory),
+    (status=401,description="Credential required"),(status=403,description="Reader required"),
+    (status=404,description="Incident not found"),(status=503,description="Monitoring unavailable")
+))]
+pub async fn incident_history(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> Result<([(&'static str, &'static str); 1], Json<IncidentHistory>), StatusCode> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let access = service.authorize(&headers, true)?;
+    let history = service
+        .store
+        .history(
+            access.organization,
+            id,
+            access.policy.retention_days,
+            matches!(access.principal, Principal::Analyst(_)),
+        )
+        .await
+        .map_err(store_status)?;
+    Ok(([("cache-control", "no-store")], Json(history)))
+}
+
+#[utoipa::path(post,path="/api/v1/desktop/incidents/{id}/status",security(("monitoring_key"=[])),
+    params(("id"=Uuid,Path,description="Incident ID")),request_body=IncidentUpdate,responses(
+    (status=200,description="Updated incident",body=SecurityIncident),
+    (status=401,description="Credential required"),(status=403,description="Analyst required"),
+    (status=404,description="Incident not found"),(status=409,description="Incident changed, refresh before retrying"),
+    (status=422,description="Invalid status transition or note"),(status=503,description="Monitoring unavailable")
+))]
+pub async fn update_incident(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+    Json(update): Json<IncidentUpdate>,
+) -> Result<Json<SecurityIncident>, StatusCode> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let access = service.authorize(&headers, true)?;
+    let Principal::Analyst(actor) = access.principal else {
+        return Err(StatusCode::FORBIDDEN);
+    };
+    service
+        .store
+        .change_status(
+            access.organization,
+            id,
+            access.policy.retention_days,
+            actor,
+            update,
+        )
+        .await
+        .map(Json)
+        .map_err(store_status)
 }

@@ -6,6 +6,8 @@ use uuid::Uuid;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Principal {
     Reader,
+    Analyst(Uuid),
+    Responder(Uuid),
     Endpoint(Uuid),
     Gateway,
 }
@@ -112,6 +114,7 @@ pub fn validate(
         Observation::Finding(f) => (
             !f.device_id.is_nil()
                 && !f.correlation_id.is_nil()
+                && f.destination_ip.as_ref().is_none_or(|ip| f.kind==EvidenceKind::ConfirmedMaliciousConnection && ip.parse::<IpAddr>().is_ok_and(safe_domain::entities::response::eligible_destination))
                 && (principal == Principal::Endpoint(f.device_id)
                     || (principal == Principal::Gateway
                         && f.kind != EvidenceKind::MaliciousExecution)),
@@ -135,11 +138,13 @@ pub fn correlate(
         description: String::new(),
         severity: ThreatSeverity::Medium,
         status: IncidentStatus::Open,
+        revision: 0,
         source: finding.device_id.to_string(),
         created_at: finding.observed_at,
         assessment: Some(IncidentAssessment {
             device_id: finding.device_id,
             evidence: vec![],
+            destination_ip:None,
             sensors: vec![],
             recommendation: Recommendation::Investigate,
             policy_version: policy.version,
@@ -150,7 +155,19 @@ pub fn correlate(
     if assessment.device_id != finding.device_id {
         return None;
     }
+    if let Some(ip)=&finding.destination_ip{
+        let canonical=ip.parse::<IpAddr>().ok()?.to_string();
+        if assessment.destination_ip.as_ref().is_some_and(|old|*old!=canonical){return None;}
+        assessment.destination_ip=Some(canonical);
+    }
+    incident.revision = incident.revision.checked_add(1)?;
     if !assessment.evidence.contains(&finding.kind) {
+        if matches!(
+            incident.status,
+            IncidentStatus::Resolved | IncidentStatus::FalsePositive
+        ) {
+            incident.status = IncidentStatus::Open;
+        }
         assessment.evidence.push(finding.kind);
     }
     if !assessment.sensors.contains(&sensor) {
@@ -182,6 +199,44 @@ pub fn correlate(
     incident.description = "Sensor findings. No enforcement has been confirmed.".into();
     incident.severity = severity;
     Some(incident)
+}
+
+/// A human may close an investigation but cannot attest to technical containment.
+pub fn transition(
+    incident: &mut SecurityIncident,
+    analyst_id: Uuid,
+    update: IncidentUpdate,
+    now: DateTime<Utc>,
+) -> Option<IncidentChange> {
+    use IncidentStatus::*;
+    let previous = incident.status;
+    let note = update.note.trim();
+    if update.expected_revision != incident.revision
+        || note.chars().count() > 500
+        || note
+            .chars()
+            .any(|c| c.is_control() || matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
+        || (update.status != Investigating && note.is_empty())
+        || !matches!(
+            (previous, update.status),
+            (Open, Investigating | FalsePositive)
+                | (Investigating, Resolved | FalsePositive)
+                | (FalsePositive | Resolved, Open)
+                | (Contained, Resolved)
+        )
+    {
+        return None;
+    }
+    incident.revision = incident.revision.checked_add(1)?;
+    incident.status = update.status;
+    Some(IncidentChange {
+        revision: incident.revision,
+        previous,
+        status: incident.status,
+        analyst_id: Some(analyst_id),
+        note: note.into(),
+        changed_at: now,
+    })
 }
 
 #[cfg(test)]

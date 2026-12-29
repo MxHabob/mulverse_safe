@@ -57,6 +57,8 @@ pub fn compiled_module_registry() -> ModuleRegistry {
     modifiers(&MonitoringSecurity),
     paths(
         api::desktop_defense_routes::ingest_event,
+        api::desktop_defense_routes::incident_history,
+        api::desktop_defense_routes::update_incident,
         api::health_routes::health_check,
         api::entitlement_routes::get_entitlements,
         api::license_routes::get_license_state,
@@ -81,6 +83,9 @@ pub fn compiled_module_registry() -> ModuleRegistry {
         safe_domain::entities::security::ReviewAction,
         safe_domain::entities::security::ReviewVerdict,
         api::mobile_shield_routes::FeedbackRequest,
+        safe_domain::entities::telemetry::IncidentChange,
+        safe_domain::entities::telemetry::IncidentHistory,
+        safe_domain::entities::telemetry::IncidentUpdate,
         safe_domain::entities::telemetry::Sensor,
         safe_domain::entities::telemetry::EvidenceKind,
         safe_domain::entities::telemetry::Finding,

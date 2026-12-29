@@ -29,7 +29,7 @@
   let now=$state(new Date());
   let demo=$state(!configuredApi);
   let live=$state<Snapshot>();
-  let readerKey=$state("");
+  let accessKey=$state("");
   let draftKey=$state("");
   let truncated=$state(false);
   let loading=$state(false);
@@ -86,7 +86,7 @@
   async function refresh() {
     request?.abort();
     failed=false;
-    if(demo || !readerKey){
+    if(demo || !accessKey){
       request=undefined;
       truncated=false;
       live=undefined;
@@ -99,7 +99,7 @@
     loading=true;
     const timeout=setTimeout(()=>controller.abort(),10000);
     try {
-      const data=await loadSnapshot(controller.signal,readerKey);
+      const data=await loadSnapshot(controller.signal,accessKey);
       if(request===controller && !demo){
         live=data.snapshot;
         truncated=data.truncated;
@@ -108,7 +108,7 @@
     } catch {
       if(request===controller && !demo){
         failed=true;
-        readerKey="";
+        accessKey="";
         truncated=false;
         live=undefined;
       }
@@ -119,7 +119,7 @@
   }
 
   function disconnect(){
-    readerKey="";
+    accessKey="";
     draftKey="";
     navigate("overview");
     void refresh();
@@ -212,7 +212,7 @@
       <span class="divider">/</span><strong>{title}</strong>
       <div class="actions">
         {#if demo}<span class="demo-tag"><InfoCircle size={14}/>{copy("بيانات تجريبية","Demo data")}</span>{/if}
-        <button class="icon-action" title={copy("تحديث البيانات","Refresh")} aria-label={copy("تحديث البيانات","Refresh")} disabled={loading||(!demo&&!readerKey)} onclick={refresh}><Refresh size={18}/></button>
+        <button class="icon-action" title={copy("تحديث البيانات","Refresh")} aria-label={copy("تحديث البيانات","Refresh")} disabled={loading||(!demo&&!accessKey)} onclick={refresh}><Refresh size={18}/></button>
         <button class="icon-action" aria-label={copy("تبديل المظهر","Switch theme")} onclick={()=>theme(dark?"light":"dark")}>
           {#if dark}<Sun size={19}/>{:else}<Moon size={19}/>{/if}
         </button>
@@ -240,7 +240,7 @@
             </select>
             <ChevronDown size={14}/>
           </label>
-          {#if readerKey}
+          {#if accessKey}
             <button class="language" onclick={disconnect}>{copy("قطع الاتصال","Disconnect")}</button>
           {/if}
           <button class="primary-btn" disabled={!recent||!records||loading||truncated} onclick={()=>records?.exportRows()}>
@@ -252,11 +252,11 @@
       {#if truncated}
         <p role="status" class="limit">{copy("تعرض اللوحة أحدث 1000 سجل لكل فئة كحد أقصى. الأعداد جزئية والتصدير معطّل.","Only the latest 1,000 records per category are shown. Totals are partial and export is disabled.")}</p>
       {/if}
-      {#if !demo && !readerKey}
+      {#if !demo && !accessKey}
         <form class="panel blank" onsubmit={event=>{
           event.preventDefault();
           if(!canSendKey()||!draftKey.trim())return;
-          readerKey=draftKey.trim();
+          accessKey=draftKey.trim();
           draftKey="";
           void refresh();
         }}>
@@ -264,9 +264,9 @@
           <h2>{copy("الاتصال بالمؤسسة","Connect to organization")}</h2>
           <bdi>{apiUrl}</bdi>
           {#if canSendKey()}
-            <p>{copy("استخدم مفتاح القراءة. يُحذف عند قطع الاتصال أو إعادة تحميل الصفحة.","Use a reader key. It is cleared on disconnect or page reload.")}</p>
+            <p>{copy("استخدم مفتاح القارئ أو المحلل. يُحذف عند قطع الاتصال أو إعادة تحميل الصفحة.","Use a reader or analyst key. It is cleared on disconnect or page reload.")}</p>
             <input class="reader-key" type="password" dir="ltr" autocomplete="off" required minlength="32" maxlength="256" bind:value={draftKey}
-              aria-label={copy("مفتاح القراءة","Reader key")} placeholder={copy("مفتاح القراءة","Reader key")}/>
+              aria-label={copy("مفتاح الوصول","Access key")} placeholder={copy("مفتاح الوصول","Access key")}/>
             {#if failed}<p role="alert">{copy("تعذّر تحميل البيانات. تحقق من المفتاح وتوفّر الخادم.","Could not load data. Check your key and server availability.")}</p>{/if}
             <button class="primary-btn" disabled={draftKey.trim().length<32}>{copy("اتصال","Connect")}</button>
           {:else}
@@ -288,7 +288,9 @@
             {severity} {labels} filter={value=>navigate("incidents",value)}/>
         {/if}
         {#key section+"-"+period+"-"+demo}
-          <Records bind:this={records} bind:level bind:status {demo} data={recent} {ar} {labels} section={section==="overview"?"incidents":section}
+          <Records {accessKey} {refresh} updated={incident=>{
+            if(live && !demo) live.incidents=live.incidents.map(item=>item.id===incident.id?incident:item);
+          }} bind:this={records} bind:level bind:status {demo} data={recent} {ar} {labels} section={section==="overview"?"incidents":section}
             overview={section==="overview"} showAll={()=>navigate("incidents")}/>
         {/key}
       {/if}

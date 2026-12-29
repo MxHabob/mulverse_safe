@@ -1,9 +1,11 @@
 <script lang="ts">
   import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Search, ShieldCheck, Computer, GlobeAlt, Document, XMark } from "@safe/icons/svelte";
   import { downloadReport, formatTime, levels, type Snapshot } from "./monitoring";
-  import type { IncidentAssessment, IncidentStatus, ThreatSeverity } from "@safe/sdk";
+  import IncidentWorkflow from "./IncidentWorkflow.svelte";
+  import type { SecurityIncident, IncidentAssessment, IncidentStatus, ThreatSeverity } from "@safe/sdk";
 
-  let { data, ar, section, overview, labels, level=$bindable(), status=$bindable(), showAll, demo }:{
+  let { data, ar, section, overview, labels, level=$bindable(), status=$bindable(), showAll, demo, accessKey, updated, refresh }:{
+    accessKey:string; updated:(incident:SecurityIncident)=>void; refresh:()=>void;
     data:Snapshot; ar:boolean; section:keyof Snapshot; overview:boolean;
     labels:Record<ThreatSeverity,string>; level:ThreatSeverity|""; status:"open"|"contained"|""; showAll:()=>void; demo:boolean;
   }=$props();
@@ -37,11 +39,12 @@
       return copy("اتصال ضار وتشغيل ملف مرتبط","Malicious connection and execution");
     return evidence[assessment.evidence.includes("malicious_execution")?"malicious_execution":assessment.evidence.includes("confirmed_malicious_connection")?"confirmed_malicious_connection":"suspicious_connection"];
   }
+  const deviceNames=$derived(new Map(data.devices.map(d=>[d.id,d.hostname])));
   const rows=$derived.by(():Row[]=>{
     switch(section){
       case "incidents":return data.incidents.map(item=>({
         id:item.id,severity:item.severity,status:item.status,note:item.description,assessment:item.assessment,
-        cells:[item.assessment?incidentTitle(item.assessment):item.title,labels[item.severity],item.source,statusText[item.status][ar?0:1],formatTime(item.created_at,ar)]
+        cells:[item.assessment?incidentTitle(item.assessment):item.title,labels[item.severity],deviceNames.get(item.source)??item.source,statusText[item.status][ar?0:1],formatTime(item.created_at,ar)]
       }));
       case "devices":return data.devices.map(item=>({
         id:item.id,note:"MAC · "+item.mac_address,
@@ -62,6 +65,7 @@
   let page=$state(0);
   let selected=$state<Row>();
   const assessment=$derived(selected?.assessment);
+  const incident=$derived(section==="incidents" && selected ? data.incidents.find(item=>item.id===selected?.id) : undefined);
   let dialog:HTMLDialogElement;
   const filtered=$derived(rows.filter(row=>
     (!level || level===row.severity) &&
@@ -117,7 +121,7 @@
             {#each row.cells as cell,i}
               <td>
                 {#if i===0}
-                  <button class="open" onclick={()=>{selected=row;dialog.showModal()}}>
+                  <button class="open-record" onclick={()=>{selected=row;dialog.showModal()}}>
                     <span class="record-icon"><Icon size={17}/></span><bdi>{cell}</bdi>
                   </button>
                 {:else if i===1 && row.severity}
@@ -145,7 +149,7 @@
   {/if}
 </section>
 
-<dialog bind:this={dialog} aria-label={copy("تفاصيل السجل","Record details")}>
+<dialog bind:this={dialog} onclose={()=>selected=undefined} aria-label={copy("تفاصيل السجل","Record details")}>
   {#if selected}
     <header><h2>{selected.cells[0]}</h2><button class="icon-action" aria-label={copy("إغلاق","Close")} onclick={()=>dialog.close()}><XMark size={18}/></button></header>
     <div class="details">
@@ -153,6 +157,7 @@
         <p>{copy("توصية وقت التقييم","Recommendation at evaluation")} · <strong>{recommendations[assessment.recommendation]}</strong></p>
         <small>{copy("لم يصل تأكيد بتنفيذ إجراء على الجهاز.","No device enforcement has been confirmed.")}</small>
         <dl>
+          <div><dt>{copy("معرّف الجهاز","Device ID")}</dt><dd><bdi>{assessment.device_id}</bdi></dd></div>
           <div><dt>{copy("الأدلة","Evidence")}</dt><dd>{assessment.evidence.map(id=>evidence[id]).join(ar?"، ":", ")}</dd></div>
           <div><dt>{copy("المصادر","Sensors")}</dt><dd>{assessment.sensors.map(sensor=>sensor==="gateway"?copy("البوابة","Gateway"):copy("الجهاز","Endpoint")).join(" · ")}</dd></div>
           <div><dt>{copy("إصدار السياسة","Policy version")}</dt><dd>{assessment.policy_version}</dd></div>
@@ -167,13 +172,25 @@
           <div><dt>{field}</dt><dd><bdi>{selected.cells[i+1]}</bdi></dd></div>
         {/each}
       </dl>
-      {#if demo}<small>{copy("بيانات تجريبية","Demo data")}</small>{/if}
+      {#if demo}
+        <small>{copy("بيانات تجريبية","Demo data")}</small>
+      {:else if incident}
+        <IncidentWorkflow {incident} {ar} {accessKey} labels={statusText}
+          refresh={()=>{dialog.close();refresh()}}
+          updated={value=>{
+            updated(value);
+            if(selected) {
+              selected.status=value.status;
+              selected.cells[3]=statusText[value.status][ar?0:1];
+            }
+          }}/>
+      {/if}
     </div>
   {/if}
 </dialog>
 
 <style>
-  header,footer,.more,.open,.severity,.search,.status,dl div {display:flex;align-items:center;gap:8px}
+  header,footer,.more,.open-record,.severity,.search,.status,dl div {display:flex;align-items:center;gap:8px}
   header {justify-content:space-between;flex-wrap:wrap;padding:16px 22px}
   .more {color:var(--brand-text);font-weight:600;font-size:13px}
   .search {border:1px solid var(--input);border-radius:var(--radius);padding:0 10px;color:var(--muted-foreground);flex:1;max-width:320px;height:38px}
@@ -185,10 +202,10 @@
   th {background:var(--surface);color:var(--muted-foreground);font-weight:500;font-size:12px}
   td {color:var(--muted-foreground);font-variant-numeric:tabular-nums}
   tbody tr {position:relative}
-  tbody tr:has(.open):hover {background:var(--surface)}
-  .open {font-weight:500;color:var(--foreground);gap:10px}
-  .open::after {content:"";position:absolute;inset:0}
-  .open bdi {max-width:32ch;overflow:hidden;text-overflow:ellipsis}
+  tbody tr:has(.open-record):hover {background:var(--surface)}
+  .open-record {font-weight:500;color:var(--foreground);gap:10px}
+  .open-record::after {content:"";position:absolute;inset:0}
+  .open-record bdi {max-width:32ch;overflow:hidden;text-overflow:ellipsis}
   .record-icon {padding:6px;border-radius:7px;background:var(--inset);color:var(--muted-foreground)}
   .severity,.status {width:fit-content;font-size:12px;font-weight:500}
   .severity i {height:7px;width:7px;border-radius:50%}
@@ -205,6 +222,8 @@
   .details {padding:0 22px 20px;overflow-wrap:anywhere}
   dl {margin:20px 0 8px}
   dl div {justify-content:space-between;border-top:1px solid var(--border);padding:10px 0}
+  dt {flex-shrink:0}
+  dd {min-width:0;text-align:end}
   dt,small {color:var(--muted-foreground)}
   @media(max-width:650px){
     header{padding:14px}
@@ -215,7 +234,7 @@
     td:first-child{width:100%;font-size:14px}
     td:last-child {display:none}
     td.empty {display:block}
-    .open {text-align:start}
-    .open bdi{max-width:none}
+    .open-record {text-align:start}
+    .open-record bdi{max-width:none}
   }
 </style>

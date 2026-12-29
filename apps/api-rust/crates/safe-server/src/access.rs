@@ -28,6 +28,7 @@ struct Credential {
 #[serde(rename_all = "snake_case")]
 enum Role {
     Reader,
+    Analyst(Uuid),
     Gateway,
     Endpoint(Uuid),
 }
@@ -76,6 +77,7 @@ impl Monitoring {
                 }
                 let principal = match credential.role {
                     Role::Reader => Principal::Reader,
+                    Role::Analyst(id) if !id.is_nil() => Principal::Analyst(id),
                     Role::Gateway => Principal::Gateway,
                     Role::Endpoint(id) if !id.is_nil() => Principal::Endpoint(id),
                     _ => return Err("invalid device identity"),
@@ -149,7 +151,7 @@ impl Monitoring {
             }
         }
         let access = found.ok_or(StatusCode::UNAUTHORIZED)?;
-        if (access.principal == Principal::Reader) != read {
+        if matches!(access.principal, Principal::Reader | Principal::Analyst(_)) != read {
             return Err(StatusCode::FORBIDDEN);
         }
         Ok(access)
