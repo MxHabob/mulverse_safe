@@ -2,6 +2,7 @@ import {
   Camera,
   GlobeAlt,
   LockClosed,
+  Logo,
   Moon,
   Search,
   ShieldCheck,
@@ -86,7 +87,7 @@ export default function MobileShieldHome() {
       <StatusBar style={dark ? "light" : "dark"} />
       <View className="flex-row items-center justify-between px-5 py-3 border-b border-border">
         <View className="flex-row items-center gap-2">
-          <ShieldCheck size={31} color={theme.primaryLight} strokeWidth={2} />
+          <Logo size={28} />
           <Text
             className="text-lg font-bold"
             style={{ writingDirection: "ltr" }}

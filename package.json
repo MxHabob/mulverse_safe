@@ -29,7 +29,7 @@
     "dev:web": "turbo run dev --filter=@safe/web",
     "build:web": "turbo run build --filter=@safe/web",
     "dev:mobile:tunnel": "turbo run start:tunnel --filter=@safe/mobile",
-    "mobile:android": "turbo run android:device --filter=@safe/mobile",
+    "mobile:android": "bun run --cwd apps/mobile android:device",
     "build:mobile:android": "bun run --cwd apps/mobile build:android:release",
     "mobile:prebuild": "turbo run prebuild:clean --filter=@safe/mobile",
     "dev:desktop": "turbo run tauri:dev --filter=@safe/desktop",

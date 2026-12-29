@@ -5,38 +5,61 @@ import { cn } from "./utils";
 interface Props extends SVGAttributes<SVGSVGElement> {
   class?: string;
   className?: string;
-  dotClass?: string;
   size?: number | string;
 }
 
 let {
   class: klass = "",
   className = "",
-  dotClass = "",
   size,
   ...restProps
 }: Props = $props();
 </script>
 
 <svg
-	xmlns="http://www.w3.org/2000/svg"
-	viewBox="0 0 642 660"
-	fill="none"
-	width={size}
-	height={size}
-	class={cn(className || (size === undefined ? 'size-4' : ''), klass)}
-	aria-hidden="true"
-	{...restProps}
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 384 442"
+  fill="none"
+  width={size}
+  height={size}
+  class={cn(className || (size === undefined ? "size-5" : ""), klass)}
+  aria-hidden="true"
+  {...restProps}
 >
-	<path
-		fill-rule="evenodd"
-		clip-rule="evenodd"
-		d="M266.088 4.14842C13.2491 48.4308 -88.4636 368.722 89.8783 558.989C266.569 747.489 572.837 659.084 633.009 402.221C653.563 314.469 638.492 266.298 591.748 270.345C565.093 272.658 552.235 289.064 552.235 320.761C552.235 509.135 362.999 628.727 208.025 538.302C-1.18046 416.23 85.0444 90.7106 326.588 90.7106C377.228 90.7106 393.966 28.5226 349.691 4.89411C338.035 -1.32301 299.284 -1.66652 266.088 4.14842Z"
-		fill="currentColor"
-	/>
-	<path
-		d="M461.208 126.279C450.979 89.5042 473.161 48.4644 509.122 37.6473C570.32 19.2473 622.788 82.9853 594.489 141.361C565.366 201.438 479.405 191.71 461.208 126.279Z"
-		fill={dotClass ? undefined : '#A821D9'}
-		class={dotClass}
-	/>
+  <defs>
+    <linearGradient
+      id="safe_logo_grad_0"
+      x1="0"
+      y1="0"
+      x2="315.914"
+      y2="377.916"
+      gradientUnits="userSpaceOnUse"
+    >
+      <stop stop-color="#E53935" />
+      <stop offset="0.5" stop-color="#D32F2F" />
+      <stop offset="1" stop-color="#B71C1C" />
+    </linearGradient>
+    <linearGradient
+      id="safe_logo_grad_1"
+      x1="64"
+      y1="126.375"
+      x2="372.831"
+      y2="376.864"
+      gradientUnits="userSpaceOnUse"
+    >
+      <stop stop-color="#E53935" />
+      <stop offset="0.5" stop-color="#D32F2F" />
+      <stop offset="1" stop-color="#B71C1C" />
+    </linearGradient>
+  </defs>
+  <path
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M192 0L362 77C376.667 83.6667 384 95.3333 384 112V228C384 262.667 372 293.667 348 321L347 228V118L192 48L37 118V228L36 321C12 293.667 0 262.667 0 228V112C0 95.3333 7.33333 83.6667 22 77L192 0Z"
+    fill="url(#safe_logo_grad_0)"
+  />
+  <path
+    d="M64 142C64 125.333 71.6667 122 87 132L192 210L297 132C312.333 122 320 125.333 320 142V317L270 357V206L192 263L114 206V304C114 320 120 333.667 132 345L248 410L192 442L94 375C74 361 64 342.333 64 319V142Z"
+    fill="url(#safe_logo_grad_1)"
+  />
 </svg>

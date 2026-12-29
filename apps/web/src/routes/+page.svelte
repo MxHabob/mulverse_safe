@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import {
     Grid, Computer, GlobeAlt, ShieldCheck, Clock, Settings, Moon, Sun, Refresh,
-    Calendar, ChevronDown, ArrowDownTray, Sidebar, BuildingOffice, XMark, InfoCircle
+    Calendar, ChevronDown, ArrowDownTray, Sidebar, BuildingOffice, XMark, InfoCircle, Logo
   } from "@safe/icons/svelte";
   import type { ThreatSeverity } from "@safe/sdk";
   import { apiUrl, canSendKey, configuredApi } from "#lib/api/client";
@@ -169,7 +169,7 @@
   {/if}
   <aside>
     <div class="logo" dir="ltr">
-      <span class="mark"><ShieldCheck size={35} strokeWidth={1.9}/></span>
+      <span class="mark"><Logo size={32}/></span>
       <span class="wordmark">Mulverse <strong>Safe</strong></span>
     </div>
     <div class="sidebar-content">
@@ -208,7 +208,7 @@
         if(matchMedia("(max-width: 940px)").matches) sidebarOpen=!sidebarOpen;
         else compact=!compact;
       }}><Sidebar size={20}/></button>
-      <span class="mobile-brand" dir="ltr"><ShieldCheck size={24}/> Safe</span>
+      <span class="mobile-brand" dir="ltr"><Logo size={22}/> Safe</span>
       <span class="trail">{copy("مركز الحماية","Security center")}</span>
       <span class="divider">/</span><strong>{title}</strong>
       <div class="actions">
