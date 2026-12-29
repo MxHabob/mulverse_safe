@@ -8,10 +8,13 @@ export default function TabsLayout() {
   const { isArabic } = useI18n();
   return (
     <View style={{ flex: 1, direction: isArabic ? "rtl" : "ltr" }}>
-      <Tabs screenOptions={{ headerShown: false, tabBarStyle: { display: "none" } }}>
+      <Tabs
+        backBehavior="history"
+        screenOptions={{ headerShown: false, tabBarStyle: { display: "none" } }}
+      >
         <Tabs.Screen name="index" />
-        <Tabs.Screen name="shield" />
         <Tabs.Screen name="vault" />
+        <Tabs.Screen name="shield" />
       </Tabs>
       <SafeBottomTabs />
     </View>

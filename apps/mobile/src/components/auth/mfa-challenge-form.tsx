@@ -17,7 +17,7 @@ export function MfaChallengeForm() {
       <Button
         className="w-full"
         disabled={code.length < 6}
-        onPress={() => router.replace("/(app)/(tabs)")}
+        onPress={() => router.replace("/(app)/(drawer)/(tabs)")}
       >
         <Text className="text-sm font-bold text-primary-foreground">
           {t("safe_auth_sign_in_btn")}

@@ -19,10 +19,7 @@ struct Rules {
 }
 
 static RULES: LazyLock<Rules> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
-        "../../../../../packages/schemas/src/review-rules.json"
-    ))
-    .expect("invalid review rules")
+    serde_json::from_str(include_str!("review-rules.json")).expect("invalid review rules")
 });
 static PATTERNS: LazyLock<BTreeMap<&str, Regex>> = LazyLock::new(|| {
     RULES

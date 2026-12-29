@@ -66,7 +66,7 @@ export default function SignInScreen() {
           </Pressable>
 
           <Pressable
-            onPress={() => router.replace("/(app)/(tabs)")}
+            onPress={() => router.replace("/(app)/(drawer)/(tabs)")}
             className="h-12 items-center justify-center rounded-xl bg-surface px-5 active:opacity-85"
           >
             <View className="absolute start-5">

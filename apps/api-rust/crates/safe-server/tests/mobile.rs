@@ -24,10 +24,8 @@ async fn post(path: &str, body: Value) -> (u16, Value) {
 }
 #[tokio::test]
 async fn same_decisions_as_the_offline_client() {
-    let cases: Vec<(String, String, Vec<String>, u8)> = serde_json::from_str(include_str!(
-        "../../../../../packages/schemas/src/review-cases.json"
-    ))
-    .unwrap();
+    let cases: Vec<(String, String, Vec<String>, u8)> =
+        serde_json::from_str(include_str!("review-cases.json")).unwrap();
     for (text, verdict, indicators, score) in cases {
         let (status, response) = post(
             "scam/analyze",
@@ -87,5 +85,35 @@ async fn consent_is_required_for_each_submission() {
             .0,
             422
         );
+    }
+}
+
+#[test]
+fn schemas_match_monorepo_source() {
+    let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let pairs = [
+        (
+            "review-rules.json",
+            include_str!("../../safe-app/src/review-rules.json"),
+            manifest_dir.join("../../../packages/schemas/src/review-rules.json"),
+        ),
+        (
+            "review-cases.json",
+            include_str!("review-cases.json"),
+            manifest_dir.join("../../../packages/schemas/src/review-cases.json"),
+        ),
+    ];
+
+    for (name, embedded, monorepo_path) in pairs {
+        if monorepo_path.exists() {
+            let expected = std::fs::read_to_string(&monorepo_path)
+                .unwrap_or_else(|e| panic!("failed to read {}: {e}", monorepo_path.display()));
+            assert_eq!(
+                embedded,
+                expected,
+                "{name} in apps/api-rust has drifted from {}; keep them in sync",
+                monorepo_path.display()
+            );
+        }
     }
 }

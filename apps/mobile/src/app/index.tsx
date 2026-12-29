@@ -14,5 +14,5 @@ export default function IndexGate() {
     );
   }
 
-  return <Redirect href="/(app)/(tabs)" />;
+  return <Redirect href="/(app)/(drawer)/(tabs)" />;
 }

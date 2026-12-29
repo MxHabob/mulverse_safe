@@ -94,7 +94,7 @@ export default function MobileShieldHome() {
             {/* Quick Access Pills (non-duplicated) */}
             <View className="flex-row flex-wrap items-center justify-center gap-2">
               <Pressable
-                onPress={() => router.push("/(app)/(tabs)/vault")}
+                onPress={() => router.push("/(app)/(drawer)/(tabs)/vault")}
                 className="flex-row items-center gap-2 rounded-xl bg-surface px-4 py-2.5 active:opacity-80"
               >
                 <LockClosed size={16} color={theme.textSecondary} />
@@ -104,7 +104,7 @@ export default function MobileShieldHome() {
               </Pressable>
 
               <Pressable
-                onPress={() => router.push("/(app)/(tabs)/shield")}
+                onPress={() => router.push("/(app)/(drawer)/(tabs)/shield")}
                 className="flex-row items-center gap-2 rounded-xl bg-surface px-4 py-2.5 active:opacity-80"
               >
                 <ShieldCheck size={16} color={theme.textSecondary} />

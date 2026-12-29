@@ -2,14 +2,6 @@ import { Plus } from "@safe/icons/native";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useState } from "react";
 import { Keyboard, Platform, Pressable, View } from "react-native";
-import Animated, {
-  cancelAnimation,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -57,11 +49,7 @@ export function FloatingTabBar({
 }: FloatingTabBarProps) {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
-  const reduceMotion = useReducedMotion();
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
-
-  const translateY = useSharedValue(0);
-  const opacity = useSharedValue(1);
 
   useEffect(() => {
     const showEvent =
@@ -82,38 +70,15 @@ export function FloatingTabBar({
     };
   }, []);
 
-  useEffect(() => {
-    if (reduceMotion) {
-      translateY.value = isKeyboardOpen ? 100 : 0;
-      opacity.value = isKeyboardOpen ? 0 : 1;
-      return;
-    }
-    translateY.value = withTiming(isKeyboardOpen ? 100 : 0, {
-      duration: isKeyboardOpen ? 180 : 220,
-    });
-    opacity.value = withTiming(isKeyboardOpen ? 0 : 1, {
-      duration: isKeyboardOpen ? 140 : 180,
-    });
-
-    return () => {
-      cancelAnimation(translateY);
-      cancelAnimation(opacity);
-    };
-  }, [isKeyboardOpen, opacity, reduceMotion, translateY]);
-
-  const barAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-    opacity: opacity.value,
-  }));
+  if (isKeyboardOpen) return null;
 
   const bottom = Math.max(insets.bottom, 14) + 6;
   const overlayColors = buildBottomOverlayColors(theme.background);
 
   return (
-    <Animated.View
-      pointerEvents={isKeyboardOpen ? "none" : "box-none"}
+    <View
+      pointerEvents="box-none"
       className="absolute inset-x-0 bottom-0 z-50"
-      style={barAnimatedStyle}
     >
       <LinearGradient
         colors={overlayColors}
@@ -148,13 +113,13 @@ export function FloatingTabBar({
             accessibilityRole="button"
             accessibilityLabel={addAccessibilityLabel}
             onPress={onAddPress}
-            className="h-14 w-14 items-center justify-center rounded-2xl bg-foreground shadow-lg active:scale-95"
+            className="h-14 w-14 items-center justify-center rounded-2xl bg-foreground shadow-lg active:opacity-80"
           >
             <Plus size={24} color={theme.background} />
           </Pressable>
         ) : null}
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -167,10 +132,6 @@ function TabButton({
   isActive: boolean;
   onPress: () => void;
 }) {
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: withSpring(isActive ? 1.08 : 1, { damping: 16 }) }],
-  }));
-
   return (
     <Pressable
       accessibilityRole="button"
@@ -179,9 +140,7 @@ function TabButton({
       onPress={onPress}
       className="h-11 w-11 items-center justify-center rounded-full active:opacity-75"
     >
-      <Animated.View style={animatedStyle}>
-        {item.icon(isActive)}
-      </Animated.View>
+      <View>{item.icon(isActive)}</View>
     </Pressable>
   );
 }

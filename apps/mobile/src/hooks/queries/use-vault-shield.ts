@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCameraPermissions } from "expo-camera";
 import { requireOptionalNativeModule } from "expo-modules-core";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Platform } from "react-native";
 import { useToast } from "@/components/ui/toast";
@@ -29,23 +29,37 @@ import {
 } from "@/lib/vault/vault-store";
 import { useSyncVaultMutation } from "./use-mobile-shield";
 
-export type VaultTab = "overview" | "passwords" | "totp" | "notes" | "health";
+export type VaultSection = "passwords" | "totp" | "notes" | "health";
 
-export function useVaultShield() {
+const VAULT_UNLOCKED_KEY = ["vault", "unlocked"] as const;
+
+export function useVaultShield(options?: { section?: VaultSection }) {
   const { t } = useI18n();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const { isAuthenticated } = useAuth();
   const [permission, requestPermission] = useCameraPermissions();
   const params = useLocalSearchParams<{ create?: string; ts?: string }>();
 
-  const [tab, setTab] = useState<VaultTab>("overview");
   const [searchQuery, setSearchQuery] = useState("");
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [scannerMode, setScannerMode] = useState<"totp" | "service" | null>(null);
   const scannerOpen = scannerMode !== null;
 
-  const [unlocked, setUnlocked] = useState(false);
+  const unlockedQuery = useQuery<boolean>({
+    queryKey: VAULT_UNLOCKED_KEY,
+    queryFn: () => false,
+    initialData: false,
+    staleTime: Infinity,
+  });
+  const unlocked = unlockedQuery.data;
+  const setUnlocked = useCallback(
+    (value: boolean) => {
+      queryClient.setQueryData<boolean>(VAULT_UNLOCKED_KEY, value);
+    },
+    [queryClient],
+  );
   const [addingCred, setAddingCred] = useState(false);
   const [service, setService] = useState("");
   const [domain, setDomain] = useState("");
@@ -118,10 +132,10 @@ export function useVaultShield() {
   );
 
   useEffect(() => {
-    if (tab !== "totp" || totpItems.length === 0) return;
+    if (options?.section !== "totp" || totpItems.length === 0) return;
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [tab, totpItems.length]);
+  }, [options?.section, totpItems.length]);
 
   const openTotpScanner = useCallback(async () => {
     if (!permission?.granted) {
@@ -291,33 +305,45 @@ export function useVaultShield() {
   );
 
   const openSection = useCallback(
-    async (target: VaultTab) => {
+    async (target: VaultSection) => {
       if ((target === "passwords" || target === "notes") && !unlocked) {
         const ok = await authenticateVault(t("safe_vault_unlock_prompt"));
         if (!ok) return;
         setUnlocked(true);
       }
       setSearchQuery("");
-      setTab(target);
+      router.push(`/(app)/vault/${target}` as never);
     },
-    [t, unlocked],
+    [router, setUnlocked, t, unlocked],
   );
 
   useEffect(() => {
     if (!params.create || !params.ts) return;
-    if (params.create === "totp") {
-      setTab("totp");
+    if (options?.section === "totp") {
       void openTotpScanner();
-    } else if (params.create === "password") {
-      void openSection("passwords").then(() => setAddingCred(true));
-    } else if (params.create === "note") {
-      void openSection("notes").then(() => setAddingNote(true));
+    } else if (options?.section === "notes") {
+      if (!unlocked) {
+        void authenticateVault(t("safe_vault_unlock_prompt")).then((ok) => {
+          if (ok) {
+            setUnlocked(true);
+            setAddingNote(true);
+          }
+        });
+      } else {
+        setAddingNote(true);
+      }
     }
-  }, [params.create, params.ts, openSection, openTotpScanner]);
+  }, [
+    options?.section,
+    openTotpScanner,
+    params.create,
+    params.ts,
+    setUnlocked,
+    t,
+    unlocked,
+  ]);
 
   return {
-    tab,
-    setTab,
     openSection,
     counts: {
       passwords: (credentialsQuery.data ?? []).length,

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
+import { useLatestRulesQuery } from "@/hooks/queries";
 import { useI18n } from "@/lib/i18n";
 import {
   isSystemAutofillEnabled,
@@ -15,7 +16,13 @@ export default function ProfileSecurityScreen() {
   const { isArabic, t } = useI18n();
   const [biometricLock, setBiometricLock] = useState(true);
   const [screenBlock, setScreenBlock] = useState(true);
+  const [dnsBlocking, setDnsBlocking] = useState(true);
+  const [screenShareGuard, setScreenShareGuard] = useState(true);
+  const [notificationAnalysis, setNotificationAnalysis] = useState(true);
   const [autofillActive, setAutofillActive] = useState(false);
+
+  const rulesQuery = useLatestRulesQuery();
+  const rulesVersion = rulesQuery.data?.version ?? "2026.12.29.1";
 
   useEffect(() => {
     void isSystemAutofillEnabled().then(setAutofillActive);
@@ -44,6 +51,7 @@ export default function ProfileSecurityScreen() {
           </Text>
         </View>
 
+        {/* Vault & Device Security */}
         <View className="rounded-2xl bg-surface px-4 divide-y divide-border/30">
           <View className="flex-row items-center justify-between py-4">
             <Text className="text-sm font-medium text-foreground flex-1 pr-3">
@@ -60,6 +68,37 @@ export default function ProfileSecurityScreen() {
           </View>
         </View>
 
+        {/* Shield Protection Controls */}
+        <View className="rounded-2xl bg-surface px-4 divide-y divide-border/30">
+          <View className="flex-row items-center justify-between py-4">
+            <Text className="text-sm font-medium text-foreground flex-1 pr-3">
+              {t("safe_shield_dns_title")}
+            </Text>
+            <Switch value={dnsBlocking} onValueChange={setDnsBlocking} />
+          </View>
+
+          <View className="flex-row items-center justify-between py-4">
+            <Text className="text-sm font-medium text-foreground flex-1 pr-3">
+              {t("safe_shield_screen_title")}
+            </Text>
+            <Switch
+              value={screenShareGuard}
+              onValueChange={setScreenShareGuard}
+            />
+          </View>
+
+          <View className="flex-row items-center justify-between py-4">
+            <Text className="text-sm font-medium text-foreground flex-1 pr-3">
+              {t("safe_shield_notif_title")}
+            </Text>
+            <Switch
+              value={notificationAnalysis}
+              onValueChange={setNotificationAnalysis}
+            />
+          </View>
+        </View>
+
+        {/* System & Keyboard Autofill */}
         <View className="rounded-2xl bg-surface p-4 gap-3">
           <View className="flex-row items-center justify-between">
             <Text className="text-sm font-semibold text-foreground">
@@ -80,6 +119,28 @@ export default function ProfileSecurityScreen() {
           >
             <Text className="text-base font-semibold text-foreground">
               {t("safe_shield_autofill_enable")}
+            </Text>
+          </Button>
+        </View>
+
+        {/* Signed Protection Rules */}
+        <View className="rounded-2xl bg-surface p-4 gap-3">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-sm font-semibold text-foreground">
+              {t("safe_shield_rules_title")}
+            </Text>
+            <Badge variant="success">v{rulesVersion}</Badge>
+          </View>
+          <Button
+            variant="secondary"
+            size="lg"
+            disabled={rulesQuery.isFetching}
+            onPress={() => void rulesQuery.refetch()}
+          >
+            <Text className="text-base font-semibold text-foreground">
+              {rulesQuery.isFetching
+                ? t("safe_shield_rules_syncing")
+                : t("safe_shield_rules_sync")}
             </Text>
           </Button>
         </View>

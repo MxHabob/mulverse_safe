@@ -1,14 +1,15 @@
-import React, { useEffect } from "react";
-import { View } from "react-native";
+import worldMap from "@svg-maps/world";
+import { LinearGradient } from "expo-linear-gradient";
+import React, { useEffect, useMemo, useState } from "react";
+import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 import { useTheme } from "@/hooks/use-theme";
 
 export interface VpnLocation {
@@ -17,38 +18,102 @@ export interface VpnLocation {
   nameAr: string;
   ip: string;
   latencyMs: number;
-  /** Normalized 0..1000 X coordinate on equirectangular world map */
-  x: number;
-  /** Normalized 0..500 Y coordinate on equirectangular world map */
-  y: number;
+}
+
+export function countryFlag(code: string): string {
+  const upper = code.trim().toUpperCase();
+  if (upper.length !== 2) return "⚡";
+  return String.fromCodePoint(
+    0x1f1e6 + upper.charCodeAt(0) - 65,
+    0x1f1e6 + upper.charCodeAt(1) - 65,
+  );
 }
 
 export const VPN_SERVERS: VpnLocation[] = [
-  { code: "CA", name: "Canada", nameAr: "كندا", ip: "185.159.157.12", latencyMs: 48, x: 225, y: 125 },
-  { code: "NL", name: "Netherlands", nameAr: "هولندا", ip: "149.102.228.44", latencyMs: 28, x: 514, y: 108 },
-  { code: "CH", name: "Switzerland", nameAr: "سويسرا", ip: "185.159.158.91", latencyMs: 32, x: 522, y: 122 },
-  { code: "DE", name: "Germany", nameAr: "ألمانيا", ip: "193.148.18.77", latencyMs: 30, x: 530, y: 112 },
-  { code: "AE", name: "UAE", nameAr: "الإمارات", ip: "185.217.68.19", latencyMs: 24, x: 652, y: 185 },
-  { code: "SA", name: "Saudi Arabia", nameAr: "السعودية", ip: "185.217.69.104", latencyMs: 22, x: 625, y: 188 },
-  { code: "US", name: "United States", nameAr: "الولايات المتحدة", ip: "149.102.240.31", latencyMs: 56, x: 215, y: 155 },
-  { code: "SG", name: "Singapore", nameAr: "سنغافورة", ip: "185.159.160.15", latencyMs: 64, x: 788, y: 246 },
+  { code: "YE", name: "Yemen", nameAr: "اليمن", ip: "—", latencyMs: 38 },
+  { code: "SA", name: "Saudi Arabia", nameAr: "السعودية", ip: "185.217.69.104", latencyMs: 22 },
+  { code: "AE", name: "UAE", nameAr: "الإمارات", ip: "185.217.68.19", latencyMs: 24 },
+  { code: "NL", name: "Netherlands", nameAr: "هولندا", ip: "149.102.228.44", latencyMs: 28 },
+  { code: "DE", name: "Germany", nameAr: "ألمانيا", ip: "193.148.18.77", latencyMs: 30 },
+  { code: "CH", name: "Switzerland", nameAr: "سويسرا", ip: "185.159.158.91", latencyMs: 32 },
+  { code: "CA", name: "Canada", nameAr: "كندا", ip: "185.159.157.12", latencyMs: 48 },
+  { code: "US", name: "United States", nameAr: "الولايات المتحدة", ip: "149.102.240.31", latencyMs: 56 },
+  { code: "SG", name: "Singapore", nameAr: "سنغافورة", ip: "185.159.160.15", latencyMs: 64 },
 ];
 
-// Lightweight vector continent outlines (1000x500 viewBox, ~2 KB total)
-const WORLD_PATHS = [
-  // North & Central America
-  "M110,75 L275,65 L320,105 L280,165 L235,195 L205,230 L170,210 L135,165 L95,120 Z",
-  // South America
-  "M235,245 L295,245 L340,295 L315,380 L275,450 L250,435 L245,345 L220,285 Z",
-  // Europe
-  "M470,70 L575,65 L590,115 L550,145 L495,148 L465,120 Z",
-  // Africa
-  "M475,160 L565,160 L615,215 L595,310 L555,395 L515,390 L485,300 L455,225 Z",
-  // Middle East & Asia
-  "M585,75 L840,75 L885,145 L830,220 L775,260 L710,235 L650,225 L605,195 L580,145 Z",
-  // Australia
-  "M780,315 L875,315 L895,375 L845,405 L775,385 Z",
-];
+const VB_W = 1010;
+const VB_H = 666;
+
+function getPathBounds(path: string): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} {
+  const tokens = path.match(/[a-zA-Z]|-?\d*\.?\d+/g);
+  if (!tokens) return { x: VB_W / 2, y: VB_H / 2, width: 80, height: 60 };
+
+  let x = 0;
+  let y = 0;
+  let cmd = "";
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  for (let i = 0; i < tokens.length; ) {
+    const tok = tokens[i];
+    if (/^[a-zA-Z]$/.test(tok)) {
+      cmd = tok;
+      i += 1;
+      continue;
+    }
+    if (cmd === "M" || cmd === "L") {
+      x = parseFloat(tokens[i++]);
+      y = parseFloat(tokens[i++]);
+      if (cmd === "M") cmd = "L";
+    } else if (cmd === "m" || cmd === "l") {
+      x += parseFloat(tokens[i++]);
+      y += parseFloat(tokens[i++]);
+      if (cmd === "m") cmd = "l";
+    } else if (cmd === "H") {
+      x = parseFloat(tokens[i++]);
+    } else if (cmd === "h") {
+      x += parseFloat(tokens[i++]);
+    } else if (cmd === "V") {
+      y = parseFloat(tokens[i++]);
+    } else if (cmd === "v") {
+      y += parseFloat(tokens[i++]);
+    } else if (cmd === "C") {
+      x = parseFloat(tokens[i + 4]);
+      y = parseFloat(tokens[i + 5]);
+      i += 6;
+    } else if (cmd === "c") {
+      x += parseFloat(tokens[i + 4]);
+      y += parseFloat(tokens[i + 5]);
+      i += 6;
+    } else {
+      i += 1;
+      continue;
+    }
+    if (!Number.isNaN(x) && !Number.isNaN(y)) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+
+  if (!Number.isFinite(minX)) {
+    return { x: VB_W / 2, y: VB_H / 2, width: 80, height: 60 };
+  }
+  return {
+    x: (minX + maxX) / 2,
+    y: (minY + maxY) / 2,
+    width: Math.max(8, maxX - minX),
+    height: Math.max(8, maxY - minY),
+  };
+}
 
 interface WorldVpnMapProps {
   activeLocation: VpnLocation;
@@ -58,8 +123,13 @@ interface WorldVpnMapProps {
 export function WorldVpnMap({ activeLocation, connected }: WorldVpnMapProps) {
   const theme = useTheme();
   const pulse = useSharedValue(0);
-  const offsetX = useSharedValue(-(activeLocation.x - 500) * 0.45);
-  const offsetY = useSharedValue(-(activeLocation.y - 250) * 0.45);
+  const window = useWindowDimensions();
+  const [viewport, setViewport] = useState({
+    width: window.width,
+    height: Math.round(window.height * 0.68),
+  });
+
+  const activeId = activeLocation.code.toLowerCase();
 
   useEffect(() => {
     pulse.value = withRepeat(
@@ -69,64 +139,119 @@ export function WorldVpnMap({ activeLocation, connected }: WorldVpnMapProps) {
     );
   }, [pulse]);
 
-  useEffect(() => {
-    offsetX.value = withSpring(-(activeLocation.x - 500) * 0.45, {
-      damping: 20,
-      stiffness: 120,
-    });
-    offsetY.value = withSpring(-(activeLocation.y - 250) * 0.45, {
-      damping: 20,
-      stiffness: 120,
-    });
-  }, [activeLocation.x, activeLocation.y, offsetX, offsetY]);
-
-  const mapStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: offsetX.value }, { translateY: offsetY.value }, { scale: 1.45 }],
-  }));
-
   const pulseStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 + pulse.value * 1.9 }],
-    opacity: 0.65 * (1 - pulse.value),
+    transform: [{ scale: 1 + pulse.value * 2.1 }],
+    opacity: 0.6 * (1 - pulse.value),
   }));
+
+  // Compute crisp native SVG viewBox with tighter zoom & lower-center camera framing
+  const camera = useMemo(() => {
+    const loc = worldMap.locations.find((l) => l.id === activeId);
+    const bounds = loc
+      ? getPathBounds(loc.path)
+      : { x: VB_W / 2, y: VB_H / 2, width: 120, height: 90 };
+
+    const aspect = viewport.width / Math.max(1, viewport.height);
+    const targetH = Math.max(
+      26,
+      Math.min(115, Math.max(bounds.height * 1.38, (bounds.width * 1.38) / aspect)),
+    );
+    const targetW = targetH * aspect;
+
+    // Frame country slightly below center (58%) to leave clear headroom for status overlay
+    const vbX = Math.max(0, Math.min(VB_W - targetW, bounds.x - targetW * 0.5));
+    const vbY = Math.max(0, Math.min(VB_H - targetH, bounds.y - targetH * 0.58));
+
+    const beaconLeft = ((bounds.x - vbX) / targetW) * viewport.width;
+    const beaconTop = ((bounds.y - vbY) / targetH) * viewport.height;
+
+    return {
+      viewBox: `${vbX.toFixed(1)} ${vbY.toFixed(1)} ${targetW.toFixed(1)} ${targetH.toFixed(1)}`,
+      beaconLeft,
+      beaconTop,
+    };
+  }, [activeId, viewport.height, viewport.width]);
+
+  const handleLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width > 0 && height > 0) {
+      setViewport({ width, height });
+    }
+  };
 
   const beaconColor = connected ? theme.success : theme.primary;
 
   return (
-    <View className="h-72 w-full overflow-hidden rounded-2xl bg-surface items-center justify-center">
-      <Animated.View style={[{ width: 500, height: 250 }, mapStyle]}>
-        <Svg width={500} height={250} viewBox="0 0 1000 500">
-          {WORLD_PATHS.map((d, idx) => (
+    <View
+      onLayout={handleLayout}
+      className="flex-1 w-full overflow-hidden bg-background items-center justify-center"
+    >
+      <Svg
+        width={viewport.width}
+        height={viewport.height}
+        viewBox={camera.viewBox}
+      >
+        {worldMap.locations.map((loc) => {
+          const isSelected = loc.id === activeId;
+          return (
             <Path
-              key={idx}
-              d={d}
-              fill={theme.muted}
-              stroke={theme.border}
-              strokeWidth={2}
+              key={loc.id}
+              d={loc.path}
+              fill={isSelected ? beaconColor : theme.muted}
+              fillOpacity={isSelected ? 0.36 : 1}
+              stroke={isSelected ? beaconColor : theme.border}
+              strokeWidth={isSelected ? 0.6 : 0.28}
               strokeLinejoin="round"
             />
-          ))}
-          <Circle
-            cx={activeLocation.x}
-            cy={activeLocation.y}
-            r={12}
-            fill={beaconColor}
-            opacity={0.25}
-          />
-        </Svg>
-      </Animated.View>
+          );
+        })}
+      </Svg>
 
-      {/* Center Pulsing Beacon */}
+      <LinearGradient
+        colors={[`${theme.background}CC`, `${theme.background}00`]}
+        locations={[0, 1]}
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 0,
+          height: 110,
+        }}
+      />
+
+      <LinearGradient
+        colors={[`${theme.background}00`, theme.background]}
+        locations={[0, 1]}
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 84,
+        }}
+      />
+
       <View
         pointerEvents="none"
-        className="absolute inset-0 items-center justify-center"
+        style={{
+          position: "absolute",
+          left: camera.beaconLeft - 19,
+          top: camera.beaconTop - 19,
+          width: 38,
+          height: 38,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
       >
         <Animated.View
           style={[
             {
               position: "absolute",
-              width: 34,
-              height: 34,
-              borderRadius: 17,
+              width: 38,
+              height: 38,
+              borderRadius: 19,
               backgroundColor: beaconColor,
             },
             pulseStyle,

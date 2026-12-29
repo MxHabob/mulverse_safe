@@ -17,7 +17,7 @@ export function useSignInForm() {
       loginWithCredentials(email, pass),
     onSuccess: () => {
       setErrorMessage(null);
-      router.replace("/(app)/(tabs)");
+      router.replace("/(app)/(drawer)/(tabs)");
     },
     onError: (err: Error) => {
       setErrorMessage(err.message);
@@ -34,7 +34,7 @@ export function useSignInForm() {
   }, [identifier, loginMutation, password, t]);
 
   const continueAsGuest = useCallback(() => {
-    router.replace("/(app)/(tabs)");
+    router.replace("/(app)/(drawer)/(tabs)");
   }, [router]);
 
   const goToForgotPassword = useCallback(() => {

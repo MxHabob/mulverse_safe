@@ -1,7 +1,7 @@
 import {
   Camera,
-  Home,
   LockClosed,
+  Logo,
   Plus,
   ShieldCheck,
 } from "@safe/icons/native";
@@ -31,9 +31,9 @@ export function SafeBottomTabs() {
     pathname === "/shield" || pathname === "/vault" ? pathname : "/";
 
   const routeMap: Record<string, string> = {
-    "/": "/(app)/(tabs)",
-    "/shield": "/(app)/(tabs)/shield",
-    "/vault": "/(app)/(tabs)/vault",
+    "/": "/(app)/(drawer)/(tabs)",
+    "/shield": "/(app)/(drawer)/(tabs)/shield",
+    "/vault": "/(app)/(drawer)/(tabs)/vault",
   };
 
   const openVaultCreate = (mode: "password" | "totp" | "note") => {
@@ -42,8 +42,9 @@ export function SafeBottomTabs() {
       router.push("/(app)/create-credential" as never);
       return;
     }
-    router.navigate({
-      pathname: "/(app)/(tabs)/vault",
+    router.push({
+      pathname:
+        mode === "totp" ? "/(app)/vault/totp" : "/(app)/vault/notes",
       params: { create: mode, ts: String(Date.now()) },
     } as never);
   };
@@ -53,7 +54,7 @@ export function SafeBottomTabs() {
       <FloatingTabBar
         activeKey={activePath}
         onSelect={(key) =>
-          router.navigate((routeMap[key] ?? "/(app)/(tabs)") as never)
+          router.navigate((routeMap[key] ?? "/(app)/(drawer)/(tabs)") as never)
         }
         onAddPress={() => setQuickAddOpen(true)}
         addAccessibilityLabel={t("safe_vault_add_cred")}
@@ -61,8 +62,13 @@ export function SafeBottomTabs() {
           {
             key: "/",
             label: t("safe_nav_alerts"),
+            icon: () => <Logo size={24} />,
+          },
+          {
+            key: "/vault",
+            label: t("safe_pass_title"),
             icon: (active) => (
-              <Home
+              <LockClosed
                 size={24}
                 color={active ? theme.text : theme.textMuted}
               />
@@ -70,19 +76,9 @@ export function SafeBottomTabs() {
           },
           {
             key: "/shield",
-            label: t("safe_nav_shield"),
+            label: t("safe_nav_vpn"),
             icon: (active) => (
               <ShieldCheck
-                size={24}
-                color={active ? theme.text : theme.textMuted}
-              />
-            ),
-          },
-          {
-            key: "/vault",
-            label: t("safe_pass_title"),
-            icon: (active) => (
-              <LockClosed
                 size={24}
                 color={active ? theme.text : theme.textMuted}
               />

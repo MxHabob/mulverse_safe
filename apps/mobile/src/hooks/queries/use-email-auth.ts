@@ -38,7 +38,7 @@ export function useEmailAuth() {
       verifyEmailCode({ email: targetEmail, code }),
     onSuccess: () => {
       setError(null);
-      router.replace("/(app)/(tabs)");
+      router.replace("/(app)/(drawer)/(tabs)");
     },
     onError: (err: Error) => {
       setError(err.message);

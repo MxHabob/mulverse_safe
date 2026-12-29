@@ -104,7 +104,7 @@ export function Header({
             onPress={() =>
               router.canGoBack()
                 ? router.back()
-                : router.replace("/(app)/(tabs)")
+                : router.replace("/(app)/(drawer)/(tabs)")
             }
             className="h-11 w-11 items-center justify-center rounded-xl bg-surface/80 overflow-hidden border border-border/40 active:opacity-75"
           >
