@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 sea-orm.workspace = true
 sea-orm-migration = { version = "1.1.0", features = ["sqlx-postgres", "sqlx-sqlite", "runtime-tokio-native-tls"] }
+safe-crypto.workspace = true
 safe-domain.workspace = true
 safe-app.workspace = true
 async-trait.workspace = true

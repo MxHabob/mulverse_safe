@@ -1,0 +1,8 @@
+{
+  "name": "@mulverse/ms-pqv-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MS-PQV v1 React Native / Expo UniFFI native module bridge (Android Kotlin + iOS Swift)",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts"
+}

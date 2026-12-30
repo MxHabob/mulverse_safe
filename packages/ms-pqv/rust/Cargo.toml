@@ -3,6 +3,8 @@ resolver = "2"
 members = [
     "crates/ms-pqv-core",
     "crates/ms-pqv",
+    "crates/ms-pqv-wasm",
+    "crates/ms-pqv-ffi",
 ]
 
 [workspace.package]
@@ -38,5 +40,4 @@ serde_json = { version = "1.0" }
 lto = "thin"
 codegen-units = 1
 opt-level = 3
-strip = "symbols"
 panic = "abort"

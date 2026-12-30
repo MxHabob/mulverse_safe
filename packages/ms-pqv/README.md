@@ -44,8 +44,8 @@ packages can be published or embedded in any project:
 | Conformance & KAT Test Vectors | — | [`vectors/`](./vectors/) |
 | Python Reference Oracle (`ms_pqv`) | `ms_pqv` | [`reference-py/`](./reference-py/) *(Batch 3 complete: full `MS-PQV v1` oracle + `ms_pqv_v1_vectors.json` + 56 test suites)* |
 | Rust Core + High-Level Facade | `ms-pqv-core`, `ms-pqv` | [`rust/`](./rust/) *(Batch 4 complete: `#![forbid(unsafe_code)]`, 100% KAT + cross-language interop, `wasm32`, fuzz targets, [BENCHMARKS.md](./rust/BENCHMARKS.md))* |
-| Web / Node / Bun / MV3 Extension (WASM) | `@mulverse/ms-pqv` | [`rust/`](./rust/) *(Batch 5)* |
-| Mobile React Native / Expo (UniFFI) | `@mulverse/ms-pqv-mobile` | [`rust/`](./rust/) *(Batch 5)* |
+| Web / Node / Bun / MV3 Extension (WASM) | `@mulverse/ms-pqv` | [`ts/`](./ts/) + [`wasm-pkg/`](./wasm-pkg/) *(Batch 5 complete: `ms-pqv-wasm`, 68 WASM conformance assertions in Bun)* |
+| Mobile React Native / Expo (UniFFI) | `@mulverse/ms-pqv-mobile` | [`mobile/`](./mobile/) + [`rust/crates/ms-pqv-ffi/`](./rust/crates/ms-pqv-ffi/) *(Batch 5 complete: UniFFI 0.33 Kotlin & Swift bindings)* |
 
 Application-specific integration for Mulverse Safe (vault state heads, OS
 rollback anchors, 2-of-3 Digital Legacy repositories, `safe-agent` policies,
@@ -61,12 +61,16 @@ packages/ms-pqv/
 ├── spec/
 │   ├── THREAT_MODEL.md       # Threat model, trust tiers, and release acceptance criteria
 │   ├── MS_PQV_V1_SPEC.md     # Complete byte-level canonical spec (Core + MQN1 + MQG1 + MQP1 + MQC1 + MQH1)
-│   └── ADR-001-RUST-CRATES.md# Verified Rust crate ecosystem & target compatibility spike
+│   ├── ADR-001-RUST-CRATES.md# Verified Rust crate ecosystem & target compatibility spike
+│   └── AUDIT_READINESS.md    # Independent external cryptographic audit readiness dossier
 ├── vectors/
 │   ├── xwing_v1.json         # Official draft-connolly-cfrg-xwing-kem-11 Appendix C KATs
 │   └── ms_pqv_v1_vectors.json# Cross-language deterministic positive & negative conformance vectors
 ├── reference-py/             # Python reference oracle (`ms_pqv`), pytest suite, and benchmarks
-└── rust/                     # Standalone Rust workspace (`ms-pqv-core`, `ms-pqv`, `fuzz/`, `BENCHMARKS.md`)
+├── rust/                     # Standalone Rust workspace (`ms-pqv-core`, `ms-pqv`, `ms-pqv-wasm`, `ms-pqv-ffi`, `fuzz/`)
+├── ts/                       # `@mulverse/ms-pqv` TypeScript SDK & Bun WASM conformance suite
+├── wasm-pkg/                 # Compiled `wasm-bindgen` output (`ms_pqv_wasm_bg.wasm` + JS/TS glue)
+└── mobile/                   # `@mulverse/ms-pqv-mobile` React Native/Expo bridge & UniFFI Kotlin/Swift bindings
 ```
 
 ## License

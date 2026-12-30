@@ -27,6 +27,8 @@ fn fixture() -> (Agent<Mock>, DevicePolicy) {
         organization: Uuid::new_v4(),
         device: Uuid::new_v4(),
         public_key: key.verifying_key(),
+        hybrid_public_key_mqv1: None,
+        version_anchor: None,
         management: "192.0.2.1".parse().unwrap(),
         allow_isolation: true,
         minimum_version: 2,
@@ -183,6 +185,8 @@ fn remote_plaintext_mismatched_ip_and_insecure_live_config_fail() {
         device_id: Uuid::new_v4(),
         endpoint_key: "x".repeat(48),
         policy_public_key: String::new(),
+        policy_public_key_mqv1: None,
+        version_anchor_path: None,
         minimum_policy_version: 2,
         api_url: "http://192.0.2.1".into(),
         management_ip: "192.0.2.1".parse().unwrap(),
@@ -201,4 +205,72 @@ fn remote_plaintext_mismatched_ip_and_insecure_live_config_fail() {
     assert!(cfg.endpoint().is_ok());
     cfg.enforce = true;
     assert!(cfg.endpoint().is_err());
+}
+
+#[test]
+fn hybrid_mqg1_policy_rejects_ed25519_downgrade_and_persists_rollback_anchor() {
+    let hybrid_signer =
+        safe_crypto::ms_pqv::HybridSigner::generate(safe_crypto::ms_pqv::suites::SUITE_MQG1_ED25519_MLDSA65)
+            .unwrap();
+    let anchor_path = std::env::temp_dir().join(format!(
+        "safe_agent_anchor_{}.txt",
+        Uuid::new_v4()
+    ));
+    let anchor = safe_crypto::signing_domains::PersistentVersionAnchor::new(anchor_path.clone());
+
+    let (mut agent, mut policy) = fixture();
+    agent.trust.hybrid_public_key_mqv1 = Some(hybrid_signer.verification_blob().to_vec());
+    agent.trust.version_anchor = Some(anchor.clone());
+    policy.version = 5;
+    policy.command.as_mut().unwrap().policy_version = 5;
+
+    // 1. Legacy Ed25519-only signature MUST be rejected when MQV1 is pinned (no downgrade!)
+    let legacy_signed = signed(&policy);
+    assert!(agent.apply(legacy_signed, policy.nonce, policy.issued_at, Instant::now()).is_err());
+
+    // 2. Valid MQG1 hybrid signature succeeds and advances persistent version anchor to 5
+    let issued_unix = policy.issued_at.timestamp().max(0) as u64;
+    let mqg1_sig = safe_crypto::signing_domains::sign_agent_policy(
+        &hybrid_signer,
+        &policy.signing_bytes(),
+        policy.version,
+        *policy.nonce.as_bytes(),
+        issued_unix,
+        60,
+    )
+    .unwrap();
+    let hybrid_signed = SignedPolicy {
+        policy: serde_json::from_value(serde_json::to_value(&policy).unwrap()).unwrap(),
+        signature: hex::encode(mqg1_sig),
+    };
+    agent
+        .apply(hybrid_signed, policy.nonce, policy.issued_at, Instant::now())
+        .unwrap();
+    assert_eq!(anchor.load_or(1).unwrap(), 5);
+
+    // 3. Simulated restart with stale config minimum_version=2 still rejects policy version 4!
+    agent.trust.minimum_version = 2;
+    policy.version = 4;
+    policy.command.as_mut().unwrap().policy_version = 4;
+    policy.nonce = Uuid::new_v4();
+    let rollback_sig = safe_crypto::signing_domains::sign_agent_policy(
+        &hybrid_signer,
+        &policy.signing_bytes(),
+        policy.version,
+        *policy.nonce.as_bytes(),
+        issued_unix,
+        60,
+    )
+    .unwrap();
+    let rollback_signed = SignedPolicy {
+        policy: serde_json::from_value(serde_json::to_value(&policy).unwrap()).unwrap(),
+        signature: hex::encode(rollback_sig),
+    };
+    assert!(
+        agent
+            .apply(rollback_signed, policy.nonce, policy.issued_at, Instant::now())
+            .is_err()
+    );
+
+    let _ = std::fs::remove_file(anchor_path);
 }

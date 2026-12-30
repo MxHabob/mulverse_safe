@@ -26,10 +26,13 @@ pub struct VaultItemDto {
 #[derive(Deserialize, ToSchema)]
 pub struct VaultSyncRequest {
     pub items: Vec<VaultItemDto>,
+    #[serde(default)]
+    pub expected_epoch: Option<u64>,
 }
 
 #[derive(Serialize, ToSchema)]
 pub struct VaultSyncResponse {
+    pub server_epoch: u64,
     pub items: Vec<VaultItemDto>,
 }
 
@@ -39,7 +42,8 @@ pub struct VaultSyncResponse {
     request_body = VaultSyncRequest,
     responses(
         (status = 200, description = "Zero-knowledge encrypted vault items", body = VaultSyncResponse),
-        (status = 401, description = "Unauthorized")
+        (status = 401, description = "Unauthorized"),
+        (status = 409, description = "Multi-device epoch or version conflict")
     )
 )]
 pub async fn sync_vault(
@@ -64,12 +68,14 @@ pub async fn sync_vault(
 
     let synced = state
         .vault
-        .sync_vault(claims.sub, claims.org_id, incoming)
+        .sync_vault_checked(claims.sub, claims.org_id, payload.expected_epoch, incoming)
         .await
         .map_err(map_repo_error)?;
 
     Ok(Json(VaultSyncResponse {
+        server_epoch: synced.server_epoch,
         items: synced
+            .items
             .into_iter()
             .map(|i| VaultItemDto {
                 id: i.id,

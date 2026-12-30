@@ -29,6 +29,7 @@ export default function VaultLegacyScreen() {
     coHeirEmail,
     setCoHeirEmail,
     generatedBundle,
+    claimedPayload,
     plan,
     grants,
     isSaving,
@@ -36,6 +37,7 @@ export default function VaultLegacyScreen() {
     revokePlan,
     rejectRequest,
     requestUnlock,
+    claimApprovedPackage,
     shareInputOne,
     setShareInputOne,
     shareInputTwo,
@@ -48,7 +50,6 @@ export default function VaultLegacyScreen() {
 
   const modes: { id: LegacyMode; label: string }[] = [
     { id: "single_paper", label: t("safe_legacy_mode_paper") },
-    { id: "single_digital", label: t("safe_legacy_mode_digital") },
     { id: "dual_heir", label: t("safe_legacy_mode_dual") },
   ];
 
@@ -285,7 +286,11 @@ export default function VaultLegacyScreen() {
                     <Button
                       variant="secondary"
                       size="lg"
-                      onPress={() => requestUnlock(g.plan_id)}
+                      onPress={() =>
+                        g.latest_request
+                          ? claimApprovedPackage(g.plan_id)
+                          : requestUnlock(g.plan_id)
+                      }
                     >
                       <Text className="text-base font-semibold text-foreground">
                         {t("safe_legacy_request_unlock")}
@@ -299,7 +304,7 @@ export default function VaultLegacyScreen() {
                 label={t("safe_legacy_share_one_ph")}
                 value={shareInputOne}
                 onChangeText={setShareInputOne}
-                placeholder="MVL1-1-..."
+                placeholder="MSPQV-SH1-..."
                 autoCapitalize="none"
                 inputDirection="ltr"
               />
@@ -308,20 +313,22 @@ export default function VaultLegacyScreen() {
                 label={t("safe_legacy_share_two_ph")}
                 value={shareInputTwo}
                 onChangeText={setShareInputTwo}
-                placeholder="MVL1-2-..."
+                placeholder="MSPQV-SH1-..."
                 autoCapitalize="none"
                 inputDirection="ltr"
               />
 
-              {generatedBundle ? (
+              {claimedPayload || generatedBundle ? (
                 <Button
                   size="lg"
-                  onPress={() =>
+                  onPress={() => {
+                    const target = claimedPayload ?? generatedBundle;
+                    if (!target) return;
                     void combineOffline(
-                      generatedBundle.wrappedVmk,
-                      generatedBundle.wrappedVmkNonce,
-                    )
-                  }
+                      target.wrappedVmk,
+                      target.wrappedVmkNonce,
+                    );
+                  }}
                 >
                   <Text className="text-base font-semibold text-primary-foreground">
                     {t("safe_legacy_combine_btn")}

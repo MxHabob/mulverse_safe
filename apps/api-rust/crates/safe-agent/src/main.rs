@@ -32,6 +32,10 @@ struct Config {
     device_id: Uuid,
     endpoint_key: String,
     policy_public_key: String,
+    #[serde(default)]
+    policy_public_key_mqv1: Option<String>,
+    #[serde(default)]
+    version_anchor_path: Option<String>,
     minimum_policy_version: u32,
     api_url: String,
     management_ip: IpAddr,
@@ -110,13 +114,30 @@ impl Config {
         if public_key.is_weak() {
             return Err(());
         }
+        let hybrid_public_key_mqv1 = match &self.policy_public_key_mqv1 {
+            Some(hex_vk) => {
+                let raw = hex::decode(hex_vk.trim()).map_err(|_| ())?;
+                safe_crypto::ms_pqv::parse_verification_blob(&raw).map_err(|_| ())?;
+                Some(raw)
+            }
+            None => None,
+        };
+        let version_anchor = self.version_anchor_path.as_ref().map(|p| {
+            safe_crypto::signing_domains::PersistentVersionAnchor::new(std::path::PathBuf::from(p))
+        });
+        let minimum_version = match &version_anchor {
+            Some(anchor) => anchor.load_or(self.minimum_policy_version).map_err(|_| ())?,
+            None => self.minimum_policy_version,
+        };
         Ok(Trust {
             organization: self.organization_id,
             device: self.device_id,
             public_key,
+            hybrid_public_key_mqv1,
+            version_anchor,
             management: self.management_ip,
             allow_isolation: self.allow_isolation,
-            minimum_version: self.minimum_policy_version,
+            minimum_version,
         })
     }
 }

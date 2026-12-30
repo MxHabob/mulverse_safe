@@ -25,19 +25,16 @@ async fn main() {
             data_dir.join("safe-saas.db").display()
         )
     });
-    let jwt_secret = std::env::var("JWT_SECRET")
-        .unwrap_or_else(|_| "mulverse-safe-dev-jwt-secret-change-in-production".to_string());
-
     let db = connect_database(&db_url)
         .await
         .expect("Failed to connect safe-worker database");
-    let mobile = MobileRepository::new(db, &jwt_secret);
+    let mobile = MobileRepository::new(db, Some(&data_dir));
     if let Err(err) = mobile.ensure_default_rule_bundle().await {
         tracing::warn!("Failed to ensure default mobile rule bundle: {err:?}");
     }
 
     tracing::info!(
-        "Mulverse Safe Worker running (SOC correlation, Ed25519 rule sync, legacy monitor)"
+        "Mulverse Safe Worker running (SOC correlation, MS-PQV v1 MQG1 rule sync, legacy monitor)"
     );
 
     let mut ticker = tokio::time::interval(Duration::from_secs(60));

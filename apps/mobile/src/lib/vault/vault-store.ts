@@ -7,6 +7,8 @@ import { syncCredentialsToSystemAutofill } from "./autofill-bridge";
 
 const VAULT_DB_NAME = "safe-vault.db";
 const VAULT_KEY_STORAGE = "safe_vault_sqlcipher_key";
+const VAULT_SYNC_KEY_STORAGE = "safe_vault_ms_pqv_item_key_v1";
+const VAULT_SYNC_EPOCH_STORAGE = "safe_vault_monotonic_epoch_v1";
 const isExpoGo =
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
@@ -119,22 +121,74 @@ async function getVaultDb(): Promise<SQLite.SQLiteDatabase | null> {
   }
 }
 
+/**
+ * Fail-closed device authentication for vault access.
+ * Never returns `true` silently when device screen-lock/biometric security is absent.
+ */
 export async function authenticateVault(
   promptMessage: string,
 ): Promise<boolean> {
   try {
-    const hasHardware = await LocalAuthentication.hasHardwareAsync();
-    const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-    if (!hasHardware || !isEnrolled) {
-      return true;
+    const enrolledLevel = await LocalAuthentication.getEnrolledLevelAsync();
+    if (enrolledLevel === LocalAuthentication.SecurityLevel.NONE) {
+      // Fail closed: require OS lockscreen / biometric enrollment before unlocking secrets.
+      return false;
     }
     const res = await LocalAuthentication.authenticateAsync({
       promptMessage,
       fallbackLabel: "PIN",
+      disableDeviceFallback: false,
     });
     return res.success;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Load or generate the device's 256-bit `MS-PQV v1` vault item sync key stored
+ * strictly in OS-backed `SecureStore` (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`).
+ */
+export async function getOrCreateVaultItemSyncKey(): Promise<{
+  key: Uint8Array;
+  keyId: Uint8Array;
+}> {
+  let hexKey = (await SecureStore.isAvailableAsync())
+    ? await SecureStore.getItemAsync(VAULT_SYNC_KEY_STORAGE)
+    : null;
+  let bytes: Uint8Array;
+  if (hexKey && hexKey.length === 64) {
+    bytes = new Uint8Array(32);
+    for (let i = 0; i < 32; i += 1) {
+      bytes[i] = Number.parseInt(hexKey.slice(i * 2, i * 2 + 2), 16);
+    }
+  } else {
+    bytes = await Crypto.getRandomBytesAsync(32);
+    hexKey = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    if (await SecureStore.isAvailableAsync()) {
+      await SecureStore.setItemAsync(VAULT_SYNC_KEY_STORAGE, hexKey, {
+        keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+      });
+    }
+  }
+  const keyId = new Uint8Array([0x4d, 0x53, 0x56, 0x54, 0x00, 0x00, 0x00, 0x01]);
+  return { key: bytes, keyId };
+}
+
+export async function getLocalVaultEpochAnchor(): Promise<number> {
+  if (!(await SecureStore.isAvailableAsync())) return 0;
+  const raw = await SecureStore.getItemAsync(VAULT_SYNC_EPOCH_STORAGE);
+  const parsed = raw ? Number.parseInt(raw, 10) : 0;
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+}
+
+export async function advanceLocalVaultEpochAnchor(epoch: number): Promise<void> {
+  if (!(await SecureStore.isAvailableAsync())) return;
+  const current = await getLocalVaultEpochAnchor();
+  if (epoch > current) {
+    await SecureStore.setItemAsync(VAULT_SYNC_EPOCH_STORAGE, String(epoch), {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
   }
 }
 

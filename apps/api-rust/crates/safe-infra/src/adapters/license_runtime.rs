@@ -17,7 +17,7 @@ use aes_gcm::{
 use async_trait::async_trait;
 use base64::Engine;
 use chrono::Utc;
-use ed25519_dalek::{Signature, Signer, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, VerifyingKey};
 use rand::RngCore;
 use safe_app::ports::license::LicenseRuntime;
 use safe_domain::entities::license::*;
@@ -92,12 +92,16 @@ enum TrialSyncError {
 // ═══════════════════════════════════════════════════════════════
 
 /// يتحقق من صحة الترخيص محلياً بدون إنترنت
+/// Supports both `MS-PQV-v1-MQG1` mandatory hybrid signatures (`Ed25519 + ML-DSA-65/87`)
+/// and strict RFC 8032 `Ed25519` (`verify_strict` + weak-key rejection) for external Mulverse Platform transition.
 pub fn verify_offline_license(
     signed_doc: &SignedEntitlement,
     public_key_base64: &str,
     current_installation_id: &str,
 ) -> Result<bool, LicenseVerificationError> {
-    if signed_doc.v != 1 || signed_doc.alg != "Ed25519" {
+    if signed_doc.v != 1
+        || (signed_doc.alg != "Ed25519" && signed_doc.alg != "MS-PQV-v1-MQG1")
+    {
         return Err(LicenseVerificationError::InvalidPayload);
     }
 
@@ -111,18 +115,9 @@ pub fn verify_offline_license(
         return Err(LicenseVerificationError::ProductMismatch);
     }
 
-    // 3. التحقق من التوقيع التشفيري Ed25519
     let pub_key_bytes = base64::engine::general_purpose::STANDARD
         .decode(public_key_base64)
         .map_err(|_| LicenseVerificationError::InvalidPublicKey)?;
-
-    let verifying_key = VerifyingKey::from_bytes(
-        pub_key_bytes
-            .as_slice()
-            .try_into()
-            .map_err(|_| LicenseVerificationError::InvalidPublicKey)?,
-    )
-    .map_err(|_| LicenseVerificationError::InvalidPublicKey)?;
 
     let serialized_payload = serde_json::to_string(&signed_doc.payload)
         .map_err(|_| LicenseVerificationError::InvalidPayload)?;
@@ -131,11 +126,37 @@ pub fn verify_offline_license(
         .decode(&signed_doc.sig)
         .map_err(|_| LicenseVerificationError::InvalidSignatureEncoding)?;
 
+    // 3a. MS-PQV v1 mandatory hybrid signature (`MQG1`: Ed25519 + ML-DSA-65/87)
+    if signed_doc.alg == "MS-PQV-v1-MQG1" {
+        let now_unix = Utc::now().timestamp().max(0) as u64;
+        safe_crypto::signing_domains::verify_hybrid_license_entitlement(
+            &pub_key_bytes,
+            &sig_bytes,
+            serialized_payload.as_bytes(),
+            now_unix,
+            &safe_crypto::ms_pqv::LocalPolicy::standard(),
+        )
+        .map_err(|_| LicenseVerificationError::TamperedLicenseSignature)?;
+        return Ok(true);
+    }
+
+    // 3b. External Mulverse Platform Ed25519 (strict RFC 8032 + weak-key rejection)
+    let verifying_key = VerifyingKey::from_bytes(
+        pub_key_bytes
+            .as_slice()
+            .try_into()
+            .map_err(|_| LicenseVerificationError::InvalidPublicKey)?,
+    )
+    .map_err(|_| LicenseVerificationError::InvalidPublicKey)?;
+    if verifying_key.is_weak() {
+        return Err(LicenseVerificationError::InvalidPublicKey);
+    }
+
     let signature = Signature::from_slice(&sig_bytes)
         .map_err(|_| LicenseVerificationError::InvalidSignatureEncoding)?;
 
     if verifying_key
-        .verify(serialized_payload.as_bytes(), &signature)
+        .verify_strict(serialized_payload.as_bytes(), &signature)
         .is_err()
     {
         let legacy_payload = signed_doc
@@ -143,7 +164,7 @@ pub fn verify_offline_license(
             .serialize_legacy_signature_payload()
             .map_err(|_| LicenseVerificationError::InvalidPayload)?;
         verifying_key
-            .verify(legacy_payload.as_bytes(), &signature)
+            .verify_strict(legacy_payload.as_bytes(), &signature)
             .map_err(|_| LicenseVerificationError::TamperedLicenseSignature)?;
     }
 

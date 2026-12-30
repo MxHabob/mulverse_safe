@@ -32,6 +32,14 @@ export interface GeneratedLegacyBundle {
   mode: LegacyMode;
   shareA: string;
   shareB: string;
+  shareC: string;
+  shareCommitments: [string, string, string];
+  wrappedVmk: string;
+  wrappedVmkNonce: string;
+}
+
+export interface ClaimedLegacyPayload {
+  planId: string;
   wrappedVmk: string;
   wrappedVmkNonce: string;
 }
@@ -50,6 +58,8 @@ export function useDigitalLegacy() {
   const [silenceDays, setSilenceDays] = useState(60);
   const [generatedBundle, setGeneratedBundle] =
     useState<GeneratedLegacyBundle | null>(null);
+  const [claimedPayload, setClaimedPayload] =
+    useState<ClaimedLegacyPayload | null>(null);
 
   const [shareInputOne, setShareInputOne] = useState("");
   const [shareInputTwo, setShareInputTwo] = useState("");
@@ -106,10 +116,15 @@ export function useDigitalLegacy() {
 
       const legacyKey = Crypto.getRandomBytes(32);
       const wrapped = await wrapLegacyPayload(snapshotJson, legacyKey);
-      const shares = splitSecret(legacyKey, 3, 2);
+      const shares = await splitSecret(legacyKey, 3, 2);
       const shareA = shares[0]?.code ?? "";
       const shareB = shares[1]?.code ?? "";
       const shareC = shares[2]?.code ?? "";
+      const shareCommitments: [string, string, string] = [
+        shares[0]?.commitmentHex ?? "",
+        shares[1]?.commitmentHex ?? "",
+        shares[2]?.commitmentHex ?? "",
+      ];
 
       const heirs = [
         {
@@ -131,11 +146,12 @@ export function useDigitalLegacy() {
       ];
 
       if (isAuthenticated) {
+        // ZERO-KNOWLEDGE INVARIANT: server NEVER receives any plaintext Shamir share!
         await legacyApi.setupPlan({
           mode,
           wrapped_vmk: wrapped.ciphertext,
           wrapped_vmk_nonce: wrapped.nonce,
-          share_c_ciphertext: mode === "single_digital" ? shareC : null,
+          share_c_ciphertext: null,
           silence_days: silenceDays,
           grace_hours: 72,
           heirs,
@@ -146,6 +162,8 @@ export function useDigitalLegacy() {
         mode,
         shareA,
         shareB,
+        shareC,
+        shareCommitments,
         wrappedVmk: wrapped.ciphertext,
         wrappedVmkNonce: wrapped.nonce,
       });
@@ -179,13 +197,12 @@ export function useDigitalLegacy() {
   const requestUnlockMutation = useMutation({
     mutationFn: async (planId: string) => {
       const res = await legacyApi.requestUnlock(planId);
-      if (
-        res.status === "approved" &&
-        res.wrapped_vmk &&
-        res.wrapped_vmk_nonce &&
-        res.share_c_ciphertext
-      ) {
-        setShareInputTwo(res.share_c_ciphertext);
+      if (res.status === "approved" && res.wrapped_vmk && res.wrapped_vmk_nonce) {
+        setClaimedPayload({
+          planId: res.plan_id,
+          wrappedVmk: res.wrapped_vmk,
+          wrappedVmkNonce: res.wrapped_vmk_nonce,
+        });
       }
       return res;
     },
@@ -199,11 +216,38 @@ export function useDigitalLegacy() {
         queryKey: LEGACY_QUERY_KEYS.grants,
       });
     },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : t("common_error"));
+    },
+  });
+
+  const claimShareMutation = useMutation({
+    mutationFn: async (planId: string) => {
+      const res = await legacyApi.claimShare(planId);
+      if (res.status === "approved" && res.wrapped_vmk && res.wrapped_vmk_nonce) {
+        setClaimedPayload({
+          planId: res.plan_id,
+          wrappedVmk: res.wrapped_vmk,
+          wrappedVmkNonce: res.wrapped_vmk_nonce,
+        });
+      }
+      return res;
+    },
+    onSuccess: (res) => {
+      if (res.status === "approved") {
+        toast.success(t("safe_legacy_unlock_ready"));
+      } else {
+        toast.info(t("safe_legacy_unlock_pending"));
+      }
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : t("common_error"));
+    },
   });
 
   const combineOffline = async (wrappedVmk: string, nonce: string) => {
     try {
-      const key = combineShareCodes([shareInputOne, shareInputTwo]);
+      const key = await combineShareCodes([shareInputOne, shareInputTwo]);
       const json = await unwrapLegacyPayload(wrappedVmk, nonce, key);
       setUnlockedExportJson(json);
       toast.success(t("safe_legacy_unlock_ready"));
@@ -227,6 +271,7 @@ export function useDigitalLegacy() {
     silenceDays,
     setSilenceDays,
     generatedBundle,
+    claimedPayload,
     plan: planQuery.data ?? null,
     grants: grantsQuery.data ?? [],
     isSaving: setupMutation.isPending,
@@ -234,6 +279,7 @@ export function useDigitalLegacy() {
     revokePlan: (planId: string) => revokeMutation.mutate(planId),
     rejectRequest: (requestId: string) => rejectMutation.mutate(requestId),
     requestUnlock: (planId: string) => requestUnlockMutation.mutate(planId),
+    claimApprovedPackage: (planId: string) => claimShareMutation.mutate(planId),
     shareInputOne,
     setShareInputOne,
     shareInputTwo,

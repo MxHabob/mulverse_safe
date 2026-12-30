@@ -1,0 +1,17 @@
+[package]
+name = "safe-crypto"
+version = "0.1.0"
+edition = "2024"
+description = "Mulverse Safe application cryptography integration layer built on standalone MS-PQV v1 (ms-pqv)"
+
+[dependencies]
+ms-pqv = { path = "../../../../packages/ms-pqv/rust/crates/ms-pqv" }
+hex.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+zeroize = "1"
+
+[lints.rust]
+unsafe_code = "forbid"

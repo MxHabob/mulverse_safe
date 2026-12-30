@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/safe-crypto",
     "crates/safe-domain",
     "crates/safe-app",
     "crates/safe-agent",
@@ -39,6 +40,7 @@ tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
 tower-http = { version = "0.5.2", features = ["cors", "trace", "fs"] }
 
 # Inter-workspace dependencies (Clean Architecture)
+safe-crypto = { path = "crates/safe-crypto" }
 safe-domain = { path = "crates/safe-domain" }
 safe-app = { path = "crates/safe-app" }
 safe-infra = { path = "crates/safe-infra" }

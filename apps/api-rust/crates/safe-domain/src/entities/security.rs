@@ -91,6 +91,10 @@ pub struct ScamAnalysisResult {
 pub struct SignedRuleBundle {
     pub version: String,
     pub signature_ed25519: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature_mqg1: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verification_key_mqv1: Option<String>,
     pub public_key_id: String,
     pub rules_count: u32,
     pub published_at: DateTime<Utc>,
