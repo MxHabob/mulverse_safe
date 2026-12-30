@@ -1,8 +1,22 @@
 {
   "name": "@mulverse/ms-pqv-mobile",
   "version": "0.1.0",
-  "private": true,
-  "description": "MS-PQV v1 React Native / Expo UniFFI native module bridge (Android Kotlin + iOS Swift)",
+  "license": "MIT OR Apache-2.0",
+  "description": "MS-PQV v1 React Native / Expo UniFFI Native Module (Android Kotlin + iOS Swift)",
   "main": "./src/index.ts",
-  "types": "./src/index.ts"
+  "types": "./src/index.ts",
+  "files": [
+    "src",
+    "android",
+    "ios",
+    "expo-module.config.json",
+    "scripts",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "expo": ">=52.0.0",
+    "expo-modules-core": ">=2.0.0",
+    "react": ">=18.0.0",
+    "react-native": ">=0.76.0"
+  }
 }

@@ -1,0 +1,176 @@
+name: MS-PQV v1 & Safe Crypto CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "packages/ms-pqv/**"
+      - "apps/api-rust/crates/safe-crypto/**"
+      - "apps/api-rust/crates/safe-infra/**"
+      - "apps/api-rust/crates/safe-agent/**"
+      - "apps/api-rust/crates/safe-server/**"
+      - "apps/mobile/src/lib/vault/**"
+      - ".github/workflows/ms-pqv-ci.yml"
+  pull_request:
+    paths:
+      - "packages/ms-pqv/**"
+      - "apps/api-rust/crates/safe-crypto/**"
+      - "apps/api-rust/crates/safe-infra/**"
+      - "apps/api-rust/crates/safe-agent/**"
+      - "apps/api-rust/crates/safe-server/**"
+      - "apps/mobile/src/lib/vault/**"
+      - ".github/workflows/ms-pqv-ci.yml"
+  schedule:
+    # Nightly fuzzing campaign (03:00 UTC)
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ms-pqv-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-core-and-package:
+    name: Rust Core, Testkit Guard, WASM Check & Cargo Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/ms-pqv/rust
+      - name: Run Rust core & facade tests (default + testkit)
+        working-directory: packages/ms-pqv/rust
+        run: |
+          cargo test --workspace
+          cargo test -p ms-pqv-core --features testkit
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo check -p ms-pqv-wasm --target wasm32-unknown-unknown
+      - name: Verify production release refuses testkit feature
+        working-directory: packages/ms-pqv/rust
+        run: |
+          if cargo check -p ms-pqv-core --release --features testkit; then
+            echo "ERROR: release build must forbid testkit!"
+            exit 1
+          fi
+      - name: Verify crates.io packaging (ms-pqv-core)
+        working-directory: packages/ms-pqv/rust
+        run: cargo package -p ms-pqv-core --allow-dirty
+
+  wasm-node-npm-pack:
+    name: WASM Build, TypeScript Dist & External Node npm pack Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install wasm-bindgen-cli
+        run: cargo install wasm-bindgen-cli --version 0.2.131 --locked
+      - name: Build WASM & TypeScript dist
+        working-directory: packages/ms-pqv
+        run: |
+          bun run build:wasm
+          bun run build:ts
+          bun test ts/conformance.test.ts
+      - name: Verify npm pack + external Node.js consumer import
+        run: |
+          TMPDIR="$(mktemp -d)"
+          TGZ="$(cd packages/ms-pqv && npm pack --pack-destination "$TMPDIR" | tail -n 1)"
+          mkdir -p "$TMPDIR/consumer"
+          cd "$TMPDIR/consumer"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund "$TMPDIR/$TGZ"
+          node --input-type=module -e '
+            import { initMsPqv, kemGenerate, sealKem, openKem, suites } from "@mulverse/ms-pqv";
+            await initMsPqv();
+            const kp = kemGenerate("xwing");
+            const msg = new TextEncoder().encode("ci-node-ok");
+            const env = sealKem(kp.publicBlob, msg, new Uint8Array([1, 2]), suites.MQN1_XWING_AES256GCM);
+            const pt = openKem(kp.secretBlob, env, new Uint8Array([1, 2]));
+            if (new TextDecoder().decode(pt) !== "ci-node-ok") process.exit(1);
+            console.log("CI_NODE_NPM_PACK_OK");
+          '
+
+  python-reference-oracle:
+    name: Python Reference Oracle (pytest + venv pip install)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install & test Python Reference Oracle in clean venv
+        run: |
+          python3 -m venv /tmp/ms-pqv-venv
+          /tmp/ms-pqv-venv/bin/pip install --upgrade pip
+          /tmp/ms-pqv-venv/bin/pip install ./packages/ms-pqv/reference-py pytest
+          PYTHONDONTWRITEBYTECODE=1 /tmp/ms-pqv-venv/bin/pytest -q packages/ms-pqv/reference-py/tests
+
+  api-rust-integration:
+    name: Mulverse Safe Rust Backend (safe-crypto, safe-infra, safe-agent, safe-server)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/api-rust
+      - name: Run workspace security & migration tests
+        working-directory: apps/api-rust
+        run: |
+          cargo clippy -p safe-crypto --all-targets -- -D warnings
+          cargo test -p safe-crypto -p safe-agent -p safe-infra -p safe-server
+
+  mobile-android-ndk:
+    name: Mobile Expo UniFFI Android Build (arm64-v8a & x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - name: Build Android native libraries
+        run: |
+          chmod +x packages/ms-pqv/mobile/scripts/build-mobile-libs.sh
+          packages/ms-pqv/mobile/scripts/build-mobile-libs.sh android
+          test -s packages/ms-pqv/mobile/android/src/main/jniLibs/arm64-v8a/libms_pqv_ffi.so
+          test -s packages/ms-pqv/mobile/android/src/main/jniLibs/x86_64/libms_pqv_ffi.so
+
+  mobile-ios-xcframework:
+    name: Mobile Expo UniFFI iOS Build (xcframework)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+      - name: Build iOS XCFramework
+        run: |
+          chmod +x packages/ms-pqv/mobile/scripts/build-mobile-libs.sh
+          packages/ms-pqv/mobile/scripts/build-mobile-libs.sh ios
+          test -d packages/ms-pqv/mobile/ios/Frameworks/MsPqvFfi.xcframework
+
+  nightly-fuzz:
+    name: Nightly Cargo-Fuzz (All 6 Wire Parsers)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - name: Install cargo-fuzz & run bounded fuzz campaign
+        working-directory: packages/ms-pqv/rust
+        run: |
+          cargo install cargo-fuzz --locked
+          for target in fuzz_mqn1_open fuzz_mqg1_verify fuzz_mqp1_open fuzz_mqc1_stream fuzz_mqh1_shamir fuzz_padding; do
+            cargo +nightly fuzz run "$target" -- -max_total_time=120
+          done

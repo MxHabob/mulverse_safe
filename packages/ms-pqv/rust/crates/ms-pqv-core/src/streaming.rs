@@ -651,10 +651,6 @@ fn process_stream_pass<R: Read, W: Write>(
         )?;
 
         chain_state = chain_step(&keys.chain_commit_k, &chain_state, index, final_flag, &c_commit);
-        if let Some(writer) = dst.as_deref_mut() {
-            writer.write_all(&buf[..pt_len])?;
-        }
-        total_plaintext += pt_len as u64;
 
         if final_flag == FLAG_FINAL {
             let mut final_mac = [0u8; 32];
@@ -662,13 +658,22 @@ fn process_stream_pass<R: Read, W: Write>(
             if !ct_eq(&chain_state, &final_mac) {
                 return Err(Error::DecryptionFailed);
             }
-            // Strict EOF enforcement: ANY trailing byte MUST fail!
+            // Strict EOF enforcement BEFORE emitting the final chunk!
             let mut trailing = [0u8; 1];
             if read_up_to(src, &mut trailing)? != 0 {
                 return Err(Error::DecryptionFailed);
             }
+            if let Some(writer) = dst.as_deref_mut() {
+                writer.write_all(&buf[..pt_len])?;
+            }
+            total_plaintext += pt_len as u64;
             return Ok((total_plaintext, keys.header_hash, final_mac));
         }
+
+        if let Some(writer) = dst.as_deref_mut() {
+            writer.write_all(&buf[..pt_len])?;
+        }
+        total_plaintext += pt_len as u64;
 
         index += 1;
     }

@@ -15,6 +15,14 @@
  */
 
 import * as Crypto from "expo-crypto";
+import {
+  getOptionalNativeMsPqvModule,
+  type NativeMsPqvModule,
+} from "@mulverse/ms-pqv-mobile";
+
+function getNativeMsPqv(): NativeMsPqvModule | null {
+  return getOptionalNativeMsPqvModule();
+}
 
 // ---------------------------------------------------------------------------
 // MS-PQV v1 Normative Constants (matching MS_PQV_V1_SPEC.md)
@@ -375,6 +383,11 @@ function decodeMqh1Blob(blob: Uint8Array): {
 }
 
 export async function computeShareCommitmentHex(mqh1Blob: Uint8Array): Promise<string> {
+  const native = getNativeMsPqv();
+  if (native) {
+    const commitB64 = await native.shamirShareCommitment(toBase64(mqh1Blob));
+    return bytesToHex(fromBase64(commitB64));
+  }
   decodeMqh1Blob(mqh1Blob);
   const digest = await sha256(concatBytes(DOM_SHAMIR_COMMIT, mqh1Blob));
   return bytesToHex(digest);
@@ -424,6 +437,17 @@ export async function splitSecret(
   }
   if (threshold < 2 || totalShares < threshold || totalShares > 255) {
     throw new Error("Invalid Shamir threshold or share count");
+  }
+
+  const native = getNativeMsPqv();
+  if (native) {
+    const items = await native.shamirSplit(toBase64(secret), threshold, totalShares);
+    return items.map((item) => ({
+      index: item.index,
+      code: item.printableCode,
+      mqh1Blob: fromBase64(item.mqh1BlobB64),
+      commitmentHex: bytesToHex(fromBase64(item.commitmentB64)),
+    }));
   }
 
   const shareId = Crypto.getRandomBytes(16);
@@ -484,6 +508,14 @@ export async function combineShareCodes(codes: string[]): Promise<Uint8Array> {
   }
   const trimmed = codes.map((c) => c.trim());
   const isV0 = trimmed.every((c) => c.startsWith("MVL1-"));
+
+  if (!isV0) {
+    const native = getNativeMsPqv();
+    if (native) {
+      const recoveredB64 = await native.shamirCombineCodes(trimmed);
+      return fromBase64(recoveredB64);
+    }
+  }
 
   let parsed: Array<{ index: number; bytes: Uint8Array }>;
   if (isV0) {
@@ -563,6 +595,19 @@ export async function sealMqn1Sym(
   if (keyId.length !== 8) throw new Error("keyId must be 8 bytes");
 
   const usePad = bucketPadding && plaintext.length <= MAX_BUCKET_PLAINTEXT;
+  const native = getNativeMsPqv();
+  if (native) {
+    const envB64 = await native.sealSym(
+      toBase64(symKey),
+      toBase64(keyId),
+      toBase64(plaintext),
+      toBase64(aad),
+      SUITE_MQN1_SYM_AES256GCM,
+      usePad,
+    );
+    return fromBase64(envB64);
+  }
+
   const body = usePad ? bucketPad(plaintext) : plaintext;
   const flags = usePad ? FLAG_BUCKET_PADDED : 0;
   const salt = Crypto.getRandomBytes(32);
@@ -625,6 +670,21 @@ export async function openMqn1Sym(
   expectedKeyId?: Uint8Array,
 ): Promise<Uint8Array> {
   if (symKey.length !== 32) throw new Error("symKey must be 32 bytes");
+  const native = getNativeMsPqv();
+  if (native) {
+    try {
+      const plainB64 = await native.openSym(
+        toBase64(symKey),
+        toBase64(envelope),
+        expectedKeyId ? toBase64(expectedKeyId) : null,
+        toBase64(aad),
+        "mulverse_vault",
+      );
+      return fromBase64(plainB64);
+    } catch {
+      throw new Error("decryption failed");
+    }
+  }
   if (envelope.length < 101 || !ctEqual(envelope.slice(0, 4), MAGIC_MQN1)) {
     throw new Error("decryption failed");
   }

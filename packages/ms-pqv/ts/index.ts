@@ -5,6 +5,15 @@
  * Standalone, zero-dependency wrapper over the pure-Rust `#![forbid(unsafe_code)]`
  * `ms-pqv-wasm` WebAssembly module. Works in Web browsers, SvelteKit, Tauri,
  * MV3 Browser Extensions, Bun, and Node.js.
+ *
+ * Security & Memory Notes for WASM/JS callers:
+ * - WebAssembly linear memory and JavaScript `Uint8Array`/string objects managed
+ *   by the JS garbage collector cannot guarantee deterministic zeroization after
+ *   values cross the WASM boundary. For high-assurance key storage, prefer native
+ *   Rust (`ms-pqv`) or UniFFI mobile (`@mulverse/ms-pqv-mobile`).
+ * - The WASM `sealStream*` / `openStream*` convenience wrappers operate on
+ *   in-memory `Uint8Array` buffers; true `O(1)` (`~64 KiB` RAM) file streaming
+ *   runs in native Rust (`ms-pqv` / `ms-pqv-ffi`).
  */
 
 import initWasm, * as wasm from "../wasm-pkg/ms_pqv_wasm.js";
@@ -135,7 +144,9 @@ function toBigIntOpt(v?: bigint | number): bigint | undefined {
 
 export function hexToBytes(hex: string): Uint8Array {
   const clean = hex.trim();
-  if (clean.length % 2 !== 0) throw new Error("Invalid hex length");
+  if (clean.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(clean)) {
+    throw new Error("Invalid hex string");
+  }
   const out = new Uint8Array(clean.length / 2);
   for (let i = 0; i < out.length; i += 1) {
     out[i] = Number.parseInt(clean.slice(i * 2, i * 2 + 2), 16);
@@ -166,7 +177,10 @@ export async function initMsPqv(
       }
       const wasmUrl = new URL("../wasm-pkg/ms_pqv_wasm_bg.wasm", import.meta.url);
       if (wasmUrl.protocol === "file:") {
-        const fs = await import("node:fs/promises");
+        const fsSpec = "node:fs/promises";
+        const fs = (await import(fsSpec)) as {
+          readFile(url: URL): Promise<Uint8Array>;
+        };
         const bytes = await fs.readFile(wasmUrl);
         await initWasm({ module_or_path: bytes });
       } else {

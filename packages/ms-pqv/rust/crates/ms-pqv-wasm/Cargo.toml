@@ -2,15 +2,18 @@
 name = "ms-pqv-wasm"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
 authors.workspace = true
+repository.workspace = true
 description = "MS-PQV v1 WebAssembly (wasm-bindgen) bindings for Web, Node, Bun, and MV3 Extensions"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-ms-pqv = { path = "../ms-pqv" }
-ms-pqv-core = { path = "../ms-pqv-core" }
+ms-pqv = { version = "0.1.0", path = "../ms-pqv" }
+ms-pqv-core = { version = "0.1.0", path = "../ms-pqv-core" }
 hex.workspace = true
 serde.workspace = true
 serde_json.workspace = true

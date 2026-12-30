@@ -2,7 +2,10 @@
 name = "ms-pqv-ffi"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
 authors.workspace = true
+repository.workspace = true
 description = "MS-PQV v1 UniFFI bindings for Android (Kotlin) and iOS (Swift / React Native Expo)"
 
 [lib]
@@ -19,8 +22,8 @@ default = []
 bindgen-cli = ["uniffi/cli"]
 
 [dependencies]
-ms-pqv = { path = "../ms-pqv" }
-ms-pqv-core = { path = "../ms-pqv-core" }
+ms-pqv = { version = "0.1.0", path = "../ms-pqv" }
+ms-pqv-core = { version = "0.1.0", path = "../ms-pqv-core" }
 thiserror.workspace = true
 uniffi = "0.33.0"
 zeroize.workspace = true

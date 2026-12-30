@@ -32,6 +32,10 @@ pub struct SetupLegacyRequest {
     pub silence_days: Option<i32>,
     pub grace_hours: Option<i32>,
     pub heirs: Vec<LegacyHeirSetupItem>,
+    #[serde(default)]
+    pub manifest_json: Option<String>,
+    #[serde(default)]
+    pub manifest_mqg1: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
@@ -67,6 +71,10 @@ pub struct LegacyPlanResponse {
     pub last_owner_heartbeat_at: DateTime<Utc>,
     pub status: String,
     pub key_version: i32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manifest_json: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manifest_mqg1: Option<String>,
     pub heirs: Vec<LegacyHeirResponse>,
     pub pending_requests: Vec<LegacyUnlockRequestResponse>,
     pub created_at: DateTime<Utc>,
@@ -114,6 +122,10 @@ pub struct LegacyClaimResponse {
     pub wrapped_vmk: Option<String>,
     pub wrapped_vmk_nonce: Option<String>,
     pub share_c_ciphertext: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manifest_json: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manifest_mqg1: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
@@ -132,6 +144,8 @@ fn map_plan(plan: LegacyPlanDto) -> LegacyPlanResponse {
         last_owner_heartbeat_at: plan.last_owner_heartbeat_at,
         status: plan.status,
         key_version: plan.key_version,
+        manifest_json: plan.manifest_json,
+        manifest_mqg1: plan.manifest_mqg1,
         heirs: plan.heirs.into_iter().map(map_heir).collect(),
         pending_requests: plan.pending_requests.into_iter().map(map_req).collect(),
         created_at: plan.created_at,
@@ -185,6 +199,8 @@ fn map_claim(c: LegacyClaimPayload) -> LegacyClaimResponse {
         wrapped_vmk: c.wrapped_vmk,
         wrapped_vmk_nonce: c.wrapped_vmk_nonce,
         share_c_ciphertext: c.share_c_ciphertext,
+        manifest_json: c.manifest_json,
+        manifest_mqg1: c.manifest_mqg1,
     }
 }
 
@@ -233,7 +249,7 @@ pub async fn setup_legacy_plan(
 
     let plan = state
         .legacy
-        .setup_plan(
+        .setup_plan_with_manifest(
             claims.sub,
             claims.org_id,
             payload.mode,
@@ -243,6 +259,8 @@ pub async fn setup_legacy_plan(
             payload.silence_days.unwrap_or(60),
             payload.grace_hours.unwrap_or(72),
             heirs,
+            payload.manifest_json,
+            payload.manifest_mqg1,
         )
         .await
         .map_err(map_repo_error)?;

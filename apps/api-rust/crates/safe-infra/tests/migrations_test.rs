@@ -17,7 +17,7 @@ async fn migrations_up_idempotent_and_refresh_work() {
     // First up
     Migrator::up(&db, None).await.unwrap();
     let applied = Migrator::get_applied_migrations(&db).await.unwrap();
-    assert_eq!(applied.len(), 6);
+    assert_eq!(applied.len(), 7);
 
     // Idempotent second up
     Migrator::up(&db, None).await.unwrap();
@@ -27,7 +27,7 @@ async fn migrations_up_idempotent_and_refresh_work() {
     // Refresh (down all + up all)
     Migrator::refresh(&db).await.unwrap();
     let applied_after = Migrator::get_applied_migrations(&db).await.unwrap();
-    assert_eq!(applied_after.len(), 6);
+    assert_eq!(applied_after.len(), 7);
 }
 
 #[tokio::test]
@@ -86,7 +86,7 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
     assert!(bundle.verification_key_mqv1.is_some());
     assert_ne!(bundle.public_key_id, "c1208ae1-6d8f-49bf-adb0-5c639c47c3a5");
 
-    // Vault epoch conflict & rollback rejection (HTTP 409)
+    // Vault epoch conflict & rollback rejection (HTTP 409) + persisted SignedVaultHead (`MQG1`)
     let conflict = vault
         .sync_vault_checked(
             session.user_id,
@@ -100,7 +100,77 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
         Err(safe_infra::repositories::RepoError::Conflict(_))
     ));
 
-    // Digital Legacy zero-plaintext-share & revoked-plan enforcement
+    let vault_signer = safe_crypto::ms_pqv::HybridSigner::generate(
+        safe_crypto::ms_pqv::suites::SUITE_MQG1_ED25519_MLDSA65,
+    )
+    .unwrap();
+    let vault_id = uuid::Uuid::new_v4();
+    let head2 = safe_crypto::vault_head::VaultStateHead {
+        org_id: session.organization_id,
+        user_id: session.user_id,
+        vault_id,
+        vault_epoch: 2,
+        key_version: 1,
+        item_count: 1,
+        merkle_root: [0xAB; 32],
+        updated_at_unix: 1_798_000_000,
+    };
+    let signed_head2 = safe_crypto::vault_head::sign_vault_head(&vault_signer, head2.clone()).unwrap();
+    let id_mqv1_hex = hex::encode(vault_signer.verification_blob());
+    let synced_with_head = vault
+        .sync_vault_with_head(
+            session.user_id,
+            session.organization_id,
+            Some(1),
+            Some(signed_head2),
+            Some(id_mqv1_hex.clone()),
+            vec![],
+        )
+        .await
+        .unwrap();
+    assert_eq!(synced_with_head.server_epoch, 2);
+    assert!(synced_with_head.signed_vault_head.is_some());
+    assert_eq!(synced_with_head.identity_mqv1_hex.as_deref(), Some(id_mqv1_hex.as_str()));
+
+    // Rollback to epoch 1 or silent identity key swap MUST fail with 409 Conflict!
+    let mut head1 = head2.clone();
+    head1.vault_epoch = 1;
+    let signed_head1 = safe_crypto::vault_head::sign_vault_head(&vault_signer, head1).unwrap();
+    assert!(matches!(
+        vault
+            .sync_vault_with_head(
+                session.user_id,
+                session.organization_id,
+                Some(2),
+                Some(signed_head1),
+                None,
+                vec![],
+            )
+            .await,
+        Err(safe_infra::repositories::RepoError::Conflict(_))
+    ));
+    let rogue_signer = safe_crypto::ms_pqv::HybridSigner::generate(
+        safe_crypto::ms_pqv::suites::SUITE_MQG1_ED25519_MLDSA65,
+    )
+    .unwrap();
+    let mut head3 = head2;
+    head3.vault_epoch = 3;
+    let rogue_head3 = safe_crypto::vault_head::sign_vault_head(&rogue_signer, head3).unwrap();
+    assert!(matches!(
+        vault
+            .sync_vault_with_head(
+                session.user_id,
+                session.organization_id,
+                Some(2),
+                Some(rogue_head3),
+                Some(hex::encode(rogue_signer.verification_blob())),
+                vec![],
+            )
+            .await,
+        Err(safe_infra::repositories::RepoError::Conflict(_))
+    ));
+
+    // Digital Legacy zero-plaintext-share, duplicate-heir/index validation & revoked-plan enforcement
     let legacy = safe_infra::repositories::LegacyRepository::new(db.clone());
     let heir = safe_infra::repositories::LegacyHeirInput {
         email: "heir@mulverse.com".to_string(),
@@ -108,6 +178,50 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
         share_index: 1,
         role: "primary".to_string(),
     };
+    let dup_email_heir = safe_infra::repositories::LegacyHeirInput {
+        email: "HEIR@mulverse.com ".to_string(),
+        name: "Heir Dup".to_string(),
+        share_index: 2,
+        role: "secondary".to_string(),
+    };
+    assert!(
+        legacy
+            .setup_plan(
+                session.user_id,
+                session.organization_id,
+                "dual_heir".to_string(),
+                "wrapped".to_string(),
+                "nonce".to_string(),
+                None,
+                60,
+                72,
+                vec![heir.clone(), dup_email_heir],
+            )
+            .await
+            .is_err()
+    );
+    let bad_index_heir = safe_infra::repositories::LegacyHeirInput {
+        email: "heir2@mulverse.com".to_string(),
+        name: "Heir Two".to_string(),
+        share_index: 4,
+        role: "secondary".to_string(),
+    };
+    assert!(
+        legacy
+            .setup_plan(
+                session.user_id,
+                session.organization_id,
+                "dual_heir".to_string(),
+                "wrapped".to_string(),
+                "nonce".to_string(),
+                None,
+                60,
+                72,
+                vec![heir.clone(), bad_index_heir],
+            )
+            .await
+            .is_err()
+    );
     assert!(
         legacy
             .setup_plan(

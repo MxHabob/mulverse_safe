@@ -6,6 +6,7 @@
   "dependencies": {
     "@expo-google-fonts/ibm-plex-sans-arabic": "^0.4.2",
     "@expo-google-fonts/jetbrains-mono": "^0.4.1",
+    "@mulverse/ms-pqv-mobile": "workspace:*",
     "@react-navigation/drawer": "^7.14.6",
     "@safe/i18n": "workspace:*",
     "@safe/icons": "workspace:*",

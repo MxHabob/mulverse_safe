@@ -5,9 +5,11 @@ use axum::{
     routing::post,
 };
 use chrono::{DateTime, Utc};
+use safe_crypto::vault_head::{SignedVaultHead, VaultStateHead};
 use safe_infra::repositories::VaultItemRecord;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use uuid::Uuid;
 
 use super::auth_routes::{extract_claims, map_repo_error};
 use crate::state::AppState;
@@ -23,16 +25,94 @@ pub struct VaultItemDto {
     pub updated_at: DateTime<Utc>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct VaultStateHeadDto {
+    pub org_id: Uuid,
+    pub user_id: Uuid,
+    pub vault_id: Uuid,
+    pub vault_epoch: u64,
+    pub key_version: u32,
+    pub item_count: u64,
+    /// 64-char hex-encoded 32-byte SHA-256 Merkle root over encrypted vault items.
+    pub merkle_root_hex: String,
+    pub updated_at_unix: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct SignedVaultHeadDto {
+    pub head: VaultStateHeadDto,
+    /// Hex-encoded `MQG1` hybrid signature (`Ed25519 + ML-DSA-65/87`) over canonical head bytes.
+    pub mqg1_signature_hex: String,
+}
+
+impl TryFrom<SignedVaultHeadDto> for SignedVaultHead {
+    type Error = (StatusCode, Json<serde_json::Value>);
+
+    fn try_from(dto: SignedVaultHeadDto) -> Result<Self, Self::Error> {
+        let root_bytes = hex::decode(dto.head.merkle_root_hex.trim()).map_err(|_| {
+            (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({ "error": "invalid merkle_root_hex" })),
+            )
+        })?;
+        let merkle_root: [u8; 32] = root_bytes.try_into().map_err(|_| {
+            (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({ "error": "merkle_root_hex must be 32 bytes" })),
+            )
+        })?;
+        Ok(Self {
+            head: VaultStateHead {
+                org_id: dto.head.org_id,
+                user_id: dto.head.user_id,
+                vault_id: dto.head.vault_id,
+                vault_epoch: dto.head.vault_epoch,
+                key_version: dto.head.key_version,
+                item_count: dto.head.item_count,
+                merkle_root,
+                updated_at_unix: dto.head.updated_at_unix,
+            },
+            mqg1_signature_hex: dto.mqg1_signature_hex,
+        })
+    }
+}
+
+impl From<SignedVaultHead> for SignedVaultHeadDto {
+    fn from(signed: SignedVaultHead) -> Self {
+        Self {
+            head: VaultStateHeadDto {
+                org_id: signed.head.org_id,
+                user_id: signed.head.user_id,
+                vault_id: signed.head.vault_id,
+                vault_epoch: signed.head.vault_epoch,
+                key_version: signed.head.key_version,
+                item_count: signed.head.item_count,
+                merkle_root_hex: hex::encode(signed.head.merkle_root),
+                updated_at_unix: signed.head.updated_at_unix,
+            },
+            mqg1_signature_hex: signed.mqg1_signature_hex,
+        }
+    }
+}
+
 #[derive(Deserialize, ToSchema)]
 pub struct VaultSyncRequest {
     pub items: Vec<VaultItemDto>,
     #[serde(default)]
     pub expected_epoch: Option<u64>,
+    #[serde(default)]
+    pub signed_vault_head: Option<SignedVaultHeadDto>,
+    #[serde(default)]
+    pub identity_mqv1_hex: Option<String>,
 }
 
 #[derive(Serialize, ToSchema)]
 pub struct VaultSyncResponse {
     pub server_epoch: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signed_vault_head: Option<SignedVaultHeadDto>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub identity_mqv1_hex: Option<String>,
     pub items: Vec<VaultItemDto>,
 }
 
@@ -41,7 +121,8 @@ pub struct VaultSyncResponse {
     path = "/api/v1/vault/sync",
     request_body = VaultSyncRequest,
     responses(
-        (status = 200, description = "Zero-knowledge encrypted vault items", body = VaultSyncResponse),
+        (status = 200, description = "Zero-knowledge encrypted vault items & signed monotonic vault head", body = VaultSyncResponse),
+        (status = 400, description = "Invalid signed vault head"),
         (status = 401, description = "Unauthorized"),
         (status = 409, description = "Multi-device epoch or version conflict")
     )
@@ -66,14 +147,28 @@ pub async fn sync_vault(
         })
         .collect();
 
+    let signed_head = payload
+        .signed_vault_head
+        .map(SignedVaultHead::try_from)
+        .transpose()?;
+
     let synced = state
         .vault
-        .sync_vault_checked(claims.sub, claims.org_id, payload.expected_epoch, incoming)
+        .sync_vault_with_head(
+            claims.sub,
+            claims.org_id,
+            payload.expected_epoch,
+            signed_head,
+            payload.identity_mqv1_hex,
+            incoming,
+        )
         .await
         .map_err(map_repo_error)?;
 
     Ok(Json(VaultSyncResponse {
         server_epoch: synced.server_epoch,
+        signed_vault_head: synced.signed_vault_head.map(SignedVaultHeadDto::from),
+        identity_mqv1_hex: synced.identity_mqv1_hex,
         items: synced
             .items
             .into_iter()

@@ -50,6 +50,8 @@ pub struct LegacyPlanDto {
     pub last_owner_heartbeat_at: DateTime<Utc>,
     pub status: String,
     pub key_version: i32,
+    pub manifest_json: Option<String>,
+    pub manifest_mqg1: Option<String>,
     pub heirs: Vec<LegacyHeirDto>,
     pub pending_requests: Vec<LegacyUnlockRequestDto>,
     pub created_at: DateTime<Utc>,
@@ -77,6 +79,8 @@ pub struct LegacyClaimPayload {
     pub wrapped_vmk: Option<String>,
     pub wrapped_vmk_nonce: Option<String>,
     pub share_c_ciphertext: Option<String>,
+    pub manifest_json: Option<String>,
+    pub manifest_mqg1: Option<String>,
 }
 
 #[derive(Clone)]
@@ -89,6 +93,7 @@ impl LegacyRepository {
         Self { db }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub async fn setup_plan(
         &self,
         owner_user_id: Uuid,
@@ -100,6 +105,37 @@ impl LegacyRepository {
         silence_days: i32,
         grace_hours: i32,
         heirs: Vec<LegacyHeirInput>,
+    ) -> Result<LegacyPlanDto, RepoError> {
+        self.setup_plan_with_manifest(
+            owner_user_id,
+            org_id,
+            mode,
+            wrapped_vmk,
+            wrapped_vmk_nonce,
+            share_c_ciphertext,
+            silence_days,
+            grace_hours,
+            heirs,
+            None,
+            None,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn setup_plan_with_manifest(
+        &self,
+        owner_user_id: Uuid,
+        org_id: Uuid,
+        mode: String,
+        wrapped_vmk: String,
+        wrapped_vmk_nonce: String,
+        share_c_ciphertext: Option<String>,
+        silence_days: i32,
+        grace_hours: i32,
+        heirs: Vec<LegacyHeirInput>,
+        manifest_json: Option<String>,
+        manifest_mqg1: Option<String>,
     ) -> Result<LegacyPlanDto, RepoError> {
         // Zero-Knowledge 2-of-3 invariant: permanently prohibit `single_digital`
         // and reject any plaintext Shamir share (`MQH1`, `MSPQV-SH1`, `MVL1`).
@@ -114,10 +150,55 @@ impl LegacyRepository {
                 "At least one heir must be specified".to_string(),
             ));
         }
+        if heirs.len() > 3 {
+            return Err(RepoError::Validation(
+                "2-of-3 legacy plan accepts at most 3 heirs".to_string(),
+            ));
+        }
         if mode == "dual_heir" && heirs.len() < 2 {
             return Err(RepoError::Validation(
                 "dual_heir 2-of-3 plan requires at least two distinct designated heirs".to_string(),
             ));
+        }
+
+        // Strict uniqueness and bounds validation on heir emails & Shamir share indices (1..=3).
+        let mut seen_emails = std::collections::HashSet::new();
+        let mut seen_indices = std::collections::HashSet::new();
+        for heir in &heirs {
+            let normalized = heir.email.trim().to_lowercase();
+            if normalized.is_empty() || !normalized.contains('@') {
+                return Err(RepoError::Validation(
+                    "Each designated heir must have a valid email address".to_string(),
+                ));
+            }
+            if !seen_emails.insert(normalized) {
+                return Err(RepoError::Validation(
+                    "Duplicate heir email addresses are prohibited in 2-of-3 quorum".to_string(),
+                ));
+            }
+            if !(1..=3).contains(&heir.share_index) {
+                return Err(RepoError::Validation(format!(
+                    "Invalid share_index {} (must be in 1..=3)",
+                    heir.share_index
+                )));
+            }
+            if !seen_indices.insert(heir.share_index) {
+                return Err(RepoError::Validation(format!(
+                    "Duplicate share_index {} across heirs",
+                    heir.share_index
+                )));
+            }
+        }
+
+        if let Some(ref sig_hex) = manifest_mqg1 {
+            let raw = hex::decode(sig_hex.trim()).map_err(|_| {
+                RepoError::Validation("manifest_mqg1 must be valid hex".to_string())
+            })?;
+            if raw.len() < 4 || &raw[0..4] != b"MQG1" {
+                return Err(RepoError::Validation(
+                    "manifest_mqg1 must be a canonical MQG1 hybrid signature".to_string(),
+                ));
+            }
         }
 
         let owner_id_str = owner_user_id.to_string();
@@ -158,6 +239,8 @@ impl LegacyRepository {
             last_owner_heartbeat_at: Set(now_str.clone()),
             status: Set("active".to_string()),
             key_version: Set(next_key_version),
+            manifest_json: Set(manifest_json.clone()),
+            manifest_mqg1: Set(manifest_mqg1.clone()),
             created_at: Set(now_str.clone()),
             updated_at: Set(now_str.clone()),
         }
@@ -210,6 +293,8 @@ impl LegacyRepository {
             last_owner_heartbeat_at: now,
             status: "active".to_string(),
             key_version: next_key_version,
+            manifest_json,
+            manifest_mqg1,
             heirs: saved_heirs,
             pending_requests: vec![],
             created_at: now,
@@ -253,6 +338,8 @@ impl LegacyRepository {
             last_owner_heartbeat_at: parse_ts(&plan.last_owner_heartbeat_at)?,
             status: plan.status,
             key_version: plan.key_version,
+            manifest_json: plan.manifest_json,
+            manifest_mqg1: plan.manifest_mqg1,
             heirs: heirs
                 .into_iter()
                 .map(|h| LegacyHeirDto {
@@ -472,6 +559,16 @@ impl LegacyRepository {
             } else {
                 None
             },
+            manifest_json: if status == "approved" {
+                plan.manifest_json
+            } else {
+                None
+            },
+            manifest_mqg1: if status == "approved" {
+                plan.manifest_mqg1
+            } else {
+                None
+            },
         })
     }
 
@@ -603,6 +700,16 @@ impl LegacyRepository {
             },
             share_c_ciphertext: if is_ready {
                 plan.share_c_ciphertext
+            } else {
+                None
+            },
+            manifest_json: if is_ready {
+                plan.manifest_json
+            } else {
+                None
+            },
+            manifest_mqg1: if is_ready {
+                plan.manifest_mqg1
             } else {
                 None
             },

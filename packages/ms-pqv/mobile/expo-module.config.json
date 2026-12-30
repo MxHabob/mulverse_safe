@@ -1,0 +1,9 @@
+{
+  "platforms": ["android", "ios"],
+  "android": {
+    "modules": ["com.mulverse.mspqv.MsPqvNativeModule"]
+  },
+  "ios": {
+    "modules": ["MsPqvNativeModule"]
+  }
+}

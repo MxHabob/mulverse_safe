@@ -20,5 +20,6 @@ pub mod security_policies;
 pub mod user_devices;
 pub mod user_sessions;
 pub mod users;
+pub mod vault_heads;
 pub mod vault_items;
 pub mod webhook_endpoints;

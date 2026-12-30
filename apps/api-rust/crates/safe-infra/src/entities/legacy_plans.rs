@@ -18,6 +18,8 @@ pub struct Model {
     pub last_owner_heartbeat_at: String,
     pub status: String,
     pub key_version: i32,
+    pub manifest_json: Option<String>,
+    pub manifest_mqg1: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }
