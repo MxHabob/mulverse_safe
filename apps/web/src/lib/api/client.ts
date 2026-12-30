@@ -46,10 +46,16 @@ export type LicenseSummary = {
   state: string;
   installation_id: string;
   plan_code: string | null;
+  valid_until?: string | null;
+  days_until_expiry?: number | null;
   is_trial?: boolean;
   is_operational?: boolean;
+  is_configured?: boolean;
+  last_error?: string | null;
   trial_days_remaining?: number | null;
+  enabled_features?: string[];
   entitlements?: string[];
+  limits?: Array<{ key: string; max_value: number | null; unit: string }>;
 };
 
 function notifyLicenseUpdated() {
@@ -108,11 +114,26 @@ export async function activateLicenseKey(
   return mapServerLicense(res.data);
 }
 
+export type TrialProfileInput = {
+  organizationId?: string;
+  organizationName?: string;
+  organizationNameAr?: string;
+  institutionType?: string;
+  organizationSize?: string;
+  countryCode?: string;
+  countryName?: string;
+  regionName?: string;
+  city?: string;
+  adminName?: string;
+  adminEmail?: string;
+  adminPhone?: string;
+};
+
 export async function startLicenseTrial(
-  organizationId?: string,
+  input?: TrialProfileInput,
 ): Promise<LicenseSummary | null> {
   const desktop = await invokeDesktop<LicenseSummary>("start_license_trial", {
-    organizationId: organizationId ?? null,
+    profile: input ?? {},
   });
   if (desktop) {
     notifyLicenseUpdated();

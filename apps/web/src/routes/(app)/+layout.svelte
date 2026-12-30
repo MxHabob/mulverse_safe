@@ -10,14 +10,13 @@ import {
   ShieldCheck,
   Clock,
 } from "@safe/icons/svelte";
-import ActivationDialog from "#lib/activation-dialog.svelte";
 import AppSidebar from "#lib/app-sidebar.svelte";
 import BottomPanel from "#lib/bottom-panel.svelte";
 import {
   getAppContext,
   SECTION_CAPABILITIES,
 } from "#lib/core/app-context.svelte";
-import { changeAppLocale, l, localeState } from "#lib/i18n.svelte";
+import { l, localeState } from "#lib/i18n.svelte";
 import LicenseGate from "#lib/license-gate.svelte";
 import {
   getSectionFromPath,
@@ -26,7 +25,6 @@ import {
 } from "#lib/monitoring";
 import * as m from "#lib/paraglide/messages";
 import StatusBar from "#lib/status-bar.svelte";
-import TitleBar from "#lib/title-bar.svelte";
 
 let { children } = $props();
 
@@ -36,7 +34,6 @@ let section = $derived(getSectionFromPath(page.url.pathname));
 let requiredCapability = $derived(SECTION_CAPABILITIES[section] ?? null);
 
 let sidebarOpen = $state(false);
-let activationOpen = $state(false);
 let bottomPanelOpen = $state(false);
 let bottomPanelTab = $state<"problems" | "output" | "terminal" | "ports">(
   "terminal",
@@ -137,12 +134,6 @@ function toggleBottomPanel(tab?: "problems" | "output" | "terminal" | "ports") {
 }
 
 $effect(() => {
-  if (!bottomPanelOpen) {
-    bottomPane?.collapse();
-  }
-});
-
-$effect(() => {
   return app.connectStream();
 });
 
@@ -150,6 +141,14 @@ onMount(() => {
   if (!app.snapshot) {
     void app.refreshSnapshot();
   }
+  const handleSidebarToggle = () => {
+    if (matchMedia("(max-width: 940px)").matches) sidebarOpen = !sidebarOpen;
+    else app.setCompact(!app.compact);
+  };
+  window.addEventListener("safe-toggle-sidebar", handleSidebarToggle);
+  return () => {
+    window.removeEventListener("safe-toggle-sidebar", handleSidebarToggle);
+  };
 });
 </script>
 
@@ -164,23 +163,7 @@ onMount(() => {
   }}
 />
 
-<div class="flex h-dvh flex-col overflow-hidden bg-background pb-7 pt-10 text-sm leading-relaxed text-foreground tabular-nums">
-  <TitleBar
-    {ar}
-    dark={app.dark}
-    title={title ?? l("safe_console_security_center")}
-    connected={Boolean(app.accessKey)}
-    loading={app.loading}
-    onToggleSidebar={() => {
-      if (matchMedia("(max-width: 940px)").matches) sidebarOpen = !sidebarOpen;
-      else app.setCompact(!app.compact);
-    }}
-    onRefresh={() => void app.refreshSnapshot()}
-    onToggleTheme={() => app.setThemeMode(app.dark ? "light" : "dark")}
-    onToggleLanguage={() => void changeAppLocale(ar ? "en" : "ar")}
-    onOpenActivation={() => (activationOpen = true)}
-  />
-
+<div class="flex h-full flex-col overflow-hidden bg-background pb-7 text-sm leading-relaxed text-foreground tabular-nums">
   <div bind:this={shellEl} class="relative min-h-0 flex-1">
     <LicenseGate
       organizationId={app.organizationId}
@@ -288,18 +271,6 @@ onMount(() => {
       </div>
     </LicenseGate>
   </div>
-
-  <ActivationDialog
-    bind:open={activationOpen}
-    accessKey={app.accessKey}
-    onSignedIn={(token, name) => {
-      app.signInSuccess(token, name);
-    }}
-    onSignOut={() => {
-      app.signOut();
-      void goto("/login");
-    }}
-  />
 
   <StatusBar
     {ar}

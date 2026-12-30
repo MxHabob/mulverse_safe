@@ -1,17 +1,17 @@
 <script lang="ts">
-import { Logo } from "@safe/icons/svelte";
 import { Button } from "@safe/ui/button";
 import { Input } from "@safe/ui/input";
 import { Label } from "@safe/ui/label";
 import { loginSaasAccount, type AuthSession } from "#lib/api/client";
+import OnboardingBrandPanel from "#lib/features/auth/onboarding-brand-panel.svelte";
 import { l } from "#lib/i18n.svelte";
+import AnimatedLogo from "#lib/shared/animated-logo.svelte";
 
 let {
-  serverUrl,
   onSignedIn,
   onRegisterOrg,
 }: {
-  serverUrl: string;
+  serverUrl?: string;
   onSignedIn: (session: AuthSession) => void;
   onRegisterOrg: () => void;
 } = $props();
@@ -38,47 +38,21 @@ async function handleSubmit(e: Event) {
 }
 </script>
 
-<div class="grid h-full min-h-0 overflow-y-auto bg-background text-foreground lg:grid-cols-2">
-  <aside class="hidden flex-col justify-between border-e border-border bg-card p-10 lg:flex">
-    <div class="flex items-center gap-2.5 text-sm font-semibold" dir="ltr">
-      <Logo size={28} />
-      <span>Mulverse <strong class="text-brand-accent">Safe</strong></span>
-    </div>
-
-    <div class="space-y-2">
-      <h1 class="font-serif text-3xl font-normal tracking-tight text-foreground">
-        {l("safe_auth_signin_title")}
-      </h1>
-      <p class="text-xs text-muted-foreground">
-        {l("safe_console_using_your_organization_server")}
-      </p>
-    </div>
-
-    <div class="flex items-center gap-2 text-xs text-muted-foreground">
-      <span class="size-2 rounded-full bg-primary"></span>
-      <code dir="ltr" class="font-mono">{serverUrl}</code>
-    </div>
-  </aside>
-
-  <section class="flex min-h-0 flex-col items-center justify-center p-5 sm:p-8 lg:p-10">
-    <div class="w-full max-w-sm space-y-6">
-      <div class="grid gap-2 text-center lg:text-start">
-        <div class="mx-auto flex items-center gap-2 text-sm font-semibold lg:hidden" dir="ltr">
-          <Logo size={26} />
-          <span>Mulverse <strong class="text-brand-accent">Safe</strong></span>
-        </div>
-        <h2 class="font-serif text-2xl font-normal text-foreground">
-          {l("safe_auth_signin_title")}
-        </h2>
+<div class="grid h-full min-h-0 overflow-y-auto bg-background text-foreground lg:grid-cols-[1.38fr_0.82fr]">
+  <section class="flex min-h-0 flex-col justify-between p-6 sm:p-10 lg:p-14">
+    <div class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center space-y-6">
+      <div class="mx-auto flex items-center gap-2 text-sm font-semibold lg:hidden" dir="ltr">
+        <AnimatedLogo size={44} />
+        <span>Mulverse <strong class="text-brand-accent">Safe</strong></span>
       </div>
 
       <form class="grid gap-3.5" onsubmit={handleSubmit}>
-        <div class="grid gap-1">
+        <div class="grid gap-1.5">
           <Label for="login-email" class="text-xs">{l("safe_console_email")}</Label>
           <Input id="login-email" type="email" bind:value={email} dir="ltr" required />
         </div>
 
-        <div class="grid gap-1">
+        <div class="grid gap-1.5">
           <Label for="login-pass" class="text-xs">{l("safe_console_password")}</Label>
           <Input id="login-pass" type="password" bind:value={password} dir="ltr" required />
         </div>
@@ -98,5 +72,28 @@ async function handleSubmit(e: Event) {
         </Button>
       </div>
     </div>
+
+    <p class="text-center text-xs text-muted-foreground">
+      {l("safe_auth_terms_prefix")}
+      <a
+        href="https://www.mulverse.com/p/safe/terms"
+        target="_blank"
+        rel="noreferrer"
+        class="underline hover:text-foreground"
+      >
+        {l("safe_auth_terms")}
+      </a>
+      {l("safe_auth_and")}
+      <a
+        href="https://www.mulverse.com/p/safe/privacy"
+        target="_blank"
+        rel="noreferrer"
+        class="underline hover:text-foreground"
+      >
+        {l("safe_auth_privacy")}
+      </a>
+    </p>
   </section>
+
+  <OnboardingBrandPanel />
 </div>

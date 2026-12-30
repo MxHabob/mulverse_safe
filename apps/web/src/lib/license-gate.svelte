@@ -1,15 +1,16 @@
 <script lang="ts">
 import { onMount, type Snippet } from "svelte";
+import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
 import { Button } from "@safe/ui/button";
 import { Input } from "@safe/ui/input";
 import {
   activateLicenseKey,
   deactivateLicenseKey,
-  fetchLicenseSummary,
   refreshLicenseState,
   startLicenseTrial,
   type LicenseSummary,
 } from "#lib/api/client";
+import { safeQueries, safeQueryKeys } from "#lib/core/queries";
 import { l } from "#lib/i18n.svelte";
 
 let {
@@ -24,11 +25,32 @@ let {
   children: Snippet;
 } = $props();
 
-let license = $state<LicenseSummary | null>(null);
+const qc = useQueryClient();
 let productKey = $state("");
-let loading = $state(true);
-let busy = $state(false);
-let error = $state("");
+
+const licenseQuery = createQuery(() => ({
+  queryKey: safeQueryKeys.license(),
+  queryFn: safeQueries.license,
+  refetchInterval: 60_000,
+}));
+
+const actionMutation = createMutation(() => ({
+  mutationFn: (action: () => Promise<LicenseSummary | null>) => action(),
+  onSuccess: (next) => {
+    qc.setQueryData(safeQueryKeys.license(), next);
+    productKey = "";
+  },
+}));
+
+const license = $derived(licenseQuery.data ?? null);
+const busy = $derived(actionMutation.isPending);
+const error = $derived(
+  actionMutation.error
+    ? String(actionMutation.error)
+    : licenseQuery.error
+      ? String(licenseQuery.error)
+      : "",
+);
 
 const authorized = $derived(
   license === null ||
@@ -38,50 +60,25 @@ const authorized = $derived(
         entitlements.includes(requiredFeature))),
 );
 
-async function loadLicense() {
-  try {
-    license = await fetchLicenseSummary();
-    error = "";
-  } catch (err) {
-    error = err instanceof Error ? err.message : String(err);
-  } finally {
-    loading = false;
-  }
-}
-
-async function runAction(action: () => Promise<LicenseSummary | null>) {
-  busy = true;
-  error = "";
-  try {
-    license = await action();
-    productKey = "";
-  } catch (err) {
-    error = err instanceof Error ? err.message : String(err);
-  } finally {
-    busy = false;
-  }
-}
-
 function deactivate() {
   if (!window.confirm(l("safe_license_deactivate_confirm"))) return;
-  void runAction(() => deactivateLicenseKey());
+  actionMutation.mutate(() => deactivateLicenseKey());
 }
 
 onMount(() => {
-  void loadLicense();
-  const refresh = () => void loadLicense();
-  window.addEventListener("safe-license-updated", refresh);
-  const timer = window.setInterval(() => void loadLicense(), 60_000);
+  const onUpdated = () => {
+    void qc.invalidateQueries({ queryKey: safeQueryKeys.license() });
+  };
+  window.addEventListener("safe-license-updated", onUpdated);
   return () => {
-    window.clearInterval(timer);
-    window.removeEventListener("safe-license-updated", refresh);
+    window.removeEventListener("safe-license-updated", onUpdated);
   };
 });
 </script>
 
 {#if authorized}
   {@render children()}
-{:else if loading}
+{:else if licenseQuery.isLoading}
   <div class="grid h-full min-h-64 place-content-center bg-background text-sm text-muted-foreground" role="status">
     {l("safe_console_loading")}
   </div>
@@ -126,7 +123,7 @@ onMount(() => {
         class="mt-5 grid gap-3"
         onsubmit={(event) => {
           event.preventDefault();
-          void runAction(() =>
+          actionMutation.mutate(() =>
             activateLicenseKey(productKey.trim(), organizationId || undefined),
           );
         }}
@@ -149,8 +146,10 @@ onMount(() => {
             variant="outline"
             disabled={busy}
             onclick={() =>
-              void runAction(() =>
-                startLicenseTrial(organizationId || undefined),
+              actionMutation.mutate(() =>
+                startLicenseTrial({
+                  organizationId: organizationId || undefined,
+                }),
               )}
           >
             {l("safe_onboarding_start_trial")}
@@ -160,7 +159,7 @@ onMount(() => {
             variant="outline"
             disabled={busy}
             onclick={() =>
-              void runAction(() =>
+              actionMutation.mutate(() =>
                 refreshLicenseState(organizationId || undefined),
               )}
           >

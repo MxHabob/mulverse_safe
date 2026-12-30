@@ -2,15 +2,69 @@
 import { onMount } from "svelte";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
+import { QueryClientProvider } from "@tanstack/svelte-query";
 import { Toaster } from "@safe/ui";
+import ActivationDialog from "#lib/activation-dialog.svelte";
 import { createAppContext } from "#lib/core/app-context.svelte";
-import { l, localeState } from "#lib/i18n.svelte";
+import { queryClient } from "#lib/core/query-client";
+import { changeAppLocale, l, localeState } from "#lib/i18n.svelte";
+import { getSectionFromPath } from "#lib/monitoring";
 import { getTextDirection } from "#lib/paraglide/runtime";
+import AnimatedLogo from "#lib/shared/animated-logo.svelte";
+import TitleBar from "#lib/title-bar.svelte";
 import "./layout.css";
 
 let { children } = $props();
 
 const app = createAppContext();
+let ar = $derived(localeState.locale === "ar");
+let activationOpen = $state(false);
+
+const inAuthRoute = $derived(
+  page.url.pathname === "/onboarding" || page.url.pathname === "/login",
+);
+
+const pageTitle = $derived.by(() => {
+  const path = page.url.pathname;
+  if (path === "/onboarding") return l("safe_onboarding_title");
+  if (path === "/login") return l("safe_auth_signin_title");
+  switch (getSectionFromPath(path)) {
+    case "incidents":
+      return l("safe_console_security_incidents");
+    case "devices":
+      return l("safe_console_devices");
+    case "alerts":
+      return l("safe_console_network_alerts");
+    case "sessions":
+      return l("safe_console_pcap_analysis");
+    case "policies":
+      return l("safe_console_policies_sandbox");
+    case "compliance":
+      return l("safe_console_compliance_publishers");
+    case "settings":
+      return l("safe_console_settings");
+    default:
+      return l("safe_console_overview");
+  }
+});
+
+const targetRoute = $derived.by(() => {
+  if (!app.onboarded) return "/onboarding";
+  if (app.connectionMode === "api" && !app.accessKey) return "/login";
+  return null;
+});
+
+const routeReady = $derived.by(() => {
+  if (app.booting) return false;
+  const path = page.url.pathname;
+  if (targetRoute === "/onboarding") {
+    return path === "/onboarding" || path === "/login";
+  }
+  if (targetRoute === "/login") {
+    return path === "/login" || path === "/onboarding";
+  }
+  return path !== "/onboarding" && path !== "/login";
+});
 
 $effect.pre(() => {
   localeState.revision;
@@ -19,6 +73,13 @@ $effect.pre(() => {
   if (typeof document !== "undefined") {
     document.documentElement.dir = dir;
     document.documentElement.lang = locale;
+  }
+});
+
+$effect.pre(() => {
+  if (typeof document !== "undefined") {
+    document.documentElement.classList.toggle("dark", app.dark);
+    document.documentElement.style.colorScheme = app.dark ? "dark" : "light";
   }
 });
 
@@ -40,11 +101,6 @@ $effect(() => {
   if (path === "/onboarding" || path === "/login") {
     void goto("/", { replaceState: true });
   }
-});
-
-$effect(() => {
-  document.documentElement.classList.toggle("dark", app.dark);
-  document.documentElement.style.colorScheme = app.dark ? "dark" : "light";
 });
 
 onMount(() => {
@@ -80,13 +136,50 @@ onMount(() => {
 });
 </script>
 
+<QueryClientProvider client={queryClient}>
 <Toaster />
-<main class="h-dvh overflow-hidden bg-background text-foreground">
-  {#if app.booting}
-    <div class="grid h-full place-content-center text-sm text-muted-foreground" role="status">
-      {l("safe_console_loading")}
-    </div>
-  {:else}
-    {@render children()}
-  {/if}
-</main>
+<div class="flex h-dvh flex-col overflow-hidden bg-background pt-10 text-foreground">
+  <TitleBar
+    {ar}
+    dark={app.dark}
+    title={pageTitle}
+    connected={Boolean(app.accessKey)}
+    loading={app.loading}
+    showSidebarToggle={!inAuthRoute && routeReady}
+    onToggleSidebar={() => {
+      window.dispatchEvent(new CustomEvent("safe-toggle-sidebar"));
+    }}
+    onRefresh={!inAuthRoute && routeReady ? () => void app.refreshSnapshot() : undefined}
+    onToggleTheme={() => app.setThemeMode(app.dark ? "light" : "dark")}
+    onToggleLanguage={() => void changeAppLocale(ar ? "en" : "ar")}
+    onOpenActivation={!inAuthRoute && routeReady ? () => (activationOpen = true) : undefined}
+  />
+
+  <main class="min-h-0 flex-1 overflow-hidden">
+    {#if !routeReady}
+      <div class="grid h-full place-items-center bg-background" role="status" aria-label={l("safe_console_loading")}>
+        <div class="flex flex-col items-center gap-4">
+          <AnimatedLogo size={76} />
+          <span class="text-xs font-medium tracking-wide text-muted-foreground">
+            {l("safe_console_loading")}
+          </span>
+        </div>
+      </div>
+    {:else}
+      {@render children()}
+    {/if}
+  </main>
+
+  <ActivationDialog
+    bind:open={activationOpen}
+    accessKey={app.accessKey}
+    onSignedIn={(token, name) => {
+      app.signInSuccess(token, name);
+    }}
+    onSignOut={() => {
+      app.signOut();
+      void goto("/login");
+    }}
+  />
+</div>
+</QueryClientProvider>

@@ -21,6 +21,7 @@ let {
   title,
   connected,
   loading,
+  showSidebarToggle = true,
   onToggleSidebar,
   onRefresh,
   onToggleTheme,
@@ -32,8 +33,9 @@ let {
   title: string;
   connected: boolean;
   loading: boolean;
-  onToggleSidebar: () => void;
-  onRefresh: () => void;
+  showSidebarToggle?: boolean;
+  onToggleSidebar?: () => void;
+  onRefresh?: () => void;
   onToggleTheme: () => void;
   onToggleLanguage: () => void;
   onOpenActivation?: () => void;
@@ -83,14 +85,16 @@ async function winCmd(cmd: string) {
   data-tauri-drag-region
 >
   <div class="flex items-center gap-2">
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label={l("safe_console_sidebar")}
-      onclick={onToggleSidebar}
-    >
-      <Sidebar size={18} />
-    </Button>
+    {#if showSidebarToggle && onToggleSidebar}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={l("safe_console_sidebar")}
+        onclick={onToggleSidebar}
+      >
+        <Sidebar size={18} />
+      </Button>
+    {/if}
 
     <div class="flex items-center gap-2 text-[13px] font-semibold tracking-tight" dir="ltr">
       <Logo size={18} />
@@ -114,16 +118,18 @@ async function winCmd(cmd: string) {
       </Badge>
     </button>
 
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      title={l("safe_console_refresh")}
-      aria-label={l("safe_console_refresh")}
-      disabled={loading || !connected}
-      onclick={onRefresh}
-    >
-      <Refresh size={16} />
-    </Button>
+    {#if onRefresh}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        title={l("safe_console_refresh")}
+        aria-label={l("safe_console_refresh")}
+        disabled={loading || !connected}
+        onclick={onRefresh}
+      >
+        <Refresh size={16} />
+      </Button>
+    {/if}
 
     <Button
       variant="ghost"

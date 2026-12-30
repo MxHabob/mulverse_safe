@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import { createQuery } from "@tanstack/svelte-query";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Card from "@safe/ui/card";
@@ -9,35 +9,34 @@ import {
   type GridRow,
   type OrbisColumnDef,
 } from "@safe/svelte-grid";
-import { apiUrl, invokeDesktop } from "#lib/api/client";
+import {
+  safeQueries,
+  safeQueryKeys,
+  type AuditReport,
+} from "#lib/core/queries";
 import { l, localeState } from "#lib/i18n.svelte";
 import StatCard from "#lib/shared/stat-card.svelte";
 
-type AuditReport = {
-  score: number;
-  verified_count: number;
-  unverified_count: number;
-  mismatch_count: number;
-  items: Array<{
-    name: string;
-    package_id: string;
-    trust: "verified" | "unknown_publisher" | "certificate_mismatch";
-    translated_permissions: Array<{
-      permission: string;
-      description: string;
-      high_risk: boolean;
-    }>;
-  }>;
-};
-
 let { accessKey }: { accessKey: string } = $props();
 
-let loading = $state(false);
-let error = $state("");
-let report = $state<AuditReport | null>(null);
 let visibleLimit = $state(50);
 let selectedItem = $state<AuditReport["items"][number] | null>(null);
 let detailOpen = $state(false);
+
+const auditQuery = createQuery(() => ({
+  queryKey: safeQueryKeys.compliance(accessKey),
+  queryFn: () => safeQueries.compliance(accessKey),
+}));
+
+const report = $derived(auditQuery.data ?? null);
+const loading = $derived(auditQuery.isFetching);
+const error = $derived(
+  auditQuery.error
+    ? auditQuery.error instanceof Error
+      ? auditQuery.error.message
+      : "Compliance audit failed"
+    : "",
+);
 
 const columns = $derived<OrbisColumnDef[]>([
   {
@@ -108,45 +107,10 @@ const gridRows = $derived.by((): GridRow[] => {
   });
 });
 
-async function runAudit() {
-  loading = true;
-  error = "";
+function runAudit() {
   visibleLimit = 50;
-  try {
-    if (!accessKey) {
-      const localReport = await invokeDesktop<AuditReport>(
-        "run_local_compliance_audit",
-      );
-      if (!localReport) throw new Error("Local desktop runtime unavailable");
-      report = localReport;
-      return;
-    }
-
-    const software =
-      (await invokeDesktop<unknown[]>("list_installed_software")) ?? [];
-    const res = await fetch(`${apiUrl}/api/v1/desktop/compliance/audit`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        software,
-        trusted_certs: {},
-      }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    report = (await res.json()) as AuditReport;
-  } catch (err) {
-    error = err instanceof Error ? err.message : "Compliance audit failed";
-  } finally {
-    loading = false;
-  }
+  void auditQuery.refetch();
 }
-
-onMount(() => {
-  void runAudit();
-});
 </script>
 
 <div class="grid gap-3">

@@ -94,32 +94,128 @@ async fn run_terminal_command(
     })
 }
 
+struct LicenseRuntimeState(tokio::sync::OnceCell<std::sync::Arc<MulverseLicenseRuntime>>);
+
 fn license_summary_json(runtime: &MulverseLicenseRuntime) -> serde_json::Value {
     let dto = runtime.current_state_dto();
     let state_str = format!("{:?}", dto.state);
     let operational = matches!(
         state_str.as_str(),
-        "Active" | "Trial" | "Grace" | "OfflineGrace"
+        "Active" | "Trial" | "Grace" | "Expiring" | "OfflineGrace"
     );
     serde_json::json!({
         "state": state_str,
         "installation_id": runtime.installation_id(),
         "plan_code": dto.plan_name,
+        "valid_until": dto.valid_until.map(|d| d.to_rfc3339()),
+        "days_until_expiry": dto.days_until_expiry,
         "is_trial": state_str.contains("Trial"),
         "is_operational": operational,
+        "is_configured": true,
         "trial_days_remaining": dto.trial_days_remaining,
+        "enabled_features": dto.enabled_features,
+        "limits": dto.limits,
     })
 }
 
-async fn open_license_runtime(app: &tauri::AppHandle) -> Result<MulverseLicenseRuntime, String> {
-    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    let _ = std::fs::create_dir_all(&data_dir);
-    let mulverse_url = std::env::var("MULVERSE_API_URL")
-        .unwrap_or_else(|_| "https://api.mulverse.com".to_string());
-    let runtime =
-        MulverseLicenseRuntime::new(&data_dir, env!("CARGO_PKG_VERSION"), Some(&mulverse_url))?;
-    let _ = runtime.initialize().await;
-    Ok(runtime)
+#[derive(serde::Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct TrialProfileInput {
+    organization_id: Option<String>,
+    organization_name: Option<String>,
+    organization_name_ar: Option<String>,
+    institution_type: Option<String>,
+    organization_size: Option<String>,
+    country_code: Option<String>,
+    country_name: Option<String>,
+    region_name: Option<String>,
+    city: Option<String>,
+    admin_name: Option<String>,
+    admin_email: Option<String>,
+    admin_phone: Option<String>,
+}
+
+fn slugify_org(name: &str, fallback_id: uuid::Uuid) -> String {
+    let mut slug = String::new();
+    let mut last_dash = false;
+    for ch in name.trim().chars() {
+        if ch.is_ascii_alphanumeric() {
+            slug.push(ch.to_ascii_lowercase());
+            last_dash = false;
+        } else if !last_dash && !slug.is_empty() {
+            slug.push('-');
+            last_dash = true;
+        }
+    }
+    let trimmed = slug.trim_matches('-');
+    if trimmed.is_empty() {
+        fallback_id.to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn build_trial_profile(
+    input: TrialProfileInput,
+) -> safe_domain::entities::license::TrialOrganizationProfile {
+    let org_id = input
+        .organization_id
+        .as_deref()
+        .and_then(|s| uuid::Uuid::parse_str(s).ok())
+        .unwrap_or_else(uuid::Uuid::new_v4);
+    let name = input
+        .organization_name
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "Workspace".to_string());
+    let slug = slugify_org(&name, org_id);
+    safe_domain::entities::license::TrialOrganizationProfile {
+        id: org_id,
+        name,
+        name_ar: input.organization_name_ar.filter(|s| !s.trim().is_empty()),
+        slug,
+        institution_type: input
+            .institution_type
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "enterprise".to_string()),
+        organization_size: input.organization_size.filter(|s| !s.trim().is_empty()),
+        educational_track: None,
+        country_code: input.country_code.filter(|s| !s.trim().is_empty()),
+        country_name: input.country_name.filter(|s| !s.trim().is_empty()),
+        region_name: input.region_name.filter(|s| !s.trim().is_empty()),
+        city: input.city.filter(|s| !s.trim().is_empty()),
+        admin_name: input.admin_name.filter(|s| !s.trim().is_empty()),
+        admin_email: input.admin_email.filter(|s| !s.trim().is_empty()),
+        admin_phone: input.admin_phone.filter(|s| !s.trim().is_empty()),
+    }
+}
+
+async fn open_license_runtime(
+    app: &tauri::AppHandle,
+) -> Result<std::sync::Arc<MulverseLicenseRuntime>, String> {
+    let holder = app.state::<LicenseRuntimeState>();
+    let runtime = holder
+        .0
+        .get_or_try_init(|| async {
+            let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+            let _ = std::fs::create_dir_all(&data_dir);
+            let mulverse_url = std::env::var("MULVERSE_API_URL")
+                .unwrap_or_else(|_| "https://api.mulverse.com".to_string());
+            let rt = std::sync::Arc::new(MulverseLicenseRuntime::new(
+                &data_dir,
+                env!("CARGO_PKG_VERSION"),
+                Some(&mulverse_url),
+            )?);
+            let _ = rt.initialize().await;
+            if matches!(
+                rt.current_state_dto().state,
+                safe_domain::entities::license::LicenseState::Unavailable
+            ) {
+                let _ = rt.start_trial(build_trial_profile(TrialProfileInput::default())).await;
+            }
+            Ok::<_, String>(rt)
+        })
+        .await?;
+    Ok(std::sync::Arc::clone(runtime))
 }
 
 #[tauri::command]
@@ -149,35 +245,12 @@ async fn activate_license_key(
 #[tauri::command]
 async fn start_license_trial(
     app: tauri::AppHandle,
-    organization_id: Option<String>,
-    organization_name: Option<String>,
+    profile: Option<TrialProfileInput>,
 ) -> Result<serde_json::Value, String> {
     let runtime = open_license_runtime(&app).await?;
-    let org_id = organization_id
-        .as_deref()
-        .and_then(|s| uuid::Uuid::parse_str(s).ok())
-        .unwrap_or_else(uuid::Uuid::new_v4);
-    let org_name = organization_name
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| "Workspace".to_string());
-    let profile = safe_domain::entities::license::TrialOrganizationProfile {
-        id: org_id,
-        name: org_name,
-        name_ar: None,
-        slug: org_id.to_string(),
-        institution_type: "enterprise".to_string(),
-        organization_size: None,
-        educational_track: None,
-        country_code: None,
-        country_name: None,
-        region_name: None,
-        city: None,
-        admin_name: None,
-        admin_email: None,
-        admin_phone: None,
-    };
+    let trial_profile = build_trial_profile(profile.unwrap_or_default());
     runtime
-        .start_trial(profile)
+        .start_trial(trial_profile)
         .await
         .map_err(|e| e.to_string())?;
     Ok(license_summary_json(&runtime))
@@ -428,6 +501,7 @@ fn list_installed_software() -> Vec<serde_json::Value> {
 pub fn run() {
     tauri::Builder::default()
         .manage(PtyManager::default())
+        .manage(LicenseRuntimeState(tokio::sync::OnceCell::new()))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())

@@ -1,5 +1,9 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import {
+  createMutation,
+  createQuery,
+  useQueryClient,
+} from "@tanstack/svelte-query";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Dialog from "@safe/ui/dialog";
@@ -8,10 +12,9 @@ import { Label } from "@safe/ui/label";
 import {
   activateLicenseKey,
   apiUrl,
-  fetchLicenseSummary,
   loginSaasAccount,
-  type LicenseSummary,
 } from "#lib/api/client";
+import { safeQueries, safeQueryKeys } from "#lib/core/queries";
 import { l } from "#lib/i18n.svelte";
 
 let {
@@ -26,67 +29,67 @@ let {
   onSignOut: () => void;
 } = $props();
 
-let license = $state<LicenseSummary | null>(null);
+const qc = useQueryClient();
 let productKey = $state("");
-let activating = $state(false);
 let licenseMsg = $state("");
-let licenseErr = $state("");
-
 let email = $state("");
 let password = $state("");
-let signingIn = $state(false);
-let authError = $state("");
 
-async function refreshLicense() {
-  license = await fetchLicenseSummary();
-}
+const licenseQuery = createQuery(() => ({
+  queryKey: safeQueryKeys.license(),
+  queryFn: safeQueries.license,
+  enabled: open,
+}));
 
-async function handleActivateKey(e: Event) {
-  e.preventDefault();
-  if (!productKey.trim()) return;
-  activating = true;
-  licenseMsg = "";
-  licenseErr = "";
-  try {
-    license = await activateLicenseKey(productKey.trim());
+const activateMutation = createMutation(() => ({
+  mutationFn: (key: string) => activateLicenseKey(key),
+  onSuccess: (next) => {
+    qc.setQueryData(safeQueryKeys.license(), next);
     productKey = "";
     licenseMsg = l("safe_console_license_activated");
-  } catch (err) {
-    licenseErr = err instanceof Error ? err.message : "Activation failed";
-  } finally {
-    activating = false;
-  }
-}
+  },
+}));
 
-async function handleSignIn(e: Event) {
-  e.preventDefault();
-  if (!email.trim() || !password) return;
-  signingIn = true;
-  authError = "";
-  try {
-    const res = await loginSaasAccount(email.trim(), password);
+const signInMutation = createMutation(() => ({
+  mutationFn: () => loginSaasAccount(email.trim(), password),
+  onSuccess: (res) => {
     password = "";
     onSignedIn(
       res.access_token,
       res.user.display_name || res.user.name || res.user.email,
     );
     open = false;
-  } catch (err) {
-    authError = err instanceof Error ? err.message : "Authentication failed";
-  } finally {
-    signingIn = false;
-  }
+  },
+}));
+
+const license = $derived(licenseQuery.data ?? null);
+const licenseErr = $derived(
+  activateMutation.error
+    ? activateMutation.error instanceof Error
+      ? activateMutation.error.message
+      : "Activation failed"
+    : "",
+);
+const authError = $derived(
+  signInMutation.error
+    ? signInMutation.error instanceof Error
+      ? signInMutation.error.message
+      : "Authentication failed"
+    : "",
+);
+
+function handleActivateKey(e: Event) {
+  e.preventDefault();
+  if (!productKey.trim()) return;
+  licenseMsg = "";
+  activateMutation.mutate(productKey.trim());
 }
 
-onMount(() => {
-  void refreshLicense();
-});
-
-$effect(() => {
-  if (open) {
-    void refreshLicense();
-  }
-});
+function handleSignIn(e: Event) {
+  e.preventDefault();
+  if (!email.trim() || !password) return;
+  signInMutation.mutate();
+}
 </script>
 
 <Dialog.Root bind:open>
@@ -125,8 +128,8 @@ $effect(() => {
             dir="ltr"
             class="h-8 font-mono text-xs"
           />
-          <Button type="submit" size="sm" disabled={activating || !productKey.trim()}>
-            {activating ? l("safe_console_activating") : l("safe_console_activate")}
+          <Button type="submit" size="sm" disabled={activateMutation.isPending || !productKey.trim()}>
+            {activateMutation.isPending ? l("safe_console_activating") : l("safe_console_activate")}
           </Button>
         </form>
         {#if licenseMsg}
@@ -177,8 +180,8 @@ $effect(() => {
             {#if authError}
               <p class="text-xs text-error">{authError}</p>
             {/if}
-            <Button type="submit" size="sm" class="mt-1 w-full" disabled={signingIn || !email || !password}>
-              {signingIn ? l("safe_console_connecting") : l("safe_console_connect")}
+            <Button type="submit" size="sm" class="mt-1 w-full" disabled={signInMutation.isPending || !email || !password}>
+              {signInMutation.isPending ? l("safe_console_connecting") : l("safe_console_connect")}
             </Button>
           </form>
         {/if}

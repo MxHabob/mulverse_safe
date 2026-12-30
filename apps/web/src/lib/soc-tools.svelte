@@ -1,4 +1,5 @@
 <script lang="ts">
+import { createMutation, createQuery } from "@tanstack/svelte-query";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Card from "@safe/ui/card";
@@ -7,39 +8,14 @@ import type {
   SecurityIncident,
   ZeekAlert,
 } from "@safe/sdk";
-import {
-  apiUrl,
-  correlateSoc,
-  invokeDesktop,
-  type AutonomousDecision,
-} from "#lib/api/client";
+import { apiUrl, correlateSoc, type AutonomousDecision } from "#lib/api/client";
+import { safeQueries, safeQueryKeys } from "#lib/core/queries";
 import { l } from "#lib/i18n.svelte";
-
-type CorrelationRule = {
-  id: string;
-  name: string;
-  enabled: boolean;
-  protocol?: string | null;
-  min_severity: string;
-  min_alert_count: number;
-  action: string;
-  description: string;
-  window_seconds?: number;
-  auto_respond?: boolean;
-  ttl_seconds?: number;
-};
 
 type PcapResult = {
   session: PacketCaptureSession;
   alerts: ZeekAlert[];
   incidents: SecurityIncident[];
-};
-
-type LocalSocStatus = {
-  os: string;
-  arch: string;
-  simulation_mode: boolean;
-  rules: CorrelationRule[];
 };
 
 let {
@@ -53,35 +29,18 @@ let {
   onPcapAnalyzed?: (result: PcapResult) => void;
 } = $props();
 
-let uploading = $state(false);
-let uploadError = $state("");
-let lastSummary = $state<PcapResult>();
-let rules = $state<CorrelationRule[]>([]);
-let localStatus = $state<LocalSocStatus>();
-let loadingRules = $state(false);
-let decisions = $state<AutonomousDecision[]>([]);
-let runningSoar = $state(false);
+const rulesQuery = createQuery(() => ({
+  queryKey: safeQueryKeys.rules(accessKey),
+  queryFn: () => safeQueries.rules(accessKey),
+  enabled: mode === "rules",
+}));
 
-async function runAutonomousEvaluation() {
-  if (!accessKey) return;
-  runningSoar = true;
-  try {
-    const res = await correlateSoc(accessKey);
-    decisions = res.decisions;
-  } catch {
-    decisions = [];
-  } finally {
-    runningSoar = false;
-  }
-}
+const soarMutation = createMutation(() => ({
+  mutationFn: () => correlateSoc(accessKey),
+}));
 
-async function handleFileSelect(event: Event) {
-  const input = event.currentTarget as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) return;
-  uploading = true;
-  uploadError = "";
-  try {
+const pcapMutation = createMutation(() => ({
+  mutationFn: async (file: File) => {
     const buffer = await file.arrayBuffer();
     const res = await fetch(`${apiUrl}/api/v1/desktop/pcap/analyze`, {
       method: "POST",
@@ -91,63 +50,49 @@ async function handleFileSelect(event: Event) {
       },
       body: buffer,
     });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
-    const parsed = (await res.json()) as PcapResult;
-    lastSummary = parsed;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as PcapResult;
+  },
+  onSuccess: (parsed) => {
     onPcapAnalyzed?.(parsed);
-  } catch (err) {
-    uploadError =
-      err instanceof Error
-        ? err.message
-        : l("safe_console_failed_to_analyze_pcap");
-  } finally {
-    uploading = false;
-    input.value = "";
-  }
+  },
+}));
+
+const localStatus = $derived(rulesQuery.data?.localStatus);
+const rules = $derived(rulesQuery.data?.rules ?? []);
+const decisions = $derived<AutonomousDecision[]>(
+  soarMutation.data?.decisions ?? [],
+);
+const lastSummary = $derived(pcapMutation.data);
+const uploadError = $derived(
+  pcapMutation.error
+    ? pcapMutation.error instanceof Error
+      ? pcapMutation.error.message
+      : l("safe_console_failed_to_analyze_pcap")
+    : "",
+);
+
+function handleFileSelect(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  pcapMutation.mutate(file, {
+    onSettled: () => {
+      input.value = "";
+    },
+  });
 }
-
-async function fetchRulesAndPosture() {
-  loadingRules = true;
-  try {
-    const statusRes = await invokeDesktop<LocalSocStatus>(
-      "get_local_soc_status",
-    );
-    if (statusRes) {
-      localStatus = statusRes;
-      rules = statusRes.rules;
-    }
-
-    if (accessKey) {
-      const res = await fetch(`${apiUrl}/api/v1/desktop/rules`, {
-        headers: { Authorization: `Bearer ${accessKey}` },
-      });
-      if (res.ok) {
-        rules = (await res.json()) as CorrelationRule[];
-      }
-    }
-  } finally {
-    loadingRules = false;
-  }
-}
-
-$effect(() => {
-  if (mode === "rules") {
-    void fetchRulesAndPosture();
-  }
-});
 </script>
 
 {#if mode === "pcap" && accessKey}
   <Card.Root class="border-border/80 bg-card p-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <label class="inline-flex h-8 cursor-pointer items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90">
-        {uploading ? l("safe_console_analyzing") : l("safe_console_upload_pcap")}
+        {pcapMutation.isPending ? l("safe_console_analyzing") : l("safe_console_upload_pcap")}
         <input
           type="file"
           accept=".pcap,.cap"
-          disabled={uploading}
+          disabled={pcapMutation.isPending}
           onchange={handleFileSelect}
           hidden
         />
@@ -179,11 +124,11 @@ $effect(() => {
           </Badge>
         </div>
       {/if}
-      {#if loadingRules}
+      {#if rulesQuery.isLoading}
         <Badge variant="secondary">…</Badge>
       {:else if accessKey}
-        <Button size="sm" variant="outline" disabled={runningSoar} onclick={runAutonomousEvaluation}>
-          {runningSoar
+        <Button size="sm" variant="outline" disabled={soarMutation.isPending} onclick={() => soarMutation.mutate()}>
+          {soarMutation.isPending
             ? l("safe_console_evaluating")
             : l("safe_console_run_autonomous_soar")}
         </Button>

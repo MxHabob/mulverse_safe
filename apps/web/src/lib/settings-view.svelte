@@ -1,15 +1,11 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import { createQuery } from "@tanstack/svelte-query";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import { Input } from "@safe/ui/input";
 import * as Select from "@safe/ui/select";
-import {
-  apiUrl,
-  fetchLicenseSummary,
-  invokeDesktop,
-  type LicenseSummary,
-} from "#lib/api/client";
+import { apiUrl, invokeDesktop } from "#lib/api/client";
+import { safeQueries, safeQueryKeys } from "#lib/core/queries";
 import { l, localeState } from "#lib/i18n.svelte";
 import SettingsFieldRow from "#lib/shared/settings-field-row.svelte";
 import SettingsSection from "#lib/shared/settings-section.svelte";
@@ -32,13 +28,14 @@ let {
   onSignOut: () => void;
 } = $props();
 
-let license = $state<LicenseSummary | null>(null);
+const licenseQuery = createQuery(() => ({
+  queryKey: safeQueryKeys.license(),
+  queryFn: safeQueries.license,
+}));
+
+const license = $derived(licenseQuery.data ?? null);
 let checkingUpdate = $state(false);
 let updateMessage = $state("");
-
-async function refreshLicense() {
-  license = await fetchLicenseSummary();
-}
 
 async function handleCheckUpdates() {
   checkingUpdate = true;
@@ -61,10 +58,6 @@ async function handleCheckUpdates() {
     checkingUpdate = false;
   }
 }
-
-onMount(() => {
-  void refreshLicense();
-});
 </script>
 
 <div class="grid gap-4">
