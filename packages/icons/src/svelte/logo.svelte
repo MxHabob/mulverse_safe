@@ -8,12 +8,7 @@ interface Props extends SVGAttributes<SVGSVGElement> {
   size?: number | string;
 }
 
-let {
-  class: klass = "",
-  className = "",
-  size,
-  ...restProps
-}: Props = $props();
+let { class: klass = "", className = "", size, ...restProps }: Props = $props();
 </script>
 
 <svg

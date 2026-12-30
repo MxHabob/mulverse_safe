@@ -14,18 +14,60 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(EndpointAgents::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(EndpointAgents::Id).text().not_null().primary_key())
-                    .col(ColumnDef::new(EndpointAgents::OrganizationId).text().not_null())
+                    .col(
+                        ColumnDef::new(EndpointAgents::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(EndpointAgents::OrganizationId)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(EndpointAgents::Hostname).text().not_null())
                     .col(ColumnDef::new(EndpointAgents::OsFamily).text().not_null())
                     .col(ColumnDef::new(EndpointAgents::OsVersion).text())
-                    .col(ColumnDef::new(EndpointAgents::AgentVersion).text().not_null())
-                    .col(ColumnDef::new(EndpointAgents::IpAddressesJson).text().not_null().default("[]"))
-                    .col(ColumnDef::new(EndpointAgents::MacAddressesJson).text().not_null().default("[]"))
-                    .col(ColumnDef::new(EndpointAgents::Status).text().not_null().default("online"))
-                    .col(ColumnDef::new(EndpointAgents::IsolationState).text().not_null().default("normal"))
-                    .col(ColumnDef::new(EndpointAgents::SensorHealthJson).text().not_null().default("{}"))
-                    .col(ColumnDef::new(EndpointAgents::LastHeartbeatAt).text().not_null())
+                    .col(
+                        ColumnDef::new(EndpointAgents::AgentVersion)
+                            .text()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(EndpointAgents::IpAddressesJson)
+                            .text()
+                            .not_null()
+                            .default("[]"),
+                    )
+                    .col(
+                        ColumnDef::new(EndpointAgents::MacAddressesJson)
+                            .text()
+                            .not_null()
+                            .default("[]"),
+                    )
+                    .col(
+                        ColumnDef::new(EndpointAgents::Status)
+                            .text()
+                            .not_null()
+                            .default("online"),
+                    )
+                    .col(
+                        ColumnDef::new(EndpointAgents::IsolationState)
+                            .text()
+                            .not_null()
+                            .default("normal"),
+                    )
+                    .col(
+                        ColumnDef::new(EndpointAgents::SensorHealthJson)
+                            .text()
+                            .not_null()
+                            .default("{}"),
+                    )
+                    .col(
+                        ColumnDef::new(EndpointAgents::LastHeartbeatAt)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(EndpointAgents::EnrolledAt).text().not_null())
                     .col(ColumnDef::new(EndpointAgents::UpdatedAt).text())
                     .foreign_key(
@@ -57,18 +99,66 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(SecurityPolicies::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(SecurityPolicies::Id).text().not_null().primary_key())
-                    .col(ColumnDef::new(SecurityPolicies::OrganizationId).text().not_null())
+                    .col(
+                        ColumnDef::new(SecurityPolicies::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityPolicies::OrganizationId)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(SecurityPolicies::Name).text().not_null())
                     .col(ColumnDef::new(SecurityPolicies::Description).text())
-                    .col(ColumnDef::new(SecurityPolicies::IsDefault).integer().not_null().default(0))
-                    .col(ColumnDef::new(SecurityPolicies::AutoIsolate).integer().not_null().default(0))
-                    .col(ColumnDef::new(SecurityPolicies::DnsBlockingEnabled).integer().not_null().default(1))
-                    .col(ColumnDef::new(SecurityPolicies::ZeekEnabled).integer().not_null().default(1))
-                    .col(ColumnDef::new(SecurityPolicies::PcapRetentionDays).integer().not_null().default(30))
-                    .col(ColumnDef::new(SecurityPolicies::RulesJson).text().not_null().default("{}"))
-                    .col(ColumnDef::new(SecurityPolicies::Version).integer().not_null().default(1))
-                    .col(ColumnDef::new(SecurityPolicies::CreatedAt).text().not_null())
+                    .col(
+                        ColumnDef::new(SecurityPolicies::IsDefault)
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityPolicies::AutoIsolate)
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityPolicies::DnsBlockingEnabled)
+                            .integer()
+                            .not_null()
+                            .default(1),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityPolicies::ZeekEnabled)
+                            .integer()
+                            .not_null()
+                            .default(1),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityPolicies::PcapRetentionDays)
+                            .integer()
+                            .not_null()
+                            .default(30),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityPolicies::RulesJson)
+                            .text()
+                            .not_null()
+                            .default("{}"),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityPolicies::Version)
+                            .integer()
+                            .not_null()
+                            .default(1),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityPolicies::CreatedAt)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(SecurityPolicies::UpdatedAt).text())
                     .foreign_key(
                         ForeignKey::create()
@@ -87,20 +177,65 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(SecurityIncidents::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(SecurityIncidents::Id).text().not_null().primary_key())
-                    .col(ColumnDef::new(SecurityIncidents::OrganizationId).text().not_null())
+                    .col(
+                        ColumnDef::new(SecurityIncidents::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityIncidents::OrganizationId)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(SecurityIncidents::AgentId).text())
                     .col(ColumnDef::new(SecurityIncidents::Title).text().not_null())
-                    .col(ColumnDef::new(SecurityIncidents::Severity).text().not_null())
-                    .col(ColumnDef::new(SecurityIncidents::Status).text().not_null().default("open"))
-                    .col(ColumnDef::new(SecurityIncidents::Category).text().not_null().default("anomaly"))
-                    .col(ColumnDef::new(SecurityIncidents::MitreTacticsJson).text().not_null().default("[]"))
+                    .col(
+                        ColumnDef::new(SecurityIncidents::Severity)
+                            .text()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityIncidents::Status)
+                            .text()
+                            .not_null()
+                            .default("open"),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityIncidents::Category)
+                            .text()
+                            .not_null()
+                            .default("anomaly"),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityIncidents::MitreTacticsJson)
+                            .text()
+                            .not_null()
+                            .default("[]"),
+                    )
                     .col(ColumnDef::new(SecurityIncidents::AssignedTo).text())
-                    .col(ColumnDef::new(SecurityIncidents::EvidenceJson).text().not_null().default("{}"))
-                    .col(ColumnDef::new(SecurityIncidents::FirstSeenAt).text().not_null())
-                    .col(ColumnDef::new(SecurityIncidents::LastSeenAt).text().not_null())
+                    .col(
+                        ColumnDef::new(SecurityIncidents::EvidenceJson)
+                            .text()
+                            .not_null()
+                            .default("{}"),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityIncidents::FirstSeenAt)
+                            .text()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityIncidents::LastSeenAt)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(SecurityIncidents::ResolvedAt).text())
-                    .col(ColumnDef::new(SecurityIncidents::CreatedAt).text().not_null())
+                    .col(
+                        ColumnDef::new(SecurityIncidents::CreatedAt)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(SecurityIncidents::UpdatedAt).text())
                     .foreign_key(
                         ForeignKey::create()
@@ -132,8 +267,17 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(SecurityAlerts::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(SecurityAlerts::Id).text().not_null().primary_key())
-                    .col(ColumnDef::new(SecurityAlerts::OrganizationId).text().not_null())
+                    .col(
+                        ColumnDef::new(SecurityAlerts::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(SecurityAlerts::OrganizationId)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(SecurityAlerts::AgentId).text())
                     .col(ColumnDef::new(SecurityAlerts::IncidentId).text())
                     .col(ColumnDef::new(SecurityAlerts::Source).text().not_null())
@@ -144,7 +288,12 @@ impl MigrationTrait for Migration {
                     .col(ColumnDef::new(SecurityAlerts::DstIp).text())
                     .col(ColumnDef::new(SecurityAlerts::DstPort).integer())
                     .col(ColumnDef::new(SecurityAlerts::Protocol).text())
-                    .col(ColumnDef::new(SecurityAlerts::PayloadJson).text().not_null().default("{}"))
+                    .col(
+                        ColumnDef::new(SecurityAlerts::PayloadJson)
+                            .text()
+                            .not_null()
+                            .default("{}"),
+                    )
                     .col(ColumnDef::new(SecurityAlerts::ObservedAt).text().not_null())
                     .col(ColumnDef::new(SecurityAlerts::CreatedAt).text().not_null())
                     .foreign_key(
@@ -176,14 +325,38 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(PcapSessions::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(PcapSessions::Id).text().not_null().primary_key())
-                    .col(ColumnDef::new(PcapSessions::OrganizationId).text().not_null())
+                    .col(
+                        ColumnDef::new(PcapSessions::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(PcapSessions::OrganizationId)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(PcapSessions::AgentId).text())
                     .col(ColumnDef::new(PcapSessions::IncidentId).text())
                     .col(ColumnDef::new(PcapSessions::BpfFilter).text())
-                    .col(ColumnDef::new(PcapSessions::Status).text().not_null().default("recording"))
-                    .col(ColumnDef::new(PcapSessions::PacketCount).big_integer().not_null().default(0))
-                    .col(ColumnDef::new(PcapSessions::ByteSize).big_integer().not_null().default(0))
+                    .col(
+                        ColumnDef::new(PcapSessions::Status)
+                            .text()
+                            .not_null()
+                            .default("recording"),
+                    )
+                    .col(
+                        ColumnDef::new(PcapSessions::PacketCount)
+                            .big_integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(PcapSessions::ByteSize)
+                            .big_integer()
+                            .not_null()
+                            .default(0),
+                    )
                     .col(ColumnDef::new(PcapSessions::StorageKey).text())
                     .col(ColumnDef::new(PcapSessions::Sha256).text())
                     .col(ColumnDef::new(PcapSessions::StartedAt).text().not_null())
@@ -207,14 +380,37 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(ResponseActions::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(ResponseActions::Id).text().not_null().primary_key())
-                    .col(ColumnDef::new(ResponseActions::OrganizationId).text().not_null())
+                    .col(
+                        ColumnDef::new(ResponseActions::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(ResponseActions::OrganizationId)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(ResponseActions::AgentId).text().not_null())
                     .col(ColumnDef::new(ResponseActions::IncidentId).text())
                     .col(ColumnDef::new(ResponseActions::IssuedBy).text())
-                    .col(ColumnDef::new(ResponseActions::ActionType).text().not_null())
-                    .col(ColumnDef::new(ResponseActions::ParametersJson).text().not_null().default("{}"))
-                    .col(ColumnDef::new(ResponseActions::Status).text().not_null().default("pending"))
+                    .col(
+                        ColumnDef::new(ResponseActions::ActionType)
+                            .text()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(ResponseActions::ParametersJson)
+                            .text()
+                            .not_null()
+                            .default("{}"),
+                    )
+                    .col(
+                        ColumnDef::new(ResponseActions::Status)
+                            .text()
+                            .not_null()
+                            .default("pending"),
+                    )
                     .col(ColumnDef::new(ResponseActions::ResultJson).text())
                     .col(ColumnDef::new(ResponseActions::IssuedAt).text().not_null())
                     .col(ColumnDef::new(ResponseActions::AcknowledgedAt).text())
@@ -253,12 +449,54 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        manager.drop_table(Table::drop().table(ResponseActions::Table).if_exists().to_owned()).await?;
-        manager.drop_table(Table::drop().table(PcapSessions::Table).if_exists().to_owned()).await?;
-        manager.drop_table(Table::drop().table(SecurityAlerts::Table).if_exists().to_owned()).await?;
-        manager.drop_table(Table::drop().table(SecurityIncidents::Table).if_exists().to_owned()).await?;
-        manager.drop_table(Table::drop().table(SecurityPolicies::Table).if_exists().to_owned()).await?;
-        manager.drop_table(Table::drop().table(EndpointAgents::Table).if_exists().to_owned()).await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(ResponseActions::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(PcapSessions::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(SecurityAlerts::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(SecurityIncidents::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(SecurityPolicies::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(EndpointAgents::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
         Ok(())
     }
 }

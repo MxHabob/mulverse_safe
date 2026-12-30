@@ -129,10 +129,7 @@ export default function ScanResultScreen() {
             </Text>
             <Badge variant="secondary">{channelLabel}</Badge>
           </View>
-          <Text
-            selectable
-            className="text-sm text-foreground leading-6"
-          >
+          <Text selectable className="text-sm text-foreground leading-6">
             {scan.content}
           </Text>
         </View>
@@ -163,7 +160,10 @@ export default function ScanResultScreen() {
               onPress={() =>
                 router.push({
                   pathname: "/(app)/webviewer",
-                  params: { url: scan.content, title: t("safe_result_open_safe") },
+                  params: {
+                    url: scan.content,
+                    title: t("safe_result_open_safe"),
+                  },
                 } as never)
               }
             >
@@ -173,11 +173,7 @@ export default function ScanResultScreen() {
             </Button>
           ) : null}
 
-          <Button
-            variant="secondary"
-            size="lg"
-            onPress={() => router.back()}
-          >
+          <Button variant="secondary" size="lg" onPress={() => router.back()}>
             <Text className="text-base font-semibold text-foreground">
               {t("safe_alerts_new_check")}
             </Text>

@@ -799,8 +799,8 @@ impl From<MulverseApiError> for safe_domain::errors::DomainError {
 #[cfg(test)]
 mod tests {
     use super::{
-        ClaimProductKeyRequest, MulverseApiError, SafeConnectionResponse, RefreshTrialRequest,
-        RegisterTrialRequest, TrialCustomerProfile, format_api_error_body,
+        ClaimProductKeyRequest, MulverseApiError, RefreshTrialRequest, RegisterTrialRequest,
+        SafeConnectionResponse, TrialCustomerProfile, format_api_error_body,
     };
     use safe_domain::entities::license::CANONICAL_PRODUCT_ID;
 

@@ -24,7 +24,7 @@ async function archivedCliArtifacts(version, endpoint, fetcher) {
   );
   return Promise.all(
     cliTargets.map(async ({ platform, format }) => {
-      const fileName = `Mulverse Safe-CLI-${version}-${platform}-x86_64.${format}`;
+      const fileName = `Mulverse-Safe-CLI-${version}-${platform}-x86_64.${format}`;
       const downloadUrl = new URL(fileName, directory).href;
       const response = await fetcher(downloadUrl, {
         redirect: "error",

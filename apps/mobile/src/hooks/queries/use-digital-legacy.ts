@@ -195,7 +195,9 @@ export function useDigitalLegacy() {
       } else {
         toast.info(t("safe_legacy_unlock_pending"));
       }
-      void queryClient.invalidateQueries({ queryKey: LEGACY_QUERY_KEYS.grants });
+      void queryClient.invalidateQueries({
+        queryKey: LEGACY_QUERY_KEYS.grants,
+      });
     },
   });
 

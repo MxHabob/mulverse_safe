@@ -1,35 +1,69 @@
 <script lang="ts">
-  import { Computer, GlobeAlt, ShieldCheck, Bell } from "@safe/icons/svelte";
-  import type { Snapshot } from "./monitoring";
+import { Computer, GlobeAlt, ShieldCheck, Bell } from "@safe/icons/svelte";
+import type { Snapshot } from "./monitoring";
 
-  let { ar, values, open }: {
-    ar:boolean;
-    values:number[][];
-    open:(section:keyof Snapshot, status:"open"|"contained"|"")=>void;
-  }=$props();
+let {
+  ar,
+  values,
+  open,
+}: {
+  ar: boolean;
+  values: number[][];
+  open: (section: keyof Snapshot, status: "open" | "contained" | "") => void;
+} = $props();
 
-  const cards=$derived([
-    {name:ar?"الأجهزة المرصودة":"Devices seen",icon:Computer,section:"devices",tone:"info"},
-    {name:ar?"تنبيهات الشبكة":"Network alerts",icon:GlobeAlt,section:"alerts",tone:"warning"},
-    {name:ar?"الحوادث المفتوحة":"Open incidents",icon:Bell,section:"incidents",tone:"error"},
-    {name:ar?"الحوادث المحتواة":"Contained incidents",icon:ShieldCheck,section:"incidents",tone:"success"},
-  ] as const);
-  const sum=(numbers:number[])=>numbers.reduce((total,count)=>total+count,0);
-  const metrics=$derived(values.map(series=>{
-    const current=series.slice(series.length/2);
-    const previous=sum(series.slice(0,series.length/2));
-    const total=sum(current);
-    const diff=previous?Math.round((total-previous)/previous*100):null;
-    const max=Math.max(...current,1);
-    const points=current.map((value,i)=>[i*88/(current.length-1),30-value/max*26]);
-    const path=points.map(([x,y],i)=>{
-      if(!i)return "M0 "+y;
-      const [px,py]=points[i-1];
-      const mid=(x+px)/2;
-      return "C"+mid+" "+py+" "+mid+" "+y+" "+x+" "+y;
-    }).join(" ");
-    return {total,diff,path};
-  }));
+const cards = $derived([
+  {
+    name: ar ? "الأجهزة المرصودة" : "Devices seen",
+    icon: Computer,
+    section: "devices",
+    tone: "info",
+  },
+  {
+    name: ar ? "تنبيهات الشبكة" : "Network alerts",
+    icon: GlobeAlt,
+    section: "alerts",
+    tone: "warning",
+  },
+  {
+    name: ar ? "الحوادث المفتوحة" : "Open incidents",
+    icon: Bell,
+    section: "incidents",
+    tone: "error",
+  },
+  {
+    name: ar ? "الحوادث المحتواة" : "Contained incidents",
+    icon: ShieldCheck,
+    section: "incidents",
+    tone: "success",
+  },
+] as const);
+const sum = (numbers: number[]) =>
+  numbers.reduce((total, count) => total + count, 0);
+const metrics = $derived(
+  values.map((series) => {
+    const current = series.slice(series.length / 2);
+    const previous = sum(series.slice(0, series.length / 2));
+    const total = sum(current);
+    const diff = previous
+      ? Math.round(((total - previous) / previous) * 100)
+      : null;
+    const max = Math.max(...current, 1);
+    const points = current.map((value, i) => [
+      (i * 88) / (current.length - 1),
+      30 - (value / max) * 26,
+    ]);
+    const path = points
+      .map(([x, y], i) => {
+        if (!i) return "M0 " + y;
+        const [px, py] = points[i - 1];
+        const mid = (x + px) / 2;
+        return "C" + mid + " " + py + " " + mid + " " + y + " " + x + " " + y;
+      })
+      .join(" ");
+    return { total, diff, path };
+  }),
+);
 </script>
 <div class="metrics">
   {#each cards as card,i}

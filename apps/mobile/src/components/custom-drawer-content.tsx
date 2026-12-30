@@ -1,9 +1,4 @@
-import {
-  Logo,
-  Moon,
-  Sparkles,
-  Sun,
-} from "@safe/icons/native";
+import { Logo, Moon, Sparkles, Sun } from "@safe/icons/native";
 import { usePathname, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -74,10 +69,7 @@ export function CustomDrawerContent(props: {
                   active ? "bg-surface" : "bg-transparent"
                 }`}
               >
-                <Icon
-                  size={20}
-                  color={active ? theme.text : theme.textMuted}
-                />
+                <Icon size={20} color={active ? theme.text : theme.textMuted} />
                 <Text
                   className={`text-sm ${
                     active

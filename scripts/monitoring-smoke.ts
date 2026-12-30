@@ -9,7 +9,11 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { createSafeClient, type Observation, type TelemetryEvent } from "../packages/sdk/src/index";
+import {
+  createSafeClient,
+  type Observation,
+  type TelemetryEvent,
+} from "../packages/sdk/src/index";
 
 const withAgent = process.argv.includes("--agent");
 const preview = process.argv.includes("--preview");
@@ -18,7 +22,9 @@ const baseUrl = "http://127.0.0.1:" + port;
 const device = randomUUID();
 const organization = randomUUID();
 let correlation: string = randomUUID();
-const sampleHash = createHash("sha256").update("harmless test fixture").digest("hex");
+const sampleHash = createHash("sha256")
+  .update("harmless test fixture")
+  .digest("hex");
 const keys = Array.from({ length: 4 }, () => randomBytes(32).toString("hex"));
 const roles = [
   "reader",
@@ -177,24 +183,46 @@ try {
     for (const [id, fields] of [
       [11, '<Data Name="TargetFilename">C:\\Lab\\config.ini</Data>'],
       [1, '<Data Name="Hashes">SHA256=' + sampleHash + "</Data>"],
-      [3, '<Data Name="Initiated">true</Data><Data Name="DestinationIp">192.0.2.20</Data>'],
+      [
+        3,
+        '<Data Name="Initiated">true</Data><Data Name="DestinationIp">192.0.2.20</Data>',
+      ],
     ] as const) {
       const path = join(dir, "event-" + id + ".xml");
-      await writeFile(path,
+      await writeFile(
+        path,
         '<Event><System><Provider Name="Microsoft-Windows-Sysmon"/><Channel>Microsoft-Windows-Sysmon/Operational</Channel>' +
-        '<TimeCreated SystemTime="' + now + '"/><EventRecordID>' + id + '</EventRecordID><EventID>' + id +
-        '</EventID></System><EventData><Data Name="ProcessGuid">{' + guid + '}</Data>' +
-        fields + '</EventData></Event>');
+          '<TimeCreated SystemTime="' +
+          now +
+          '"/><EventRecordID>' +
+          id +
+          "</EventRecordID><EventID>" +
+          id +
+          '</EventID></System><EventData><Data Name="ProcessGuid">{' +
+          guid +
+          "}</Data>" +
+          fields +
+          "</EventData></Event>",
+      );
       paths.push(path);
     }
     const replay = Bun.spawnSync([
       join(import.meta.dir, "../apps/api-rust/target/debug/safe-agent"),
-      "--inspect-log", agentFile, ...paths,
+      "--inspect-log",
+      agentFile,
+      ...paths,
     ]);
     assert.equal(replay.exitCode, 0, replay.stderr.toString());
     const output = replay.stdout.toString();
-    assert.ok(!output.includes(guid) && !output.includes("config.ini") && !output.includes(sampleHash));
-    const events: TelemetryEvent[] = output.trim().split("\n").map((line) => JSON.parse(line));
+    assert.ok(
+      !output.includes(guid) &&
+        !output.includes("config.ini") &&
+        !output.includes(sampleHash),
+    );
+    const events: TelemetryEvent[] = output
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
     assert.equal(events.length, 3);
     for (const [i, body] of events.entries()) {
       const receipt = await endpoint.ingestEvent({ body, throwOnError: true });
@@ -203,21 +231,41 @@ try {
         assert.ok(receipt.data.incident_id);
         correlation = receipt.data.incident_id;
         const pending = await reader.listIncidents({ throwOnError: true });
-        assert.ok(pending.data.every((item) => item.assessment?.recommendation === "investigate"));
+        assert.ok(
+          pending.data.every(
+            (item) => item.assessment?.recommendation === "investigate",
+          ),
+        );
         await simulate();
-        const panel = await analyst.responsePanel({ path: {id: correlation}, throwOnError: true });
+        const panel = await analyst.responsePanel({
+          path: { id: correlation },
+          throwOnError: true,
+        });
         assert.equal(panel.data.records.length, 0);
       }
       if (i === 2) assert.equal(receipt.data.incident_id, correlation);
-      const duplicate = await endpoint.ingestEvent({ body, throwOnError: true });
+      const duplicate = await endpoint.ingestEvent({
+        body,
+        throwOnError: true,
+      });
       assert.equal(duplicate.data.duplicate, true);
     }
   } else {
-    const finding = { device_id: device, correlation_id: correlation, observed_at: now };
-    await send(gateway, { finding: {
-      ...finding, kind: "confirmed_malicious_connection", destination_ip: "192.0.2.20",
-    } });
-    await send(endpoint, { finding: { ...finding, kind: "malicious_execution" } });
+    const finding = {
+      device_id: device,
+      correlation_id: correlation,
+      observed_at: now,
+    };
+    await send(gateway, {
+      finding: {
+        ...finding,
+        kind: "confirmed_malicious_connection",
+        destination_ip: "192.0.2.20",
+      },
+    });
+    await send(endpoint, {
+      finding: { ...finding, kind: "malicious_execution" },
+    });
   }
   const incidents = (await reader.listIncidents({ throwOnError: true })).data;
   assert.equal(incidents.length, withAgent ? 2 : 1);
@@ -227,10 +275,15 @@ try {
   if (withAgent) {
     const file = incidents.find((item) => item.id !== correlation);
     assert.deepEqual(file?.assessment?.evidence, ["protected_file_change"]);
-    assert.deepEqual(linked?.assessment?.sysmon_records?.map((ref) => ref.record_id), [1, 3]);
+    assert.deepEqual(
+      linked?.assessment?.sysmon_records?.map((ref) => ref.record_id),
+      [1, 3],
+    );
     assert.equal(file?.assessment?.sysmon_records?.[0].record_id, 11);
     assert.equal(file?.assessment?.recommendation, "investigate");
-    console.log("Local file, process, connection and duplicate-event handling verified.");
+    console.log(
+      "Local file, process, connection and duplicate-event handling verified.",
+    );
   }
   assert.equal(
     (await reader.listDevices({ throwOnError: true })).data.length,

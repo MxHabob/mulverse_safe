@@ -22,7 +22,10 @@ impl SlidingRateLimiter {
         let now = Instant::now();
         let mut guard = self.buckets.lock().await;
         if guard.len() > 10_000 {
-            guard.retain(|_, q| q.back().is_some_and(|t| now.duration_since(*t) < self.window));
+            guard.retain(|_, q| {
+                q.back()
+                    .is_some_and(|t| now.duration_since(*t) < self.window)
+            });
         }
 
         let queue = guard.entry(key.to_string()).or_default();

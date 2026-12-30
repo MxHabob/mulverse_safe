@@ -1,5 +1,14 @@
-import { createSafeClient, refresh as sdkRefresh, type SafeClient } from "@safe/sdk";
-import { deleteSecureItem, getSecureItem, setSecureItem, STORAGE_KEYS } from "./storage";
+import {
+  createSafeClient,
+  refresh as sdkRefresh,
+  type SafeClient,
+} from "@safe/sdk";
+import {
+  deleteSecureItem,
+  getSecureItem,
+  setSecureItem,
+  STORAGE_KEYS,
+} from "./storage";
 import { SafeError } from "./types";
 
 const DEFAULT_API_URL =

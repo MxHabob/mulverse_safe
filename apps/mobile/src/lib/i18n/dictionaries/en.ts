@@ -356,7 +356,8 @@ export const en: Record<TranslationKey, string> = {
     "Contact Mulverse for technical support, or your institution for account issues.",
   profile_about_title: "About Mulverse Safe",
   profile_about_mulverse: "About Mulverse",
-  profile_about_mulverse_description: "The company behind the Mulverse Safe platform.",
+  profile_about_mulverse_description:
+    "The company behind the Mulverse Safe platform.",
   profile_support_page_description:
     "Complete the request details and review the email draft before sending it to our support team.",
   profile_support_email: "support@mulverse.com",
@@ -477,7 +478,8 @@ export const en: Record<TranslationKey, string> = {
   auth_signin_phrase_2: "Everything in one place.",
   auth_signin_phrase_3: "Fast approvals and secure payments.",
   auth_welcome_back: "Welcome Back",
-  auth_welcome_sub: "Enter your credentials to continue to Mulverse Safe Portal",
+  auth_welcome_sub:
+    "Enter your credentials to continue to Mulverse Safe Portal",
   auth_email_or_phone: "Email or Phone Number",
   auth_password: "Password",
   auth_show_password: "Show password",
@@ -988,7 +990,8 @@ export const en: Record<TranslationKey, string> = {
   home_hero_evening_sub: "Review today's progress and prepare for tomorrow",
   home_hero_active_summary:
     "Active now: {students} students in {classes} classes",
-  home_hero_ai_prompt: "Ask Mulverse Safe AI about attendance, grades, or schedules",
+  home_hero_ai_prompt:
+    "Ask Mulverse Safe AI about attendance, grades, or schedules",
   home_avatar_tap_hint: "Change avatar expression",
 
   // Student Dashboard, Statement & Grades
@@ -1093,7 +1096,8 @@ export const en: Record<TranslationKey, string> = {
   safe_alerts_title: "Scam Alert Center",
   safe_alerts_subtitle: "AI Risk Analysis",
   safe_alerts_heading: "Check a message or link",
-  safe_alerts_subheading: "Look for signs of fraud before replying or opening a link.",
+  safe_alerts_subheading:
+    "Look for signs of fraud before replying or opening a link.",
   safe_alerts_recent_title: "Recent Detected Alerts",
   safe_alerts_empty: "No active alerts — your device is protected.",
   safe_alerts_input_label: "Message or link text",
@@ -1109,7 +1113,8 @@ export const en: Record<TranslationKey, string> = {
   safe_scanner_title: "Link & QR Scanner",
   safe_scanner_subtitle: "Phishing & Lookalike Detector",
   safe_scanner_qr_title: "Pre-Open QR Link Analysis",
-  safe_scanner_qr_desc: "Scans QR codes and inspects destination URLs before opening.",
+  safe_scanner_qr_desc:
+    "Scans QR codes and inspects destination URLs before opening.",
   safe_scanner_qr_launch: "Launch QR Scanner",
   safe_scanner_url_title: "Check Suspicious URL or Domain",
   safe_scanner_url_btn: "Inspect Link",
@@ -1123,20 +1128,24 @@ export const en: Record<TranslationKey, string> = {
   safe_shield_dns_title: "Malicious DNS Blocking",
   safe_shield_dns_desc: "Blocks phishing and scam domains at the DNS level.",
   safe_shield_screen_title: "Suspicious Screen-Share Monitor",
-  safe_shield_screen_desc: "Alerts when screen casting overlaps sensitive apps.",
+  safe_shield_screen_desc:
+    "Alerts when screen casting overlaps sensitive apps.",
   safe_shield_notif_title: "App Notification Analysis",
   safe_shield_notif_desc: "Inspects incoming notifications for scam patterns.",
   safe_shield_rules_title: "Ed25519 Signed Rules",
-  safe_shield_rules_desc: "All rule bundles are cryptographically verified with Ed25519.",
+  safe_shield_rules_desc:
+    "All rule bundles are cryptographically verified with Ed25519.",
   safe_shield_rules_sync: "Sync Signed Rules",
   safe_shield_rules_syncing: "Verifying & Updating...",
 
   safe_vault_title: "Vault, Feedback & Settings",
   safe_vault_subtitle: "Encrypted DB, Adaptive Engine & License",
   safe_vault_db_title: "Encrypted Local Database",
-  safe_vault_db_desc: "Alerts and feedback are stored in SQLCipher encrypted SQLite.",
+  safe_vault_db_desc:
+    "Alerts and feedback are stored in SQLCipher encrypted SQLite.",
   safe_vault_feedback_title: "Adaptive Feedback Engine",
-  safe_vault_feedback_desc: "Help the engine learn from your verdicts to improve accuracy.",
+  safe_vault_feedback_desc:
+    "Help the engine learn from your verdicts to improve accuracy.",
   safe_vault_feedback_threat: "Confirm Threat",
   safe_vault_feedback_fp: "False Positive",
   safe_vault_feedback_saved: "Feedback recorded for adaptive engine.",
@@ -1147,7 +1156,8 @@ export const en: Record<TranslationKey, string> = {
   safe_profile_org_label: "Organization",
   safe_profile_role_label: "Role",
   safe_profile_device_title: "Device Security & Local Identity",
-  safe_profile_device_desc: "Protected with SQLCipher storage and Ed25519 rule verification.",
+  safe_profile_device_desc:
+    "Protected with SQLCipher storage and Ed25519 rule verification.",
   safe_profile_prefs_title: "Interface Preferences",
   safe_profile_lang_label: "Language",
   safe_profile_theme_label: "Appearance",
@@ -1170,10 +1180,14 @@ export const en: Record<TranslationKey, string> = {
 
   safe_vision_title: "Mulverse Safe Vision",
   safe_vision_badge: "Mulverse Cybersecurity Ecosystem",
-  safe_vision_heading: "Proactive defense from every device to the entire network.",
-  safe_vision_desc_1: "Mulverse Safe is built to give individuals and organizations an intelligent shield against scams and phishing before harm occurs.",
-  safe_vision_desc_2: "On mobile, messages, notifications, and QR links are inspected locally with DNS blocking and SQLCipher-encrypted storage.",
-  safe_vision_desc_3: "Across networks, Zeek protocol analysis and Ed25519-signed rules keep every endpoint verifiable and resilient.",
+  safe_vision_heading:
+    "Proactive defense from every device to the entire network.",
+  safe_vision_desc_1:
+    "Mulverse Safe is built to give individuals and organizations an intelligent shield against scams and phishing before harm occurs.",
+  safe_vision_desc_2:
+    "On mobile, messages, notifications, and QR links are inspected locally with DNS blocking and SQLCipher-encrypted storage.",
+  safe_vision_desc_3:
+    "Across networks, Zeek protocol analysis and Ed25519-signed rules keep every endpoint verifiable and resilient.",
   safe_vision_desc_4: "Trusted security, total privacy, zero complexity.",
   safe_vision_cta: "Visit Mulverse",
   safe_vision_later: "Close",
@@ -1226,7 +1240,8 @@ export const en: Record<TranslationKey, string> = {
   safe_vault_scan_service: "Scan Service URL",
   safe_scanner_flash: "Flash",
   safe_auth_continue_email: "Continue with Email",
-  safe_auth_terms_agree: "I have read and agree to Terms of Service and Privacy Policy",
+  safe_auth_terms_agree:
+    "I have read and agree to Terms of Service and Privacy Policy",
   safe_auth_email_title: "Sign in with Email",
   safe_auth_otp_title: "Enter Verification Code",
   safe_auth_send_code: "Send Code",

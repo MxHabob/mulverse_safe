@@ -34,7 +34,9 @@ export default function VpnScreen() {
     ip: "—",
     latencyMs: 38,
   });
-  const [selectedServer, setSelectedServer] = useState<VpnLocation | null>(null);
+  const [selectedServer, setSelectedServer] = useState<VpnLocation | null>(
+    null,
+  );
   const [serverPickerOpen, setServerPickerOpen] = useState(false);
 
   useEffect(() => {

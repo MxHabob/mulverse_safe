@@ -134,7 +134,10 @@ pub fn map_repo_error(err: RepoError) -> (StatusCode, Json<serde_json::Value>) {
         RepoError::NotFound(m) => (StatusCode::NOT_FOUND, "not_found", m),
         RepoError::Internal(m) => (StatusCode::INTERNAL_SERVER_ERROR, "internal_error", m),
     };
-    (status, Json(serde_json::json!({ "code": code, "message": msg })))
+    (
+        status,
+        Json(serde_json::json!({ "code": code, "message": msg })),
+    )
 }
 
 pub fn extract_claims(
@@ -235,7 +238,11 @@ pub async fn logout(
     headers: HeaderMap,
 ) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
     let claims = extract_claims(&state, &headers)?;
-    state.auth.logout(claims.sid).await.map_err(map_repo_error)?;
+    state
+        .auth
+        .logout(claims.sid)
+        .await
+        .map_err(map_repo_error)?;
     Ok(Json(serde_json::json!({ "revoked": true })))
 }
 
@@ -412,6 +419,9 @@ pub fn router() -> Router<AppState> {
         .route("/auth/me", get(me))
         .route("/auth/email/request-code", post(request_email_code))
         .route("/auth/email/verify-code", post(verify_email_code))
-        .route("/auth/organizations", get(list_organizations).post(create_organization))
+        .route(
+            "/auth/organizations",
+            get(list_organizations).post(create_organization),
+        )
         .route("/auth/organizations/switch", post(switch_organization))
 }

@@ -61,7 +61,9 @@ export default function ProfileIndexScreen() {
       if (result.status === "update_available") {
         setAvailableUpdate(result);
       } else if (result.status === "up_to_date") {
-        toast.success(`${t("safe_update_up_to_date")} (v${result.currentVersion})`);
+        toast.success(
+          `${t("safe_update_up_to_date")} (v${result.currentVersion})`,
+        );
       } else {
         toast.info(t("safe_update_none"));
       }

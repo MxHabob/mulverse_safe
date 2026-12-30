@@ -1061,7 +1061,8 @@ export const ar = {
   safe_scanner_title: "فاحص الروابط وQR",
   safe_scanner_subtitle: "كشف التصيد والنطاقات المتشابهة",
   safe_scanner_qr_title: "فحص رمز QR قبل الفتح",
-  safe_scanner_qr_desc: "يمسح رمز QR ويحلل الرابط محلياً وعبر المحرك السحابي قبل فتحه.",
+  safe_scanner_qr_desc:
+    "يمسح رمز QR ويحلل الرابط محلياً وعبر المحرك السحابي قبل فتحه.",
   safe_scanner_qr_launch: "تشغيل ماسح QR",
   safe_scanner_url_title: "فحص رابط أو نطاق مشبوه",
   safe_scanner_url_btn: "فحص الرابط",
@@ -1075,20 +1076,24 @@ export const ar = {
   safe_shield_dns_title: "حجب DNS للنطاقات الضارة",
   safe_shield_dns_desc: "منع الاتصال بمواقع التصيد والاحتيال على مستوى DNS.",
   safe_shield_screen_title: "مراقبة مشاركة الشاشة المشبوهة",
-  safe_shield_screen_desc: "تنبيه فوري عند رصد مشاركة شاشة أثناء تطبيقات حساسة.",
+  safe_shield_screen_desc:
+    "تنبيه فوري عند رصد مشاركة شاشة أثناء تطبيقات حساسة.",
   safe_shield_notif_title: "تحليل إشعارات التطبيقات",
   safe_shield_notif_desc: "فحص الإشعارات الواردة لاكتشاف رسائل الاحتيال.",
   safe_shield_rules_title: "تحديث قواعد الحماية (Ed25519)",
-  safe_shield_rules_desc: "يتم التحقق من التوقيع الرقمي Ed25519 محلياً قبل تطبيق أي تحديث.",
+  safe_shield_rules_desc:
+    "يتم التحقق من التوقيع الرقمي Ed25519 محلياً قبل تطبيق أي تحديث.",
   safe_shield_rules_sync: "تحديث القواعد الموقعة",
   safe_shield_rules_syncing: "جارٍ التحقق والتحديث...",
 
   safe_vault_title: "الخزنة والتغذية الراجعة",
   safe_vault_subtitle: "SQLCipher، محرك التعلم، والتراخيص",
   safe_vault_db_title: "قاعدة البيانات المشفرة",
-  safe_vault_db_desc: "تُحفظ السجلات والتنبيهات محلياً بتشفير SQLCipher ومفتاح SecureStore.",
+  safe_vault_db_desc:
+    "تُحفظ السجلات والتنبيهات محلياً بتشفير SQLCipher ومفتاح SecureStore.",
   safe_vault_feedback_title: "محرك التغذية الراجعة (Feedback Engine)",
-  safe_vault_feedback_desc: "ساعد المحرك على التعلم من ملاحظاتك لتحسين دقة الكشف.",
+  safe_vault_feedback_desc:
+    "ساعد المحرك على التعلم من ملاحظاتك لتحسين دقة الكشف.",
   safe_vault_feedback_threat: "تأكيد تهديد",
   safe_vault_feedback_fp: "إنذار كاذب",
   safe_vault_feedback_saved: "تم تسجيل الملاحظة لتدريب المحرك.",
@@ -1099,7 +1104,8 @@ export const ar = {
   safe_profile_org_label: "المؤسسة",
   safe_profile_role_label: "الصلاحية",
   safe_profile_device_title: "هوية الجهاز والحماية المحلية",
-  safe_profile_device_desc: "الجهاز محمي ومربوط بتشفير SQLCipher وتوقيع Ed25519.",
+  safe_profile_device_desc:
+    "الجهاز محمي ومربوط بتشفير SQLCipher وتوقيع Ed25519.",
   safe_profile_prefs_title: "تفضيلات الواجهة",
   safe_profile_lang_label: "اللغة",
   safe_profile_theme_label: "المظهر",
@@ -1123,9 +1129,12 @@ export const ar = {
   safe_vision_title: "رؤية Mulverse Safe",
   safe_vision_badge: "منظومة Mulverse للأمن السيبراني",
   safe_vision_heading: "حماية استباقية تبدأ من الجهاز وتمتد للشبكة.",
-  safe_vision_desc_1: "تم تصميم Mulverse Safe لتمنح الأفراد والمؤسسات درعاً ذكياً يكشف الاحتيال والتصيد قبل وقوع الضرر.",
-  safe_vision_desc_2: "على الهواتف، نحلل الرسائل والإشعارات ورموز QR محلياً مع حجب DNS وتخزين مشفر عبر SQLCipher.",
-  safe_vision_desc_3: "وعلى الشبكات والخوادم، نراقب البروتوكولات عبر Zeek ونحقق من كل قاعدة حماية بتوقيع رقمي Ed25519.",
+  safe_vision_desc_1:
+    "تم تصميم Mulverse Safe لتمنح الأفراد والمؤسسات درعاً ذكياً يكشف الاحتيال والتصيد قبل وقوع الضرر.",
+  safe_vision_desc_2:
+    "على الهواتف، نحلل الرسائل والإشعارات ورموز QR محلياً مع حجب DNS وتخزين مشفر عبر SQLCipher.",
+  safe_vision_desc_3:
+    "وعلى الشبكات والخوادم، نراقب البروتوكولات عبر Zeek ونحقق من كل قاعدة حماية بتوقيع رقمي Ed25519.",
   safe_vision_desc_4: "أمان موثوق، خصوصية كاملة، وتجربة سلسة بلا تعقيد.",
   safe_vision_cta: "زيارة منصة Mulverse",
   safe_vision_later: "إغلاق",

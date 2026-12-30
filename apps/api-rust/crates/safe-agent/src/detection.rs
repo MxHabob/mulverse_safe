@@ -13,10 +13,10 @@ use std::{
 };
 use uuid::Uuid;
 
-#[cfg(windows)]
-mod sysmon;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod native;
+#[cfg(windows)]
+mod sysmon;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub use native::inspect_once;
 mod transport;
@@ -37,8 +37,12 @@ pub struct Rules {
 
 fn path_key(value: &str) -> Result<String, ()> {
     if value.starts_with('/') {
-        if value.len() > 4096 || value.chars().any(char::is_control)
-            || value[1..].split('/').any(|part| matches!(part, "" | "." | "..")) {
+        if value.len() > 4096
+            || value.chars().any(char::is_control)
+            || value[1..]
+                .split('/')
+                .any(|part| matches!(part, "" | "." | ".."))
+        {
             return Err(());
         }
         return Ok(value.to_owned());
@@ -79,7 +83,7 @@ pub struct Engine {
 #[cfg(unix)]
 impl Rules {
     pub fn valid_native(&self) -> bool {
-        self.protected_files.iter().all(|s|s.starts_with('/'))
+        self.protected_files.iter().all(|s| s.starts_with('/'))
     }
 }
 
@@ -87,7 +91,9 @@ impl Engine {
     pub fn new(config: &Config) -> Result<Self, ()> {
         let rules = config.detection.as_ref().ok_or(())?;
         #[cfg(windows)]
-        if rules.confirm_established_peers || rules.protected_files.iter().any(|s| s.starts_with('/')) {
+        if rules.confirm_established_peers
+            || rules.protected_files.iter().any(|s| s.starts_with('/'))
+        {
             return Err(());
         }
         if rules.malicious_sha256.len() > 16384

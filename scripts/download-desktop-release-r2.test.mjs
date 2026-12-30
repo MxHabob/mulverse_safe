@@ -11,9 +11,9 @@ const origin = "https://updates.mulverse.com";
 const endpoint = `${origin}/orbis/latest.json`;
 const version = "1.2.3";
 const directory = `/orbis/releases/v${version}/desktop`;
-const windows = "Mulverse Safe-setup.exe";
-const mac = "Mulverse Safe.app.tar.gz";
-const linux = "Mulverse Safe.AppImage";
+const windows = "Mulverse-Safe-setup.exe";
+const mac = "Mulverse-Safe.app.tar.gz";
+const linux = "Mulverse-Safe.AppImage";
 const files = [windows, mac, linux];
 const makeEntry = (name) => ({
   url: `${origin}${directory}/${name}`,
@@ -211,7 +211,9 @@ test("publishes a single Mulverse Safe release after every component is availabl
         return new Response(null, { status: 404 });
       assert.ok(["mobile", "web", "api"].includes(application));
       const mobile = application === "mobile";
-      const name = mobile ? `Mulverse Safe-Android-${version}.apk` : "image.json";
+      const name = mobile
+        ? `Mulverse-Safe-Android-${version}.apk`
+        : "image.json";
       return Response.json({
         application,
         version,

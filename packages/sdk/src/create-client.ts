@@ -276,7 +276,10 @@ export class SafeSdkError extends Error {
   code?: string;
   details?: unknown;
 
-  constructor(message: string, opts?: { status?: number; code?: string; details?: unknown }) {
+  constructor(
+    message: string,
+    opts?: { status?: number; code?: string; details?: unknown },
+  ) {
     super(message);
     this.name = "SafeSdkError";
     this.status = opts?.status;

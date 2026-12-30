@@ -106,37 +106,37 @@ pub fn start(config: &Config, client: reqwest::Client, url: url::Url) -> Result<
             #[cfg(windows)]
             {
                 engine.health.collector = Some(safe_domain::entities::response::Collector::Sysmon);
-            while !stopped() {
-                if let Ok(mut source) = sysmon::Subscription::open() {
-                    engine.health.subscribed = true;
-                    status_tx.send_replace(engine.health.clone());
-                    while !stopped() {
-                        let result = source.poll(|xml| {
-                            match xml.and_then(|s| engine.observe(&s, Utc::now())) {
-                                Ok(Some(event)) => emit(event),
-                                Ok(None) => (),
-                                Err(()) => failed(&counters),
+                while !stopped() {
+                    if let Ok(mut source) = sysmon::Subscription::open() {
+                        engine.health.subscribed = true;
+                        status_tx.send_replace(engine.health.clone());
+                        while !stopped() {
+                            let result = source.poll(|xml| {
+                                match xml.and_then(|s| engine.observe(&s, Utc::now())) {
+                                    Ok(Some(event)) => emit(event),
+                                    Ok(None) => (),
+                                    Err(()) => failed(&counters),
+                                }
+                                status_tx.send_replace(engine.health.clone());
+                            });
+                            if result.is_err() {
+                                break;
                             }
-                            status_tx.send_replace(engine.health.clone());
-                        });
-                        if result.is_err() {
-                            break;
                         }
                     }
-                }
-                if stopped() {
-                    break;
-                }
-                failed(&counters);
-                engine.health.subscribed = false;
-                status_tx.send_replace(engine.health.clone());
-                for _ in 0..20 {
                     if stopped() {
-                        return;
+                        break;
                     }
-                    std::thread::sleep(Duration::from_millis(500));
+                    failed(&counters);
+                    engine.health.subscribed = false;
+                    status_tx.send_replace(engine.health.clone());
+                    for _ in 0..20 {
+                        if stopped() {
+                            return;
+                        }
+                        std::thread::sleep(Duration::from_millis(500));
+                    }
                 }
-            }
             }
         })
         .map_err(|_| ())?;

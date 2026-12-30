@@ -221,8 +221,7 @@ impl AuthRepository {
             .await?
             .ok_or_else(|| RepoError::Unauthorized("No active organization membership".into()))?;
 
-        let user_id =
-            Uuid::parse_str(&user.id).map_err(|e| RepoError::Internal(e.to_string()))?;
+        let user_id = Uuid::parse_str(&user.id).map_err(|e| RepoError::Internal(e.to_string()))?;
         let org_id = Uuid::parse_str(&membership.organization_id)
             .map_err(|e| RepoError::Internal(e.to_string()))?;
 
@@ -318,7 +317,9 @@ impl AuthRepository {
                 .filter(user_sessions::Column::UserId.eq(&session.user_id))
                 .exec(&self.db)
                 .await?;
-            return Err(RepoError::Unauthorized("Refresh token reuse detected".into()));
+            return Err(RepoError::Unauthorized(
+                "Refresh token reuse detected".into(),
+            ));
         }
 
         let expires = DateTime::parse_from_rfc3339(&session.expires_at)
@@ -415,9 +416,17 @@ impl AuthRepository {
 
         tracing::info!(target: "auth_otp", email = %email, "Issued email OTP challenge");
 
-        let has_live_email = ["RESEND_API_KEY", "POSTMARK_SERVER_TOKEN", "EMAIL_WEBHOOK_URL"]
-            .iter()
-            .any(|k| std::env::var(k).map(|v| !v.trim().is_empty()).unwrap_or(false));
+        let has_live_email = [
+            "RESEND_API_KEY",
+            "POSTMARK_SERVER_TOKEN",
+            "EMAIL_WEBHOOK_URL",
+        ]
+        .iter()
+        .any(|k| {
+            std::env::var(k)
+                .map(|v| !v.trim().is_empty())
+                .unwrap_or(false)
+        });
 
         let expose_dev = std::env::var("SAFE_DEV_EXPOSE_OTP")
             .map(|v| v != "0" && v.to_lowercase() != "false")
@@ -443,7 +452,9 @@ impl AuthRepository {
         let email = email.trim().to_lowercase();
         let code = code.trim();
         if !email.contains('@') || code.len() != 6 {
-            return Err(RepoError::Validation("Valid email and 6-digit code required".into()));
+            return Err(RepoError::Validation(
+                "Valid email and 6-digit code required".into(),
+            ));
         }
 
         let challenge = email_otp_challenges::Entity::find()
@@ -486,7 +497,9 @@ impl AuthRepository {
                 .filter(memberships::Column::UserId.eq(&user.id))
                 .one(&self.db)
                 .await?
-                .ok_or_else(|| RepoError::Unauthorized("No active organization membership".into()))?;
+                .ok_or_else(|| {
+                    RepoError::Unauthorized("No active organization membership".into())
+                })?;
 
             let user_id =
                 Uuid::parse_str(&user.id).map_err(|e| RepoError::Internal(e.to_string()))?;
@@ -599,7 +612,8 @@ impl AuthRepository {
                 .one(&self.db)
                 .await?
             {
-                let id = Uuid::parse_str(&org.id).map_err(|e| RepoError::Internal(e.to_string()))?;
+                let id =
+                    Uuid::parse_str(&org.id).map_err(|e| RepoError::Internal(e.to_string()))?;
                 results.push(UserOrganizationSummary {
                     id,
                     name: org.name,
@@ -668,8 +682,15 @@ impl AuthRepository {
         .await?;
         txn.commit().await?;
 
-        self.create_session(user_id, org_id, "owner", &user.display_name, &user.email, None)
-            .await
+        self.create_session(
+            user_id,
+            org_id,
+            "owner",
+            &user.display_name,
+            &user.email,
+            None,
+        )
+        .await
     }
 
     pub async fn switch_organization(
@@ -677,13 +698,13 @@ impl AuthRepository {
         user_id: Uuid,
         organization_id: Uuid,
     ) -> Result<AuthSessionResult, RepoError> {
-        let membership = memberships::Entity::find_by_id((
-            organization_id.to_string(),
-            user_id.to_string(),
-        ))
-        .one(&self.db)
-        .await?
-        .ok_or_else(|| RepoError::Unauthorized("Not a member of this organization".into()))?;
+        let membership =
+            memberships::Entity::find_by_id((organization_id.to_string(), user_id.to_string()))
+                .one(&self.db)
+                .await?
+                .ok_or_else(|| {
+                    RepoError::Unauthorized("Not a member of this organization".into())
+                })?;
 
         let user = users::Entity::find_by_id(user_id.to_string())
             .one(&self.db)

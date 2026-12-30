@@ -23,14 +23,14 @@ test("creates Windows updater metadata using the signed setup installer on R2", 
     createUpdaterManifest({
       ...release,
       target: "x86_64-pc-windows-msvc",
-      artifactName: "Mulverse Safe_1.2.3_x64-setup.exe",
+      artifactName: "Mulverse-Safe_1.2.3_x64-setup.exe",
     }),
     {
       version: "1.2.3",
       notes: "# Mulverse Safe v1.2.3\n\n## Summary\n\nMaintenance release.",
       platforms: {
         "windows-x86_64": {
-          url: "https://updates.mulverse.com/orbis/releases/v1.2.3/desktop/Mulverse Safe_1.2.3_x64-setup.exe",
+          url: "https://updates.mulverse.com/orbis/releases/v1.2.3/desktop/Mulverse-Safe_1.2.3_x64-setup.exe",
           signature: "signed-signature",
         },
       },
@@ -42,12 +42,12 @@ test("creates macOS updater metadata for the Apple Silicon archive", () => {
   const manifest = createUpdaterManifest({
     ...release,
     target: "aarch64-apple-darwin",
-    artifactName: "Mulverse Safe.app.tar.gz",
+    artifactName: "Mulverse-Safe.app.tar.gz",
   });
 
   assert.equal(
     manifest.platforms["darwin-aarch64"].url,
-    "https://updates.mulverse.com/orbis/releases/v1.2.3/desktop/Mulverse Safe.app.tar.gz",
+    "https://updates.mulverse.com/orbis/releases/v1.2.3/desktop/Mulverse-Safe.app.tar.gz",
   );
 });
 
@@ -57,7 +57,7 @@ test("normalizes cross-platform release note line endings", () => {
     ...release,
     notes: windowsNotes,
     target: "x86_64-pc-windows-msvc",
-    artifactName: "Mulverse Safe_1.2.3_x64-setup.exe",
+    artifactName: "Mulverse-Safe_1.2.3_x64-setup.exe",
   });
 
   assert.equal(manifest.notes, release.notes);
@@ -67,12 +67,12 @@ test("creates Linux updater metadata for the x86_64 AppImage", () => {
   const manifest = createUpdaterManifest({
     ...release,
     target: "x86_64-unknown-linux-gnu",
-    artifactName: "Mulverse Safe-1.2.3-linux-x86_64.AppImage",
+    artifactName: "Mulverse-Safe-1.2.3-linux-x86_64.AppImage",
   });
 
   assert.equal(
     manifest.platforms["linux-x86_64"].url,
-    "https://updates.mulverse.com/orbis/releases/v1.2.3/desktop/Mulverse Safe-1.2.3-linux-x86_64.AppImage",
+    "https://updates.mulverse.com/orbis/releases/v1.2.3/desktop/Mulverse-Safe-1.2.3-linux-x86_64.AppImage",
   );
 });
 
@@ -82,7 +82,7 @@ test("rejects unsupported targets and mismatched release versions", () => {
       createUpdaterManifest({
         ...release,
         target: "aarch64-unknown-linux-gnu",
-        artifactName: "Mulverse Safe.app.tar.gz",
+        artifactName: "Mulverse-Safe.app.tar.gz",
       }),
     /Unsupported Tauri updater target/,
   );
@@ -92,7 +92,7 @@ test("rejects unsupported targets and mismatched release versions", () => {
         ...release,
         version: "1.2.4",
         target: "aarch64-apple-darwin",
-        artifactName: "Mulverse Safe.app.tar.gz",
+        artifactName: "Mulverse-Safe.app.tar.gz",
       }),
     /Invalid release tag or version/,
   );
@@ -104,7 +104,7 @@ test("rejects invalid filenames and empty signatures", () => {
       createUpdaterManifest({
         ...release,
         target: "aarch64-apple-darwin",
-        artifactName: "../Mulverse Safe.app.tar.gz",
+        artifactName: "../Mulverse-Safe.app.tar.gz",
       }),
     /Invalid updater artifact name/,
   );
@@ -113,7 +113,7 @@ test("rejects invalid filenames and empty signatures", () => {
       createUpdaterManifest({
         ...release,
         target: "aarch64-apple-darwin",
-        artifactName: "Mulverse Safe.app.tar.gz",
+        artifactName: "Mulverse-Safe.app.tar.gz",
         signature: " \n ",
       }),
     /Updater signature is missing/,
@@ -123,7 +123,7 @@ test("rejects invalid filenames and empty signatures", () => {
       createUpdaterManifest({
         ...release,
         target: "aarch64-apple-darwin",
-        artifactName: "Mulverse Safe.app.tar.gz",
+        artifactName: "Mulverse-Safe.app.tar.gz",
         notes: " \n ",
       }),
     /Release notes are missing/,
@@ -132,9 +132,9 @@ test("rejects invalid filenames and empty signatures", () => {
 
 test("plans Mulverse Safe R2 uploads under the isolated product prefix", () => {
   const packageDir = mkdtempSync(path.join(os.tmpdir(), "safe-r2-release-"));
-  const windowsName = "Mulverse Safe-1.2.3-windows-x86_64-setup.exe";
-  const macName = "Mulverse Safe-1.2.3-macos-aarch64.app.tar.gz";
-  const linuxName = "Mulverse Safe-1.2.3-linux-x86_64.AppImage";
+  const windowsName = "Mulverse-Safe-1.2.3-windows-x86_64-setup.exe";
+  const macName = "Mulverse-Safe-1.2.3-macos-aarch64.app.tar.gz";
+  const linuxName = "Mulverse-Safe-1.2.3-linux-x86_64.AppImage";
   const windows = createUpdaterManifest({
     ...release,
     target: "x86_64-pc-windows-msvc",
@@ -147,10 +147,10 @@ test("plans Mulverse Safe R2 uploads under the isolated product prefix", () => {
       latestTag: "v1.1.10",
       keys: [
         "orbis/latest.json",
-        "orbis/releases/v1.1.8/Mulverse Safe.exe",
-        "orbis/releases/v1.1.10/Mulverse Safe.exe",
-        "orbis/releases/v1.1.9/Mulverse Safe.exe",
-        "orbis/releases/v1.1.7/Mulverse Safe.exe",
+        "orbis/releases/v1.1.8/Mulverse-Safe.exe",
+        "orbis/releases/v1.1.10/Mulverse-Safe.exe",
+        "orbis/releases/v1.1.9/Mulverse-Safe.exe",
+        "orbis/releases/v1.1.7/Mulverse-Safe.exe",
         "aqardesk/releases/v1.0.2/AqarDesk.exe",
       ],
     });
@@ -181,7 +181,7 @@ test("plans Mulverse Safe R2 uploads under the isolated product prefix", () => {
         planR2ReleasePrune({
           productPath: "/orbis",
           latestTag: "v1.1.10",
-          keys: ["orbis/releases/v1.1.9/Mulverse Safe.exe"],
+          keys: ["orbis/releases/v1.1.9/Mulverse-Safe.exe"],
         }),
       /was not found in R2; refusing to prune/,
     );
@@ -243,11 +243,11 @@ test("validates R2 retention policy floor and uploads installers + downloads.jso
   assert.throws(() => resolveRetainedReleaseCount("0"), /between 2 and 20/);
 
   const packageDir = mkdtempSync(path.join(os.tmpdir(), "safe-r2-full-"));
-  const windowsName = "Mulverse Safe-1.2.3-windows-x86_64-setup.exe";
-  const macUpdaterName = "Mulverse Safe-1.2.3-macos-aarch64.app.tar.gz";
-  const macDmgName = "Mulverse Safe-1.2.3-macos-aarch64.dmg";
-  const linuxAppImageName = "Mulverse Safe-1.2.3-linux-x86_64.AppImage";
-  const linuxDebName = "Mulverse Safe-1.2.3-linux-x86_64.deb";
+  const windowsName = "Mulverse-Safe-1.2.3-windows-x86_64-setup.exe";
+  const macUpdaterName = "Mulverse-Safe-1.2.3-macos-aarch64.app.tar.gz";
+  const macDmgName = "Mulverse-Safe-1.2.3-macos-aarch64.dmg";
+  const linuxAppImageName = "Mulverse-Safe-1.2.3-linux-x86_64.AppImage";
+  const linuxDebName = "Mulverse-Safe-1.2.3-linux-x86_64.deb";
 
   const windows = createUpdaterManifest({
     ...release,

@@ -203,7 +203,10 @@ impl LegacyRepository {
         })
     }
 
-    pub async fn get_owner_plan(&self, owner_user_id: Uuid) -> Result<Option<LegacyPlanDto>, RepoError> {
+    pub async fn get_owner_plan(
+        &self,
+        owner_user_id: Uuid,
+    ) -> Result<Option<LegacyPlanDto>, RepoError> {
         let owner_id_str = owner_user_id.to_string();
         let Some(plan) = legacy_plans::Entity::find()
             .filter(legacy_plans::Column::OwnerUserId.eq(&owner_id_str))
@@ -319,7 +322,10 @@ impl LegacyRepository {
         Ok(user.email.trim().to_lowercase())
     }
 
-    pub async fn list_heir_grants(&self, user_id: Uuid) -> Result<Vec<HeirGrantSummaryDto>, RepoError> {
+    pub async fn list_heir_grants(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Vec<HeirGrantSummaryDto>, RepoError> {
         let normalized = self.resolve_user_email(user_id).await?;
         let heirs = legacy_heirs::Entity::find()
             .filter(legacy_heirs::Column::HeirEmail.eq(&normalized))
@@ -380,7 +386,9 @@ impl LegacyRepository {
             .ok_or_else(|| RepoError::NotFound("Legacy plan not found".to_string()))?;
 
         if plan.status != "active" {
-            return Err(RepoError::Validation("Legacy plan is not active".to_string()));
+            return Err(RepoError::Validation(
+                "Legacy plan is not active".to_string(),
+            ));
         }
 
         let _heir = legacy_heirs::Entity::find()
@@ -388,7 +396,9 @@ impl LegacyRepository {
             .filter(legacy_heirs::Column::HeirEmail.eq(&normalized))
             .one(&self.db)
             .await?
-            .ok_or_else(|| RepoError::Unauthorized("Not a designated heir for this plan".to_string()))?;
+            .ok_or_else(|| {
+                RepoError::Unauthorized("Not a designated heir for this plan".to_string())
+            })?;
 
         let now = Utc::now();
         let last_hb = parse_ts(&plan.last_owner_heartbeat_at)?;
@@ -402,7 +412,11 @@ impl LegacyRepository {
                 "quorum_2of3".to_string(),
             )
         } else {
-            ("approved".to_string(), now, "inactivity_silence".to_string())
+            (
+                "approved".to_string(),
+                now,
+                "inactivity_silence".to_string(),
+            )
         };
 
         let req_id = Uuid::new_v4().to_string();
@@ -415,7 +429,11 @@ impl LegacyRepository {
             status: Set(status.clone()),
             owner_was_active: Set(if owner_was_active { 1 } else { 0 }),
             unlock_at: Set(unlock_at.to_rfc3339()),
-            resolved_at: Set(if owner_was_active { None } else { Some(now_str.clone()) }),
+            resolved_at: Set(if owner_was_active {
+                None
+            } else {
+                Some(now_str.clone())
+            }),
             created_at: Set(now_str),
         }
         .insert(&self.db)
@@ -426,7 +444,11 @@ impl LegacyRepository {
             status: status.clone(),
             unlock_at,
             owner_was_active,
-            wrapped_vmk: if status == "approved" { Some(plan.wrapped_vmk) } else { None },
+            wrapped_vmk: if status == "approved" {
+                Some(plan.wrapped_vmk)
+            } else {
+                None
+            },
             wrapped_vmk_nonce: if status == "approved" {
                 Some(plan.wrapped_vmk_nonce)
             } else {
@@ -521,13 +543,21 @@ impl LegacyRepository {
             },
             unlock_at,
             owner_was_active: !is_ready,
-            wrapped_vmk: if is_ready { Some(plan.wrapped_vmk) } else { None },
+            wrapped_vmk: if is_ready {
+                Some(plan.wrapped_vmk)
+            } else {
+                None
+            },
             wrapped_vmk_nonce: if is_ready {
                 Some(plan.wrapped_vmk_nonce)
             } else {
                 None
             },
-            share_c_ciphertext: if is_ready { plan.share_c_ciphertext } else { None },
+            share_c_ciphertext: if is_ready {
+                plan.share_c_ciphertext
+            } else {
+                None
+            },
         })
     }
 }
@@ -538,7 +568,9 @@ fn parse_ts(raw: &str) -> Result<DateTime<Utc>, RepoError> {
         .map_err(|e| RepoError::Internal(e.to_string()))
 }
 
-fn map_unlock_request(req: legacy_unlock_requests::Model) -> Result<LegacyUnlockRequestDto, RepoError> {
+fn map_unlock_request(
+    req: legacy_unlock_requests::Model,
+) -> Result<LegacyUnlockRequestDto, RepoError> {
     Ok(LegacyUnlockRequestDto {
         id: req.id,
         plan_id: req.plan_id,

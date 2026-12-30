@@ -35,17 +35,17 @@ async fn main() {
     let mulverse_url = std::env::var("MULVERSE_API_URL")
         .unwrap_or_else(|_| "https://api.mulverse.com".to_string());
 
-    let runtime = MulverseLicenseRuntime::new(
-        &data_dir,
-        env!("CARGO_PKG_VERSION"),
-        Some(&mulverse_url),
-    )
-    .expect("Failed to initialize license runtime");
+    let runtime =
+        MulverseLicenseRuntime::new(&data_dir, env!("CARGO_PKG_VERSION"), Some(&mulverse_url))
+            .expect("Failed to initialize license runtime");
     let _ = runtime.initialize().await;
 
     match cli.command {
         Commands::Init => {
-            println!("Initialized Mulverse Safe. Installation ID: {}", runtime.installation_id());
+            println!(
+                "Initialized Mulverse Safe. Installation ID: {}",
+                runtime.installation_id()
+            );
         }
         Commands::LicenseStatus => {
             let dto = runtime.current_state_dto();
@@ -53,7 +53,10 @@ async fn main() {
             println!("State: {:?}", dto.state);
             println!("Plan: {:?}", dto.plan_name);
         }
-        Commands::Activate { product_key, org_id } => {
+        Commands::Activate {
+            product_key,
+            org_id,
+        } => {
             let org = org_id.unwrap_or_else(Uuid::new_v4);
             match runtime.activate_product_key(&product_key, org).await {
                 Ok(_) => println!("License activated successfully."),

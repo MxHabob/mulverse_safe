@@ -64,9 +64,30 @@ export function PassHeroCard({ title }: PassHeroCardProps) {
           <G transform="translate(26, 56) rotate(-32)">
             <Circle cx={0} cy={0} r={12} fill="url(#vaultKeyGrad)" />
             <Circle cx={0} cy={0} r={4.5} fill={theme.card} />
-            <Rect x={10.5} y={-3.5} width={24} height={7} rx={3.5} fill="url(#vaultKeyGrad)" />
-            <Rect x={22.5} y={3.5} width={4.5} height={6} rx={1.8} fill="url(#vaultKeyGrad)" />
-            <Rect x={29.5} y={3.5} width={4.5} height={4.5} rx={1.8} fill="url(#vaultKeyGrad)" />
+            <Rect
+              x={10.5}
+              y={-3.5}
+              width={24}
+              height={7}
+              rx={3.5}
+              fill="url(#vaultKeyGrad)"
+            />
+            <Rect
+              x={22.5}
+              y={3.5}
+              width={4.5}
+              height={6}
+              rx={1.8}
+              fill="url(#vaultKeyGrad)"
+            />
+            <Rect
+              x={29.5}
+              y={3.5}
+              width={4.5}
+              height={4.5}
+              rx={1.8}
+              fill="url(#vaultKeyGrad)"
+            />
           </G>
 
           {/* Geometric Hex-Shield with Lock */}
@@ -90,7 +111,10 @@ export function PassHeroCard({ title }: PassHeroCardProps) {
             fill={theme.primaryForeground}
           />
           <Circle cx={94} cy={50.5} r={2.3} fill={theme.primary} />
-          <Path d="M93 52 L95 52 L95.7 56.5 L92.3 56.5 Z" fill={theme.primary} />
+          <Path
+            d="M93 52 L95 52 L95.7 56.5 L92.3 56.5 Z"
+            fill={theme.primary}
+          />
         </Svg>
       </View>
     </View>

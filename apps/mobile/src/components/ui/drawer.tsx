@@ -581,7 +581,10 @@ export function DrawerScrollView({
           scrollY.set(event.nativeEvent.contentOffset.y);
           onScroll?.(event);
         }}
-        contentContainerStyle={[{ paddingHorizontal: 24 }, contentContainerStyle]}
+        contentContainerStyle={[
+          { paddingHorizontal: 24 },
+          contentContainerStyle,
+        ]}
         {...props}
       >
         {children}

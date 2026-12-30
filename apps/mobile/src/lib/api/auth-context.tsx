@@ -3,10 +3,21 @@ import {
   type AuthSessionResponse,
   type EmailCodeResponse,
 } from "@safe/sdk";
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { api, setApiAccessToken } from "./client";
 import { emitSessionEnded } from "./session-events";
-import { deleteSecureItem, getSecureItem, setSecureItem, STORAGE_KEYS } from "./storage";
+import {
+  deleteSecureItem,
+  getSecureItem,
+  setSecureItem,
+  STORAGE_KEYS,
+} from "./storage";
 
 export interface SelectedDeployment {
   deployment_id: string;
@@ -49,7 +60,10 @@ interface AuthContextValue extends AuthState {
     email?: string;
     deployment?: SelectedDeployment | null;
   }) => void;
-  loginWithCredentials: (email: string, password: string) => Promise<AuthSessionResponse>;
+  loginWithCredentials: (
+    email: string,
+    password: string,
+  ) => Promise<AuthSessionResponse>;
   registerAccount: (params: {
     email: string;
     password: string;
@@ -130,11 +144,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const persistSession = useCallback(
-    async (
-      token: string,
-      refreshToken: string | undefined,
-      user: AuthUser,
-    ) => {
+    async (token: string, refreshToken: string | undefined, user: AuthUser) => {
       const writes: Promise<void>[] = [
         setSecureItem(STORAGE_KEYS.TOKEN, token),
         setSecureItem(STORAGE_KEYS.USER, JSON.stringify(user)),

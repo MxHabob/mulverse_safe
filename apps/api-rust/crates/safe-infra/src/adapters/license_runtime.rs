@@ -18,10 +18,10 @@ use async_trait::async_trait;
 use base64::Engine;
 use chrono::Utc;
 use ed25519_dalek::{Signature, Signer, Verifier, VerifyingKey};
+use rand::RngCore;
 use safe_app::ports::license::LicenseRuntime;
 use safe_domain::entities::license::*;
 use safe_domain::errors::DomainError;
-use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -1258,9 +1258,7 @@ impl safe_app::ports::entitlement::EntitlementProvider for LicenseEntitlementBri
                 safe_domain::entities::entitlement::EntitlementStatus::Active
             }
             LicenseState::Trial => safe_domain::entities::entitlement::EntitlementStatus::Trial,
-            LicenseState::Pending => {
-                safe_domain::entities::entitlement::EntitlementStatus::Pending
-            }
+            LicenseState::Pending => safe_domain::entities::entitlement::EntitlementStatus::Pending,
             LicenseState::OfflineGrace => {
                 safe_domain::entities::entitlement::EntitlementStatus::GracePeriod
             }

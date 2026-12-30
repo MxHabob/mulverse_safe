@@ -20,16 +20,22 @@ impl MigrationTrait for Migration {
                     .col(ColumnDef::new(VaultItems::Kind).text().not_null())
                     .col(ColumnDef::new(VaultItems::Ciphertext).text().not_null())
                     .col(ColumnDef::new(VaultItems::Nonce).text().not_null())
-                    .col(ColumnDef::new(VaultItems::KeyVersion).integer().not_null().default(1))
+                    .col(
+                        ColumnDef::new(VaultItems::KeyVersion)
+                            .integer()
+                            .not_null()
+                            .default(1),
+                    )
                     .col(ColumnDef::new(VaultItems::Version).big_integer().not_null())
-                    .col(ColumnDef::new(VaultItems::Deleted).integer().not_null().default(0))
+                    .col(
+                        ColumnDef::new(VaultItems::Deleted)
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
                     .col(ColumnDef::new(VaultItems::UpdatedAt).text().not_null())
                     .col(ColumnDef::new(VaultItems::CreatedAt).text())
-                    .primary_key(
-                        Index::create()
-                            .col(VaultItems::Id)
-                            .col(VaultItems::UserId),
-                    )
+                    .primary_key(Index::create().col(VaultItems::Id).col(VaultItems::UserId))
                     .foreign_key(
                         ForeignKey::create()
                             .name("fk_vault_user")
@@ -66,8 +72,17 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(UserDevices::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(UserDevices::Id).text().not_null().primary_key())
-                    .col(ColumnDef::new(UserDevices::OrganizationId).text().not_null())
+                    .col(
+                        ColumnDef::new(UserDevices::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(UserDevices::OrganizationId)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(UserDevices::UserId).text())
                     .col(ColumnDef::new(UserDevices::DeviceName).text().not_null())
                     .col(ColumnDef::new(UserDevices::Platform).text().not_null())
@@ -75,7 +90,12 @@ impl MigrationTrait for Migration {
                     .col(ColumnDef::new(UserDevices::OsVersion).text())
                     .col(ColumnDef::new(UserDevices::PushToken).text())
                     .col(ColumnDef::new(UserDevices::PublicKey).text())
-                    .col(ColumnDef::new(UserDevices::TrustStatus).text().not_null().default("trusted"))
+                    .col(
+                        ColumnDef::new(UserDevices::TrustStatus)
+                            .text()
+                            .not_null()
+                            .default("trusted"),
+                    )
                     .col(ColumnDef::new(UserDevices::LastSeenAt).text().not_null())
                     .col(ColumnDef::new(UserDevices::CreatedAt).text().not_null())
                     .col(ColumnDef::new(UserDevices::UpdatedAt).text())
@@ -108,15 +128,34 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(RuleBundles::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(RuleBundles::Version).text().not_null().primary_key())
-                    .col(ColumnDef::new(RuleBundles::Channel).text().not_null().default("stable"))
+                    .col(
+                        ColumnDef::new(RuleBundles::Version)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(RuleBundles::Channel)
+                            .text()
+                            .not_null()
+                            .default("stable"),
+                    )
                     .col(ColumnDef::new(RuleBundles::RulesJson).text().not_null())
-                    .col(ColumnDef::new(RuleBundles::SignatureEd25519).text().not_null())
+                    .col(
+                        ColumnDef::new(RuleBundles::SignatureEd25519)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(RuleBundles::PublicKeyId).text().not_null())
                     .col(ColumnDef::new(RuleBundles::RulesCount).integer().not_null())
                     .col(ColumnDef::new(RuleBundles::ChecksumSha256).text())
                     .col(ColumnDef::new(RuleBundles::MinAppVersion).text())
-                    .col(ColumnDef::new(RuleBundles::IsActive).integer().not_null().default(1))
+                    .col(
+                        ColumnDef::new(RuleBundles::IsActive)
+                            .integer()
+                            .not_null()
+                            .default(1),
+                    )
                     .col(ColumnDef::new(RuleBundles::PublishedAt).text().not_null())
                     .col(ColumnDef::new(RuleBundles::CreatedAt).text())
                     .to_owned(),
@@ -129,17 +168,41 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(FeedbackEntries::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(FeedbackEntries::Id).text().not_null().primary_key())
-                    .col(ColumnDef::new(FeedbackEntries::OrganizationId).text().not_null())
+                    .col(
+                        ColumnDef::new(FeedbackEntries::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(FeedbackEntries::OrganizationId)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(FeedbackEntries::UserId).text())
                     .col(ColumnDef::new(FeedbackEntries::DeviceId).text())
                     .col(ColumnDef::new(FeedbackEntries::TargetId).text().not_null())
-                    .col(ColumnDef::new(FeedbackEntries::TargetKind).text().not_null().default("unknown"))
+                    .col(
+                        ColumnDef::new(FeedbackEntries::TargetKind)
+                            .text()
+                            .not_null()
+                            .default("unknown"),
+                    )
                     .col(ColumnDef::new(FeedbackEntries::Verdict).text().not_null())
                     .col(ColumnDef::new(FeedbackEntries::Confidence).integer())
                     .col(ColumnDef::new(FeedbackEntries::Notes).text())
-                    .col(ColumnDef::new(FeedbackEntries::MetadataJson).text().not_null().default("{}"))
-                    .col(ColumnDef::new(FeedbackEntries::ReviewedStatus).text().not_null().default("pending"))
+                    .col(
+                        ColumnDef::new(FeedbackEntries::MetadataJson)
+                            .text()
+                            .not_null()
+                            .default("{}"),
+                    )
+                    .col(
+                        ColumnDef::new(FeedbackEntries::ReviewedStatus)
+                            .text()
+                            .not_null()
+                            .default("pending"),
+                    )
                     .col(ColumnDef::new(FeedbackEntries::CreatedAt).text().not_null())
                     .to_owned(),
             )
@@ -163,16 +226,37 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(MobileScanEvents::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(MobileScanEvents::Id).text().not_null().primary_key())
-                    .col(ColumnDef::new(MobileScanEvents::OrganizationId).text().not_null())
+                    .col(
+                        ColumnDef::new(MobileScanEvents::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(MobileScanEvents::OrganizationId)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(MobileScanEvents::UserId).text())
                     .col(ColumnDef::new(MobileScanEvents::DeviceId).text())
                     .col(ColumnDef::new(MobileScanEvents::ScanType).text().not_null())
-                    .col(ColumnDef::new(MobileScanEvents::RiskLevel).text().not_null())
+                    .col(
+                        ColumnDef::new(MobileScanEvents::RiskLevel)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(MobileScanEvents::Verdict).text().not_null())
-                    .col(ColumnDef::new(MobileScanEvents::TargetHash).text().not_null())
+                    .col(
+                        ColumnDef::new(MobileScanEvents::TargetHash)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(MobileScanEvents::Summary).text().not_null())
-                    .col(ColumnDef::new(MobileScanEvents::CreatedAt).text().not_null())
+                    .col(
+                        ColumnDef::new(MobileScanEvents::CreatedAt)
+                            .text()
+                            .not_null(),
+                    )
                     .foreign_key(
                         ForeignKey::create()
                             .name("fk_mobile_scan_org")
@@ -200,11 +284,46 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        manager.drop_table(Table::drop().table(MobileScanEvents::Table).if_exists().to_owned()).await?;
-        manager.drop_table(Table::drop().table(FeedbackEntries::Table).if_exists().to_owned()).await?;
-        manager.drop_table(Table::drop().table(RuleBundles::Table).if_exists().to_owned()).await?;
-        manager.drop_table(Table::drop().table(UserDevices::Table).if_exists().to_owned()).await?;
-        manager.drop_table(Table::drop().table(VaultItems::Table).if_exists().to_owned()).await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(MobileScanEvents::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(FeedbackEntries::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(RuleBundles::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(UserDevices::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(VaultItems::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
         Ok(())
     }
 }

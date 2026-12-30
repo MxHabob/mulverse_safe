@@ -43,8 +43,7 @@ export function SafeBottomTabs() {
       return;
     }
     router.push({
-      pathname:
-        mode === "totp" ? "/(app)/vault/totp" : "/(app)/vault/notes",
+      pathname: mode === "totp" ? "/(app)/vault/totp" : "/(app)/vault/notes",
       params: { create: mode, ts: String(Date.now()) },
     } as never);
   };

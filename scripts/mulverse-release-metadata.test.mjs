@@ -13,7 +13,9 @@ const digest = `sha256:${"a".repeat(64)}`;
 
 function metadata(application) {
   const mobile = application === "mobile";
-  const fileName = mobile ? `Mulverse Safe-Android-${version}.apk` : "image.json";
+  const fileName = mobile
+    ? `Mulverse-Safe-Android-${version}.apk`
+    : "image.json";
   return {
     application,
     version,

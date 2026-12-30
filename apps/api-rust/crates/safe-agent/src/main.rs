@@ -1,9 +1,9 @@
 mod detection;
-#[cfg(unix)]
-mod unix;
 mod policy;
 #[cfg(test)]
 mod tests;
+#[cfg(unix)]
+mod unix;
 #[cfg(windows)]
 mod windows;
 
@@ -57,10 +57,11 @@ impl Config {
     fn load(path: &Path) -> Result<Self, ()> {
         Self::read(std::fs::File::open(path).map_err(|_| ())?)
     }
-    fn read(reader:impl std::io::Read)->Result<Self,()> {
+    fn read(reader: impl std::io::Read) -> Result<Self, ()> {
         use std::io::Read;
-        let mut bytes=Vec::new();
-        reader.take(4_194_305)
+        let mut bytes = Vec::new();
+        reader
+            .take(4_194_305)
             .read_to_end(&mut bytes)
             .map_err(|_| ())?;
         if bytes.len() > 4_194_304 {

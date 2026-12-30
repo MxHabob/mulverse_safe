@@ -1,39 +1,75 @@
 <script lang="ts">
-  import type { ThreatSeverity } from "@safe/sdk";
-  import { levels } from "./monitoring";
+import type { ThreatSeverity } from "@safe/sdk";
+import { levels } from "./monitoring";
 
-  let { dates, alerts, incidents, severity, labels, ar, filter }: {
-    dates:Date[]; alerts:number[]; incidents:number[]; severity:Record<ThreatSeverity,number>;
-    labels:Record<ThreatSeverity,string>; ar:boolean; filter:(level:ThreatSeverity)=>void
-  } = $props();
+let {
+  dates,
+  alerts,
+  incidents,
+  severity,
+  labels,
+  ar,
+  filter,
+}: {
+  dates: Date[];
+  alerts: number[];
+  incidents: number[];
+  severity: Record<ThreatSeverity, number>;
+  labels: Record<ThreatSeverity, string>;
+  ar: boolean;
+  filter: (level: ThreatSeverity) => void;
+} = $props();
 
-  let hovered = $state<number | null>(null);
-  const maximum = $derived(Math.max(1,...alerts,...incidents));
-  const interval = $derived(maximum <= 16 ? 4 : 20);
-  const peak = $derived(Math.ceil(maximum / interval) * interval);
-  const total = $derived(Object.values(severity).reduce((sum,n)=>sum+n,0));
-  const locale = $derived(ar?"ar-EG-u-nu-latn":"en-GB");
-  const tick = (day: Date) => day.toLocaleDateString(locale,{day:"numeric",month:"short"});
-  const x = (i:number) => i*600/(dates.length-1);
-  const y = (value:number) => 180 - value/peak*180;
-  function line(values:number[]) {
-    let path = "M0 "+y(values[0]);
-    for (let i=1;i<values.length;i++){
-      const mid=(x(i-1)+x(i))/2;
-      path+=" C "+mid+" "+y(values[i-1])+" "+mid+" "+y(values[i])+" "+x(i)+" "+y(values[i]);
-    }
-    return path;
+let hovered = $state<number | null>(null);
+const maximum = $derived(Math.max(1, ...alerts, ...incidents));
+const interval = $derived(maximum <= 16 ? 4 : 20);
+const peak = $derived(Math.ceil(maximum / interval) * interval);
+const total = $derived(Object.values(severity).reduce((sum, n) => sum + n, 0));
+const locale = $derived(ar ? "ar-EG-u-nu-latn" : "en-GB");
+const tick = (day: Date) =>
+  day.toLocaleDateString(locale, { day: "numeric", month: "short" });
+const x = (i: number) => (i * 600) / (dates.length - 1);
+const y = (value: number) => 180 - (value / peak) * 180;
+function line(values: number[]) {
+  let path = "M0 " + y(values[0]);
+  for (let i = 1; i < values.length; i++) {
+    const mid = (x(i - 1) + x(i)) / 2;
+    path +=
+      " C " +
+      mid +
+      " " +
+      y(values[i - 1]) +
+      " " +
+      mid +
+      " " +
+      y(values[i]) +
+      " " +
+      x(i) +
+      " " +
+      y(values[i]);
   }
-  const marks = $derived(dates.map((day,i)=>({day,i})).filter(({i})=>dates.length===7||i===0||i===dates.length-1||i%5===0&&i<dates.length-4));
-  const slices = $derived.by(()=>{
-    let offset=0;
-    return levels.map(level=>{
-      const size=total ? severity[level]/total*100 : 0;
-      const slice={level, size, offset};
-      offset+=size;
-      return slice;
-    });
+  return path;
+}
+const marks = $derived(
+  dates
+    .map((day, i) => ({ day, i }))
+    .filter(
+      ({ i }) =>
+        dates.length === 7 ||
+        i === 0 ||
+        i === dates.length - 1 ||
+        (i % 5 === 0 && i < dates.length - 4),
+    ),
+);
+const slices = $derived.by(() => {
+  let offset = 0;
+  return levels.map((level) => {
+    const size = total ? (severity[level] / total) * 100 : 0;
+    const slice = { level, size, offset };
+    offset += size;
+    return slice;
   });
+});
 </script>
 
 <div class="charts">

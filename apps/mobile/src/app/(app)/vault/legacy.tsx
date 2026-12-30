@@ -188,7 +188,9 @@ export default function VaultLegacyScreen() {
                       key={m.id}
                       onPress={() => setMode(m.id)}
                       className={`rounded-2xl px-4 py-3.5 flex-row items-center justify-between ${
-                        selected ? "bg-surface border border-primary/50" : "bg-surface"
+                        selected
+                          ? "bg-surface border border-primary/50"
+                          : "bg-surface"
                       }`}
                     >
                       <Text className="text-sm font-medium text-foreground flex-1 pe-2">
