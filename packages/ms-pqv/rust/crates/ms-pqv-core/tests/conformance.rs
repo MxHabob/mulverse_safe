@@ -6,8 +6,8 @@ use std::path::PathBuf;
 #[cfg(feature = "testkit")]
 use ms_pqv_core::Argon2Profile;
 use ms_pqv_core::{
-    Error, HybridKem, HybridSigner, KemFamily, LocalPolicy,
-    PROFILE_MOBILE_STANDARD, SignOptions, StreamKey, VaultRootBundle, VerifyContext,
+    Error, HybridKem, HybridSigner, KemFamily, LocalPolicy, PROFILE_MOBILE_STANDARD, SignOptions,
+    StreamKey, VaultRootBundle, VerifyContext,
     envelope::{self, FLAG_BUCKET_PADDED},
     kdf::{sha256, sha512},
     kem::{self, XWING_CT_LEN, XWING_PK_LEN},
@@ -78,17 +78,18 @@ fn test_official_xwing_draft11_kats() {
 
         // Decapsulation byte-for-byte
         let decapped_ss = kem::xwing_decapsulate_raw(&seed, &expected_ct).expect("xwing decap");
-        assert_eq!(*decapped_ss, expected_ss, "X-Wing vector {i} decap ss mismatch");
+        assert_eq!(
+            *decapped_ss, expected_ss,
+            "X-Wing vector {i} decap ss mismatch"
+        );
 
         // Deterministic encapsulation byte-for-byte under testkit
         #[cfg(feature = "testkit")]
         {
             let eseed: [u8; 64] = dehex_arr(&v.eseed);
-            let (ct, ss) = ms_pqv_core::testkit::xwing_encapsulate_raw_deterministic(
-                &expected_pk,
-                &eseed,
-            )
-            .expect("xwing deterministic encap");
+            let (ct, ss) =
+                ms_pqv_core::testkit::xwing_encapsulate_raw_deterministic(&expected_pk, &eseed)
+                    .expect("xwing deterministic encap");
             assert_eq!(ct, expected_ct, "X-Wing vector {i} encap ct mismatch");
             assert_eq!(*ss, expected_ss, "X-Wing vector {i} encap ss mismatch");
         }
@@ -107,25 +108,53 @@ fn test_ms_pqv_v1_conformance_vectors_full() {
 
     // --- 2.1 Keys (MQK1/MQD1 & MQV1/MQS1) ---
     let keys = &v["keys"];
-    let kem_xwing = HybridKem::from_secret_blob(&dehex(keys["kem_xwing"]["mqd1"].as_str().unwrap()))
-        .expect("parse xwing mqd1");
-    assert_eq!(kem_xwing.public_blob(), dehex(keys["kem_xwing"]["mqk1"].as_str().unwrap()).as_slice());
-    assert_eq!(kem_xwing.recipient_id(), dehex_arr::<8>(keys["kem_xwing"]["rid"].as_str().unwrap()));
+    let kem_xwing =
+        HybridKem::from_secret_blob(&dehex(keys["kem_xwing"]["mqd1"].as_str().unwrap()))
+            .expect("parse xwing mqd1");
+    assert_eq!(
+        kem_xwing.public_blob(),
+        dehex(keys["kem_xwing"]["mqk1"].as_str().unwrap()).as_slice()
+    );
+    assert_eq!(
+        kem_xwing.recipient_id(),
+        dehex_arr::<8>(keys["kem_xwing"]["rid"].as_str().unwrap())
+    );
 
-    let kem_comp = HybridKem::from_secret_blob(&dehex(keys["kem_composite_max"]["mqd1"].as_str().unwrap()))
-        .expect("parse composite mqd1");
-    assert_eq!(kem_comp.public_blob(), dehex(keys["kem_composite_max"]["mqk1"].as_str().unwrap()).as_slice());
-    assert_eq!(kem_comp.recipient_id(), dehex_arr::<8>(keys["kem_composite_max"]["rid"].as_str().unwrap()));
+    let kem_comp =
+        HybridKem::from_secret_blob(&dehex(keys["kem_composite_max"]["mqd1"].as_str().unwrap()))
+            .expect("parse composite mqd1");
+    assert_eq!(
+        kem_comp.public_blob(),
+        dehex(keys["kem_composite_max"]["mqk1"].as_str().unwrap()).as_slice()
+    );
+    assert_eq!(
+        kem_comp.recipient_id(),
+        dehex_arr::<8>(keys["kem_composite_max"]["rid"].as_str().unwrap())
+    );
 
-    let signer65 = HybridSigner::from_signing_blob(&dehex(keys["sig_mldsa65"]["mqs1"].as_str().unwrap()))
-        .expect("parse sig65 mqs1");
-    assert_eq!(signer65.verification_blob(), dehex(keys["sig_mldsa65"]["mqv1"].as_str().unwrap()).as_slice());
-    assert_eq!(signer65.key_id(), dehex_arr::<16>(keys["sig_mldsa65"]["key_id"].as_str().unwrap()));
+    let signer65 =
+        HybridSigner::from_signing_blob(&dehex(keys["sig_mldsa65"]["mqs1"].as_str().unwrap()))
+            .expect("parse sig65 mqs1");
+    assert_eq!(
+        signer65.verification_blob(),
+        dehex(keys["sig_mldsa65"]["mqv1"].as_str().unwrap()).as_slice()
+    );
+    assert_eq!(
+        signer65.key_id(),
+        dehex_arr::<16>(keys["sig_mldsa65"]["key_id"].as_str().unwrap())
+    );
 
-    let signer87 = HybridSigner::from_signing_blob(&dehex(keys["sig_mldsa87"]["mqs1"].as_str().unwrap()))
-        .expect("parse sig87 mqs1");
-    assert_eq!(signer87.verification_blob(), dehex(keys["sig_mldsa87"]["mqv1"].as_str().unwrap()).as_slice());
-    assert_eq!(signer87.key_id(), dehex_arr::<16>(keys["sig_mldsa87"]["key_id"].as_str().unwrap()));
+    let signer87 =
+        HybridSigner::from_signing_blob(&dehex(keys["sig_mldsa87"]["mqs1"].as_str().unwrap()))
+            .expect("parse sig87 mqs1");
+    assert_eq!(
+        signer87.verification_blob(),
+        dehex(keys["sig_mldsa87"]["mqv1"].as_str().unwrap()).as_slice()
+    );
+    assert_eq!(
+        signer87.key_id(),
+        dehex_arr::<16>(keys["sig_mldsa87"]["key_id"].as_str().unwrap())
+    );
 
     // --- 2.2 MQN1-Sym (open + byte-for-byte reproduction) ---
     let policy = LocalPolicy::standard();
@@ -155,7 +184,11 @@ fn test_ms_pqv_v1_conformance_vectors_full() {
                 padded,
             )
             .expect("reproduce MQN1-Sym vector");
-            assert_eq!(reproduced, env_bytes, "MQN1-Sym byte mismatch on {}", case["id"]);
+            assert_eq!(
+                reproduced, env_bytes,
+                "MQN1-Sym byte mismatch on {}",
+                case["id"]
+            );
         }
     }
 
@@ -166,8 +199,8 @@ fn test_ms_pqv_v1_conformance_vectors_full() {
         let aad = dehex(case["aad"].as_str().unwrap());
         let expected_pt = dehex(case["plaintext"].as_str().unwrap());
         let env_bytes = dehex(case["envelope"].as_str().unwrap());
-        let opened = envelope::open_kem(&priv_kem, &env_bytes, &aad, &policy)
-            .expect("open MQN1-KEM vector");
+        let opened =
+            envelope::open_kem(&priv_kem, &env_bytes, &aad, &policy).expect("open MQN1-KEM vector");
         assert_eq!(opened.as_slice(), expected_pt.as_slice());
     }
 
@@ -223,7 +256,10 @@ fn test_ms_pqv_v1_conformance_vectors_full() {
         vault_root_key: dehex_arr(vrb_v["vault_root_key"].as_str().unwrap()),
     };
     let encoded_bundle = bundle.encode().expect("encode vrb");
-    assert_eq!(encoded_bundle.as_slice(), dehex(vrb_v["encoded"].as_str().unwrap()).as_slice());
+    assert_eq!(
+        encoded_bundle.as_slice(),
+        dehex(vrb_v["encoded"].as_str().unwrap()).as_slice()
+    );
     let decoded_bundle = VaultRootBundle::decode(&*encoded_bundle).expect("decode vrb");
     assert_eq!(decoded_bundle.vault_root_key, bundle.vault_root_key);
 
@@ -233,9 +269,18 @@ fn test_ms_pqv_v1_conformance_vectors_full() {
         KemFamily::XWing,
     )
     .expect("derive vault keys");
-    assert_eq!(derived.vault_item_key, dehex_arr::<32>(vrb_v["derived_item_key"].as_str().unwrap()));
-    assert_eq!(derived.vault_item_key_id, dehex_arr::<8>(vrb_v["derived_item_key_id"].as_str().unwrap()));
-    assert_eq!(derived.vault_stream_key, dehex_arr::<32>(vrb_v["derived_stream_key"].as_str().unwrap()));
+    assert_eq!(
+        derived.vault_item_key,
+        dehex_arr::<32>(vrb_v["derived_item_key"].as_str().unwrap())
+    );
+    assert_eq!(
+        derived.vault_item_key_id,
+        dehex_arr::<8>(vrb_v["derived_item_key_id"].as_str().unwrap())
+    );
+    assert_eq!(
+        derived.vault_stream_key,
+        dehex_arr::<32>(vrb_v["derived_stream_key"].as_str().unwrap())
+    );
     assert_eq!(
         derived.vault_identity_signer.signing_blob().as_slice(),
         dehex(vrb_v["derived_identity_mqs1"].as_str().unwrap()).as_slice()
@@ -257,15 +302,30 @@ fn test_ms_pqv_v1_conformance_vectors_full() {
     let codes = &mqp1["printable_codes"];
     let ask_raw: [u8; 32] = dehex_arr(codes["ask_hex"].as_str().unwrap());
     let ask_code_expected = codes["ask_code"].as_str().unwrap();
-    assert_eq!(password::encode_account_secret_key(&ask_raw).as_str(), ask_code_expected);
-    assert_eq!(*password::decode_account_secret_key(ask_code_expected).unwrap(), ask_raw);
+    assert_eq!(
+        password::encode_account_secret_key(&ask_raw).as_str(),
+        ask_code_expected
+    );
+    assert_eq!(
+        *password::decode_account_secret_key(ask_code_expected).unwrap(),
+        ask_raw
+    );
     let messy_ask = ask_code_expected.to_lowercase().replace('-', " ");
-    assert_eq!(*password::decode_account_secret_key(&messy_ask).unwrap(), ask_raw);
+    assert_eq!(
+        *password::decode_account_secret_key(&messy_ask).unwrap(),
+        ask_raw
+    );
 
     let rec_raw: [u8; 32] = dehex_arr(codes["recovery_hex"].as_str().unwrap());
     let rec_code_expected = codes["recovery_code"].as_str().unwrap();
-    assert_eq!(password::encode_recovery_secret(&rec_raw).as_str(), rec_code_expected);
-    assert_eq!(*password::decode_recovery_secret(rec_code_expected).unwrap(), rec_raw);
+    assert_eq!(
+        password::encode_recovery_secret(&rec_raw).as_str(),
+        rec_code_expected
+    );
+    assert_eq!(
+        *password::decode_recovery_secret(rec_code_expected).unwrap(),
+        rec_raw
+    );
     // Flipping the last Base32 char (even only the 2 unused trailing bits) MUST fail!
     let mut bad_last = rec_code_expected.to_owned();
     let replacement = if bad_last.ends_with('A') { 'B' } else { 'A' };
@@ -444,7 +504,8 @@ fn test_ms_pqv_v1_conformance_vectors_full() {
             let chunk_size = case["chunk_size"].as_u64().unwrap() as u32;
             let stream_id: [u8; 16] = dehex_arr(case["stream_id"].as_str().unwrap());
             let salt: [u8; 32] = dehex_arr(case["salt"].as_str().unwrap());
-            let expected_blob_sha: [u8; 32] = dehex_arr(case["stream_blob_sha256"].as_str().unwrap());
+            let expected_blob_sha: [u8; 32] =
+                dehex_arr(case["stream_blob_sha256"].as_str().unwrap());
 
             let mut out = Vec::new();
             ms_pqv_core::testkit::deterministic_seal_stream_sym(
@@ -459,7 +520,12 @@ fn test_ms_pqv_v1_conformance_vectors_full() {
                 chunk_size,
             )
             .expect("reproduce MQC1-Sym vector");
-            assert_eq!(sha256(&out), expected_blob_sha, "MQC1-Sym hash mismatch on {}", case["id"]);
+            assert_eq!(
+                sha256(&out),
+                expected_blob_sha,
+                "MQC1-Sym hash mismatch on {}",
+                case["id"]
+            );
             if let Some(blob_hex) = case["stream_blob"].as_str() {
                 assert_eq!(out, dehex(blob_hex));
             }
@@ -493,7 +559,10 @@ fn test_ms_pqv_v1_conformance_vectors_full() {
     )
     .expect("open MQC1-KEM vector");
     assert_eq!(kc_len, kc["plaintext_len"].as_u64().unwrap());
-    assert_eq!(sha256(&kc_dec), dehex_arr::<32>(kc["plaintext_sha256"].as_str().unwrap()));
+    assert_eq!(
+        sha256(&kc_dec),
+        dehex_arr::<32>(kc["plaintext_sha256"].as_str().unwrap())
+    );
 
     // --- 2.7 MQH1 Constant-Time Shamir GF(256) ---
     let sh = &v["mqh1_shamir"];
@@ -512,8 +581,14 @@ fn test_ms_pqv_v1_conformance_vectors_full() {
             dehex_arr::<32>(s_obj["commitment"].as_str().unwrap())
         );
         let code_expected = s_obj["printable_code"].as_str().unwrap();
-        assert_eq!(shamir::encode_share_code(blob).unwrap().as_str(), code_expected);
-        assert_eq!(shamir::decode_share_code(code_expected).unwrap().as_slice(), blob.as_slice());
+        assert_eq!(
+            shamir::encode_share_code(blob).unwrap().as_str(),
+            code_expected
+        );
+        assert_eq!(
+            shamir::decode_share_code(code_expected).unwrap().as_slice(),
+            blob.as_slice()
+        );
     }
     for pair in [[0, 1], [0, 2], [1, 2]] {
         let rec = shamir::combine_shares(&[&vec_shares[pair[0]], &vec_shares[pair[1]]]).unwrap();
@@ -538,7 +613,8 @@ fn test_ms_pqv_v1_conformance_vectors_full() {
     // --- 2.8 ALL 14 Negative / Attack Vectors ---
     let sym0 = &v["mqn1_sym"][0];
     let sym0_key: [u8; 32] = dehex_arr(sym0["sym_key"].as_str().unwrap());
-    let kem0_priv = HybridKem::from_secret_blob(&dehex(v["mqn1_kem"][0]["mqd1"].as_str().unwrap())).unwrap();
+    let kem0_priv =
+        HybridKem::from_secret_blob(&dehex(v["mqn1_kem"][0]["mqd1"].as_str().unwrap())).unwrap();
     let stream0_key: [u8; 32] = dehex_arr(v["mqc1"]["sym_cases"][0]["sym_key"].as_str().unwrap());
     let mqg0 = &v["mqg1"][0];
     let mqg0_vk = dehex(mqg0["mqv1"].as_str().unwrap());
@@ -577,8 +653,14 @@ fn test_ms_pqv_v1_conformance_vectors_full() {
             "mqg1_high_assurance" => {
                 let sig = dehex(neg["signature"].as_str().unwrap());
                 let ctx = VerifyContext::new(mqg0_dom);
-                signing::verify(&mqg0_vk, &sig, &mqg0_pt, &ctx, &LocalPolicy::high_assurance())
-                    .unwrap_err()
+                signing::verify(
+                    &mqg0_vk,
+                    &sig,
+                    &mqg0_pt,
+                    &ctx,
+                    &LocalPolicy::high_assurance(),
+                )
+                .unwrap_err()
             }
             "mqp1_portable" => {
                 let blob = dehex(neg["blob"].as_str().unwrap());
@@ -619,7 +701,10 @@ fn test_ms_pqv_v1_conformance_vectors_full() {
             "InvalidSignature" => matches!(err, Error::InvalidSignature),
             other => panic!("unknown expected_error: {other}"),
         };
-        assert!(matched, "negative vector {id}: expected {expected}, got {err:?}");
+        assert!(
+            matched,
+            "negative vector {id}: expected {expected}, got {err:?}"
+        );
     }
 }
 
@@ -653,21 +738,33 @@ fn test_bucket_padding_all_buckets_and_uniform_errors() {
     // Non-minimal bucket (10 bytes placed in 512 B instead of 256 B) -> DecryptionFailed
     let mut non_min = vec![0u8; 512];
     non_min[..4].copy_from_slice(&10u32.to_be_bytes());
-    assert!(matches!(bucket_unpad(&non_min), Err(Error::DecryptionFailed)));
+    assert!(matches!(
+        bucket_unpad(&non_min),
+        Err(Error::DecryptionFailed)
+    ));
 
     // Non-zero padding byte -> DecryptionFailed
     let mut nonzero = bucket_pad(b"secret").unwrap();
     let last = nonzero.len() - 1;
     nonzero[last] = 0x01;
-    assert!(matches!(bucket_unpad(&nonzero), Err(Error::DecryptionFailed)));
+    assert!(matches!(
+        bucket_unpad(&nonzero),
+        Err(Error::DecryptionFailed)
+    ));
 
     // Non-bucket length -> DecryptionFailed
-    assert!(matches!(bucket_unpad(&vec![0u8; 300]), Err(Error::DecryptionFailed)));
+    assert!(matches!(
+        bucket_unpad(&vec![0u8; 300]),
+        Err(Error::DecryptionFailed)
+    ));
 
     // Declared length > frame -> DecryptionFailed
     let mut overflow = vec![0u8; 256];
     overflow[..4].copy_from_slice(&500u32.to_be_bytes());
-    assert!(matches!(bucket_unpad(&overflow), Err(Error::DecryptionFailed)));
+    assert!(matches!(
+        bucket_unpad(&overflow),
+        Err(Error::DecryptionFailed)
+    ));
 }
 
 #[test]
@@ -690,7 +787,10 @@ fn test_mqg1_rejects_all_8_weak_ed25519_points_and_time_replay() {
         let mut forged_vk = valid_vk.clone();
         forged_vk[7..39].copy_from_slice(&dehex(hex_pt));
         assert!(
-            matches!(signing::parse_verification_blob(&forged_vk), Err(Error::InvalidFormat(_))),
+            matches!(
+                signing::parse_verification_blob(&forged_vk),
+                Err(Error::InvalidFormat(_))
+            ),
             "weak Ed25519 point {hex_pt} MUST be rejected"
         );
     }
@@ -765,7 +865,10 @@ fn test_mqg1_rejects_all_8_weak_ed25519_points_and_time_replay() {
         nonce: Some([0u8; 16]),
         counter: None,
     };
-    assert!(matches!(signer.sign(b"x", &bad_opts), Err(Error::InvalidInput(_))));
+    assert!(matches!(
+        signer.sign(b"x", &bad_opts),
+        Err(Error::InvalidInput(_))
+    ));
 }
 
 #[test]
@@ -803,10 +906,20 @@ fn test_mqc1_reordering_duplication_splicing_and_toctou() {
     reordered.extend_from_slice(tail);
     let mut out = Vec::new();
     assert!(matches!(
-        streaming::open_stream_two_pass(&StreamKey::Sym(&key), &mut Cursor::new(&reordered), &mut out, Some(&kid), b"aad-a", &policy),
+        streaming::open_stream_two_pass(
+            &StreamKey::Sym(&key),
+            &mut Cursor::new(&reordered),
+            &mut out,
+            Some(&kid),
+            b"aad-a",
+            &policy
+        ),
         Err(Error::DecryptionFailed)
     ));
-    assert!(out.is_empty(), "Two-Pass MUST emit ZERO bytes on reordered stream");
+    assert!(
+        out.is_empty(),
+        "Two-Pass MUST emit ZERO bytes on reordered stream"
+    );
 
     // 2. Duplicate chunk 0
     let mut duplicated = Vec::with_capacity(stream_a.len() + rec_len);
@@ -816,7 +929,14 @@ fn test_mqc1_reordering_duplication_splicing_and_toctou() {
     duplicated.extend_from_slice(rec1);
     duplicated.extend_from_slice(tail);
     assert!(matches!(
-        streaming::open_stream_two_pass(&StreamKey::Sym(&key), &mut Cursor::new(&duplicated), &mut out, Some(&kid), b"aad-a", &policy),
+        streaming::open_stream_two_pass(
+            &StreamKey::Sym(&key),
+            &mut Cursor::new(&duplicated),
+            &mut out,
+            Some(&kid),
+            b"aad-a",
+            &policy
+        ),
         Err(Error::DecryptionFailed)
     ));
     assert!(out.is_empty());
@@ -836,7 +956,14 @@ fn test_mqc1_reordering_duplication_splicing_and_toctou() {
     let mut spliced = stream_a.clone();
     spliced[hdr_len..hdr_len + rec_len].copy_from_slice(&stream_b[hdr_len..hdr_len + rec_len]);
     assert!(matches!(
-        streaming::open_stream_two_pass(&StreamKey::Sym(&key), &mut Cursor::new(&spliced), &mut out, Some(&kid), b"aad-a", &policy),
+        streaming::open_stream_two_pass(
+            &StreamKey::Sym(&key),
+            &mut Cursor::new(&spliced),
+            &mut out,
+            Some(&kid),
+            b"aad-a",
+            &policy
+        ),
         Err(Error::DecryptionFailed)
     ));
     assert!(out.is_empty());
@@ -882,10 +1009,20 @@ fn test_mqc1_reordering_duplication_splicing_and_toctou() {
     };
     let mut toctou_out = Vec::new();
     assert!(matches!(
-        streaming::open_stream_two_pass(&StreamKey::Sym(&key), &mut toctou, &mut toctou_out, Some(&kid), b"aad-a", &policy),
+        streaming::open_stream_two_pass(
+            &StreamKey::Sym(&key),
+            &mut toctou,
+            &mut toctou_out,
+            Some(&kid),
+            b"aad-a",
+            &policy
+        ),
         Err(Error::DecryptionFailed)
     ));
-    assert!(toctou_out.is_empty(), "TOCTOU swap MUST be rejected at header before emitting bytes");
+    assert!(
+        toctou_out.is_empty(),
+        "TOCTOU swap MUST be rejected at header before emitting bytes"
+    );
 }
 
 #[test]
@@ -944,26 +1081,61 @@ fn test_mqp1_password_limits_and_inspect_envelope() {
 
 #[test]
 fn test_mqr1_rejected_unconditionally_everywhere() {
-    let mqr1_blob = b"MQR1\x01\xff\x01\x00\x00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+    let mqr1_blob =
+        b"MQR1\x01\xff\x01\x00\x00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
     let key = [0u8; 32];
     let kem = HybridKem::generate(KemFamily::XWing).unwrap();
     let signer = HybridSigner::generate(suites::SUITE_MQG1_ED25519_MLDSA65).unwrap();
     let policy = LocalPolicy::standard();
 
-    assert!(matches!(envelope::inspect_envelope(mqr1_blob), Err(Error::UnsupportedCapability)));
-    assert!(matches!(envelope::open_sym(&key, mqr1_blob, None, b"", &policy), Err(Error::UnsupportedCapability)));
-    assert!(matches!(envelope::open_kem(&kem, mqr1_blob, b"", &policy), Err(Error::UnsupportedCapability)));
     assert!(matches!(
-        signing::verify(signer.verification_blob(), mqr1_blob, b"", &VerifyContext::new("a"), &policy),
+        envelope::inspect_envelope(mqr1_blob),
         Err(Error::UnsupportedCapability)
     ));
-    assert!(matches!(password::open_portable(b"pw", mqr1_blob, None, b"", &policy), Err(Error::UnsupportedCapability)));
-    assert!(matches!(password::open_device_local(&key, mqr1_blob, None, None, b"", &policy), Err(Error::UnsupportedCapability)));
-    assert!(matches!(password::open_recovery(&key, mqr1_blob, None, b"", &policy), Err(Error::UnsupportedCapability)));
-    assert!(matches!(shamir::ShamirShare::decode(mqr1_blob), Err(Error::UnsupportedCapability)));
+    assert!(matches!(
+        envelope::open_sym(&key, mqr1_blob, None, b"", &policy),
+        Err(Error::UnsupportedCapability)
+    ));
+    assert!(matches!(
+        envelope::open_kem(&kem, mqr1_blob, b"", &policy),
+        Err(Error::UnsupportedCapability)
+    ));
+    assert!(matches!(
+        signing::verify(
+            signer.verification_blob(),
+            mqr1_blob,
+            b"",
+            &VerifyContext::new("a"),
+            &policy
+        ),
+        Err(Error::UnsupportedCapability)
+    ));
+    assert!(matches!(
+        password::open_portable(b"pw", mqr1_blob, None, b"", &policy),
+        Err(Error::UnsupportedCapability)
+    ));
+    assert!(matches!(
+        password::open_device_local(&key, mqr1_blob, None, None, b"", &policy),
+        Err(Error::UnsupportedCapability)
+    ));
+    assert!(matches!(
+        password::open_recovery(&key, mqr1_blob, None, b"", &policy),
+        Err(Error::UnsupportedCapability)
+    ));
+    assert!(matches!(
+        shamir::ShamirShare::decode(mqr1_blob),
+        Err(Error::UnsupportedCapability)
+    ));
     let mut out = Vec::new();
     assert!(matches!(
-        streaming::open_stream_two_pass(&StreamKey::Sym(&key), &mut Cursor::new(mqr1_blob), &mut out, None, b"", &policy),
+        streaming::open_stream_two_pass(
+            &StreamKey::Sym(&key),
+            &mut Cursor::new(mqr1_blob),
+            &mut out,
+            None,
+            b"",
+            &policy
+        ),
         Err(Error::UnsupportedCapability)
     ));
 }
@@ -973,7 +1145,12 @@ fn test_deterministic_parser_fuzz_stress_no_panics() {
     // 2,500 structured & randomized malformed inputs across EVERY parser
     let sym_key = [0xAAu8; 32];
     let kem = HybridKem::from_raw_secret(KemFamily::XWing, &[0xBBu8; 32]).unwrap();
-    let signer = HybridSigner::from_seeds(suites::SUITE_MQG1_ED25519_MLDSA65, [0xCCu8; 32], [0xDDu8; 32]).unwrap();
+    let signer = HybridSigner::from_seeds(
+        suites::SUITE_MQG1_ED25519_MLDSA65,
+        [0xCCu8; 32],
+        [0xDDu8; 32],
+    )
+    .unwrap();
     let vk = signer.verification_blob().to_vec();
     let mut policy = LocalPolicy::standard();
     policy.max_argon2_memory_kib = 32_768;
@@ -984,7 +1161,9 @@ fn test_deterministic_parser_fuzz_stress_no_panics() {
     ];
     let mut state = 0x1234_5678_9ABC_DEF0u64;
     let mut next_u64 = || -> u64 {
-        state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         state
     };
 

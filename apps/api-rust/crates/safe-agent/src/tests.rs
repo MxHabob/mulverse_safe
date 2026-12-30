@@ -209,13 +209,12 @@ fn remote_plaintext_mismatched_ip_and_insecure_live_config_fail() {
 
 #[test]
 fn hybrid_mqg1_policy_rejects_ed25519_downgrade_and_persists_rollback_anchor() {
-    let hybrid_signer =
-        safe_crypto::ms_pqv::HybridSigner::generate(safe_crypto::ms_pqv::suites::SUITE_MQG1_ED25519_MLDSA65)
-            .unwrap();
-    let anchor_path = std::env::temp_dir().join(format!(
-        "safe_agent_anchor_{}.txt",
-        Uuid::new_v4()
-    ));
+    let hybrid_signer = safe_crypto::ms_pqv::HybridSigner::generate(
+        safe_crypto::ms_pqv::suites::SUITE_MQG1_ED25519_MLDSA65,
+    )
+    .unwrap();
+    let anchor_path =
+        std::env::temp_dir().join(format!("safe_agent_anchor_{}.txt", Uuid::new_v4()));
     let anchor = safe_crypto::signing_domains::PersistentVersionAnchor::new(anchor_path.clone());
 
     let (mut agent, mut policy) = fixture();
@@ -226,7 +225,16 @@ fn hybrid_mqg1_policy_rejects_ed25519_downgrade_and_persists_rollback_anchor() {
 
     // 1. Legacy Ed25519-only signature MUST be rejected when MQV1 is pinned (no downgrade!)
     let legacy_signed = signed(&policy);
-    assert!(agent.apply(legacy_signed, policy.nonce, policy.issued_at, Instant::now()).is_err());
+    assert!(
+        agent
+            .apply(
+                legacy_signed,
+                policy.nonce,
+                policy.issued_at,
+                Instant::now()
+            )
+            .is_err()
+    );
 
     // 2. Valid MQG1 hybrid signature succeeds and advances persistent version anchor to 5
     let issued_unix = policy.issued_at.timestamp().max(0) as u64;
@@ -244,7 +252,12 @@ fn hybrid_mqg1_policy_rejects_ed25519_downgrade_and_persists_rollback_anchor() {
         signature: hex::encode(mqg1_sig),
     };
     agent
-        .apply(hybrid_signed, policy.nonce, policy.issued_at, Instant::now())
+        .apply(
+            hybrid_signed,
+            policy.nonce,
+            policy.issued_at,
+            Instant::now(),
+        )
         .unwrap();
     assert_eq!(anchor.load_or(1).unwrap(), 5);
 
@@ -268,7 +281,12 @@ fn hybrid_mqg1_policy_rejects_ed25519_downgrade_and_persists_rollback_anchor() {
     };
     assert!(
         agent
-            .apply(rollback_signed, policy.nonce, policy.issued_at, Instant::now())
+            .apply(
+                rollback_signed,
+                policy.nonce,
+                policy.issued_at,
+                Instant::now()
+            )
             .is_err()
     );
 

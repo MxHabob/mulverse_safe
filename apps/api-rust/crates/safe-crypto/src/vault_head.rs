@@ -21,12 +21,16 @@ pub enum VaultHeadError {
     InvalidEncoding,
     #[error("vault state head signature invalid: {0}")]
     InvalidSignature(String),
-    #[error("vault rollback detected: local anchor epoch {anchor_epoch} > remote epoch {received_epoch}")]
+    #[error(
+        "vault rollback detected: local anchor epoch {anchor_epoch} > remote epoch {received_epoch}"
+    )]
     RollbackDetected {
         anchor_epoch: u64,
         received_epoch: u64,
     },
-    #[error("multi-device epoch conflict: expected base epoch {expected_epoch}, server at {server_epoch}")]
+    #[error(
+        "multi-device epoch conflict: expected base epoch {expected_epoch}, server at {server_epoch}"
+    )]
     EpochConflict {
         expected_epoch: u64,
         server_epoch: u64,

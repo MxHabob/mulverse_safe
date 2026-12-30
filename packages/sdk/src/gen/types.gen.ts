@@ -198,6 +198,8 @@ export type IncidentUpdate = {
 };
 
 export type LegacyClaimResponse = {
+  manifest_json?: string | null;
+  manifest_mqg1?: string | null;
   owner_was_active: boolean;
   plan_id: string;
   share_c_ciphertext?: string | null;
@@ -242,6 +244,8 @@ export type LegacyPlanResponse = {
   id: string;
   key_version: number;
   last_owner_heartbeat_at: string;
+  manifest_json?: string | null;
+  manifest_mqg1?: string | null;
   mode: string;
   pending_requests: Array<LegacyUnlockRequestResponse>;
   silence_days: number;
@@ -410,6 +414,8 @@ export type Sensor = "endpoint" | "gateway";
 export type SetupLegacyRequest = {
   grace_hours?: number | null;
   heirs: Array<LegacyHeirSetupItem>;
+  manifest_json?: string | null;
+  manifest_mqg1?: string | null;
   mode: string;
   share_c_ciphertext?: string | null;
   silence_days?: number | null;
@@ -427,7 +433,17 @@ export type SignedRuleBundle = {
   published_at: string;
   rules_count: number;
   signature_ed25519: string;
+  signature_mqg1?: string | null;
+  verification_key_mqv1?: string | null;
   version: string;
+};
+
+export type SignedVaultHeadDto = {
+  head: VaultStateHeadDto;
+  /**
+   * Hex-encoded `MQG1` hybrid signature (`Ed25519 + ML-DSA-65/87`) over canonical head bytes.
+   */
+  mqg1_signature_hex: string;
 };
 
 export type SwitchOrganizationRequest = {
@@ -464,12 +480,32 @@ export type VaultItemDto = {
   version: number;
 };
 
+export type VaultStateHeadDto = {
+  item_count: number;
+  key_version: number;
+  /**
+   * 64-char hex-encoded 32-byte SHA-256 Merkle root over encrypted vault items.
+   */
+  merkle_root_hex: string;
+  org_id: string;
+  updated_at_unix: number;
+  user_id: string;
+  vault_epoch: number;
+  vault_id: string;
+};
+
 export type VaultSyncRequest = {
+  expected_epoch?: number | null;
+  identity_mqv1_hex?: string | null;
   items: Array<VaultItemDto>;
+  signed_vault_head?: SignedVaultHeadDto | null;
 };
 
 export type VaultSyncResponse = {
+  identity_mqv1_hex?: string | null;
   items: Array<VaultItemDto>;
+  server_epoch: number;
+  signed_vault_head?: SignedVaultHeadDto | null;
 };
 
 export type ZeekAlert = {
@@ -1370,14 +1406,22 @@ export type SyncVaultData = {
 
 export type SyncVaultErrors = {
   /**
+   * Invalid signed vault head
+   */
+  400: unknown;
+  /**
    * Unauthorized
    */
   401: unknown;
+  /**
+   * Multi-device epoch or version conflict
+   */
+  409: unknown;
 };
 
 export type SyncVaultResponses = {
   /**
-   * Zero-knowledge encrypted vault items
+   * Zero-knowledge encrypted vault items & signed monotonic vault head
    */
   200: VaultSyncResponse;
 };

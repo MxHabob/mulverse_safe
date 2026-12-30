@@ -96,9 +96,7 @@ fn validate_domain_bytes(domain: &[u8]) -> Result<()> {
         ));
     }
     for &b in domain {
-        let valid = b.is_ascii_lowercase()
-            || b.is_ascii_digit()
-            || matches!(b, b'.' | b'_' | b'-');
+        let valid = b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-');
         if !valid {
             return Err(Error::InvalidInput(
                 "domain_purpose must match ^[a-z0-9._-]{1,64}$",
@@ -635,8 +633,9 @@ pub fn verify(
             match (vk_enc, sig_enc) {
                 (Some(ve), Some(se)) => {
                     let vk = MlDsaVerifyingKey::<MlDsa65>::decode(&ve);
-                    MlDsaSignature::<MlDsa65>::decode(&se)
-                        .is_some_and(|sig| vk.verify_with_context(&msg, DOM_MQG1_MLDSA_CONTEXT, &sig))
+                    MlDsaSignature::<MlDsa65>::decode(&se).is_some_and(|sig| {
+                        vk.verify_with_context(&msg, DOM_MQG1_MLDSA_CONTEXT, &sig)
+                    })
                 }
                 _ => false,
             }
@@ -647,8 +646,9 @@ pub fn verify(
             match (vk_enc, sig_enc) {
                 (Some(ve), Some(se)) => {
                     let vk = MlDsaVerifyingKey::<MlDsa87>::decode(&ve);
-                    MlDsaSignature::<MlDsa87>::decode(&se)
-                        .is_some_and(|sig| vk.verify_with_context(&msg, DOM_MQG1_MLDSA_CONTEXT, &sig))
+                    MlDsaSignature::<MlDsa87>::decode(&se).is_some_and(|sig| {
+                        vk.verify_with_context(&msg, DOM_MQG1_MLDSA_CONTEXT, &sig)
+                    })
                 }
                 _ => false,
             }

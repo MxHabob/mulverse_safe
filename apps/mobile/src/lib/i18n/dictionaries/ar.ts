@@ -1168,17 +1168,21 @@ export const ar = {
   safe_home_security_center: "مركز الحماية",
   safe_center_title: "مركز الحماية المتقدمة",
   safe_center_call_shield: "درع المكالمات الاحتيالية",
-  safe_center_call_shield_desc: "فحص وحظر المكالمات والبادئات المشبوهة محلياً دون أذونات حساسة.",
+  safe_center_call_shield_desc:
+    "فحص وحظر المكالمات والبادئات المشبوهة محلياً دون أذونات حساسة.",
   safe_center_enable_call_shield: "تفعيل درع المكالمات",
-  safe_center_block_prefix_placeholder: "أضف بادئة أو كود دولة للحظر (مثل +882)",
+  safe_center_block_prefix_placeholder:
+    "أضف بادئة أو كود دولة للحظر (مثل +882)",
   safe_center_block_prefix_add: "حظر البادئة",
   safe_center_blocked_calls: "المكالمات المحجوبة",
   safe_center_notif_guard: "مراقبة إشعارات الرسائل",
-  safe_center_notif_guard_desc: "كشف الروابط والاحتيال في إشعارات واتساب وتيليجرام والرسائل فورياً.",
+  safe_center_notif_guard_desc:
+    "كشف الروابط والاحتيال في إشعارات واتساب وتيليجرام والرسائل فورياً.",
   safe_center_enable_notif_guard: "تفعيل مراقبة الإشعارات",
   safe_center_notif_empty: "لم تُرصد إشعارات مشبوهة حتى الآن.",
   safe_center_app_audit: "تدقيق التطبيقات والشهادات",
-  safe_center_app_audit_desc: "فحص بصمة التوقيع (SHA-256) والصلاحيات الحساسة للتطبيقات المثبتة.",
+  safe_center_app_audit_desc:
+    "فحص بصمة التوقيع (SHA-256) والصلاحيات الحساسة للتطبيقات المثبتة.",
   safe_center_scan_apps: "فحص التطبيقات الآن",
   safe_center_sensitive_perms: "صلاحيات حساسة",
   safe_result_hold_dismiss: "اضغط مطولاً 3 ثوانٍ لتجاهل التحذير والمتابعة",

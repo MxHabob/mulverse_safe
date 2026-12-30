@@ -42,20 +42,22 @@ export function QrScannerModal({
   const boxH = useSharedValue(DEFAULT_BOX);
 
   const resetBrackets = (w: number, h: number) => {
-    boxW.value = DEFAULT_BOX;
-    boxH.value = DEFAULT_BOX;
-    boxX.value = Math.max(0, (w - DEFAULT_BOX) / 2);
-    boxY.value = Math.max(0, (h - DEFAULT_BOX) / 2);
+    boxW.set(DEFAULT_BOX);
+    boxH.set(DEFAULT_BOX);
+    boxX.set(Math.max(0, (w - DEFAULT_BOX) / 2));
+    boxY.set(Math.max(0, (h - DEFAULT_BOX) / 2));
   };
 
   useEffect(() => {
     if (!visible) {
-      setTorchOn(false);
       if (timerRef.current) clearTimeout(timerRef.current);
     } else if (frameSize.width > 0 && frameSize.height > 0) {
-      resetBrackets(frameSize.width, frameSize.height);
+      boxW.set(DEFAULT_BOX);
+      boxH.set(DEFAULT_BOX);
+      boxX.set(Math.max(0, (frameSize.width - DEFAULT_BOX) / 2));
+      boxY.set(Math.max(0, (frameSize.height - DEFAULT_BOX) / 2));
     }
-  }, [visible, frameSize.width, frameSize.height]);
+  }, [visible, frameSize.width, frameSize.height, boxH, boxW, boxX, boxY]);
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -95,10 +97,10 @@ export function QrScannerModal({
       );
 
       const springConfig = { damping: 20, stiffness: 280, mass: 0.55 };
-      boxX.value = withSpring(targetX, springConfig);
-      boxY.value = withSpring(targetY, springConfig);
-      boxW.value = withSpring(targetW, springConfig);
-      boxH.value = withSpring(targetH, springConfig);
+      boxX.set(withSpring(targetX, springConfig));
+      boxY.set(withSpring(targetY, springConfig));
+      boxW.set(withSpring(targetW, springConfig));
+      boxH.set(withSpring(targetH, springConfig));
     }
 
     if (lockedRef.current) return;

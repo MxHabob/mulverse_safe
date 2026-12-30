@@ -181,7 +181,7 @@ export function useHomeShield() {
     } catch {
       // Camera permission denied
     }
-  }, [permission?.granted, requestPermission]);
+  }, [permission, requestPermission]);
 
   const closeScanner = useCallback(() => {
     setScannerOpen(false);

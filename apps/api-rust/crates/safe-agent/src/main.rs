@@ -126,7 +126,9 @@ impl Config {
             safe_crypto::signing_domains::PersistentVersionAnchor::new(std::path::PathBuf::from(p))
         });
         let minimum_version = match &version_anchor {
-            Some(anchor) => anchor.load_or(self.minimum_policy_version).map_err(|_| ())?,
+            Some(anchor) => anchor
+                .load_or(self.minimum_policy_version)
+                .map_err(|_| ())?,
             None => self.minimum_policy_version,
         };
         Ok(Trust {

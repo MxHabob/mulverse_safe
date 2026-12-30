@@ -3,7 +3,8 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@mulverse/ms-pqv-mobile": ["../../packages/ms-pqv/mobile/src/index.ts"]
     }
   },
   "include": [

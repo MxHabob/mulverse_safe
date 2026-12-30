@@ -235,7 +235,14 @@ pub fn ffi_seal_sym(
 ) -> Result<Vec<u8>, MsPqvError> {
     let sk = Zeroizing::new(to_arr::<32>(&sym_key, "sym_key")?);
     let kid = to_arr::<8>(&key_id, "key_id")?;
-    Ok(seal_sym(&sk, &kid, &plaintext, &aad, suite_id, bucket_padding)?)
+    Ok(seal_sym(
+        &sk,
+        &kid,
+        &plaintext,
+        &aad,
+        suite_id,
+        bucket_padding,
+    )?)
 }
 
 #[uniffi::export]
@@ -297,7 +304,13 @@ pub fn ffi_sig_verify(
         expected_nonce: exp_nonce,
         min_counter: ctx.min_counter,
     };
-    let meta = verify(&mqv1_blob, &signature, &payload, &core_ctx, &policy.to_core())?;
+    let meta = verify(
+        &mqv1_blob,
+        &signature,
+        &payload,
+        &core_ctx,
+        &policy.to_core(),
+    )?;
     Ok(FfiVerifiedMetadata {
         suite_id: meta.suite_id,
         key_id: meta.key_id.to_vec(),
@@ -384,10 +397,15 @@ pub fn ffi_open_device_local(
     let pep = Zeroizing::new(to_arr::<32>(&device_pepper, "device_pepper")?);
     let exp_id = to_opt_arr::<16>(expected_device_id, "expected_device_id")?;
     let us = to_opt_arr::<32>(unlock_secret, "unlock_secret")?.map(Zeroizing::new);
-    Ok(
-        open_device_local(&pep, &blob, exp_id.as_ref(), us.as_deref(), &aad, &policy.to_core())?
-            .to_vec(),
-    )
+    Ok(open_device_local(
+        &pep,
+        &blob,
+        exp_id.as_ref(),
+        us.as_deref(),
+        &aad,
+        &policy.to_core(),
+    )?
+    .to_vec())
 }
 
 #[uniffi::export]
@@ -401,7 +419,14 @@ pub fn ffi_seal_recovery(
 ) -> Result<Vec<u8>, MsPqvError> {
     let rs = Zeroizing::new(to_arr::<32>(&recovery_secret, "recovery_secret")?);
     let rid = to_arr::<8>(&recovery_id, "recovery_id")?;
-    Ok(seal_recovery(&rs, &rid, &plaintext, &aad, suite_id, bucket_padding)?)
+    Ok(seal_recovery(
+        &rs,
+        &rid,
+        &plaintext,
+        &aad,
+        suite_id,
+        bucket_padding,
+    )?)
 }
 
 #[uniffi::export]
@@ -476,7 +501,9 @@ pub fn ffi_seal_vault_payload(
     let ik = Zeroizing::new(to_arr::<32>(&item_key, "item_key")?);
     let sk = Zeroizing::new(to_arr::<32>(&stream_key, "stream_key")?);
     let kid = to_arr::<8>(&key_id, "key_id")?;
-    Ok(seal_vault_payload_default(&ik, &sk, &kid, &plaintext, &aad)?)
+    Ok(seal_vault_payload_default(
+        &ik, &sk, &kid, &plaintext, &aad,
+    )?)
 }
 
 #[uniffi::export]
@@ -509,7 +536,9 @@ pub fn ffi_seal_file_sym(
     let kid = to_arr::<8>(&key_id, "key_id")?;
     let mut src = std::io::BufReader::new(std::fs::File::open(src_path).map_err(Error::Io)?);
     let mut dst = std::io::BufWriter::new(std::fs::File::create(dst_path).map_err(Error::Io)?);
-    Ok(seal_stream_sym(&sk, &kid, &mut src, &mut dst, &aad, suite_id, chunk_size)?)
+    Ok(seal_stream_sym(
+        &sk, &kid, &mut src, &mut dst, &aad, suite_id, chunk_size,
+    )?)
 }
 
 /// True `O(1)` (~64 KiB RAM) transactional file decryption (atomic 0600 staging -> rename).
@@ -546,7 +575,14 @@ pub fn ffi_seal_file_kem(
 ) -> Result<u64, MsPqvError> {
     let mut src = std::io::BufReader::new(std::fs::File::open(src_path).map_err(Error::Io)?);
     let mut dst = std::io::BufWriter::new(std::fs::File::create(dst_path).map_err(Error::Io)?);
-    Ok(seal_stream_kem(&recipient_mqk1, &mut src, &mut dst, &aad, suite_id, chunk_size)?)
+    Ok(seal_stream_kem(
+        &recipient_mqk1,
+        &mut src,
+        &mut dst,
+        &aad,
+        suite_id,
+        chunk_size,
+    )?)
 }
 
 #[uniffi::export]
@@ -642,8 +678,21 @@ mod tests {
     #[test]
     fn test_ffi_roundtrip_all_primitives() {
         let kp = ffi_kem_generate(1).unwrap();
-        let env = ffi_seal_kem(kp.public_blob.clone(), b"hello-mobile".to_vec(), b"aad".to_vec(), 0x0101, true).unwrap();
-        let pt = ffi_open_kem(kp.secret_blob, env, b"aad".to_vec(), FfiPolicy::MulverseVault).unwrap();
+        let env = ffi_seal_kem(
+            kp.public_blob.clone(),
+            b"hello-mobile".to_vec(),
+            b"aad".to_vec(),
+            0x0101,
+            true,
+        )
+        .unwrap();
+        let pt = ffi_open_kem(
+            kp.secret_blob,
+            env,
+            b"aad".to_vec(),
+            FfiPolicy::MulverseVault,
+        )
+        .unwrap();
         assert_eq!(pt, b"hello-mobile");
 
         let sk = ffi_sig_generate(0x0301).unwrap();

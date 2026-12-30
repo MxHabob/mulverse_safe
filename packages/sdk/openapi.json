@@ -877,14 +877,16 @@
         },
         "responses": {
           "200": {
-            "description": "Zero-knowledge encrypted vault items",
+            "description": "Zero-knowledge encrypted vault items & signed monotonic vault head",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/VaultSyncResponse" }
               }
             }
           },
-          "401": { "description": "Unauthorized" }
+          "400": { "description": "Invalid signed vault head" },
+          "401": { "description": "Unauthorized" },
+          "409": { "description": "Multi-device epoch or version conflict" }
         }
       }
     },
@@ -1316,6 +1318,8 @@
         "type": "object",
         "required": ["plan_id", "status", "unlock_at", "owner_was_active"],
         "properties": {
+          "manifest_json": { "type": "string", "nullable": true },
+          "manifest_mqg1": { "type": "string", "nullable": true },
           "owner_was_active": { "type": "boolean" },
           "plan_id": { "type": "string" },
           "share_c_ciphertext": { "type": "string", "nullable": true },
@@ -1400,6 +1404,8 @@
             "type": "string",
             "format": "date-time"
           },
+          "manifest_json": { "type": "string", "nullable": true },
+          "manifest_mqg1": { "type": "string", "nullable": true },
           "mode": { "type": "string" },
           "pending_requests": {
             "type": "array",
@@ -1724,6 +1730,8 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/LegacyHeirSetupItem" }
           },
+          "manifest_json": { "type": "string", "nullable": true },
+          "manifest_mqg1": { "type": "string", "nullable": true },
           "mode": { "type": "string" },
           "share_c_ciphertext": { "type": "string", "nullable": true },
           "silence_days": {
@@ -1758,7 +1766,20 @@
           "published_at": { "type": "string", "format": "date-time" },
           "rules_count": { "type": "integer", "format": "int32", "minimum": 0 },
           "signature_ed25519": { "type": "string" },
+          "signature_mqg1": { "type": "string", "nullable": true },
+          "verification_key_mqv1": { "type": "string", "nullable": true },
           "version": { "type": "string" }
+        }
+      },
+      "SignedVaultHeadDto": {
+        "type": "object",
+        "required": ["head", "mqg1_signature_hex"],
+        "properties": {
+          "head": { "$ref": "#/components/schemas/VaultStateHeadDto" },
+          "mqg1_signature_hex": {
+            "type": "string",
+            "description": "Hex-encoded `MQG1` hybrid signature (`Ed25519 + ML-DSA-65/87`) over canonical head bytes."
+          }
         }
       },
       "SwitchOrganizationRequest": {
@@ -1831,23 +1852,74 @@
           "version": { "type": "integer", "format": "int64" }
         }
       },
+      "VaultStateHeadDto": {
+        "type": "object",
+        "required": [
+          "org_id",
+          "user_id",
+          "vault_id",
+          "vault_epoch",
+          "key_version",
+          "item_count",
+          "merkle_root_hex",
+          "updated_at_unix"
+        ],
+        "properties": {
+          "item_count": { "type": "integer", "format": "int64", "minimum": 0 },
+          "key_version": { "type": "integer", "format": "int32", "minimum": 0 },
+          "merkle_root_hex": {
+            "type": "string",
+            "description": "64-char hex-encoded 32-byte SHA-256 Merkle root over encrypted vault items."
+          },
+          "org_id": { "type": "string", "format": "uuid" },
+          "updated_at_unix": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "user_id": { "type": "string", "format": "uuid" },
+          "vault_epoch": { "type": "integer", "format": "int64", "minimum": 0 },
+          "vault_id": { "type": "string", "format": "uuid" }
+        }
+      },
       "VaultSyncRequest": {
         "type": "object",
         "required": ["items"],
         "properties": {
+          "expected_epoch": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "minimum": 0
+          },
+          "identity_mqv1_hex": { "type": "string", "nullable": true },
           "items": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/VaultItemDto" }
+          },
+          "signed_vault_head": {
+            "allOf": [{ "$ref": "#/components/schemas/SignedVaultHeadDto" }],
+            "nullable": true
           }
         }
       },
       "VaultSyncResponse": {
         "type": "object",
-        "required": ["items"],
+        "required": ["server_epoch", "items"],
         "properties": {
+          "identity_mqv1_hex": { "type": "string", "nullable": true },
           "items": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/VaultItemDto" }
+          },
+          "server_epoch": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "signed_vault_head": {
+            "allOf": [{ "$ref": "#/components/schemas/SignedVaultHeadDto" }],
+            "nullable": true
           }
         }
       },

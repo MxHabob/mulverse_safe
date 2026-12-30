@@ -139,10 +139,13 @@ export function getOptionalNativeMsPqvModule(): NativeMsPqvModule | null {
       return g.expo.modules.MsPqvNative;
     }
     // Expo SDK 52+ / 58 autolinked native module lookup via expo-modules-core.
-    const req = (globalThis as unknown as { require?: (id: string) => unknown }).require;
+    const req = (globalThis as unknown as { require?: (id: string) => unknown })
+      .require;
     if (typeof req === "function") {
       const core = req("expo-modules-core") as {
-        requireOptionalNativeModule?: (name: string) => NativeMsPqvModule | null;
+        requireOptionalNativeModule?: (
+          name: string,
+        ) => NativeMsPqvModule | null;
       };
       if (typeof core?.requireOptionalNativeModule === "function") {
         return core.requireOptionalNativeModule("MsPqvNative") ?? null;

@@ -19,9 +19,7 @@
     not(test),
     not(ms_pqv_allow_release_testkit)
 ))]
-compile_error!(
-    "ms-pqv-core feature `testkit` MUST NEVER be enabled in production release builds"
-);
+compile_error!("ms-pqv-core feature `testkit` MUST NEVER be enabled in production release builds");
 
 pub mod aead;
 pub mod envelope;
@@ -41,11 +39,11 @@ pub mod testkit;
 
 pub use error::{Error, Result};
 pub use kem::{HybridKem, KemFamily};
-pub use secrecy::{ExposeSecret, SecretBox, SecretSlice};
 pub use password::{
     Argon2Profile, DerivedVaultKeys, PROFILE_DESKTOP_STANDARD, PROFILE_MOBILE_HIGH,
     PROFILE_MOBILE_STANDARD, VaultRootBundle,
 };
+pub use secrecy::{ExposeSecret, SecretBox, SecretSlice};
 pub use shamir::ShamirShare;
 pub use signing::{HybridSigner, SignOptions, VerifiedMetadata, VerifyContext};
 #[cfg(feature = "std")]

@@ -42,7 +42,10 @@ import {
 } from "./index.ts";
 
 const vectors = JSON.parse(
-  readFileSync(new URL("../vectors/ms_pqv_v1_vectors.json", import.meta.url), "utf8"),
+  readFileSync(
+    new URL("../vectors/ms_pqv_v1_vectors.json", import.meta.url),
+    "utf8",
+  ),
 );
 
 beforeAll(async () => {
@@ -59,10 +62,12 @@ describe("@mulverse/ms-pqv WASM Cross-Language Conformance", () => {
 
   test("verifies deterministic KEM/Sig keys and opens all Python/OpenSSL MQN1 vectors", () => {
     const xwMqd1 = hexToBytes(vectors.keys.kem_xwing.mqd1);
-    expect(bytesToHex(kemPublicFromSecret(xwMqd1))).toBe(vectors.keys.kem_xwing.mqk1);
-    expect(bytesToHex(kemRecipientId(hexToBytes(vectors.keys.kem_xwing.mqk1)))).toBe(
-      vectors.keys.kem_xwing.rid,
+    expect(bytesToHex(kemPublicFromSecret(xwMqd1))).toBe(
+      vectors.keys.kem_xwing.mqk1,
     );
+    expect(
+      bytesToHex(kemRecipientId(hexToBytes(vectors.keys.kem_xwing.mqk1))),
+    ).toBe(vectors.keys.kem_xwing.rid);
 
     for (const c of vectors.mqn1_sym) {
       const pt = openSym(hexToBytes(c.sym_key), hexToBytes(c.envelope), {
@@ -132,10 +137,18 @@ describe("@mulverse/ms-pqv WASM Cross-Language Conformance", () => {
     expect(bytesToHex(derived.userKemMqk1)).toBe(vrb.derived_user_kem_mqk1);
 
     const codes = vectors.mqp1.printable_codes;
-    expect(encodeAccountSecretKey(hexToBytes(codes.ask_hex))).toBe(codes.ask_code);
-    expect(bytesToHex(decodeAccountSecretKey(codes.ask_code))).toBe(codes.ask_hex);
-    expect(encodeRecoverySecret(hexToBytes(codes.recovery_hex))).toBe(codes.recovery_code);
-    expect(bytesToHex(decodeRecoverySecret(codes.recovery_code))).toBe(codes.recovery_hex);
+    expect(encodeAccountSecretKey(hexToBytes(codes.ask_hex))).toBe(
+      codes.ask_code,
+    );
+    expect(bytesToHex(decodeAccountSecretKey(codes.ask_code))).toBe(
+      codes.ask_hex,
+    );
+    expect(encodeRecoverySecret(hexToBytes(codes.recovery_hex))).toBe(
+      codes.recovery_code,
+    );
+    expect(bytesToHex(decodeRecoverySecret(codes.recovery_code))).toBe(
+      codes.recovery_hex,
+    );
 
     const pa = vectors.mqp1.portable_with_ask;
     expect(
@@ -172,9 +185,13 @@ describe("@mulverse/ms-pqv WASM Cross-Language Conformance", () => {
 
   test("verifies MQC1 streaming, automatic 64 KiB vault handoff, and MQH1 Shamir 2-of-3", () => {
     const kc = vectors.mqc1.kem_case;
-    const decKem = openStreamKemTwoPass(hexToBytes(kc.mqd1), hexToBytes(kc.stream_blob), {
-      aad: hexToBytes(kc.aad),
-    });
+    const decKem = openStreamKemTwoPass(
+      hexToBytes(kc.mqd1),
+      hexToBytes(kc.stream_blob),
+      {
+        aad: hexToBytes(kc.aad),
+      },
+    );
     expect(decKem.length).toBe(kc.plaintext_len);
 
     // Automatic vault handoff (> 65,532 B -> MQC1)
@@ -182,7 +199,13 @@ describe("@mulverse/ms-pqv WASM Cross-Language Conformance", () => {
     const sk = randomBytes(32);
     const kid = randomBytes(8);
     const big = randomBytes(70_000);
-    const wrappedBig = sealVaultPayload(ik, sk, kid, big, new TextEncoder().encode("att=1"));
+    const wrappedBig = sealVaultPayload(
+      ik,
+      sk,
+      kid,
+      big,
+      new TextEncoder().encode("att=1"),
+    );
     expect(new TextDecoder().decode(wrappedBig.slice(0, 4))).toBe("MQC1");
     expect(
       openVaultPayload(ik, sk, wrappedBig, {
@@ -196,14 +219,21 @@ describe("@mulverse/ms-pqv WASM Cross-Language Conformance", () => {
     const sh = vectors.mqh1_shamir;
     const blobs = sh.shares.map((s: { mqh1: string }) => hexToBytes(s.mqh1));
     expect(bytesToHex(shamirCombine([blobs[0], blobs[2]]))).toBe(sh.secret);
-    expect(bytesToHex(shamirShareCommitment(blobs[0]))).toBe(sh.shares[0].commitment);
+    expect(bytesToHex(shamirShareCommitment(blobs[0]))).toBe(
+      sh.shares[0].commitment,
+    );
     expect(shamirEncodeShareCode(blobs[0])).toBe(sh.shares[0].printable_code);
-    expect(bytesToHex(shamirDecodeShareCode(sh.shares[0].printable_code))).toBe(sh.shares[0].mqh1);
+    expect(bytesToHex(shamirDecodeShareCode(sh.shares[0].printable_code))).toBe(
+      sh.shares[0].mqh1,
+    );
 
     const freshSec = randomBytes(32);
     const freshShares = shamirSplit(freshSec, 2, 3);
     expect(
-      shamirCombineCodes([freshShares[0]!.printableCode, freshShares[1]!.printableCode]),
+      shamirCombineCodes([
+        freshShares[0]!.printableCode,
+        freshShares[1]!.printableCode,
+      ]),
     ).toEqual(freshSec);
   });
 
@@ -286,7 +316,9 @@ describe("@mulverse/ms-pqv WASM Cross-Language Conformance", () => {
       suiteId: Suites.MQN1_COMPOSITE1024_XCHACHA20,
       bucketPadding: true,
     });
-    expect(openKem(kp.secretBlob, env, { policy: "high_assurance" })).toEqual(msg);
+    expect(openKem(kp.secretBlob, env, { policy: "high_assurance" })).toEqual(
+      msg,
+    );
 
     const p = sealPortable("Strong-WASM-Pass!", msg, {
       accountSecretKey: randomBytes(32),

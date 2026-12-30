@@ -88,12 +88,7 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
 
     // Vault epoch conflict & rollback rejection (HTTP 409) + persisted SignedVaultHead (`MQG1`)
     let conflict = vault
-        .sync_vault_checked(
-            session.user_id,
-            session.organization_id,
-            Some(99),
-            vec![],
-        )
+        .sync_vault_checked(session.user_id, session.organization_id, Some(99), vec![])
         .await;
     assert!(matches!(
         conflict,
@@ -115,7 +110,8 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
         merkle_root: [0xAB; 32],
         updated_at_unix: 1_798_000_000,
     };
-    let signed_head2 = safe_crypto::vault_head::sign_vault_head(&vault_signer, head2.clone()).unwrap();
+    let signed_head2 =
+        safe_crypto::vault_head::sign_vault_head(&vault_signer, head2.clone()).unwrap();
     let id_mqv1_hex = hex::encode(vault_signer.verification_blob());
     let synced_with_head = vault
         .sync_vault_with_head(
@@ -130,7 +126,10 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
         .unwrap();
     assert_eq!(synced_with_head.server_epoch, 2);
     assert!(synced_with_head.signed_vault_head.is_some());
-    assert_eq!(synced_with_head.identity_mqv1_hex.as_deref(), Some(id_mqv1_hex.as_str()));
+    assert_eq!(
+        synced_with_head.identity_mqv1_hex.as_deref(),
+        Some(id_mqv1_hex.as_str())
+    );
 
     // Rollback to epoch 1 or silent identity key swap MUST fail with 409 Conflict!
     let mut head1 = head2.clone();
@@ -270,12 +269,7 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
         .unwrap();
     legacy.revoke_plan(session.user_id, &plan.id).await.unwrap();
     let heir_session = auth
-        .register(
-            "heir@mulverse.com",
-            "HeirPass!2026",
-            "Heir One",
-            "Heir Org",
-        )
+        .register("heir@mulverse.com", "HeirPass!2026", "Heir One", "Heir Org")
         .await
         .unwrap();
     assert!(matches!(

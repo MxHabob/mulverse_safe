@@ -108,7 +108,10 @@ export default function MobileShieldHome() {
                 onPress={() => void openScanner()}
                 className="h-11 w-11 items-center justify-center rounded-xl"
               >
-                <Camera size={elderMode ? 24 : 20} color={theme.textSecondary} />
+                <Camera
+                  size={elderMode ? 24 : 20}
+                  color={theme.textSecondary}
+                />
               </Pressable>
               {elderMode ? (
                 <Pressable

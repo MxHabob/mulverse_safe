@@ -1187,7 +1187,8 @@ export const en: Record<TranslationKey, string> = {
     "We help you and your family check messages, links, and calls before taking action, so you can move forward with confidence.",
   safe_vision_desc_3:
     "Your passwords and private records stay protected with MS-PQ V1 encryption—built by Mulverse specifically to resist AI and quantum attacks—keeping your information safe and under your control.",
-  safe_vision_desc_4: "Practical protection, respected privacy, and daily simplicity.",
+  safe_vision_desc_4:
+    "Practical protection, respected privacy, and daily simplicity.",
   safe_vision_cta: "Visit Mulverse",
   safe_vision_later: "Close",
 
@@ -1198,7 +1199,8 @@ export const en: Record<TranslationKey, string> = {
   safe_browser_blocked_title: "Page blocked for your protection",
   safe_browser_blocked_desc:
     "Mulverse Cybersecurity Ecosystem detected scam or impersonation indicators in this link.",
-  safe_result_safe_summary: "Inspection complete — no threats or impersonation detected.",
+  safe_result_safe_summary:
+    "Inspection complete — no threats or impersonation detected.",
   safe_result_details_title: "Inspection Details",
   safe_result_domain_label: "Domain",
   safe_result_protocol_label: "Connection",
@@ -1220,21 +1222,26 @@ export const en: Record<TranslationKey, string> = {
   safe_home_security_center: "Protection Center",
   safe_center_title: "Advanced Protection Center",
   safe_center_call_shield: "Call Shield",
-  safe_center_call_shield_desc: "Screen and block scam calls and prefixes locally without sensitive permissions.",
+  safe_center_call_shield_desc:
+    "Screen and block scam calls and prefixes locally without sensitive permissions.",
   safe_center_enable_call_shield: "Enable Call Shield",
-  safe_center_block_prefix_placeholder: "Prefix or country code to block (e.g. +882)",
+  safe_center_block_prefix_placeholder:
+    "Prefix or country code to block (e.g. +882)",
   safe_center_block_prefix_add: "Block Prefix",
   safe_center_blocked_calls: "Blocked Calls",
   safe_center_notif_guard: "Message Notification Guard",
-  safe_center_notif_guard_desc: "Detect scam links and urgency tactics in WhatsApp, Telegram, and SMS notifications.",
+  safe_center_notif_guard_desc:
+    "Detect scam links and urgency tactics in WhatsApp, Telegram, and SMS notifications.",
   safe_center_enable_notif_guard: "Enable Notification Guard",
   safe_center_notif_empty: "No suspicious notifications detected yet.",
   safe_center_app_audit: "App Signature & Permission Audit",
-  safe_center_app_audit_desc: "Inspect SHA-256 signing fingerprints and sensitive permissions of installed apps.",
+  safe_center_app_audit_desc:
+    "Inspect SHA-256 signing fingerprints and sensitive permissions of installed apps.",
   safe_center_scan_apps: "Scan Installed Apps",
   safe_center_sensitive_perms: "sensitive permissions",
   safe_result_hold_dismiss: "Hold 3 seconds to dismiss warning & continue",
-  safe_result_pii_redacted: "Sensitive personal data was redacted locally before cloud check",
+  safe_result_pii_redacted:
+    "Sensitive personal data was redacted locally before cloud check",
   safe_profile_plan_title: "Plan & Enabled Modules",
   safe_profile_clear_cache: "Clear Local History & Cache",
   safe_profile_cache_cleared: "Local history and cache cleared.",
@@ -1257,7 +1264,8 @@ export const en: Record<TranslationKey, string> = {
     "Scanned locally offline (behavioral patterns only) — cloud verification unavailable.",
   safe_result_cloud_failed: "Unreachable (Offline)",
   safe_result_redirect_label: "Final Destination",
-  safe_result_redirect_mismatch: "Warning: Link redirects to a different domain",
+  safe_result_redirect_mismatch:
+    "Warning: Link redirects to a different domain",
   safe_result_action_verify_online: "Reconnect and re-scan before opening",
 
   safe_webview_invalid_url: "Invalid URL",

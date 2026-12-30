@@ -48,11 +48,23 @@ export default function SecurityCenterScreen() {
   }, []);
 
   useEffect(() => {
-    void refreshGuards();
+    let active = true;
+    void Promise.all([
+      fetchCallShieldStatus(),
+      fetchNotificationGuardState(),
+    ]).then(([callState, notifState]) => {
+      if (!active) return;
+      setCallShield(callState);
+      setNotifEnabled(notifState.enabled);
+      setNotifAlerts(notifState.alerts);
+    });
     const sub = AppState.addEventListener("change", (next) => {
       if (next === "active") void refreshGuards();
     });
-    return () => sub.remove();
+    return () => {
+      active = false;
+      sub.remove();
+    };
   }, [refreshGuards]);
 
   async function handleAddPrefix() {
@@ -248,9 +260,7 @@ export default function SecurityCenterScreen() {
                         numberOfLines={1}
                         className="text-xs text-muted-foreground font-mono"
                       >
-                        {app.sha256
-                          ? app.sha256.slice(0, 16)
-                          : app.packageName}
+                        {app.sha256 ? app.sha256.slice(0, 16) : app.packageName}
                       </Text>
                     </View>
                     <Badge variant={perms >= 3 ? "warning" : "secondary"}>

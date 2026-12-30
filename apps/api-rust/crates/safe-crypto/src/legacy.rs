@@ -3,9 +3,7 @@
 //! 2-of-3 Digital Legacy (`LegacyPolicyManifest`, `MQG1` signed commitments, and
 //! strict **Zero-Plaintext-Share-on-Server** enforcement).
 
-use ms_pqv::{
-    HybridSigner, LocalPolicy, SignOptions, VerifyContext, kdf, shamir, suites, verify,
-};
+use ms_pqv::{HybridSigner, LocalPolicy, SignOptions, VerifyContext, kdf, shamir, suites, verify};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
@@ -16,7 +14,9 @@ const MANIFEST_VERSION: u8 = 0x01;
 
 #[derive(Debug, Error)]
 pub enum LegacyCryptoError {
-    #[error("forbidden legacy mode: single_digital (server-held plaintext share) is permanently prohibited")]
+    #[error(
+        "forbidden legacy mode: single_digital (server-held plaintext share) is permanently prohibited"
+    )]
     ForbiddenServerPlaintextMode,
     #[error("server refused plaintext Shamir share material (zero-knowledge violation)")]
     PlaintextShareRejected,
@@ -33,7 +33,9 @@ pub fn validate_legacy_mode(mode: &str) -> Result<(), LegacyCryptoError> {
     match mode {
         "single_paper" | "dual_heir" | "heir_kem_2of3" => Ok(()),
         "single_digital" => Err(LegacyCryptoError::ForbiddenServerPlaintextMode),
-        _ => Err(LegacyCryptoError::InvalidManifest("unsupported legacy mode")),
+        _ => Err(LegacyCryptoError::InvalidManifest(
+            "unsupported legacy mode",
+        )),
     }
 }
 
@@ -59,7 +61,8 @@ pub fn reject_plaintext_share_on_server(
             || upper.starts_with("MSPQV-SH1-")
             || upper.starts_with("MSPQVSH1")
             || trimmed.starts_with("MQH1")
-            || upper.starts_with("4D514831") // hex("MQH1")
+            || upper.starts_with("4D514831")
+        // hex("MQH1")
         {
             return Err(LegacyCryptoError::PlaintextShareRejected);
         }

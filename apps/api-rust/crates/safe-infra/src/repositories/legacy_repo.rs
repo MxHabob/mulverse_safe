@@ -139,11 +139,8 @@ impl LegacyRepository {
     ) -> Result<LegacyPlanDto, RepoError> {
         // Zero-Knowledge 2-of-3 invariant: permanently prohibit `single_digital`
         // and reject any plaintext Shamir share (`MQH1`, `MSPQV-SH1`, `MVL1`).
-        safe_crypto::legacy::reject_plaintext_share_on_server(
-            &mode,
-            share_c_ciphertext.as_deref(),
-        )
-        .map_err(|e| RepoError::Validation(e.to_string()))?;
+        safe_crypto::legacy::reject_plaintext_share_on_server(&mode, share_c_ciphertext.as_deref())
+            .map_err(|e| RepoError::Validation(e.to_string()))?;
 
         if heirs.is_empty() {
             return Err(RepoError::Validation(
@@ -703,16 +700,8 @@ impl LegacyRepository {
             } else {
                 None
             },
-            manifest_json: if is_ready {
-                plan.manifest_json
-            } else {
-                None
-            },
-            manifest_mqg1: if is_ready {
-                plan.manifest_mqg1
-            } else {
-                None
-            },
+            manifest_json: if is_ready { plan.manifest_json } else { None },
+            manifest_mqg1: if is_ready { plan.manifest_mqg1 } else { None },
         })
     }
 }

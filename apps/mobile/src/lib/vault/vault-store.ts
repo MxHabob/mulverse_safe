@@ -171,7 +171,9 @@ export async function getOrCreateVaultItemSyncKey(): Promise<{
       });
     }
   }
-  const keyId = new Uint8Array([0x4d, 0x53, 0x56, 0x54, 0x00, 0x00, 0x00, 0x01]);
+  const keyId = new Uint8Array([
+    0x4d, 0x53, 0x56, 0x54, 0x00, 0x00, 0x00, 0x01,
+  ]);
   return { key: bytes, keyId };
 }
 
@@ -182,7 +184,9 @@ export async function getLocalVaultEpochAnchor(): Promise<number> {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 }
 
-export async function advanceLocalVaultEpochAnchor(epoch: number): Promise<void> {
+export async function advanceLocalVaultEpochAnchor(
+  epoch: number,
+): Promise<void> {
   if (!(await SecureStore.isAvailableAsync())) return;
   const current = await getLocalVaultEpochAnchor();
   if (epoch > current) {

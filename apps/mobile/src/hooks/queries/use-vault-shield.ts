@@ -301,7 +301,11 @@ export function useVaultShield(options?: { section?: VaultSection }) {
           return btoa(bin);
         };
 
-        const rawRecords: Array<{ id: string; kind: string; payload: unknown }> = [
+        const rawRecords: Array<{
+          id: string;
+          kind: string;
+          payload: unknown;
+        }> = [
           ...allCreds.map((c) => ({ id: c.id, kind: "password", payload: c })),
           ...allNotes.map((n) => ({ id: n.id, kind: "note", payload: n })),
           ...allTotp.map((a) => ({ id: a.id, kind: "totp", payload: a })),
@@ -340,7 +344,9 @@ export function useVaultShield(options?: { section?: VaultSection }) {
               toast.success(t("safe_vault_sync_done"));
             },
             onError: (err) => {
-              toast.error(err instanceof Error ? err.message : t("common_error"));
+              toast.error(
+                err instanceof Error ? err.message : t("common_error"),
+              );
             },
           },
         );
@@ -392,7 +398,7 @@ export function useVaultShield(options?: { section?: VaultSection }) {
   useEffect(() => {
     if (!params.create || !params.ts) return;
     if (options?.section === "totp") {
-      void openTotpScanner();
+      queueMicrotask(() => void openTotpScanner());
     } else if (options?.section === "notes") {
       if (!unlocked) {
         void authenticateVault(t("safe_vault_unlock_prompt")).then((ok) => {
@@ -402,7 +408,7 @@ export function useVaultShield(options?: { section?: VaultSection }) {
           }
         });
       } else {
-        setAddingNote(true);
+        queueMicrotask(() => setAddingNote(true));
       }
     }
   }, [

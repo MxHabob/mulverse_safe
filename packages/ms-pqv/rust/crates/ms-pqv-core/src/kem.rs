@@ -111,7 +111,12 @@ fn xwing_expand_seed(seed: &[u8; 32]) -> (DecapsulationKey768, X25519StaticSecre
     (dk_m, sk_x)
 }
 
-fn xwing_combine(ss_m: &[u8; 32], ss_x: &[u8; 32], ct_x: &[u8; 32], pk_x: &[u8; 32]) -> Zeroizing<[u8; 32]> {
+fn xwing_combine(
+    ss_m: &[u8; 32],
+    ss_x: &[u8; 32],
+    ct_x: &[u8; 32],
+    pk_x: &[u8; 32],
+) -> Zeroizing<[u8; 32]> {
     let mut hasher = Sha3_256::new();
     Digest::update(&mut hasher, ss_m);
     Digest::update(&mut hasher, ss_x);
@@ -170,7 +175,12 @@ pub fn xwing_decapsulate_raw(seed: &[u8; 32], ct: &[u8]) -> Result<Zeroizing<[u8
         return Err(Error::DecryptionFailed);
     }
     let pk_x = X25519PublicKey::from(&sk_x);
-    Ok(xwing_combine(&ss_m, shared_x.as_bytes(), &ct_x_arr, pk_x.as_bytes()))
+    Ok(xwing_combine(
+        &ss_m,
+        shared_x.as_bytes(),
+        &ct_x_arr,
+        pk_x.as_bytes(),
+    ))
 }
 
 /// NON-PRODUCTION ONLY: deterministic raw X-Wing encapsulation for official CFRG draft-11 KATs.
@@ -270,7 +280,8 @@ pub fn encapsulate_to_wire(mqk1_blob: &[u8]) -> Result<WireEncapsulation> {
 
     match family {
         KemFamily::XWing => {
-            let pk_m_arr: [u8; MLKEM768_PK_LEN] = pk_raw[..MLKEM768_PK_LEN].try_into().expect("1184");
+            let pk_m_arr: [u8; MLKEM768_PK_LEN] =
+                pk_raw[..MLKEM768_PK_LEN].try_into().expect("1184");
             let pk_x_arr: [u8; 32] = pk_raw[MLKEM768_PK_LEN..].try_into().expect("32");
 
             let ek_m = EncapsulationKey768::new(&Array::from(pk_m_arr))

@@ -180,7 +180,13 @@ fn mqp1_commit(
         .to_be_bytes();
     hmac_sha256_parts(
         commit_key,
-        &[DOM_MQP1_COMMIT, header_bytes, aad_hash, &ct_len_be, ct_and_tag],
+        &[
+            DOM_MQP1_COMMIT,
+            header_bytes,
+            aad_hash,
+            &ct_len_be,
+            ct_and_tag,
+        ],
     )
 }
 
@@ -230,7 +236,11 @@ pub(crate) fn seal_portable_with_salt(
         PROTOCOL_ABS_MAX_ARGON2_MEMORY_KIB,
     )?;
 
-    let mut flags = if bucket_padding { FLAG_BUCKET_PADDED } else { 0 };
+    let mut flags = if bucket_padding {
+        FLAG_BUCKET_PADDED
+    } else {
+        0
+    };
     if account_secret_key.is_some() {
         flags |= FLAG_HAS_SECRET_KEY;
     }
@@ -439,7 +449,11 @@ pub(crate) fn seal_device_local_with_salt(
     let aead_alg =
         local_aead(suite_id).ok_or(Error::InvalidInput("unknown MQP1-DeviceLocal suite_id"))?;
 
-    let mut flags = if bucket_padding { FLAG_BUCKET_PADDED } else { 0 };
+    let mut flags = if bucket_padding {
+        FLAG_BUCKET_PADDED
+    } else {
+        0
+    };
     let mut ikm_buf = Zeroizing::new([0u8; 64]);
     let ikm: &[u8] = if let Some(us) = unlock_secret {
         flags |= FLAG_HAS_UNLOCK_SECRET;
@@ -532,8 +546,11 @@ pub fn open_device_local(
         return Err(Error::DecryptionFailed);
     }
 
-    let ct_len = u32::from_be_bytes(blob[LOCAL_HEADER_LEN..LOCAL_HEADER_LEN + 4].try_into().expect("4"))
-        as usize;
+    let ct_len = u32::from_be_bytes(
+        blob[LOCAL_HEADER_LEN..LOCAL_HEADER_LEN + 4]
+            .try_into()
+            .expect("4"),
+    ) as usize;
     let expected_total = (LOCAL_HEADER_LEN + 4)
         .checked_add(ct_len)
         .and_then(|v| v.checked_add(32))
@@ -618,7 +635,11 @@ pub(crate) fn seal_recovery_with_salt(
 ) -> Result<Vec<u8>> {
     let aead_alg =
         recovery_aead(suite_id).ok_or(Error::InvalidInput("unknown MQP1-Recovery suite_id"))?;
-    let flags = if bucket_padding { FLAG_BUCKET_PADDED } else { 0 };
+    let flags = if bucket_padding {
+        FLAG_BUCKET_PADDED
+    } else {
+        0
+    };
 
     let mut header = [0u8; RECOVERY_HEADER_LEN];
     header[0..4].copy_from_slice(&MAGIC_MQP1);
@@ -867,7 +888,11 @@ fn decode_checksummed_32(
     domain: &[u8],
     code: &str,
 ) -> Result<Zeroizing<[u8; 32]>> {
-    let body = normalize_code_body(code, expected_prefix_no_hyphen, "invalid secret code prefix")?;
+    let body = normalize_code_body(
+        code,
+        expected_prefix_no_hyphen,
+        "invalid secret code prefix",
+    )?;
     if body.len() != 58 {
         return Err(Error::InvalidFormat("invalid secret code length"));
     }

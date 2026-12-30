@@ -5,14 +5,8 @@
 //! Compile-blocked in production release builds (`not(debug_assertions)` and `not(test)`).
 //! Production code MUST NEVER use caller-supplied randomness.
 
-#[cfg(all(
-    not(debug_assertions),
-    not(test),
-    not(ms_pqv_allow_release_testkit)
-))]
-compile_error!(
-    "ms-pqv-core feature `testkit` MUST NEVER be enabled in production release builds"
-);
+#[cfg(all(not(debug_assertions), not(test), not(ms_pqv_allow_release_testkit)))]
+compile_error!("ms-pqv-core feature `testkit` MUST NEVER be enabled in production release builds");
 
 use std::io::{Read, Write};
 
@@ -45,7 +39,15 @@ pub fn deterministic_seal_sym(
     suite_id: u16,
     bucket_padding: bool,
 ) -> Result<Vec<u8>> {
-    envelope::seal_sym_with_salt(sym_key, key_id, plaintext, aad, suite_id, bucket_padding, salt)
+    envelope::seal_sym_with_salt(
+        sym_key,
+        key_id,
+        plaintext,
+        aad,
+        suite_id,
+        bucket_padding,
+        salt,
+    )
 }
 
 /// Deterministic `MQP1-Portable` seal with explicit salt (conformance tests only).

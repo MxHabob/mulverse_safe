@@ -152,7 +152,7 @@ export function useDigitalLegacy() {
         mode,
         wrapped_vmk: wrapped.ciphertext,
         wrapped_vmk_nonce: wrapped.nonce,
-        share_c_ciphertext: mode === "single_digital" ? shareC : null,
+        share_c_ciphertext: null,
         silence_days: silenceDays,
         grace_hours: 72,
         heirs,
@@ -197,7 +197,11 @@ export function useDigitalLegacy() {
   const requestUnlockMutation = useMutation({
     mutationFn: async (planId: string) => {
       const res = await legacyApi.requestUnlock(planId);
-      if (res.status === "approved" && res.wrapped_vmk && res.wrapped_vmk_nonce) {
+      if (
+        res.status === "approved" &&
+        res.wrapped_vmk &&
+        res.wrapped_vmk_nonce
+      ) {
         setClaimedPayload({
           planId: res.plan_id,
           wrappedVmk: res.wrapped_vmk,
@@ -224,7 +228,11 @@ export function useDigitalLegacy() {
   const claimShareMutation = useMutation({
     mutationFn: async (planId: string) => {
       const res = await legacyApi.claimShare(planId);
-      if (res.status === "approved" && res.wrapped_vmk && res.wrapped_vmk_nonce) {
+      if (
+        res.status === "approved" &&
+        res.wrapped_vmk &&
+        res.wrapped_vmk_nonce
+      ) {
         setClaimedPayload({
           planId: res.plan_id,
           wrappedVmk: res.wrapped_vmk,

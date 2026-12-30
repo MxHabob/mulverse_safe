@@ -55,7 +55,10 @@ fn test_transactional_stream_atomic_commit_and_failure_cleanup() {
     {
         use std::os::unix::fs::PermissionsExt;
         let mode = std::fs::metadata(&dest).unwrap().permissions().mode() & 0o777;
-        assert_eq!(mode, 0o600, "transactional staging output MUST be mode 0600");
+        assert_eq!(
+            mode, 0o600,
+            "transactional staging output MUST be mode 0600"
+        );
     }
 
     // 2. Failure path (truncated stream): MUST NOT create target or leave temp file behind!
@@ -71,12 +74,18 @@ fn test_transactional_stream_atomic_commit_and_failure_cleanup() {
     )
     .unwrap_err();
     assert!(matches!(err, Error::DecryptionFailed));
-    assert!(!bad_dest.exists(), "failed transactional stream MUST NOT create dest");
+    assert!(
+        !bad_dest.exists(),
+        "failed transactional stream MUST NOT create dest"
+    );
 
     // Verify no stale `.mspqv.tmp.` files remain in dir
     for entry in std::fs::read_dir(&dir).unwrap() {
         let name = entry.unwrap().file_name().to_string_lossy().into_owned();
-        assert!(!name.contains(".mspqv.tmp."), "stale temp file left behind: {name}");
+        assert!(
+            !name.contains(".mspqv.tmp."),
+            "stale temp file left behind: {name}"
+        );
     }
 
     let _ = std::fs::remove_dir_all(&dir);
@@ -94,9 +103,15 @@ fn test_vault_payload_auto_handoff_at_64kib_boundary() {
     let blob_small =
         seal_vault_payload_default(&item_key, &stream_key, &kid, &exact, b"item=max").unwrap();
     assert_eq!(&blob_small[..4], &suites::MAGIC_MQN1);
-    let open_small =
-        open_vault_payload(&item_key, &stream_key, &blob_small, Some(&kid), b"item=max", &policy)
-            .unwrap();
+    let open_small = open_vault_payload(
+        &item_key,
+        &stream_key,
+        &blob_small,
+        Some(&kid),
+        b"item=max",
+        &policy,
+    )
+    .unwrap();
     assert_eq!(open_small.as_slice(), exact.as_slice());
 
     // MAX_BUCKET_PLAINTEXT + 1 (65,533 B) -> MQC1-Sym
@@ -104,9 +119,15 @@ fn test_vault_payload_auto_handoff_at_64kib_boundary() {
     let blob_big =
         seal_vault_payload_default(&item_key, &stream_key, &kid, &over, b"item=big").unwrap();
     assert_eq!(&blob_big[..4], &suites::MAGIC_MQC1);
-    let open_big =
-        open_vault_payload(&item_key, &stream_key, &blob_big, Some(&kid), b"item=big", &policy)
-            .unwrap();
+    let open_big = open_vault_payload(
+        &item_key,
+        &stream_key,
+        &blob_big,
+        Some(&kid),
+        b"item=big",
+        &policy,
+    )
+    .unwrap();
     assert_eq!(open_big.as_slice(), over.as_slice());
 }
 
@@ -282,7 +303,8 @@ fn test_bidirectional_rust_to_python_openssl_interop() {
         key_version: 1,
         vault_root_key: *generate_random_secret_32().unwrap(),
     };
-    let derived = derive_vault_keys(&vrb, suites::SUITE_MQG1_ED25519_MLDSA65, KemFamily::XWing).unwrap();
+    let derived =
+        derive_vault_keys(&vrb, suites::SUITE_MQG1_ED25519_MLDSA65, KemFamily::XWing).unwrap();
     let vrb_bytes = vrb.encode().unwrap();
     let mqp_portable = seal_portable(
         b"Rust-Inter0p-Pass!",
@@ -344,7 +366,12 @@ fn test_bidirectional_rust_to_python_openssl_interop() {
 
     let legacy_sec = generate_random_secret_32().unwrap();
     let shares = split_secret(&*legacy_sec, 2, 3).unwrap();
-    assert_eq!(combine_shares(&[&shares[0], &shares[2]]).unwrap().as_slice(), legacy_sec.as_slice());
+    assert_eq!(
+        combine_shares(&[&shares[0], &shares[2]])
+            .unwrap()
+            .as_slice(),
+        legacy_sec.as_slice()
+    );
 
     let payload = serde_json::json!({
         "kem_xwing_mqd1": hex::encode(&*kem_xwing.secret_blob()),
@@ -493,7 +520,9 @@ print("RUST_TO_PYTHON_OPENSSL_INTEROP_OK")
 #[test]
 fn test_verify_context_reexport_smoke() {
     let signer = HybridSigner::generate(suites::SUITE_MQG1_ED25519_MLDSA65).unwrap();
-    let sig = signer.sign(b"smoke", &SignOptions::new("smoke.test")).unwrap();
+    let sig = signer
+        .sign(b"smoke", &SignOptions::new("smoke.test"))
+        .unwrap();
     let meta = ms_pqv::verify(
         signer.verification_blob(),
         &sig,

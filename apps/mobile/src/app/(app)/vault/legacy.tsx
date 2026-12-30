@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
@@ -21,8 +21,10 @@ export default function VaultLegacyScreen() {
   const router = useRouter();
   const { isAuthenticated } = useAuth();
   const [section, setSection] = useState<"setup" | "claim">("setup");
-  const [bundleSheetOpen, setBundleSheetOpen] = useState(false);
-  const [unlockedSheetOpen, setUnlockedSheetOpen] = useState(false);
+  const [dismissedBundle, setDismissedBundle] = useState<object | null>(null);
+  const [dismissedUnlocked, setDismissedUnlocked] = useState<string | null>(
+    null,
+  );
 
   const {
     mode,
@@ -56,13 +58,10 @@ export default function VaultLegacyScreen() {
 
   useScreenCaptureGuard(true, "vault-legacy");
 
-  useEffect(() => {
-    if (generatedBundle) setBundleSheetOpen(true);
-  }, [generatedBundle]);
-
-  useEffect(() => {
-    if (unlockedExportJson) setUnlockedSheetOpen(true);
-  }, [unlockedExportJson]);
+  const bundleSheetOpen =
+    generatedBundle !== null && dismissedBundle !== generatedBundle;
+  const unlockedSheetOpen =
+    unlockedExportJson !== null && dismissedUnlocked !== unlockedExportJson;
 
   return (
     <View
@@ -103,10 +102,7 @@ export default function VaultLegacyScreen() {
 
           {section === "setup" ? (
             !isAuthenticated ? (
-              <Button
-                size="lg"
-                onPress={() => router.push("/(auth)/sign-in")}
-              >
+              <Button size="lg" onPress={() => router.push("/(auth)/sign-in")}>
                 <Text className="text-base font-semibold text-primary-foreground">
                   {t("safe_legacy_signin_to_add")}
                 </Text>
@@ -128,10 +124,13 @@ export default function VaultLegacyScreen() {
                   isLoadingPlan,
                   isSaving,
                   hasBundle: generatedBundle !== null,
-                  onCreatePlan: createPlan,
+                  onCreatePlan: () => {
+                    setDismissedBundle(null);
+                    createPlan();
+                  },
                   onRevokePlan: revokePlan,
                   onRejectRequest: rejectRequest,
-                  onOpenBundleSheet: () => setBundleSheetOpen(true),
+                  onOpenBundleSheet: () => setDismissedBundle(null),
                 }}
               />
             )
@@ -146,9 +145,11 @@ export default function VaultLegacyScreen() {
                 generatedBundle,
                 hasUnlockedExport: unlockedExportJson !== null,
                 onRequestUnlock: requestUnlock,
-                onCombineOffline: (vmk, nonce) =>
-                  void combineOffline(vmk, nonce),
-                onOpenUnlockedSheet: () => setUnlockedSheetOpen(true),
+                onCombineOffline: (vmk, nonce) => {
+                  setDismissedUnlocked(null);
+                  void combineOffline(vmk, nonce);
+                },
+                onOpenUnlockedSheet: () => setDismissedUnlocked(null),
               }}
             />
           )}
@@ -158,13 +159,13 @@ export default function VaultLegacyScreen() {
       <LegacyBundleSheet
         visible={bundleSheetOpen}
         bundle={generatedBundle}
-        onClose={() => setBundleSheetOpen(false)}
+        onClose={() => setDismissedBundle(generatedBundle)}
       />
 
       <LegacyUnlockedSheet
         visible={unlockedSheetOpen}
         json={unlockedExportJson}
-        onClose={() => setUnlockedSheetOpen(false)}
+        onClose={() => setDismissedUnlocked(unlockedExportJson)}
       />
     </View>
   );

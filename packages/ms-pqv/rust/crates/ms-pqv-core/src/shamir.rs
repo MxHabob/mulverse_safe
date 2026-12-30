@@ -89,7 +89,9 @@ impl ShamirShare {
             return Err(Error::InvalidInput("invalid Shamir threshold/total_shares"));
         }
         if !(1 <= self.share_index && self.share_index <= self.total_shares) {
-            return Err(Error::InvalidInput("share_index must be in 1..=total_shares"));
+            return Err(Error::InvalidInput(
+                "share_index must be in 1..=total_shares",
+            ));
         }
         let slen = self.share_bytes.len();
         if !(MIN_SECRET_LEN..=MAX_SECRET_LEN).contains(&slen) {
@@ -123,7 +125,9 @@ impl ShamirShare {
             return Err(Error::InvalidFormat("unsupported MQH1 version"));
         }
         if !(2 <= threshold && threshold <= total_shares) {
-            return Err(Error::InvalidFormat("invalid MQH1 threshold or total_shares"));
+            return Err(Error::InvalidFormat(
+                "invalid MQH1 threshold or total_shares",
+            ));
         }
         if !(1 <= share_index && share_index <= total_shares) {
             return Err(Error::InvalidFormat("invalid MQH1 share_index"));
@@ -167,7 +171,9 @@ pub(crate) fn split_secret_with_entropy(
     rand_coeffs: &[u8],
 ) -> Result<Vec<Zeroizing<Vec<u8>>>> {
     if !(MIN_SECRET_LEN..=MAX_SECRET_LEN).contains(&secret.len()) {
-        return Err(Error::InvalidInput("secret length must be in 16..=1024 bytes"));
+        return Err(Error::InvalidInput(
+            "secret length must be in 16..=1024 bytes",
+        ));
     }
     if !(2 <= threshold && threshold <= total_shares) {
         return Err(Error::InvalidInput(
@@ -177,7 +183,9 @@ pub(crate) fn split_secret_with_entropy(
     let degree_minus_zero = (threshold as usize) - 1;
     let expected_rand = secret.len() * degree_minus_zero;
     if rand_coeffs.len() != expected_rand {
-        return Err(Error::InvalidInput("invalid Shamir coefficient buffer length"));
+        return Err(Error::InvalidInput(
+            "invalid Shamir coefficient buffer length",
+        ));
     }
 
     let n = total_shares as usize;
@@ -218,7 +226,9 @@ pub fn split_secret(
     total_shares: u8,
 ) -> Result<Vec<Zeroizing<Vec<u8>>>> {
     if !(MIN_SECRET_LEN..=MAX_SECRET_LEN).contains(&secret.len()) {
-        return Err(Error::InvalidInput("secret length must be in 16..=1024 bytes"));
+        return Err(Error::InvalidInput(
+            "secret length must be in 16..=1024 bytes",
+        ));
     }
     if !(2 <= threshold && threshold <= total_shares) {
         return Err(Error::InvalidInput(

@@ -99,9 +99,7 @@ pub fn verify_offline_license(
     public_key_base64: &str,
     current_installation_id: &str,
 ) -> Result<bool, LicenseVerificationError> {
-    if signed_doc.v != 1
-        || (signed_doc.alg != "Ed25519" && signed_doc.alg != "MS-PQV-v1-MQG1")
-    {
+    if signed_doc.v != 1 || (signed_doc.alg != "Ed25519" && signed_doc.alg != "MS-PQV-v1-MQG1") {
         return Err(LicenseVerificationError::InvalidPayload);
     }
 

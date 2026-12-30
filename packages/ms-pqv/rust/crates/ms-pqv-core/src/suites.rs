@@ -104,9 +104,9 @@ pub const DOM_SHARE_CHECKSUM: &[u8] = b"MS-PQV-v1|share-checksum|";
 // ---------------------------------------------------------------------------
 
 pub const MAX_MQN1_UNPADDED_PLAINTEXT: usize = 16 * 1024 * 1024; // 16 MiB
-pub const OWASP_MIN_ARGON2_MEMORY_KIB: u32 = 19_456;             // 19 MiB
-pub const DEFAULT_MAX_ARGON2_MEMORY_KIB: u32 = 524_288;          // 512 MiB
-pub const PROTOCOL_ABS_MAX_ARGON2_MEMORY_KIB: u32 = 1_048_576;   // 1 GiB
+pub const OWASP_MIN_ARGON2_MEMORY_KIB: u32 = 19_456; // 19 MiB
+pub const DEFAULT_MAX_ARGON2_MEMORY_KIB: u32 = 524_288; // 512 MiB
+pub const PROTOCOL_ABS_MAX_ARGON2_MEMORY_KIB: u32 = 1_048_576; // 1 GiB
 
 /// Unconditionally reject reserved capability `MQR1` (`0xFF01`).
 #[inline]
@@ -212,7 +212,9 @@ impl LocalPolicy {
         if ok {
             Ok(())
         } else {
-            Err(Error::PolicyViolation("MQN1-KEM suite disallowed by LocalPolicy"))
+            Err(Error::PolicyViolation(
+                "MQN1-KEM suite disallowed by LocalPolicy",
+            ))
         }
     }
 
@@ -225,7 +227,9 @@ impl LocalPolicy {
         if ok {
             Ok(())
         } else {
-            Err(Error::PolicyViolation("MQN1-Sym suite disallowed by LocalPolicy"))
+            Err(Error::PolicyViolation(
+                "MQN1-Sym suite disallowed by LocalPolicy",
+            ))
         }
     }
 
@@ -238,7 +242,9 @@ impl LocalPolicy {
         if ok {
             Ok(())
         } else {
-            Err(Error::PolicyViolation("MQG1 signature suite disallowed by LocalPolicy"))
+            Err(Error::PolicyViolation(
+                "MQG1 signature suite disallowed by LocalPolicy",
+            ))
         }
     }
 
@@ -255,7 +261,9 @@ impl LocalPolicy {
         if ok {
             Ok(())
         } else {
-            Err(Error::PolicyViolation("MQP1 suite disallowed by LocalPolicy"))
+            Err(Error::PolicyViolation(
+                "MQP1 suite disallowed by LocalPolicy",
+            ))
         }
     }
 
@@ -276,7 +284,9 @@ impl LocalPolicy {
         if ok {
             Ok(())
         } else {
-            Err(Error::PolicyViolation("MQC1 suite disallowed by LocalPolicy"))
+            Err(Error::PolicyViolation(
+                "MQC1 suite disallowed by LocalPolicy",
+            ))
         }
     }
 }

@@ -80,7 +80,10 @@ mod tests {
             &LocalPolicy::mulverse_vault(),
         )
         .unwrap_err();
-        assert!(matches!(err, vault_head::VaultHeadError::InvalidSignature(_)));
+        assert!(matches!(
+            err,
+            vault_head::VaultHeadError::InvalidSignature(_)
+        ));
 
         // Server-side epoch conflict check (multi-device 409)
         assert!(matches!(
@@ -178,6 +181,9 @@ mod tests {
     async fn test_argon2_admission_gate_returns_429_when_full() {
         let gate = admission::Argon2AdmissionGate::new(1, 0);
         let _permit = gate.acquire().await.unwrap();
-        assert_eq!(gate.acquire().await.err(), Some(admission::AdmissionError::Busy429));
+        assert_eq!(
+            gate.acquire().await.err(),
+            Some(admission::AdmissionError::Busy429)
+        );
     }
 }

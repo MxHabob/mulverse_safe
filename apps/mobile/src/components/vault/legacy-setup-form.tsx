@@ -54,7 +54,6 @@ export function LegacySetupForm({
 
   const modes: { id: LegacyMode; label: string }[] = [
     { id: "single_paper", label: t("safe_legacy_mode_paper") },
-    { id: "single_digital", label: t("safe_legacy_mode_digital") },
     { id: "dual_heir", label: t("safe_legacy_mode_dual") },
   ];
 

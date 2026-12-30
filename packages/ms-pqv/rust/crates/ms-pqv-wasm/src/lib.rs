@@ -51,7 +51,10 @@ fn to_arr<const N: usize>(slice: &[u8], label: &str) -> Result<[u8; N], JsValue>
         .map_err(|_| JsValue::from_str(&format!("InvalidInput: {label} must be {N} bytes")))
 }
 
-fn to_opt_arr<const N: usize>(opt: Option<Vec<u8>>, label: &str) -> Result<Option<[u8; N]>, JsValue> {
+fn to_opt_arr<const N: usize>(
+    opt: Option<Vec<u8>>,
+    label: &str,
+) -> Result<Option<[u8; N]>, JsValue> {
     match opt {
         None => Ok(None),
         Some(v) => Ok(Some(to_arr::<N>(&v, label)?)),
@@ -125,7 +128,9 @@ impl WasmSigningKeypair {
 #[wasm_bindgen]
 pub fn random_bytes(len: usize) -> Result<Vec<u8>, JsValue> {
     if len > 1_048_576 {
-        return Err(JsValue::from_str("InvalidInput: random_bytes len exceeds 1 MiB"));
+        return Err(JsValue::from_str(
+            "InvalidInput: random_bytes len exceeds 1 MiB",
+        ));
     }
     let mut out = vec![0u8; len];
     kdf::fill_os_random(&mut out).map_err(map_err)?;
@@ -370,8 +375,16 @@ pub fn wasm_seal_device_local(
     let pep = Zeroizing::new(to_arr::<32>(device_pepper, "device_pepper")?);
     let did = to_arr::<16>(device_id, "device_id")?;
     let us = to_opt_arr::<32>(unlock_secret, "unlock_secret")?.map(Zeroizing::new);
-    seal_device_local(&pep, &did, plaintext, us.as_deref(), aad, suite_id, bucket_padding)
-        .map_err(map_err)
+    seal_device_local(
+        &pep,
+        &did,
+        plaintext,
+        us.as_deref(),
+        aad,
+        suite_id,
+        bucket_padding,
+    )
+    .map_err(map_err)
 }
 
 #[wasm_bindgen]
@@ -488,8 +501,16 @@ pub fn wasm_seal_stream_sym(
     let sk = Zeroizing::new(to_arr::<32>(sym_key, "sym_key")?);
     let kid = to_arr::<8>(key_id, "key_id")?;
     let mut out = Vec::new();
-    seal_stream_sym(&sk, &kid, &mut Cursor::new(plaintext), &mut out, aad, suite_id, chunk_size)
-        .map_err(map_err)?;
+    seal_stream_sym(
+        &sk,
+        &kid,
+        &mut Cursor::new(plaintext),
+        &mut out,
+        aad,
+        suite_id,
+        chunk_size,
+    )
+    .map_err(map_err)?;
     Ok(out)
 }
 
@@ -630,11 +651,9 @@ pub fn wasm_shamir_combine_hex_json(share_hexes_json: &str) -> Result<Vec<u8>, J
         .map_err(|_| JsValue::from_str("InvalidInput: expected JSON array of hex MQH1 blobs"))?;
     let mut blobs = Vec::with_capacity(hexes.len());
     for h in hexes {
-        blobs.push(
-            Zeroizing::new(
-                hex::decode(h).map_err(|_| JsValue::from_str("InvalidFormat: bad hex share"))?,
-            ),
-        );
+        blobs.push(Zeroizing::new(
+            hex::decode(h).map_err(|_| JsValue::from_str("InvalidFormat: bad hex share"))?,
+        ));
     }
     let refs: Vec<&[u8]> = blobs.iter().map(|b| b.as_slice()).collect();
     let out = combine_shares(&refs).map_err(map_err)?;

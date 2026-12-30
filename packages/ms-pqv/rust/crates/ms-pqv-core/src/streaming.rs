@@ -24,7 +24,9 @@ use crate::{
     envelope::{open_sym, seal_sym},
     error::{Error, Result},
     kdf::{ct_eq, fill_os_random, hkdf_sha512_multi, hmac_sha256_parts, sha256, sha256_parts},
-    kem::{HybridKem, KemFamily, encapsulate_to_wire, parse_public_blob, recipient_id_from_public_blob},
+    kem::{
+        HybridKem, KemFamily, encapsulate_to_wire, parse_public_blob, recipient_id_from_public_blob,
+    },
     padding::MAX_BUCKET_PLAINTEXT,
     suites::{
         DOM_MQC1_AAD, DOM_MQC1_CHAIN_INIT, DOM_MQC1_CHUNK, DOM_MQC1_CHUNK_COMMIT,
@@ -275,7 +277,13 @@ fn write_encrypted_chunks<R: Read, W: Write>(
             &buf[..cur_len],
             &tag,
         );
-        chain_state = chain_step(&keys.chain_commit_k, &chain_state, index, final_flag, &c_commit);
+        chain_state = chain_step(
+            &keys.chain_commit_k,
+            &chain_state,
+            index,
+            final_flag,
+            &c_commit,
+        );
 
         let ct_len = u32::try_from(cur_len + TAG_LEN).expect("chunk fits u32");
         let mut rec_hdr = [0u8; 5];
@@ -359,14 +367,8 @@ pub fn seal_stream_kem<R: Read, W: Write>(
 
     dst.write_all(&stream_header)?;
     dst.write_all(&hdr_commit)?;
-    let body_bytes = write_encrypted_chunks(
-        src,
-        dst,
-        aead_alg,
-        chunk_size as usize,
-        &stream_id,
-        &keys,
-    )?;
+    let body_bytes =
+        write_encrypted_chunks(src, dst, aead_alg, chunk_size as usize, &stream_id, &keys)?;
     Ok(stream_header.len() as u64 + 32 + body_bytes)
 }
 
@@ -408,14 +410,8 @@ pub(crate) fn seal_stream_sym_with_ids<R: Read, W: Write>(
 
     dst.write_all(&stream_header)?;
     dst.write_all(&hdr_commit)?;
-    let body_bytes = write_encrypted_chunks(
-        src,
-        dst,
-        aead_alg,
-        chunk_size as usize,
-        &stream_id,
-        &keys,
-    )?;
+    let body_bytes =
+        write_encrypted_chunks(src, dst, aead_alg, chunk_size as usize, &stream_id, &keys)?;
     Ok(stream_header.len() as u64 + 32 + body_bytes)
 }
 
@@ -514,8 +510,8 @@ fn parse_and_verify_header<R: Read>(
         let ss = priv_kem
             .decapsulate_wire(&ct_x, &ct_m)
             .map_err(|_| Error::DecryptionFailed)?;
-        let keys = derive_stream_master(&*ss, &stream_header)
-            .map_err(|_| Error::DecryptionFailed)?;
+        let keys =
+            derive_stream_master(&*ss, &stream_header).map_err(|_| Error::DecryptionFailed)?;
         let expected_hdr_commit = hmac_sha256_parts(
             &keys.header_commit_k,
             &[DOM_MQC1_HDR_COMMIT, &stream_header],
@@ -550,8 +546,8 @@ fn parse_and_verify_header<R: Read>(
         stream_header[..COMMON_PREFIX_LEN].copy_from_slice(&prefix);
         stream_header[COMMON_PREFIX_LEN..].copy_from_slice(&sym_part);
 
-        let keys = derive_stream_master(*sym_key, &stream_header)
-            .map_err(|_| Error::DecryptionFailed)?;
+        let keys =
+            derive_stream_master(*sym_key, &stream_header).map_err(|_| Error::DecryptionFailed)?;
         let expected_hdr_commit = hmac_sha256_parts(
             &keys.header_commit_k,
             &[DOM_MQC1_HDR_COMMIT, &stream_header],
@@ -650,7 +646,13 @@ fn process_stream_pass<R: Read, W: Write>(
             &tag,
         )?;
 
-        chain_state = chain_step(&keys.chain_commit_k, &chain_state, index, final_flag, &c_commit);
+        chain_state = chain_step(
+            &keys.chain_commit_k,
+            &chain_state,
+            index,
+            final_flag,
+            &c_commit,
+        );
 
         if final_flag == FLAG_FINAL {
             let mut final_mac = [0u8; 32];
@@ -800,8 +802,15 @@ pub fn open_stream_transactional<R: Read>(
         path: Some(tmp_path.clone()),
     };
 
-    let (written, _, _) =
-        process_stream_pass(src, Some(&mut tmp_file), key, expected_key_id, aad, policy, None)?;
+    let (written, _, _) = process_stream_pass(
+        src,
+        Some(&mut tmp_file),
+        key,
+        expected_key_id,
+        aad,
+        policy,
+        None,
+    )?;
     tmp_file.flush()?;
     tmp_file.sync_all()?;
     drop(tmp_file);

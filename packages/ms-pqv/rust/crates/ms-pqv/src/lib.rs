@@ -14,9 +14,8 @@ pub use ms_pqv_core::{
     PROFILE_DESKTOP_STANDARD, PROFILE_MOBILE_HIGH, PROFILE_MOBILE_STANDARD, PROTOCOL_VERSION,
     Result, ShamirShare, SignOptions, VaultRootBundle, VerifiedMetadata, VerifyContext,
     envelope::{
-        self, DEFAULT_KEM_SUITE, DEFAULT_SYM_SUITE, EnvelopeInfo, EnvelopeMode,
-        FLAG_BUCKET_PADDED, envelope_overhead, inspect_envelope, open_kem, open_sym, seal_kem,
-        seal_sym,
+        self, DEFAULT_KEM_SUITE, DEFAULT_SYM_SUITE, EnvelopeInfo, EnvelopeMode, FLAG_BUCKET_PADDED,
+        envelope_overhead, inspect_envelope, open_kem, open_sym, seal_kem, seal_sym,
     },
     kdf,
     kem::{

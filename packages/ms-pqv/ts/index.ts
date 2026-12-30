@@ -175,7 +175,10 @@ export async function initMsPqv(
         await initWasm({ module_or_path: wasmInput });
         return;
       }
-      const wasmUrl = new URL("../wasm-pkg/ms_pqv_wasm_bg.wasm", import.meta.url);
+      const wasmUrl = new URL(
+        "../wasm-pkg/ms_pqv_wasm_bg.wasm",
+        import.meta.url,
+      );
       if (wasmUrl.protocol === "file:") {
         const fsSpec = "node:fs/promises";
         const fs = (await import(fsSpec)) as {
@@ -195,7 +198,9 @@ export function randomBytes(len: number): Uint8Array {
   return wasm.random_bytes(len);
 }
 
-export function kemGenerate(family: KemFamilyValue = KemFamily.XWing): KemKeypair {
+export function kemGenerate(
+  family: KemFamilyValue = KemFamily.XWing,
+): KemKeypair {
   const handle = wasm.kem_generate(family);
   try {
     return {
@@ -262,7 +267,11 @@ export function sealSym(
 export function openSym(
   symKey: Uint8Array,
   envelope: Uint8Array,
-  options?: { expectedKeyId?: Uint8Array; aad?: Uint8Array; policy?: PolicyProfile },
+  options?: {
+    expectedKeyId?: Uint8Array;
+    aad?: Uint8Array;
+    policy?: PolicyProfile;
+  },
 ): Uint8Array {
   return wasm.wasm_open_sym(
     symKey,
@@ -277,7 +286,9 @@ export function inspectEnvelope(envelope: Uint8Array): EnvelopeInfo {
   return JSON.parse(wasm.wasm_inspect_envelope_json(envelope)) as EnvelopeInfo;
 }
 
-export function sigGenerate(suiteId: number = Suites.MQG1_ED25519_MLDSA65): SigningKeypair {
+export function sigGenerate(
+  suiteId: number = Suites.MQG1_ED25519_MLDSA65,
+): SigningKeypair {
   const handle = wasm.sig_generate(suiteId);
   try {
     return {
@@ -340,7 +351,10 @@ export function sealPortable(
     bucketPadding?: boolean;
   },
 ): Uint8Array {
-  const pwBytes = typeof password === "string" ? new TextEncoder().encode(password) : password;
+  const pwBytes =
+    typeof password === "string"
+      ? new TextEncoder().encode(password)
+      : password;
   const prof = options?.profile ?? Argon2Profiles.DESKTOP_STANDARD;
   return wasm.wasm_seal_portable(
     pwBytes,
@@ -358,9 +372,16 @@ export function sealPortable(
 export function openPortable(
   password: Uint8Array | string,
   blob: Uint8Array,
-  options?: { accountSecretKey?: Uint8Array; aad?: Uint8Array; policy?: PolicyProfile },
+  options?: {
+    accountSecretKey?: Uint8Array;
+    aad?: Uint8Array;
+    policy?: PolicyProfile;
+  },
 ): Uint8Array {
-  const pwBytes = typeof password === "string" ? new TextEncoder().encode(password) : password;
+  const pwBytes =
+    typeof password === "string"
+      ? new TextEncoder().encode(password)
+      : password;
   return wasm.wasm_open_portable(
     pwBytes,
     blob,
@@ -431,7 +452,11 @@ export function sealRecovery(
 export function openRecovery(
   recoverySecret: Uint8Array,
   blob: Uint8Array,
-  options?: { expectedRecoveryId?: Uint8Array; aad?: Uint8Array; policy?: PolicyProfile },
+  options?: {
+    expectedRecoveryId?: Uint8Array;
+    aad?: Uint8Array;
+    policy?: PolicyProfile;
+  },
 ): Uint8Array {
   return wasm.wasm_open_recovery(
     recoverySecret,
@@ -503,7 +528,11 @@ export function sealStreamSym(
 export function openStreamSymTwoPass(
   symKey: Uint8Array,
   streamBlob: Uint8Array,
-  options?: { expectedKeyId?: Uint8Array; aad?: Uint8Array; policy?: PolicyProfile },
+  options?: {
+    expectedKeyId?: Uint8Array;
+    aad?: Uint8Array;
+    policy?: PolicyProfile;
+  },
 ): Uint8Array {
   return wasm.wasm_open_stream_sym_two_pass(
     symKey,
@@ -561,7 +590,11 @@ export function openVaultPayload(
   itemKey: Uint8Array,
   streamKey: Uint8Array,
   blob: Uint8Array,
-  options?: { expectedKeyId?: Uint8Array; aad?: Uint8Array; policy?: PolicyProfile },
+  options?: {
+    expectedKeyId?: Uint8Array;
+    aad?: Uint8Array;
+    policy?: PolicyProfile;
+  },
 ): Uint8Array {
   return wasm.wasm_open_vault_payload(
     itemKey,
@@ -595,7 +628,9 @@ export function shamirSplit(
 }
 
 export function shamirCombine(shareBlobs: Uint8Array[]): Uint8Array {
-  return wasm.wasm_shamir_combine_hex_json(JSON.stringify(shareBlobs.map(bytesToHex)));
+  return wasm.wasm_shamir_combine_hex_json(
+    JSON.stringify(shareBlobs.map(bytesToHex)),
+  );
 }
 
 export function shamirCombineCodes(codes: string[]): Uint8Array {

@@ -20,7 +20,11 @@ import {
   type LocalVpnStatus,
 } from "@/lib/vpn/local-vpn";
 
-function resolveRegionName(code: string, locale: "ar" | "en", fallback?: string) {
+function resolveRegionName(
+  code: string,
+  locale: "ar" | "en",
+  fallback?: string,
+) {
   try {
     const dn = new Intl.DisplayNames([locale], { type: "region" });
     return dn.of(code) || fallback || code;
@@ -63,7 +67,11 @@ async function detectLiveGeoLocation(): Promise<VpnLocation | null> {
   const providers = [
     async () => {
       const data = await fetchJsonWithTimeout("https://ipwho.is/");
-      if (data?.success && typeof data.country_code === "string" && typeof data.ip === "string") {
+      if (
+        data?.success &&
+        typeof data.country_code === "string" &&
+        typeof data.ip === "string"
+      ) {
         return {
           code: data.country_code.toUpperCase(),
           name: typeof data.country === "string" ? data.country : undefined,
@@ -74,7 +82,10 @@ async function detectLiveGeoLocation(): Promise<VpnLocation | null> {
     },
     async () => {
       const data = await fetchJsonWithTimeout("https://api.ip.sb/geoip");
-      if (typeof data?.country_code === "string" && typeof data?.ip === "string") {
+      if (
+        typeof data?.country_code === "string" &&
+        typeof data?.ip === "string"
+      ) {
         return {
           code: data.country_code.toUpperCase(),
           name: typeof data.country === "string" ? data.country : undefined,
@@ -84,8 +95,13 @@ async function detectLiveGeoLocation(): Promise<VpnLocation | null> {
       return null;
     },
     async () => {
-      const data = await fetchJsonWithTimeout("https://get.geojs.io/v1/ip/geo.json");
-      if (typeof data?.country_code === "string" && typeof data?.ip === "string") {
+      const data = await fetchJsonWithTimeout(
+        "https://get.geojs.io/v1/ip/geo.json",
+      );
+      if (
+        typeof data?.country_code === "string" &&
+        typeof data?.ip === "string"
+      ) {
         return {
           code: data.country_code.toUpperCase(),
           name: typeof data.country === "string" ? data.country : undefined,
@@ -96,10 +112,16 @@ async function detectLiveGeoLocation(): Promise<VpnLocation | null> {
     },
     async () => {
       const data = await fetchJsonWithTimeout("https://ipapi.co/json/");
-      if (typeof data?.country_code === "string" && typeof data?.ip === "string") {
+      if (
+        typeof data?.country_code === "string" &&
+        typeof data?.ip === "string"
+      ) {
         return {
           code: data.country_code.toUpperCase(),
-          name: typeof data.country_name === "string" ? data.country_name : undefined,
+          name:
+            typeof data.country_name === "string"
+              ? data.country_name
+              : undefined,
           ip: data.ip,
         };
       }
@@ -283,7 +305,9 @@ export default function VpnScreen() {
           >
             <Text
               className={`text-base font-semibold ${
-                vpnStatus.running ? "text-foreground" : "text-primary-foreground"
+                vpnStatus.running
+                  ? "text-foreground"
+                  : "text-primary-foreground"
               }`}
             >
               {vpnStatus.running

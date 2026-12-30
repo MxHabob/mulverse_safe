@@ -18,6 +18,7 @@ import * as Crypto from "expo-crypto";
 import {
   getOptionalNativeMsPqvModule,
   type NativeMsPqvModule,
+  // eslint-disable-next-line import/no-unresolved
 } from "@mulverse/ms-pqv-mobile";
 
 function getNativeMsPqv(): NativeMsPqvModule | null {
@@ -41,7 +42,9 @@ const DOM_MQN1_COMMIT = ENC.encode("MS-PQV-v1|mqn1|commit|");
 const DOM_SHAMIR_COMMIT = ENC.encode("MS-PQV-v1|shamir-share-commit|");
 const DOM_SHARE_CHECKSUM = ENC.encode("MS-PQV-v1|share-checksum|");
 
-const BUCKETS = [256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536] as const;
+const BUCKETS = [
+  256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536,
+] as const;
 const MAX_BUCKET_PLAINTEXT = 65532;
 const B32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
@@ -155,7 +158,11 @@ function b32EncodeNoPad(data: Uint8Array): string {
 }
 
 function b32DecodeNoPad(input: string): Uint8Array {
-  if (input.length % 8 === 1 || input.length % 8 === 3 || input.length % 8 === 6) {
+  if (
+    input.length % 8 === 1 ||
+    input.length % 8 === 3 ||
+    input.length % 8 === 6
+  ) {
     throw new Error("Invalid Base32 length");
   }
   const out: number[] = [];
@@ -164,8 +171,10 @@ function b32DecodeNoPad(input: string): Uint8Array {
   for (let i = 0; i < input.length; i += 1) {
     const ch = input.charCodeAt(i);
     let val = -1;
-    if (ch >= 65 && ch <= 90) val = ch - 65; // A-Z
-    else if (ch >= 50 && ch <= 55) val = ch - 50 + 26; // 2-7
+    if (ch >= 65 && ch <= 90)
+      val = ch - 65; // A-Z
+    else if (ch >= 50 && ch <= 55)
+      val = ch - 50 + 26; // 2-7
     else throw new Error("Invalid Base32 character");
     buffer = (buffer << 5) | val;
     bitsLeft += 5;
@@ -239,7 +248,10 @@ async function sha256(data: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(buf);
 }
 
-async function hmacSha256(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
+async function hmacSha256(
+  key: Uint8Array,
+  data: Uint8Array,
+): Promise<Uint8Array> {
   const k = await getSubtle().importKey(
     "raw",
     key as BufferSource,
@@ -382,7 +394,9 @@ function decodeMqh1Blob(blob: Uint8Array): {
   };
 }
 
-export async function computeShareCommitmentHex(mqh1Blob: Uint8Array): Promise<string> {
+export async function computeShareCommitmentHex(
+  mqh1Blob: Uint8Array,
+): Promise<string> {
   const native = getNativeMsPqv();
   if (native) {
     const commitB64 = await native.shamirShareCommitment(toBase64(mqh1Blob));
@@ -394,7 +408,9 @@ export async function computeShareCommitmentHex(mqh1Blob: Uint8Array): Promise<s
 }
 
 async function encodeShareCode(mqh1Blob: Uint8Array): Promise<string> {
-  const checksum = (await sha256(concatBytes(DOM_SHARE_CHECKSUM, mqh1Blob))).slice(0, 4);
+  const checksum = (
+    await sha256(concatBytes(DOM_SHARE_CHECKSUM, mqh1Blob))
+  ).slice(0, 4);
   const b32 = b32EncodeNoPad(concatBytes(mqh1Blob, checksum));
   const groups: string[] = [];
   for (let i = 0; i < b32.length; i += 4) {
@@ -415,7 +431,9 @@ async function decodeShareCode(code: string): Promise<Uint8Array> {
   }
   const mqh1Blob = raw.slice(0, raw.length - 4);
   const checksum = raw.slice(raw.length - 4);
-  const expected = (await sha256(concatBytes(DOM_SHARE_CHECKSUM, mqh1Blob))).slice(0, 4);
+  const expected = (
+    await sha256(concatBytes(DOM_SHARE_CHECKSUM, mqh1Blob))
+  ).slice(0, 4);
   if (!ctEqual(checksum, expected)) {
     throw new Error("MSPQV-SH1 share checksum mismatch");
   }
@@ -441,7 +459,11 @@ export async function splitSecret(
 
   const native = getNativeMsPqv();
   if (native) {
-    const items = await native.shamirSplit(toBase64(secret), threshold, totalShares);
+    const items = await native.shamirSplit(
+      toBase64(secret),
+      threshold,
+      totalShares,
+    );
     return items.map((item) => ({
       index: item.index,
       code: item.printableCode,
@@ -485,14 +507,22 @@ export async function splitSecret(
   return result;
 }
 
-function parseLegacyV0ShareCode(raw: string): { index: number; bytes: Uint8Array } {
+function parseLegacyV0ShareCode(raw: string): {
+  index: number;
+  bytes: Uint8Array;
+} {
   const match = /^MVL1-(\d+)-([A-Za-z0-9_-]+)$/.exec(raw.trim());
   if (!match) {
     throw new Error("Invalid Mulverse Legacy share code");
   }
   const index = Number(match[1]);
   const bytes = fromBase64Url(match[2] ?? "");
-  if (!Number.isInteger(index) || index < 1 || index > 255 || bytes.length === 0) {
+  if (
+    !Number.isInteger(index) ||
+    index < 1 ||
+    index > 255 ||
+    bytes.length === 0
+  ) {
     throw new Error("Malformed legacy v0 share code");
   }
   return { index, bytes };
@@ -652,7 +682,13 @@ export async function sealMqn1Sym(
   const ctAndTag = new Uint8Array(ctBuf);
   const commitment = await hmacSha256(
     commitKey,
-    concatBytes(DOM_MQN1_COMMIT, header, aadHash, u32Be(ctAndTag.length), ctAndTag),
+    concatBytes(
+      DOM_MQN1_COMMIT,
+      header,
+      aadHash,
+      u32Be(ctAndTag.length),
+      ctAndTag,
+    ),
   );
 
   return concatBytes(header, u32Be(ctAndTag.length), ctAndTag, commitment);
@@ -724,7 +760,13 @@ export async function openMqn1Sym(
 
   const expectedCommit = await hmacSha256(
     commitKey,
-    concatBytes(DOM_MQN1_COMMIT, header, aadHash, u32Be(ctAndTag.length), ctAndTag),
+    concatBytes(
+      DOM_MQN1_COMMIT,
+      header,
+      aadHash,
+      u32Be(ctAndTag.length),
+      ctAndTag,
+    ),
   );
   if (!ctEqual(expectedCommit, commitment)) {
     throw new Error("decryption failed");
@@ -761,7 +803,9 @@ export async function openMqn1Sym(
 // High-Level Legacy Wrapper (All New Writes = MS-PQV v1 MQN1-Sym)
 // ---------------------------------------------------------------------------
 
-const LEGACY_KEY_ID = new Uint8Array([0x4d, 0x53, 0x4c, 0x47, 0x00, 0x00, 0x00, 0x01]);
+const LEGACY_KEY_ID = new Uint8Array([
+  0x4d, 0x53, 0x4c, 0x47, 0x00, 0x00, 0x00, 0x01,
+]);
 const LEGACY_PAYLOAD_AAD = ENC.encode("mulverse-safe|legacy-snapshot|v1");
 
 export async function wrapLegacyPayload(

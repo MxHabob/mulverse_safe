@@ -5,9 +5,9 @@ use std::io::Cursor;
 
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use ms_pqv_core::{
-    HybridKem, HybridSigner, KemFamily, LocalPolicy, PROFILE_DESKTOP_STANDARD,
-    PROFILE_MOBILE_HIGH, PROFILE_MOBILE_STANDARD, SignOptions, StreamKey, VerifyContext, envelope,
-    password, shamir, signing, streaming, suites,
+    HybridKem, HybridSigner, KemFamily, LocalPolicy, PROFILE_DESKTOP_STANDARD, PROFILE_MOBILE_HIGH,
+    PROFILE_MOBILE_STANDARD, SignOptions, StreamKey, VerifyContext, envelope, password, shamir,
+    signing, streaming, suites,
 };
 
 fn bench_kem_and_envelopes(c: &mut Criterion) {
@@ -15,8 +15,16 @@ fn bench_kem_and_envelopes(c: &mut Criterion) {
 
     let mut kem_group = c.benchmark_group("MQN1_KEM");
     for (name, family, suite_id) in [
-        ("XWing_AES256GCM", KemFamily::XWing, suites::SUITE_MQN1_XWING_AES256GCM),
-        ("XWing_XChaCha20", KemFamily::XWing, suites::SUITE_MQN1_XWING_XCHACHA20),
+        (
+            "XWing_AES256GCM",
+            KemFamily::XWing,
+            suites::SUITE_MQN1_XWING_AES256GCM,
+        ),
+        (
+            "XWing_XChaCha20",
+            KemFamily::XWing,
+            suites::SUITE_MQN1_XWING_XCHACHA20,
+        ),
         (
             "CompositeMax_AES256GCM",
             KemFamily::CompositeMax,
@@ -131,8 +139,14 @@ fn bench_signatures(c: &mut Criterion) {
         group.bench_function(BenchmarkId::new("verify_1KiB", name), |b| {
             b.iter(|| {
                 black_box(
-                    signing::verify(black_box(&vk), black_box(&sig), black_box(&payload), &ctx, &policy)
-                        .unwrap(),
+                    signing::verify(
+                        black_box(&vk),
+                        black_box(&sig),
+                        black_box(&payload),
+                        &ctx,
+                        &policy,
+                    )
+                    .unwrap(),
                 )
             })
         });

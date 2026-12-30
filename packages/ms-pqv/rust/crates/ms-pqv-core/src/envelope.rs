@@ -14,7 +14,9 @@ use crate::{
     aead::{self, AeadAlg, TAG_LEN},
     error::{Error, Result},
     kdf::{ct_eq, derive_header_bound_okm, fill_os_random, hmac_sha256_parts, sha256},
-    kem::{HybridKem, KemFamily, encapsulate_to_wire, parse_public_blob, recipient_id_from_public_blob},
+    kem::{
+        HybridKem, KemFamily, encapsulate_to_wire, parse_public_blob, recipient_id_from_public_blob,
+    },
     padding::{MAX_BUCKET_FRAME, MAX_BUCKET_PLAINTEXT, bucket_pad, bucket_unpad},
     suites::{
         DOM_MQN1_COMMIT, DOM_MQN1_KEM_KDF, DOM_MQN1_SYM_KDF, LocalPolicy, MAGIC_MQN1,
@@ -277,7 +279,13 @@ fn compute_commitment(
         .to_be_bytes();
     hmac_sha256_parts(
         commit_key,
-        &[DOM_MQN1_COMMIT, header_bytes, aad_hash, &ct_len_be, ct_and_tag],
+        &[
+            DOM_MQN1_COMMIT,
+            header_bytes,
+            aad_hash,
+            &ct_len_be,
+            ct_and_tag,
+        ],
     )
 }
 
@@ -507,7 +515,15 @@ pub fn seal_sym(
 ) -> Result<Vec<u8>> {
     let mut salt = [0u8; 32];
     fill_os_random(&mut salt)?;
-    seal_sym_with_salt(sym_key, key_id, plaintext, aad, suite_id, bucket_padding, salt)
+    seal_sym_with_salt(
+        sym_key,
+        key_id,
+        plaintext,
+        aad,
+        suite_id,
+        bucket_padding,
+        salt,
+    )
 }
 
 /// Authenticate and decrypt an `MQN1-Sym` envelope under `policy`.

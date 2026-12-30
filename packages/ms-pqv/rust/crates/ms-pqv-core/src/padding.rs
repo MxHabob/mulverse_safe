@@ -12,9 +12,7 @@ use zeroize::Zeroizing;
 
 use crate::error::{Error, Result};
 
-pub const BUCKETS: [usize; 9] = [
-    256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536,
-];
+pub const BUCKETS: [usize; 9] = [256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536];
 pub const LENGTH_PREFIX_LEN: usize = 4;
 pub const MAX_BUCKET_FRAME: usize = 65536;
 pub const MAX_BUCKET_PLAINTEXT: usize = MAX_BUCKET_FRAME - LENGTH_PREFIX_LEN; // 65,532 B
@@ -82,5 +80,7 @@ pub fn bucket_unpad(padded_frame: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
         return Err(Error::DecryptionFailed);
     }
 
-    Ok(Zeroizing::new(padded_frame[LENGTH_PREFIX_LEN..required].to_vec()))
+    Ok(Zeroizing::new(
+        padded_frame[LENGTH_PREFIX_LEN..required].to_vec(),
+    ))
 }

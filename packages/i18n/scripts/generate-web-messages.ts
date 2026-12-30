@@ -24,8 +24,7 @@ function loadLocaleMessages(locale: "ar" | "en"): Record<string, string> {
 function extractParams(text: string): string[] {
   const params = new Set<string>();
   const regex = /\{(\w+)\}/g;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(text)) !== null) {
+  for (const match of text.matchAll(regex)) {
     if (match[1]) params.add(match[1]);
   }
   return [...params];
