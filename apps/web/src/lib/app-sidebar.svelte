@@ -1,7 +1,7 @@
 <script lang="ts">
 import { Settings } from "@safe/icons/svelte";
 import { Button } from "@safe/ui/button";
-import { L } from "#lib/i18n.svelte";
+import { l } from "#lib/i18n.svelte";
 import type { Component } from "svelte";
 import type { Section } from "#lib/monitoring";
 
@@ -37,21 +37,21 @@ let {
 {#if sidebarOpen}
   <button
     class="fixed inset-0 z-30 bg-overlay/40 lg:hidden"
-    aria-label={L("safe_console_close_menu")}
+    aria-label={l("safe_console_close_menu")}
     onclick={onCloseMobile}
   ></button>
 {/if}
 
 <aside
   class={[
-    "flex h-full w-full flex-col bg-sidebar",
+    "flex h-full w-full flex-col bg-background",
     sidebarOpen
       ? "fixed bottom-7 start-0 top-10 z-40 w-[min(280px,85vw)] border-e border-sidebar-border lg:static lg:z-auto lg:w-full lg:border-e-0"
       : "hidden lg:flex",
   ]}
 >
   <div class="flex flex-1 flex-col gap-1 overflow-y-auto px-2.5 py-3">
-    <nav aria-label={L("safe_console_main_navigation")} class="flex flex-col gap-0.5">
+    <nav aria-label={l("safe_console_main_navigation")} class="flex flex-col gap-0.5">
       {#each screens as screen}
         {#if screen.id === "overview" || screen.id === "alerts" || screen.id === "policies"}
           <p
@@ -61,10 +61,10 @@ let {
             ]}
           >
             {screen.id === "overview"
-              ? L("safe_console_workspace")
+              ? l("safe_console_workspace")
               : screen.id === "alerts"
-                ? L("safe_console_defense_soc")
-                : L("safe_console_governance")}
+                ? l("safe_console_defense_soc")
+                : l("safe_console_governance")}
           </p>
         {/if}
 
@@ -107,14 +107,19 @@ let {
 
     <div class="mt-auto border-t border-sidebar-border pt-2.5">
       <Button
-        variant="ghost"
+        variant={section === "settings" ? "secondary" : "ghost"}
         size="sm"
-        class={["w-full gap-2.5", compact ? "lg:justify-center lg:px-0" : "justify-start"]}
-        aria-label={L("safe_console_settings")}
+        class={[
+          "w-full gap-2.5",
+          compact ? "lg:justify-center lg:px-0" : "justify-start",
+          section === "settings" && "bg-sidebar-accent font-semibold text-sidebar-accent-foreground",
+        ]}
+        aria-label={l("safe_console_settings")}
+        aria-current={section === "settings" ? "page" : undefined}
         onclick={onOpenSettings}
       >
         <Settings size={18} />
-        <span class={compact ? "lg:hidden" : ""}>{L("safe_console_settings")}</span>
+        <span class={compact ? "lg:hidden" : ""}>{l("safe_console_settings")}</span>
       </Button>
     </div>
   </div>

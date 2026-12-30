@@ -33,7 +33,7 @@ type MessageKey = {
  * Shared reactive localization helper backed by @safe/i18n packs.
  * Reads `localeState.revision` so Svelte 5 templates update automatically on locale switch.
  */
-export function L<K extends MessageKey>(
+export function l<K extends MessageKey>(
   key: K,
   inputs?: Record<string, unknown>,
 ): string {

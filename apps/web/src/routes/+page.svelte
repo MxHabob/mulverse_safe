@@ -1,10 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
-import * as Card from "@safe/ui/card";
-import * as Dialog from "@safe/ui/dialog";
-import { Input } from "@safe/ui/input";
 import * as Resizable from "@safe/ui/resizable";
 import * as Select from "@safe/ui/select";
 import {
@@ -13,22 +9,12 @@ import {
   GlobeAlt,
   ShieldCheck,
   Clock,
-  Settings,
-  Moon,
-  Sun,
-  Refresh,
   Calendar,
   ArrowDownTray,
-  Sidebar,
-  Logo,
+  Settings,
 } from "@safe/icons/svelte";
 import type { ThreatSeverity } from "@safe/sdk";
-import {
-  apiUrl,
-  canSendKey,
-  configuredApi,
-  subscribeSocStream,
-} from "#lib/api/client";
+import { subscribeSocStream } from "#lib/api/client";
 import {
   dailyCounts,
   loadSnapshot,
@@ -45,10 +31,12 @@ import TitleBar from "#lib/title-bar.svelte";
 import AppSidebar from "#lib/app-sidebar.svelte";
 import BottomPanel from "#lib/bottom-panel.svelte";
 import ComplianceAudit from "#lib/compliance-audit.svelte";
-import PackageManager from "#lib/package-manager.svelte";
 import PoliciesSandbox from "#lib/policies-sandbox.svelte";
+import SettingsView from "#lib/settings-view.svelte";
+import ActivationDialog from "#lib/activation-dialog.svelte";
+import DashboardGreeting from "#lib/shared/dashboard-greeting.svelte";
 import StatusBar from "#lib/status-bar.svelte";
-import { changeAppLocale, localeState, L } from "#lib/i18n.svelte";
+import { changeAppLocale, localeState, l } from "#lib/i18n.svelte";
 import * as m from "#lib/paraglide/messages";
 
 let ar = $derived(localeState.locale === "ar");
@@ -58,7 +46,6 @@ let dark = $derived(mode === "system" ? systemDark : mode === "dark");
 let section = $state<Section>("overview");
 let sidebarOpen = $state(false);
 let compact = $state(false);
-let settingsOpen = $state(false);
 let records = $state<Records>();
 let period = $state(7);
 let status = $state<"open" | "contained" | "">("");
@@ -66,7 +53,8 @@ let level = $state<ThreatSeverity | "">("");
 let now = $state(new Date());
 let live = $state<Snapshot>();
 let accessKey = $state("");
-let draftKey = $state("");
+let userName = $state("");
+let activationOpen = $state(false);
 let truncated = $state(false);
 let loading = $state(false);
 let failed = $state(false);
@@ -79,6 +67,7 @@ let bottomPane = $state<Resizable.Pane>();
 let sidebarPct = $state(18);
 let bottomPct = $state(0);
 let shellEl = $state<HTMLDivElement>();
+let contentEl = $state<HTMLDivElement>();
 let socLogs = $state<string[]>([]);
 
 function startCornerResize(e: PointerEvent) {
@@ -133,45 +122,50 @@ $effect(() => {
 let request: AbortController | undefined;
 const snapshot = $derived(live);
 const screens = $derived([
-  { id: "overview", name: L("safe_console_overview"), icon: Grid },
+  { id: "overview", name: l("safe_console_overview"), icon: Grid },
   {
     id: "incidents",
-    name: L("safe_console_security_incidents"),
+    name: l("safe_console_security_incidents"),
     icon: ShieldCheck,
   },
-  { id: "devices", name: L("safe_console_devices"), icon: Computer },
+  { id: "devices", name: l("safe_console_devices"), icon: Computer },
   {
     id: "alerts",
-    name: L("safe_console_network_alerts"),
+    name: l("safe_console_network_alerts"),
     icon: GlobeAlt,
   },
   {
     id: "sessions",
-    name: L("safe_console_pcap_analysis"),
+    name: l("safe_console_pcap_analysis"),
     icon: Clock,
   },
   {
     id: "policies",
-    name: L("safe_console_policies_sandbox"),
+    name: l("safe_console_policies_sandbox"),
     icon: ShieldCheck,
   },
   {
     id: "compliance",
-    name: L("safe_console_compliance_publishers"),
+    name: l("safe_console_compliance_publishers"),
     icon: Computer,
   },
-  {
-    id: "packages",
-    name: L("safe_console_packages_updates"),
-    icon: Settings,
-  },
 ] as const);
-const title = $derived(screens.find((s) => s.id === section)?.name);
-const labels = $derived(
-  ar
-    ? { critical: "حرجة", high: "عالية", medium: "متوسطة", low: "منخفضة" }
-    : { critical: "Critical", high: "High", medium: "Medium", low: "Low" },
+const title = $derived(
+  section === "settings"
+    ? l("safe_console_settings")
+    : screens.find((s) => s.id === section)?.name,
 );
+const periodLabels: Record<number, () => string> = {
+  7: () => l("safe_console_last_7_days"),
+  14: () => l("safe_console_last_14_days"),
+  30: () => l("safe_console_last_30_days"),
+};
+const labels = $derived({
+  critical: l("safe_console_critical"),
+  high: l("safe_console_high"),
+  medium: l("safe_console_medium"),
+  low: l("safe_console_low"),
+});
 const dates = $derived(
   Array.from({ length: period * 2 }, (_, i) =>
     startOfDay(now, i - period * 2 + 1),
@@ -230,20 +224,12 @@ function navigate(next: Section, filter: ThreatSeverity | "" = "") {
   status = "";
   level = filter;
   sidebarOpen = false;
-  window.scrollTo(0, 0);
+  contentEl?.scrollTo({ top: 0 });
 }
 
 async function refresh() {
   request?.abort();
   failed = false;
-  if (!accessKey) {
-    request = undefined;
-    truncated = false;
-    live = undefined;
-    loading = false;
-    now = new Date();
-    return;
-  }
   const controller = new AbortController();
   request = controller;
   loading = true;
@@ -258,9 +244,7 @@ async function refresh() {
   } catch {
     if (request === controller) {
       failed = true;
-      accessKey = "";
       truncated = false;
-      live = undefined;
     }
   } finally {
     clearTimeout(timeout);
@@ -270,8 +254,6 @@ async function refresh() {
 
 function disconnect() {
   accessKey = "";
-  draftKey = "";
-  navigate("overview");
   void refresh();
 }
 
@@ -327,11 +309,11 @@ function language() {
     toggleBottomPanel("terminal");
   }
 }}/>
-<div class="flex h-dvh flex-col overflow-hidden bg-surface pb-7 pt-10 text-sm leading-relaxed text-foreground tabular-nums">
+<div class="flex h-dvh flex-col overflow-hidden bg-background pb-7 pt-10 text-sm leading-relaxed text-foreground tabular-nums">
   <TitleBar
     {ar}
     {dark}
-    title={title ?? L("safe_console_security_center")}
+    title={title ?? l("safe_console_security_center")}
     connected={Boolean(accessKey)}
     {loading}
     onToggleSidebar={() => {
@@ -341,6 +323,7 @@ function language() {
     onRefresh={refresh}
     onToggleTheme={() => theme(dark ? "light" : "dark")}
     onToggleLanguage={language}
+    onOpenActivation={() => (activationOpen = true)}
   />
 
   <div bind:this={shellEl} class="relative min-h-0 flex-1">
@@ -368,16 +351,13 @@ function language() {
         criticalCount={recent ? severity.critical : 0}
         criticalLabel={labels.critical}
         onNavigate={(id) => navigate(id)}
-        onOpenSettings={() => {
-          sidebarOpen = false;
-          settingsOpen = true;
-        }}
+        onOpenSettings={() => navigate("settings")}
         onCloseMobile={() => (sidebarOpen = false)}
       />
     </Resizable.Pane>
     <Resizable.Handle withHandle class="hidden lg:flex" />
 
-    <Resizable.Pane defaultSize={82} minSize={40}>
+    <Resizable.Pane defaultSize={82} minSize={40} class="min-h-0 min-w-0">
       {#if sidebarOpen}
         <AppSidebar
           compact={false}
@@ -387,27 +367,54 @@ function language() {
           criticalCount={recent ? severity.critical : 0}
           criticalLabel={labels.critical}
           onNavigate={(id) => navigate(id)}
-          onOpenSettings={() => {
-            sidebarOpen = false;
-            settingsOpen = true;
-          }}
+          onOpenSettings={() => navigate("settings")}
           onCloseMobile={() => (sidebarOpen = false)}
         />
       {/if}
 
-      <Resizable.PaneGroup direction="vertical" class="h-full w-full">
-        <Resizable.Pane defaultSize={100} minSize={25} class="overflow-y-auto">
-          <div class="mx-auto flex max-w-[1680px] flex-col gap-3 p-3 sm:p-4 lg:px-5 lg:py-4">
-      <div class="flex flex-wrap items-center justify-between gap-2.5">
-        <div>
-          <h1 class="text-2xl font-bold leading-snug text-foreground">{title}</h1>
-          <p aria-live="polite" class="mt-1 min-h-4.5 text-xs text-muted-foreground">
-            {#if loading}{L("safe_console_loading")}
-            {:else if failed}{L("safe_console_connection_unavailable")}
-            {:else if snapshot}{L("safe_console_last_updated")} · <bdi>{now.toLocaleTimeString(ar?"ar-EG-u-nu-latn":"en-GB",{hour:"2-digit",minute:"2-digit"})}</bdi>{/if}
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2.5">
+      <Resizable.PaneGroup direction="vertical" class="h-full w-full min-h-0">
+        <Resizable.Pane defaultSize={100} minSize={25}>
+          <div bind:this={contentEl} class="h-full w-full overflow-y-auto overscroll-contain">
+            <div class="mx-auto flex max-w-[1680px] flex-col gap-3 p-3 sm:p-4 lg:px-5 lg:py-4">
+      {#if section === "overview"}
+        <header class="flex min-h-10 flex-wrap items-center justify-between gap-3">
+          <DashboardGreeting name={userName} />
+          <div class="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label={l("safe_console_settings")}
+              title={l("safe_console_settings")}
+              onclick={() => navigate("settings")}
+            >
+              <Settings size={14} />
+            </Button>
+            <Select.Root
+              type="single"
+              value={String(period)}
+              onValueChange={(v) => {
+                if (v) period = Number(v);
+              }}
+            >
+              <Select.Trigger class="h-8 gap-2 text-xs">
+                <Calendar size={14} />
+                <span>{periodLabels[period]?.() ?? l("safe_console_last_7_days")}</span>
+              </Select.Trigger>
+              <Select.Content>
+                {#each [7, 14, 30] as days}
+                  <Select.Item value={String(days)}>
+                    {periodLabels[days]?.()}
+                  </Select.Item>
+                {/each}
+              </Select.Content>
+            </Select.Root>
+            <Button size="sm" variant="outline" disabled={!recent||!records||loading||truncated} onclick={()=>records?.exportRows()}>
+              <ArrowDownTray size={14}/>{l("safe_console_export_incidents")}
+            </Button>
+          </div>
+        </header>
+      {:else if section === "incidents" || section === "devices" || section === "alerts" || section === "sessions"}
+        <div class="flex flex-wrap items-center justify-end gap-2">
           <Select.Root
             type="single"
             value={String(period)}
@@ -415,80 +422,47 @@ function language() {
               if (v) period = Number(v);
             }}
           >
-            <Select.Trigger class="gap-2">
-              <Calendar size={16} />
-              <span>{ar ? `آخر ${period}${period === 7 ? " أيام" : " يومًا"}` : `Last ${period} days`}</span>
+            <Select.Trigger class="h-8 gap-2 text-xs">
+              <Calendar size={14} />
+              <span>{periodLabels[period]?.() ?? l("safe_console_last_7_days")}</span>
             </Select.Trigger>
             <Select.Content>
               {#each [7, 14, 30] as days}
                 <Select.Item value={String(days)}>
-                  {ar ? `آخر ${days}${days === 7 ? " أيام" : " يومًا"}` : `Last ${days} days`}
+                  {periodLabels[days]?.()}
                 </Select.Item>
               {/each}
             </Select.Content>
           </Select.Root>
-          {#if accessKey}
-            <Button variant="outline" size="sm" onclick={disconnect}>{L("safe_console_disconnect")}</Button>
-          {/if}
-          <Button disabled={!recent||!records||loading||truncated} onclick={()=>records?.exportRows()}>
-            <ArrowDownTray size={17}/>{section==="overview"?L("safe_console_export_incidents"):L("safe_console_export_report")}
+          <Button size="sm" variant="outline" disabled={!recent||!records||loading||truncated} onclick={()=>records?.exportRows()}>
+            <ArrowDownTray size={14}/>{l("safe_console_export_report")}
           </Button>
         </div>
-      </div>
+      {/if}
 
       {#if truncated}
-        <p role="status" class="rounded-md border border-warning/30 bg-warning-light px-3.5 py-2 text-xs text-warning">{L("safe_console_only_the_latest_1_000_records_per_catego")}</p>
+        <p role="status" class="rounded-md border border-warning/30 bg-warning-light px-3.5 py-2 text-xs text-warning">{l("safe_console_only_the_latest_1_000_records_per_catego")}</p>
       {/if}
-      {#if section === "packages"}
-        <PackageManager
+      {#if section === "settings"}
+        <SettingsView
+          {mode}
           {accessKey}
-          onSelectProject={(_url) => {
-            disconnect();
+          onThemeChange={theme}
+          onLanguageChange={(next) => {
+            if (next !== localeState.locale) void changeAppLocale(next);
           }}
+          onOpenActivation={() => (activationOpen = true)}
+          onSignOut={disconnect}
         />
-      {:else if !accessKey}
-        <Card.Root>
-          <Card.Content>
-            <form class="grid justify-items-center gap-3 px-4 py-10 text-center" onsubmit={event=>{
-              event.preventDefault();
-              if(!canSendKey()||!draftKey.trim())return;
-              accessKey=draftKey.trim();
-              draftKey="";
-              void refresh();
-            }}>
-              <ShieldCheck size={42}/>
-              <h2 class="text-base font-semibold">{L("safe_console_connect_to_organization")}</h2>
-              <Badge variant="secondary"><bdi>{apiUrl}</bdi></Badge>
-              {#if canSendKey()}
-                <p class="max-w-md text-sm text-muted-foreground">{L("safe_console_use_the_access_key_for_your_role_it_is_c")}</p>
-                <div class="w-full max-w-[360px]">
-                  <Input type="password" dir="ltr" autocomplete="off" required minlength={32} maxlength={256} bind:value={draftKey}
-                    aria-label={L("safe_console_access_key")} placeholder={L("safe_console_access_key")}/>
-                </div>
-                {#if failed}<p role="alert" class="text-xs text-destructive">{L("safe_console_could_not_load_data_check_your_key_and_s")}</p>{/if}
-                <Button type="submit" disabled={draftKey.trim().length<32}>{L("safe_console_connect")}</Button>
-              {:else}
-                <p role="alert" class="text-xs text-destructive">{L("safe_console_a_secure_https_connection_is_required")}</p>
-              {/if}
-            </form>
-          </Card.Content>
-        </Card.Root>
-        {#if section==="devices"}
-          <SocTools {accessKey} {ar} mode="rules" />
-        {/if}
-      {:else if snapshot && section!=="devices" && Object.values(snapshot).every(rows=>Array.isArray(rows) && rows.length===0)}
-        <Card.Root>
-          <Card.Content class="grid justify-items-center gap-3 px-5 py-16 text-center">
-            <ShieldCheck size={42}/>
-            <h2 class="text-base font-semibold">{L("safe_console_no_monitoring_data_received_yet")}</h2>
-            <p class="text-sm text-muted-foreground">{L("safe_console_protection_status_cannot_be_verified_yet")}</p>
-            <Button onclick={refresh} disabled={loading}>{L("safe_console_retry")}</Button>
-          </Card.Content>
-        </Card.Root>
+      {:else if section === "policies"}
+        <PoliciesSandbox {accessKey} />
+        <SocTools {accessKey} {ar} mode="rules" />
+      {:else if section === "compliance"}
+        <ComplianceAudit {accessKey} />
       {:else if recent && series}
         {#if section==="overview"}
-          <Metrics {ar} values={series} posture={snapshot?.posture} open={(next,filter)=>{navigate(next);status=filter;}}/>
-          <Activity {ar} dates={dates.slice(period)} alerts={series[1].slice(period)}
+          <Metrics values={series} posture={snapshot?.posture} open={(next,filter)=>{navigate(next);status=filter;}}/>
+          <Activity dates={dates.slice(period)} alerts={series[1].slice(period)}
             incidents={dailyCounts(dates.slice(period),recent.incidents.map(row=>row.created_at))}
             {severity} {labels} filter={value=>navigate("incidents",value)}/>
         {/if}
@@ -496,7 +470,6 @@ function language() {
           {#key accessKey}
             <AgentHealth {accessKey} {ar} devices={snapshot?.devices ?? []} />
           {/key}
-          <SocTools {accessKey} {ar} mode="rules" />
         {/if}
         {#if section==="sessions"}
           <SocTools
@@ -515,12 +488,7 @@ function language() {
             }}
           />
         {/if}
-        {#if section === "policies"}
-          <PoliciesSandbox {accessKey} />
-          <SocTools {accessKey} {ar} mode="rules" />
-        {:else if section === "compliance"}
-          <ComplianceAudit {accessKey} />
-        {:else if section === "overview" || section === "devices" || section === "incidents" || section === "alerts" || section === "sessions"}
+        {#if section === "overview" || section === "devices" || section === "incidents" || section === "alerts" || section === "sessions"}
           {#key section+"-"+period}
             <Records {accessKey} {refresh} updated={incident=>{
               if(live) live.incidents=live.incidents.map(item=>item.id===incident.id?incident:item);
@@ -529,6 +497,7 @@ function language() {
           {/key}
         {/if}
       {/if}
+            </div>
           </div>
         </Resizable.Pane>
 
@@ -574,41 +543,16 @@ function language() {
       <span class="size-2 rounded-full bg-transparent transition-colors group-hover:bg-brand-accent"></span>
     </div>
   </div>
-  <Dialog.Root bind:open={settingsOpen}>
-    <Dialog.Content>
-      <Dialog.Header>
-        <Dialog.Title>{L("safe_console_settings")}</Dialog.Title>
-      </Dialog.Header>
-      <div class="grid gap-5 py-2">
-        <div class="flex items-center justify-between gap-4">
-          <span class="text-sm font-medium">{L("safe_console_appearance")}</span>
-          <Select.Root type="single" value={mode} onValueChange={(v) => { if (v) theme(v); }}>
-            <Select.Trigger class="w-40">
-              <span>{mode === "system" ? L("safe_console_system") : mode === "dark" ? L("safe_console_dark") : L("safe_console_light")}</span>
-            </Select.Trigger>
-            <Select.Content>
-              <Select.Item value="system">{L("safe_console_system")}</Select.Item>
-              <Select.Item value="dark">{L("safe_console_dark")}</Select.Item>
-              <Select.Item value="light">{L("safe_console_light")}</Select.Item>
-            </Select.Content>
-          </Select.Root>
-        </div>
-        <div class="flex items-center justify-between gap-4">
-          <span class="text-sm font-medium">{L("safe_console_language")}</span>
-          <Select.Root type="single" value={ar ? "ar" : "en"} onValueChange={(v) => { if ((v === "ar") !== ar) language(); }}>
-            <Select.Trigger class="w-40">
-              <span>{ar ? "العربية" : "English"}</span>
-            </Select.Trigger>
-            <Select.Content>
-              <Select.Item value="ar">العربية</Select.Item>
-              <Select.Item value="en">English</Select.Item>
-            </Select.Content>
-          </Select.Root>
-        </div>
-        <p class="text-xs text-muted-foreground">{L("safe_console_using_your_organization_server")}</p>
-      </div>
-    </Dialog.Content>
-  </Dialog.Root>
+  <ActivationDialog
+    bind:open={activationOpen}
+    {accessKey}
+    onSignedIn={(token, name) => {
+      accessKey = token;
+      if (name) userName = name;
+      void refresh();
+    }}
+    onSignOut={disconnect}
+  />
   <StatusBar
     {ar}
     {dark}

@@ -1,5 +1,6 @@
 <script lang="ts">
-import { L } from "#lib/i18n.svelte";
+import { Button } from "@safe/ui/button";
+import { l } from "#lib/i18n.svelte";
 import LocalDetection from "./local-detection.svelte";
 import { onMount } from "svelte";
 import type {
@@ -9,7 +10,7 @@ import type {
   ResponsePanel,
   SecurityIncident,
 } from "@safe/sdk";
-import { api, canSendKey } from "./api/client";
+import { api } from "./api/client";
 import { formatTime } from "./monitoring";
 
 let {
@@ -47,12 +48,12 @@ const address = $derived(incident.assessment?.destination_ip);
 const actionName = (action: Action) => actions[action][ar ? 0 : 1];
 
 function outcome(record: ActionRecord) {
-  if (!record.outcome) return L("safe_console_awaiting_agent_acknowledgement");
+  if (!record.outcome) return l("safe_console_awaiting_agent_acknowledgement");
   return outcomes[record.outcome][ar ? 0 : 1];
 }
 
 async function load(action?: Action) {
-  if (!accessKey || !canSendKey() || busy) return;
+  if (!accessKey || busy) return;
   if (action && (!panel?.available.includes(action) || action !== confirming))
     return;
   const controller = new AbortController();
@@ -109,83 +110,90 @@ onMount(() => {
 });
 </script>
 
-<section aria-label={L("safe_console_device_response")}>
-  <h3>{L("safe_console_device_response")}</h3>
+<section class="grid gap-2 border-t border-border py-3.5 text-sm" aria-label={l("safe_console_device_response")}>
+  <h3 class="font-semibold text-foreground">{l("safe_console_device_response")}</h3>
   {#if failed}
-    <p role="alert">{L("safe_console_status_unconfirmed_check_before_sending_")}</p>
-    <button onclick={()=>load()} disabled={busy}>{L("safe_console_check_status")}</button>
+    <p role="alert" class="text-xs text-warning">{l("safe_console_status_unconfirmed_check_before_sending_")}</p>
+    <div>
+      <Button variant="outline" size="sm" onclick={() => load()} disabled={busy}>
+        {l("safe_console_check_status")}
+      </Button>
+    </div>
   {:else if panel}
     {#if panel.contact}
-      <small>
-        {L("safe_console_last_contact")} · {formatTime(panel.contact.last_seen_at,ar)}
-        {#if panel.contact.mode==="simulate"} · {L("safe_console_simulation_mode")}
-        {:else if panel.contact.mode==="enforce"} · {L("safe_console_enforcement_mode")}{/if}
+      <small class="text-xs text-muted-foreground">
+        {l("safe_console_last_contact")} · {formatTime(panel.contact.last_seen_at, ar)}
+        {#if panel.contact.mode === "simulate"} · {l("safe_console_simulation_mode")}
+        {:else if panel.contact.mode === "enforce"} · {l("safe_console_enforcement_mode")}{/if}
       </small>
-      <LocalDetection sensor={panel.contact.detection} {ar}/>
-      {#if now-Date.parse(panel.contact.last_seen_at)>30000}
-        <p role="alert">{L("safe_console_no_sync_in_30_seconds_enforcement_may_be")}</p>
+      <LocalDetection sensor={panel.contact.detection} {ar} />
+      {#if now - Date.parse(panel.contact.last_seen_at) > 30000}
+        <p role="alert" class="text-xs text-warning">{l("safe_console_no_sync_in_30_seconds_enforcement_may_be")}</p>
       {/if}
     {:else if panel.enabled}
-      <small>{L("safe_console_no_agent_check_in_yet")}</small>
+      <small class="text-xs text-muted-foreground">{l("safe_console_no_agent_check_in_yet")}</small>
     {/if}
     {#if !panel.enabled}
-      <p>{L("safe_console_response_is_not_enabled_for_this_device")}</p>
+      <p class="text-xs text-muted-foreground">{l("safe_console_response_is_not_enabled_for_this_device")}</p>
     {/if}
     {#if latest}
-      <div class="result" role="status">
-        <strong>{actionName(latest.command.action)} · {outcome(latest)}</strong>
+      <div class="grid gap-1.5 rounded-md bg-muted/40 p-3" role="status">
+        <strong class="text-xs font-semibold text-foreground">{actionName(latest.command.action)} · {outcome(latest)}</strong>
         {#if latest.reported_at}
-          <small>{L("safe_console_last_acknowledgement")} · {formatTime(latest.reported_at,ar)}</small>
+          <small class="text-xs text-muted-foreground">{l("safe_console_last_acknowledgement")} · {formatTime(latest.reported_at, ar)}</small>
         {/if}
-        {#if latest.command.destination_ip}<bdi>{latest.command.destination_ip}</bdi>{/if}
-        <small>{latest.command.requested_by?L("safe_console_requested_by_responder"):L("safe_console_policy_decision")} · {formatTime(latest.command.issued_at,ar)}</small>
-        {#if now>=Date.parse(latest.command.expires_at)}
-          <small>{L("safe_console_request_expired_verify_connectivity_inde")}</small>
-        {:else if latest.command.action!=="release"}
-          <small>{L("safe_console_expires")} · {formatTime(latest.command.expires_at,ar)}</small>
+        {#if latest.command.destination_ip}<bdi class="font-mono text-xs">{latest.command.destination_ip}</bdi>{/if}
+        <small class="text-xs text-muted-foreground">
+          {latest.command.requested_by ? l("safe_console_requested_by_responder") : l("safe_console_policy_decision")} · {formatTime(latest.command.issued_at, ar)}
+        </small>
+        {#if now >= Date.parse(latest.command.expires_at)}
+          <small class="text-xs text-muted-foreground">{l("safe_console_request_expired_verify_connectivity_inde")}</small>
+        {:else if latest.command.action !== "release"}
+          <small class="text-xs text-muted-foreground">{l("safe_console_expires")} · {formatTime(latest.command.expires_at, ar)}</small>
         {/if}
       </div>
     {:else if panel.enabled}
-      <p>{L("safe_console_no_device_action_recorded_for_this_incid")}</p>
+      <p class="text-xs text-muted-foreground">{l("safe_console_no_device_action_recorded_for_this_incid")}</p>
     {/if}
     {#if confirming}
-      <p>{confirming==="release" ? L("safe_console_the_agent_will_be_asked_to_remove_this_i")
-        : confirming==="isolate" ? L("safe_console_this_can_interrupt_network_access_for_up")
-        : L("safe_console_the_agent_will_be_asked_to_block_outboun")}</p>
-      {#if confirming==="block_ip"}<bdi>{address}</bdi>{/if}
-      <div class="buttons">
-        <button class="inline-flex min-h-9 items-center justify-center rounded-md bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-45" disabled={busy} onclick={()=>load(confirming)}>{L("safe_console_confirm_request")}</button>
-        <button disabled={busy} onclick={()=>confirming=undefined}>{L("safe_console_cancel")}</button>
+      <p class="text-xs text-muted-foreground">
+        {#if confirming === "release"}
+          {l("safe_console_the_agent_will_be_asked_to_remove_this_i")}
+        {:else if confirming === "isolate"}
+          {l("safe_console_this_can_interrupt_network_access_for_up")}
+        {:else}
+          {l("safe_console_the_agent_will_be_asked_to_block_outboun")}
+        {/if}
+      </p>
+      {#if confirming === "block_ip"}<bdi class="font-mono text-xs">{address}</bdi>{/if}
+      <div class="flex flex-wrap gap-2">
+        <Button size="sm" disabled={busy} onclick={() => load(confirming)}>
+          {l("safe_console_confirm_request")}
+        </Button>
+        <Button variant="outline" size="sm" disabled={busy} onclick={() => (confirming = undefined)}>
+          {l("safe_console_cancel")}
+        </Button>
       </div>
     {:else if panel.available.length}
-      <div class="buttons">
+      <div class="flex flex-wrap gap-2">
         {#each panel.available as action}
-          <button disabled={busy} onclick={()=>confirming=action}>{actionName(action)}</button>
+          <Button variant="outline" size="sm" disabled={busy} onclick={() => (confirming = action)}>
+            {actionName(action)}
+          </Button>
         {/each}
       </div>
     {/if}
-    {#if panel.records.length>1}
-      <details>
-        <summary>{L("safe_console_previous_requests")}</summary>
-        {#each panel.records.slice(1) as row (row.command.id)}
-          <p>{actionName(row.command.action)} · {outcome(row)} · {formatTime(row.command.issued_at,ar)}</p>
-        {/each}
+    {#if panel.records.length > 1}
+      <details class="text-xs text-muted-foreground">
+        <summary class="cursor-pointer">{l("safe_console_previous_requests")}</summary>
+        <div class="mt-2 grid gap-1">
+          {#each panel.records.slice(1) as row (row.command.id)}
+            <p>{actionName(row.command.action)} · {outcome(row)} · {formatTime(row.command.issued_at, ar)}</p>
+          {/each}
+        </div>
       </details>
     {/if}
   {:else}
-    <p>{L("safe_console_checking_device_status")}</p>
+    <p class="text-xs text-muted-foreground">{l("safe_console_checking_device_status")}</p>
   {/if}
 </section>
-
-<style>
-  section,.result {display:grid;gap:8px}
-  section {border-top:1px solid var(--border);padding-block:14px;font-size:14px}
-  h3 {font-weight:600}
-  p,small,details {color:var(--muted-foreground)}
-  .result {background:var(--surface);padding:12px;border-radius:var(--radius)}
-  .buttons {display:flex;gap:8px;flex-wrap:wrap}
-  button:not(.primary-btn) {border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;justify-self:start}
-  button:hover:enabled:not(.primary-btn){background:var(--muted)}
-  summary {cursor:pointer}
-  [role="alert"] {color:var(--warning)}
-</style>

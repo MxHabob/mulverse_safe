@@ -3,8 +3,9 @@ import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Card from "@safe/ui/card";
 import type { ZeekAlert } from "@safe/sdk";
-import { apiUrl } from "#lib/api/client";
-import { L } from "#lib/i18n.svelte";
+import { apiUrl, invokeDesktop } from "#lib/api/client";
+import { l } from "#lib/i18n.svelte";
+import StatCard from "#lib/shared/stat-card.svelte";
 
 type BacktestSummary = {
   policy_id: string;
@@ -39,7 +40,7 @@ let policyJson = $state(
           points: 60,
         },
         {
-          condition: { field: "severity", op: "eq", value: "critical" },
+          condition: { field: "severity", op: "eq", value: "high" },
           points: 40,
         },
       ],
@@ -52,10 +53,19 @@ let policyJson = $state(
 );
 
 async function runBacktest() {
-  if (!accessKey) return;
   running = true;
   error = "";
   try {
+    if (!accessKey) {
+      const localSummary = await invokeDesktop<BacktestSummary>(
+        "run_local_backtest",
+        { policyJson },
+      );
+      if (!localSummary) throw new Error("Local desktop runtime unavailable");
+      summary = localSummary;
+      return;
+    }
+
     const parsedPolicy = JSON.parse(policyJson);
     const alertsRes = await fetch(`${apiUrl}/api/v1/desktop/zeek/alerts`, {
       headers: { Authorization: `Bearer ${accessKey}` },
@@ -92,28 +102,19 @@ async function runBacktest() {
 }
 </script>
 
-<Card.Root>
-  <Card.Content class="grid gap-3 p-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 class="text-base font-semibold text-foreground">
-          {L("safe_console_policies_sandbox")}
-        </h2>
-        <p class="mt-0.5 text-xs text-muted-foreground">
-          {L("safe_console_backtest_desc")}
-        </p>
-      </div>
-      <Button disabled={!accessKey || running} onclick={runBacktest}>
-        {running ? "…" : L("safe_console_run_backtest")}
-      </Button>
-    </div>
-
+<div class="grid gap-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <div class="flex flex-wrap gap-1.5">
       {#each ["RuleSet", "Scorecard", "DecisionTree", "DecisionTable", "ListMatch"] as strat}
         <Badge variant="secondary">{strat}</Badge>
       {/each}
     </div>
+    <Button size="sm" disabled={running} onclick={runBacktest}>
+      {running ? "…" : l("safe_console_run_backtest")}
+    </Button>
+  </div>
 
+  <Card.Root class="border-border/80 bg-card p-3">
     <textarea
       bind:value={policyJson}
       dir="ltr"
@@ -121,30 +122,17 @@ async function runBacktest() {
       spellcheck="false"
       class="w-full rounded-md border border-input bg-background p-3 font-mono text-xs text-foreground outline-none focus:border-ring"
     ></textarea>
-
     {#if error}
-      <p role="alert" class="text-xs text-destructive">{error}</p>
+      <p role="alert" class="mt-2 text-xs text-destructive">{error}</p>
     {/if}
+  </Card.Root>
 
-    {#if summary}
-      <div class="grid gap-2.5 sm:grid-cols-4">
-        <div class="rounded-md border border-border bg-surface p-3">
-          <div class="text-xs text-muted-foreground">Events</div>
-          <div class="mt-1 text-lg font-bold text-foreground">{summary.total_events}</div>
-        </div>
-        <div class="rounded-md border border-border bg-surface p-3">
-          <div class="text-xs text-muted-foreground">Allow</div>
-          <div class="mt-1 text-lg font-bold text-foreground">{summary.allow_count}</div>
-        </div>
-        <div class="rounded-md border border-border bg-surface p-3">
-          <div class="text-xs text-muted-foreground">Review</div>
-          <div class="mt-1 text-lg font-bold text-warning">{summary.review_count}</div>
-        </div>
-        <div class="rounded-md border border-border bg-surface p-3">
-          <div class="text-xs text-muted-foreground">Block</div>
-          <div class="mt-1 text-lg font-bold text-destructive">{summary.block_count}</div>
-        </div>
-      </div>
-    {/if}
-  </Card.Content>
-</Card.Root>
+  {#if summary}
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <StatCard label="Events" value={summary.total_events} dotClass="bg-info" />
+      <StatCard label="Allow" value={summary.allow_count} dotClass="bg-success" />
+      <StatCard label="Review" value={summary.review_count} dotClass="bg-warning" />
+      <StatCard label="Block" value={summary.block_count} dotClass="bg-error" />
+    </div>
+  {/if}
+</div>

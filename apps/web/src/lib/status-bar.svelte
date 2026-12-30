@@ -1,5 +1,5 @@
 <script lang="ts">
-import { L } from "#lib/i18n.svelte";
+import { l } from "#lib/i18n.svelte";
 let {
   ar,
   dark,
@@ -39,21 +39,21 @@ let {
         ]}
       ></span>
       {loading
-        ? L("safe_console_syncing")
+        ? l("safe_console_syncing")
         : connected
-          ? L("safe_console_live")
-          : L("safe_console_local")}
+          ? l("safe_console_live")
+          : l("safe_console_local")}
     </span>
 
     <button
       type="button"
       onclick={() => onTogglePanel("problems")}
       class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
-      title={L("safe_console_toggle_problems_panel")}
+      title={l("safe_console_toggle_problems_panel")}
     >
-      <span>{L("safe_console_incidents")}:</span>
+      <span>{l("safe_console_incidents")}:</span>
       <strong class="font-semibold text-foreground">{incidentsCount}</strong>
-      <span class="hidden sm:inline">· {L("safe_nav_alerts")}: {alertsCount}</span>
+      <span class="hidden sm:inline">· {l("safe_nav_alerts")}: {alertsCount}</span>
     </button>
 
     <button
@@ -63,10 +63,10 @@ let {
         "inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono transition-colors hover:bg-muted hover:text-foreground",
         panelOpen && "bg-muted text-foreground",
       ]}
-      title={L("safe_console_toggle_terminal_ctrl")}
+      title={l("safe_console_toggle_terminal_ctrl")}
     >
       <span>&gt;_</span>
-      <span>{L("safe_console_terminal")}</span>
+      <span>{l("safe_console_terminal")}</span>
     </button>
   </div>
 
@@ -76,7 +76,7 @@ let {
       onclick={() => onTogglePanel("ports")}
       class="hidden rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground sm:inline"
     >
-      {L("safe_console_ports")}
+      {l("safe_console_ports")}
     </button>
     <span class="hidden md:inline">
       <bdi>
@@ -86,9 +86,9 @@ let {
         })}
       </bdi>
     </span>
-    <span>{dark ? L("safe_console_dark") : L("safe_console_light")}</span>
+    <span>{dark ? l("safe_console_dark") : l("safe_console_light")}</span>
     <span>·</span>
-    <span>{ar ? "AR" : "EN"}</span>
+    <span>{l("safe_console_lang_code")}</span>
     <span class="hidden font-mono text-[10.5px] sm:inline">v0.1.1</span>
   </div>
 </footer>

@@ -5,7 +5,7 @@ import type {
   ThreatSeverity,
   ZeekAlert,
 } from "@safe/sdk";
-import { api, apiUrl, canSendKey } from "./api/client";
+import { api, apiUrl, invokeDesktop } from "./api/client";
 
 export type SocPosture = {
   engines: string[];
@@ -34,20 +34,33 @@ export type Section =
   | "sessions"
   | "policies"
   | "compliance"
-  | "packages";
+  | "settings";
 
 export const levels: ThreatSeverity[] = ["critical", "high", "medium", "low"];
 
-export async function loadSnapshot(signal: AbortSignal, key: string) {
-  if (!canSendKey() || !key.trim()) {
-    throw new Error("Missing secure reader session");
+export async function loadSnapshot(signal: AbortSignal, authToken = "") {
+  if (!authToken.trim()) {
+    const local = await invokeDesktop<Snapshot>("get_local_soc_snapshot");
+    if (local) {
+      return { snapshot: local, truncated: false };
+    }
+    return {
+      snapshot: {
+        devices: [],
+        incidents: [],
+        alerts: [],
+        sessions: [],
+      } satisfies Snapshot,
+      truncated: false,
+    };
   }
+
   const options = {
     signal,
     throwOnError: true,
     redirect: "error",
     cache: "no-store",
-    headers: { Authorization: "Bearer " + key },
+    headers: { Authorization: "Bearer " + authToken },
   } as const;
 
   const [devices, incidents, alerts, sessions, postureRes] = await Promise.all([
@@ -57,7 +70,7 @@ export async function loadSnapshot(signal: AbortSignal, key: string) {
     api.listPcapSessions(options),
     fetch(`${apiUrl}/api/v1/desktop/posture`, {
       signal,
-      headers: { Authorization: "Bearer " + key },
+      headers: { Authorization: "Bearer " + authToken },
     }),
   ]);
 

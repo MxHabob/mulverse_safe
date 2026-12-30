@@ -1,5 +1,4 @@
 <script lang="ts">
-import { L } from "#lib/i18n.svelte";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Card from "@safe/ui/card";
@@ -8,7 +7,13 @@ import type {
   SecurityIncident,
   ZeekAlert,
 } from "@safe/sdk";
-import { apiUrl, correlateSoc, type AutonomousDecision } from "#lib/api/client";
+import {
+  apiUrl,
+  correlateSoc,
+  invokeDesktop,
+  type AutonomousDecision,
+} from "#lib/api/client";
+import { l } from "#lib/i18n.svelte";
 
 type CorrelationRule = {
   id: string;
@@ -37,14 +42,7 @@ type LocalSocStatus = {
   rules: CorrelationRule[];
 };
 
-type TauriGlobal = {
-  __TAURI_INTERNALS__?: {
-    invoke: <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
-  };
-};
-
 let {
-  ar,
   accessKey,
   mode,
   onPcapAnalyzed,
@@ -60,7 +58,6 @@ let uploadError = $state("");
 let lastSummary = $state<PcapResult>();
 let rules = $state<CorrelationRule[]>([]);
 let localStatus = $state<LocalSocStatus>();
-let listeners = $state<string[]>([]);
 let loadingRules = $state(false);
 let decisions = $state<AutonomousDecision[]>([]);
 let runningSoar = $state(false);
@@ -104,7 +101,7 @@ async function handleFileSelect(event: Event) {
     uploadError =
       err instanceof Error
         ? err.message
-        : L("safe_console_failed_to_analyze_pcap");
+        : l("safe_console_failed_to_analyze_pcap");
   } finally {
     uploading = false;
     input.value = "";
@@ -114,15 +111,12 @@ async function handleFileSelect(event: Event) {
 async function fetchRulesAndPosture() {
   loadingRules = true;
   try {
-    const tauri = (globalThis as unknown as TauriGlobal).__TAURI_INTERNALS__;
-    if (tauri?.invoke) {
-      const [statusRes, listenersRes] = await Promise.all([
-        tauri.invoke<LocalSocStatus>("get_local_soc_status"),
-        tauri.invoke<string[]>("list_local_listeners"),
-      ]);
+    const statusRes = await invokeDesktop<LocalSocStatus>(
+      "get_local_soc_status",
+    );
+    if (statusRes) {
       localStatus = statusRes;
       rules = statusRes.rules;
-      listeners = listenersRes;
     }
 
     if (accessKey) {
@@ -146,72 +140,62 @@ $effect(() => {
 </script>
 
 {#if mode === "pcap" && accessKey}
-  <Card.Root>
-    <Card.Content class="grid gap-3.5 p-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-base font-semibold text-foreground">{L("safe_console_pcap_traffic_inspector")}</h2>
-          <p class="mt-1 text-xs text-muted-foreground">
-            {L("safe_console_upload_a_pcap_capture_to_extract_flows_a")}
-          </p>
-        </div>
-        <label class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover">
-          {uploading
-            ? L("safe_console_analyzing")
-            : L("safe_console_upload_pcap")}
-          <input
-            type="file"
-            accept=".pcap,.cap"
-            disabled={uploading}
-            onchange={handleFileSelect}
-            hidden
-          />
-        </label>
-      </div>
-
-      {#if uploadError}
-        <p role="alert" class="m-0 text-xs text-destructive">{uploadError}</p>
-      {/if}
+  <Card.Root class="border-border/80 bg-card p-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <label class="inline-flex h-8 cursor-pointer items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+        {uploading ? l("safe_console_analyzing") : l("safe_console_upload_pcap")}
+        <input
+          type="file"
+          accept=".pcap,.cap"
+          disabled={uploading}
+          onchange={handleFileSelect}
+          hidden
+        />
+      </label>
 
       {#if lastSummary}
-        <div class="flex flex-wrap gap-3 text-xs text-muted-foreground">
-          <Badge variant="secondary">{L("safe_console_packets")}: {lastSummary.session.packet_count}</Badge>
-          <Badge variant="secondary">{L("safe_nav_alerts")}: {lastSummary.alerts.length}</Badge>
-          <Badge variant="secondary">{L("safe_console_incidents")}: {lastSummary.incidents.length}</Badge>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <Badge variant="secondary">{l("safe_console_packets")}: {lastSummary.session.packet_count}</Badge>
+          <Badge variant="secondary">{l("safe_nav_alerts")}: {lastSummary.alerts.length}</Badge>
+          <Badge variant="secondary">{l("safe_console_incidents")}: {lastSummary.incidents.length}</Badge>
         </div>
       {/if}
-    </Card.Content>
+    </div>
+
+    {#if uploadError}
+      <p role="alert" class="mt-2 text-xs text-destructive">{uploadError}</p>
+    {/if}
   </Card.Root>
 {:else if mode === "rules" && (accessKey || localStatus)}
-  <Card.Root>
-    <Card.Content class="grid gap-3.5 p-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-base font-semibold text-foreground">{L("safe_console_system_posture_soc_rules")}</h2>
-          {#if localStatus}
-            <p class="mt-1 text-xs text-muted-foreground">
-              {localStatus.os} ({localStatus.arch}) · {localStatus.simulation_mode
-                ? L("safe_console_monitor_mode")
-                : L("safe_console_active_ips")}
-            </p>
-          {/if}
+  <Card.Root class="border-border/80 bg-card p-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      {#if localStatus}
+        <div class="flex items-center gap-2 text-xs text-muted-foreground">
+          <Badge variant="outline">{localStatus.os} ({localStatus.arch})</Badge>
+          <Badge variant="secondary">
+            {localStatus.simulation_mode
+              ? l("safe_console_monitor_mode")
+              : l("safe_console_active_ips")}
+          </Badge>
         </div>
-        {#if loadingRules}
-          <Badge variant="secondary">…</Badge>
-        {:else if accessKey}
-          <Button size="sm" variant="outline" disabled={runningSoar} onclick={runAutonomousEvaluation}>
-            {runningSoar
-              ? L("safe_console_evaluating")
-              : L("safe_console_run_autonomous_soar")}
-          </Button>
-        {/if}
-      </div>
+      {/if}
+      {#if loadingRules}
+        <Badge variant="secondary">…</Badge>
+      {:else if accessKey}
+        <Button size="sm" variant="outline" disabled={runningSoar} onclick={runAutonomousEvaluation}>
+          {runningSoar
+            ? l("safe_console_evaluating")
+            : l("safe_console_run_autonomous_soar")}
+        </Button>
+      {/if}
+    </div>
 
-      <div class="grid gap-2">
+    {#if rules.length > 0}
+      <div class="mt-3 divide-y divide-border">
         {#each rules as rule}
-          <div class="flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-surface px-3.5 py-2.5">
-            <div>
-              <div class="text-[13px] font-semibold text-foreground">{rule.name}</div>
+          <div class="flex items-center justify-between gap-3 py-2.5">
+            <div class="grid gap-0.5">
+              <div class="text-xs font-medium text-foreground">{rule.name}</div>
               <div class="text-xs text-muted-foreground">{rule.description}</div>
             </div>
             <div class="flex items-center gap-1.5">
@@ -225,35 +209,26 @@ $effect(() => {
           </div>
         {/each}
       </div>
+    {/if}
 
-      {#if decisions.length > 0}
-        <div class="grid gap-2 border-t border-border pt-3">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            {L("safe_console_autonomous_soar_decisions")}
-          </h3>
-          {#each decisions as decision}
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-card px-3.5 py-2.5">
-              <div>
-                <div class="text-[13px] font-semibold text-foreground">
-                  {decision.rule_name} · <bdi class="font-mono">{decision.target_ip}</bdi>
-                </div>
-                <div class="text-xs text-muted-foreground">{decision.reason}</div>
+    {#if decisions.length > 0}
+      <div class="mt-3 divide-y divide-border border-t border-border pt-2">
+        {#each decisions as decision}
+          <div class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+            <div class="grid gap-0.5">
+              <div class="text-xs font-medium text-foreground">
+                {decision.rule_name} · <bdi class="font-mono">{decision.target_ip}</bdi>
               </div>
-              <div class="flex items-center gap-1.5">
-                <Badge variant={decision.guardrail_blocked ? "secondary" : "destructive"}>
-                  {decision.guardrail_blocked
-                    ? L("safe_console_guardrail_protected")
-                    : `${decision.action} (${decision.risk_score}/100)`}
-                </Badge>
-              </div>
+              <div class="text-xs text-muted-foreground">{decision.reason}</div>
             </div>
-          {/each}
-        </div>
-      {/if}
-
-      {#if listeners.length > 0}
-        <pre class="m-0 max-h-44 overflow-auto rounded-md bg-surface p-3 font-mono text-[11px] leading-normal text-muted-foreground">{listeners.join("\n")}</pre>
-      {/if}
-    </Card.Content>
+            <Badge variant={decision.guardrail_blocked ? "secondary" : "destructive"}>
+              {decision.guardrail_blocked
+                ? l("safe_console_guardrail_protected")
+                : `${decision.action} (${decision.risk_score}/100)`}
+            </Badge>
+          </div>
+        {/each}
+      </div>
+    {/if}
   </Card.Root>
 {/if}

@@ -4,22 +4,61 @@ export const configuredApi =
   typeof import.meta !== "undefined" &&
   (import.meta as { env?: Record<string, string> }).env?.VITE_API_URL;
 
-export const apiUrl = configuredApi || "http://127.0.0.1:8018";
+export const apiUrl = configuredApi || "https://api.mulverse.com";
 export const api = createSafeClient({ baseUrl: apiUrl });
 
-export function canSendKey() {
-  try {
-    const url = new URL(apiUrl);
-    return (
-      !url.username &&
-      !url.password &&
-      (url.protocol === "https:" ||
-        (url.protocol === "http:" &&
-          ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)))
-    );
-  } catch {
-    return false;
+type TauriGlobal = {
+  __TAURI_INTERNALS__?: {
+    invoke: <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
+  };
+};
+
+export async function invokeDesktop<T>(
+  cmd: string,
+  args?: Record<string, unknown>,
+): Promise<T | null> {
+  const tauri = (globalThis as unknown as TauriGlobal).__TAURI_INTERNALS__;
+  if (!tauri?.invoke) return null;
+  return await tauri.invoke<T>(cmd, args);
+}
+
+export type LicenseSummary = {
+  state: string;
+  installation_id: string;
+  plan_code: string | null;
+  is_trial?: boolean;
+  trial_days_remaining?: number | null;
+  entitlements?: string[];
+};
+
+export async function fetchLicenseSummary(): Promise<LicenseSummary | null> {
+  return await invokeDesktop<LicenseSummary>("get_license_summary");
+}
+
+export async function activateLicenseKey(
+  productKey: string,
+): Promise<LicenseSummary | null> {
+  return await invokeDesktop<LicenseSummary>("activate_license_key", {
+    productKey,
+  });
+}
+
+export async function loginSaasAccount(
+  identifier: string,
+  password: string,
+): Promise<{ access_token: string; user: { email: string; name?: string } }> {
+  const res = await fetch(`${apiUrl}/api/v1/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ identifier, password }),
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
   }
+  return (await res.json()) as {
+    access_token: string;
+    user: { email: string; name?: string };
+  };
 }
 
 export type AutonomousDecision = {
@@ -48,13 +87,13 @@ export type TelemetryStreamPayload = {
 };
 
 export async function correlateSoc(
-  accessKey: string,
+  accessToken: string,
   safeIps: string[] = [],
 ): Promise<{ decisions: AutonomousDecision[] }> {
   const res = await fetch(`${apiUrl}/api/v1/desktop/soc/correlate`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${accessKey}`,
+      Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ safe_ips: safeIps }),
@@ -66,14 +105,14 @@ export async function correlateSoc(
 }
 
 export function subscribeSocStream(
-  accessKey: string,
+  accessToken: string,
   onTelemetry: (payload: TelemetryStreamPayload) => void,
 ): () => void {
   const controller = new AbortController();
   void (async () => {
     try {
       const res = await fetch(`${apiUrl}/api/v1/desktop/stream`, {
-        headers: { Authorization: `Bearer ${accessKey}` },
+        headers: { Authorization: `Bearer ${accessToken}` },
         signal: controller.signal,
       });
       if (!res.ok || !res.body) return;
@@ -97,14 +136,14 @@ export function subscribeSocStream(
                 JSON.parse(dataLine.slice(5).trim()) as TelemetryStreamPayload,
               );
             } catch {
-              // Ignore malformed event chunk
+              // Ignore malformed chunk
             }
           }
           idx = buffer.indexOf("\n\n");
         }
       }
     } catch {
-      // Stream closed or aborted
+      // Stream closed
     }
   })();
   return () => controller.abort();

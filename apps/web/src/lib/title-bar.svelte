@@ -1,5 +1,5 @@
 <script lang="ts">
-import { L } from "#lib/i18n.svelte";
+import { l } from "#lib/i18n.svelte";
 import { onMount } from "svelte";
 import {
   Logo,
@@ -25,6 +25,7 @@ let {
   onRefresh,
   onToggleTheme,
   onToggleLanguage,
+  onOpenActivation,
 }: {
   ar: boolean;
   dark: boolean;
@@ -35,6 +36,7 @@ let {
   onRefresh: () => void;
   onToggleTheme: () => void;
   onToggleLanguage: () => void;
+  onOpenActivation?: () => void;
 } = $props();
 
 type TauriGlobal = {
@@ -84,7 +86,7 @@ async function winCmd(cmd: string) {
     <Button
       variant="ghost"
       size="icon-sm"
-      aria-label={L("safe_console_sidebar")}
+      aria-label={l("safe_console_sidebar")}
       onclick={onToggleSidebar}
     >
       <Sidebar size={18} />
@@ -100,17 +102,23 @@ async function winCmd(cmd: string) {
   </div>
 
   <div class="flex items-center gap-1.5">
-    <Badge variant={connected ? "default" : "secondary"}>
-      {connected
-        ? L("safe_console_connected")
-        : L("safe_console_disconnected")}
-    </Badge>
+    <button
+      type="button"
+      onclick={() => onOpenActivation?.()}
+      class="cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <Badge variant={connected ? "default" : "secondary"}>
+        {connected
+          ? l("safe_console_connected")
+          : l("safe_console_disconnected")}
+      </Badge>
+    </button>
 
     <Button
       variant="ghost"
       size="icon-sm"
-      title={L("safe_console_refresh")}
-      aria-label={L("safe_console_refresh")}
+      title={l("safe_console_refresh")}
+      aria-label={l("safe_console_refresh")}
       disabled={loading || !connected}
       onclick={onRefresh}
     >
@@ -120,14 +128,14 @@ async function winCmd(cmd: string) {
     <Button
       variant="ghost"
       size="icon-sm"
-      aria-label={L("safe_console_switch_theme")}
+      aria-label={l("safe_console_switch_theme")}
       onclick={onToggleTheme}
     >
       {#if dark}<Sun size={16} />{:else}<Moon size={16} />{/if}
     </Button>
 
     <Button variant="ghost" size="sm" onclick={onToggleLanguage}>
-      {ar ? "EN" : "عربي"}
+      {l("safe_console_switch_lang_label")}
     </Button>
 
     {#if isDesktop && !isMac}
@@ -135,7 +143,7 @@ async function winCmd(cmd: string) {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={L("safe_console_minimize")}
+          aria-label={l("safe_console_minimize")}
           onclick={() => void winCmd("minimize")}
         >
           <Minus size={14} />
@@ -143,7 +151,7 @@ async function winCmd(cmd: string) {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={L("safe_console_maximize")}
+          aria-label={l("safe_console_maximize")}
           onclick={() => void winCmd("toggleMaximize")}
         >
           {#if isMaximized}<Restore size={14} />{:else}<Maximize size={14} />{/if}
@@ -152,7 +160,7 @@ async function winCmd(cmd: string) {
           variant="ghost"
           size="icon-sm"
           class="hover:bg-destructive/15 hover:text-destructive"
-          aria-label={L("safe_console_close")}
+          aria-label={l("safe_console_close")}
           onclick={() => void winCmd("close")}
         >
           <XMark size={15} />

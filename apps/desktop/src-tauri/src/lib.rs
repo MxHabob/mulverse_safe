@@ -2,11 +2,15 @@ mod pty;
 
 use pty::PtyManager;
 use safe_app::correlation::{
-    CorrelationRule, PcapUploadSummary, default_soc_rules, inspect_pcap_for_soc,
+    CorrelationRule, PcapUploadSummary, correlate_alerts, default_soc_rules, inspect_pcap_for_soc,
 };
+use safe_app::policy_engine::{HistoricalEvent, PolicyDocument, backtest_policy};
 use safe_app::ports::license::LicenseRuntime;
+use safe_app::publisher_audit::{InstalledSoftware, audit_software_inventory};
+use safe_domain::entities::security::{NetworkDevice, ThreatSeverity, ZeekAlert};
 use safe_infra::adapters::license_runtime::MulverseLicenseRuntime;
 use serde::Serialize;
+use std::collections::{BTreeMap, HashMap};
 use tauri::Manager;
 
 #[derive(Serialize)]
@@ -100,11 +104,156 @@ async fn get_license_summary(app: tauri::AppHandle) -> Result<serde_json::Value,
         MulverseLicenseRuntime::new(&data_dir, env!("CARGO_PKG_VERSION"), Some(&mulverse_url))?;
     let _ = runtime.initialize().await;
     let dto = runtime.current_state_dto();
+    let state_str = format!("{:?}", dto.state);
     Ok(serde_json::json!({
-        "state": format!("{:?}", dto.state),
+        "state": state_str,
         "installation_id": runtime.installation_id(),
         "plan_code": dto.plan_name,
+        "is_trial": state_str.contains("Trial"),
+        "trial_days_remaining": dto.trial_days_remaining,
     }))
+}
+
+#[tauri::command]
+async fn activate_license_key(
+    app: tauri::AppHandle,
+    product_key: String,
+) -> Result<serde_json::Value, String> {
+    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let _ = std::fs::create_dir_all(&data_dir);
+    let mulverse_url = std::env::var("MULVERSE_API_URL")
+        .unwrap_or_else(|_| "https://api.mulverse.com".to_string());
+    let runtime =
+        MulverseLicenseRuntime::new(&data_dir, env!("CARGO_PKG_VERSION"), Some(&mulverse_url))?;
+    let _ = runtime.initialize().await;
+    runtime
+        .activate_product_key(product_key.trim(), uuid::Uuid::new_v4())
+        .await
+        .map_err(|e| e.to_string())?;
+    let dto = runtime.current_state_dto();
+    let state_str = format!("{:?}", dto.state);
+    Ok(serde_json::json!({
+        "state": state_str,
+        "installation_id": runtime.installation_id(),
+        "plan_code": dto.plan_name,
+        "is_trial": state_str.contains("Trial"),
+        "trial_days_remaining": dto.trial_days_remaining,
+    }))
+}
+
+fn build_local_listener_alerts() -> Vec<ZeekAlert> {
+    let now = chrono::Utc::now();
+    let mut alerts = Vec::new();
+    for line in list_local_listeners().into_iter().skip(1) {
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        if parts.len() < 5 {
+            continue;
+        }
+        let proto = parts[0].to_lowercase();
+        let local_addr = parts[4];
+        let exposed = local_addr.starts_with("0.0.0.0:")
+            || local_addr.starts_with("*:")
+            || local_addr.starts_with("[::]:");
+        if !exposed {
+            continue;
+        }
+        let port = local_addr
+            .rsplit(':')
+            .next()
+            .and_then(|p| p.parse::<u16>().ok())
+            .unwrap_or(0);
+        alerts.push(ZeekAlert {
+            id: uuid::Uuid::new_v4(),
+            uid: format!("local-{proto}-{port}"),
+            protocol: proto.clone(),
+            source_ip: "0.0.0.0".into(),
+            destination_ip: "127.0.0.1".into(),
+            destination_port: port,
+            signature: format!("Exposed local listener on {local_addr}"),
+            severity: if matches!(port, 22 | 23 | 445 | 3389 | 4444) {
+                ThreatSeverity::High
+            } else {
+                ThreatSeverity::Low
+            },
+            detected_at: now,
+        });
+    }
+    alerts
+}
+
+#[tauri::command]
+fn get_local_soc_snapshot() -> serde_json::Value {
+    let now = chrono::Utc::now();
+    let hostname = std::env::var("HOSTNAME")
+        .or_else(|_| std::env::var("COMPUTERNAME"))
+        .unwrap_or_else(|_| "local-host".into());
+    let alerts = build_local_listener_alerts();
+    let rules = default_soc_rules();
+    let incidents = correlate_alerts(&alerts, &rules);
+    let device = NetworkDevice {
+        id: uuid::Uuid::nil(),
+        hostname,
+        ip_address: "127.0.0.1".into(),
+        mac_address: "local".into(),
+        os_fingerprint: Some(format!(
+            "{}/{}",
+            std::env::consts::OS,
+            std::env::consts::ARCH
+        )),
+        risk_score: (alerts.len().min(10) * 10) as u8,
+        last_seen_at: now,
+    };
+    serde_json::json!({
+        "devices": [device],
+        "alerts": alerts,
+        "incidents": incidents,
+        "sessions": [],
+        "posture": {
+            "engines": ["local-sensor", "pcap", "zeek", "suricata"],
+            "active_rule_count": rules.iter().filter(|r| r.enabled).count(),
+            "simulation_mode": true,
+            "devices_count": 1,
+            "alerts_count": alerts.len(),
+            "open_incidents_count": incidents.len(),
+            "contained_incidents_count": 0,
+            "pcap_sessions_count": 0,
+        }
+    })
+}
+
+#[tauri::command]
+fn run_local_compliance_audit() -> serde_json::Value {
+    let software: Vec<InstalledSoftware> = list_installed_software()
+        .into_iter()
+        .filter_map(|v| serde_json::from_value(v).ok())
+        .collect();
+    let report = audit_software_inventory(&software, &HashMap::new());
+    serde_json::to_value(report).unwrap_or_default()
+}
+
+#[tauri::command]
+fn run_local_backtest(policy_json: String) -> Result<serde_json::Value, String> {
+    let policy: PolicyDocument =
+        serde_json::from_str(&policy_json).map_err(|e| format!("Invalid policy JSON: {e}"))?;
+    let events: Vec<HistoricalEvent> = build_local_listener_alerts()
+        .into_iter()
+        .map(|a| HistoricalEvent {
+            id: a.id.to_string(),
+            features: BTreeMap::from([
+                ("protocol".into(), serde_json::json!(a.protocol)),
+                ("source_ip".into(), serde_json::json!(a.source_ip)),
+                ("destination_ip".into(), serde_json::json!(a.destination_ip)),
+                (
+                    "destination_port".into(),
+                    serde_json::json!(a.destination_port),
+                ),
+                ("severity".into(), serde_json::json!(a.severity)),
+            ]),
+            confirmed_malicious: None,
+        })
+        .collect();
+    let summary = backtest_policy(&policy, &events);
+    serde_json::to_value(summary).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -181,7 +330,9 @@ fn list_installed_software() -> Vec<serde_json::Value> {
         .args(["-W", "-f=${Package}\t${Version}\n"])
         .output();
     #[cfg(target_os = "macos")]
-    let out = std::process::Command::new("ls").args(["-1", "/Applications"]).output();
+    let out = std::process::Command::new("ls")
+        .args(["-1", "/Applications"])
+        .output();
     #[cfg(target_os = "windows")]
     let out = std::process::Command::new("powershell")
         .args(["-NoProfile", "-Command", "Get-ItemProperty HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* | Select-Object DisplayName, DisplayVersion | ConvertTo-Json"])
@@ -223,7 +374,11 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             get_license_summary,
+            activate_license_key,
             get_local_soc_status,
+            get_local_soc_snapshot,
+            run_local_compliance_audit,
+            run_local_backtest,
             import_pcap_file,
             list_local_listeners,
             list_installed_software,

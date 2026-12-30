@@ -4691,6 +4691,7 @@ dependencies = [
 name = "safe-desktop"
 version = "0.1.1"
 dependencies = [
+ "chrono",
  "libc",
  "safe-app",
  "safe-domain",
@@ -4709,6 +4710,7 @@ dependencies = [
  "tauri-plugin-updater",
  "tokio",
  "tracing",
+ "uuid",
 ]
 
 [[package]]

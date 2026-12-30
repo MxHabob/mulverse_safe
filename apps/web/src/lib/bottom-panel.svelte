@@ -6,7 +6,7 @@ import "@xterm/xterm/css/xterm.css";
 import { Plus, Trash, XMark } from "@safe/icons/svelte";
 import { Button } from "@safe/ui/button";
 import * as Resizable from "@safe/ui/resizable";
-import { L } from "#lib/i18n.svelte";
+import { l } from "#lib/i18n.svelte";
 
 type PanelTab = "problems" | "output" | "terminal" | "ports";
 
@@ -210,16 +210,16 @@ onMount(() => {
 </script>
 
 <section
-  aria-label={L("safe_console_terminal_and_diagnostics_panel")}
+  aria-label={l("safe_console_terminal_and_diagnostics_panel")}
   class="flex h-full w-full flex-col bg-background text-xs"
 >
   <div class="flex h-9 shrink-0 items-center justify-between border-b border-border bg-card px-3">
     <div class="flex items-center gap-4">
       {#each [
-        { id: "problems", label: L("safe_console_problems"), count: problems.length },
-        { id: "output", label: L("safe_console_output"), count: 0 },
-        { id: "terminal", label: L("safe_console_terminal"), count: 0 },
-        { id: "ports", label: L("safe_console_ports"), count: ports.length },
+        { id: "problems", label: l("safe_console_problems"), count: problems.length },
+        { id: "output", label: l("safe_console_output"), count: 0 },
+        { id: "terminal", label: l("safe_console_terminal"), count: 0 },
+        { id: "ports", label: l("safe_console_ports"), count: ports.length },
       ] as tab}
         <button
           type="button"
@@ -249,7 +249,7 @@ onMount(() => {
         <Button
           variant="ghost"
           size="icon-xs"
-          title={L("safe_console_new_terminal")}
+          title={l("safe_console_new_terminal")}
           onclick={() => void createSession()}
         >
           <Plus size={14} />
@@ -257,7 +257,7 @@ onMount(() => {
         <Button
           variant="ghost"
           size="icon-xs"
-          title={L("safe_console_clear")}
+          title={l("safe_console_clear")}
           onclick={clearActiveSession}
         >
           <Trash size={14} />
@@ -266,7 +266,7 @@ onMount(() => {
       <Button
         variant="ghost"
         size="icon-xs"
-        title={L("safe_console_close")}
+        title={l("safe_console_close")}
         onclick={() => (open = false)}
       >
         <XMark size={14} />
@@ -322,7 +322,7 @@ onMount(() => {
       <div class="flex-1 overflow-y-auto p-3">
         {#if problems.length === 0}
           <p class="text-muted-foreground">
-            {L("safe_console_no_active_security_problems_detected")}
+            {l("safe_console_no_active_security_problems_detected")}
           </p>
         {:else}
           <div class="grid gap-1.5">

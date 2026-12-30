@@ -1,22 +1,14 @@
 <script lang="ts">
-import { L } from "#lib/i18n.svelte";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  ShieldCheck,
-  Computer,
-  GlobeAlt,
-  Document,
-} from "@safe/icons/svelte";
-import { Badge } from "@safe/ui/badge";
+import { l } from "#lib/i18n.svelte";
+import { ArrowLeft, ArrowRight } from "@safe/icons/svelte";
 import { Button } from "@safe/ui/button";
 import * as Dialog from "@safe/ui/dialog";
-import { Input } from "@safe/ui/input";
 import * as Select from "@safe/ui/select";
-import * as Table from "@safe/ui/table";
+import {
+  OrbisGrid,
+  type GridRow,
+  type OrbisColumnDef,
+} from "@safe/svelte-grid";
 import {
   downloadReport,
   formatTime,
@@ -64,35 +56,36 @@ const statusText: Record<IncidentStatus, [string, string]> = {
   open: ["مفتوحة", "Open"],
   false_positive: ["إنذار خاطئ", "False positive"],
 };
+
 const headers = $derived(
   {
     incidents: [
-      L("safe_console_incident"),
-      L("safe_console_severity"),
-      L("safe_console_device_source"),
-      L("safe_console_status"),
-      L("safe_console_detected"),
+      l("safe_console_incident"),
+      l("safe_console_severity"),
+      l("safe_console_device_source"),
+      l("safe_console_status"),
+      l("safe_console_detected"),
     ],
     devices: [
-      L("safe_console_device"),
+      l("safe_console_device"),
       "IP",
-      L("safe_console_operating_system"),
-      L("safe_console_risk_score"),
-      L("safe_console_last_seen"),
+      l("safe_console_operating_system"),
+      l("safe_console_risk_score"),
+      l("safe_console_last_seen"),
     ],
     alerts: [
-      L("safe_console_alert"),
-      L("safe_console_severity"),
-      L("safe_console_source"),
-      L("safe_console_destination"),
-      L("safe_console_detected"),
+      l("safe_console_alert"),
+      l("safe_console_severity"),
+      l("safe_console_source"),
+      l("safe_console_destination"),
+      l("safe_console_detected"),
     ],
     sessions: [
-      L("safe_console_session"),
-      L("safe_console_interface"),
-      L("safe_console_packets"),
-      L("safe_console_bytes"),
-      L("safe_console_started"),
+      l("safe_console_session"),
+      l("safe_console_interface"),
+      l("safe_console_packets"),
+      l("safe_console_bytes"),
+      l("safe_console_started"),
     ],
   }[section],
 );
@@ -105,27 +98,30 @@ type Row = {
   note: string;
   assessment?: IncidentAssessment | null;
 };
+
 const recommendations = $derived({
-  investigate: L("safe_console_investigate_activity"),
-  block_destination: L("safe_console_block_destination"),
-  request_approval: L("safe_console_request_approval"),
-  isolate_device: L("safe_console_isolate_device"),
+  investigate: l("safe_console_investigate_activity"),
+  block_destination: l("safe_console_block_destination"),
+  request_approval: l("safe_console_request_approval"),
+  isolate_device: l("safe_console_isolate_device"),
 });
+
 const evidence = $derived({
-  suspicious_connection: L("safe_console_suspicious_connection"),
-  confirmed_malicious_connection: L(
+  suspicious_connection: l("safe_console_suspicious_connection"),
+  confirmed_malicious_connection: l(
     "safe_console_confirmed_malicious_connection",
   ),
-  file_hash_match: L("safe_console_malicious_file_hash_match"),
-  protected_file_change: L("safe_console_protected_file_change"),
-  malicious_execution: L("safe_console_malicious_execution"),
+  file_hash_match: l("safe_console_malicious_file_hash_match"),
+  protected_file_change: l("safe_console_protected_file_change"),
+  malicious_execution: l("safe_console_malicious_execution"),
 });
+
 function incidentTitle(assessment: IncidentAssessment) {
   if (
     assessment.evidence.includes("malicious_execution") &&
     assessment.evidence.includes("confirmed_malicious_connection")
   )
-    return L("safe_console_malicious_connection_and_execution");
+    return l("safe_console_malicious_connection_and_execution");
   const kind = (
     [
       "malicious_execution",
@@ -136,9 +132,11 @@ function incidentTitle(assessment: IncidentAssessment) {
   ).find((item) => assessment.evidence.includes(item));
   return evidence[kind ?? "suspicious_connection"];
 }
+
 const deviceNames = $derived(
   new Map(data.devices.map((d) => [d.id, d.hostname])),
 );
+
 const rows = $derived.by((): Row[] => {
   switch (section) {
     case "incidents":
@@ -196,8 +194,7 @@ const rows = $derived.by((): Row[] => {
   }
 });
 
-let search = $state("");
-let page = $state(0);
+let visibleLimit = $state(50);
 let selected = $state<Row>();
 let detailOpen = $state(false);
 const assessment = $derived(selected?.assessment);
@@ -206,143 +203,196 @@ const incident = $derived(
     ? data.incidents.find((item) => item.id === selected?.id)
     : undefined,
 );
+
 const filtered = $derived(
   rows.filter(
     (row) =>
       (!level || level === row.severity) &&
       (!status ||
         status === row.status ||
-        (status === "open" && row.status === "investigating")) &&
-      [row.id, ...row.cells]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
+        (status === "open" && row.status === "investigating")),
   ),
 );
-const size = $derived(overview ? 5 : 12);
-const last = $derived(Math.max(0, Math.ceil(filtered.length / size) - 1));
-const current = $derived(Math.min(page, last));
-const visible = $derived(filtered.slice(current * size, (current + 1) * size));
-const Icon = $derived(
+
+const gridRows = $derived.by((): GridRow[] => {
+  const slice = overview
+    ? filtered.slice(0, 8)
+    : filtered.slice(0, visibleLimit);
+  return slice.map((r) => ({
+    id: r.id,
+    c0: r.cells[0] ?? "",
+    c1: r.cells[1] ?? "",
+    c2: r.cells[2] ?? "",
+    c3: r.cells[3] ?? "",
+    c4: r.cells[4] ?? "",
+    _raw: r,
+  }));
+});
+
+const columns = $derived<OrbisColumnDef[]>([
   {
-    incidents: ShieldCheck,
-    devices: Computer,
-    alerts: GlobeAlt,
-    sessions: Document,
-  }[section],
-);
-const Next = $derived(ar ? ChevronLeft : ChevronRight);
-const Previous = $derived(ar ? ChevronRight : ChevronLeft);
+    id: "c0",
+    header: headers[0],
+    minWidth: 200,
+    flex: 2,
+    pin: "colPinStart",
+    sortable: true,
+    resizable: true,
+    filterable: true,
+    type: "text",
+  },
+  {
+    id: "c1",
+    header: headers[1],
+    width: 125,
+    sortable: true,
+    resizable: true,
+    filterable: true,
+    type: section === "incidents" || section === "alerts" ? "status" : "text",
+  },
+  {
+    id: "c2",
+    header: headers[2],
+    minWidth: 140,
+    flex: 1,
+    sortable: true,
+    resizable: true,
+    filterable: true,
+    type: "text",
+  },
+  {
+    id: "c3",
+    header: headers[3],
+    width: 140,
+    sortable: true,
+    resizable: true,
+    filterable: true,
+    type: section === "incidents" ? "status" : "text",
+  },
+  {
+    id: "c4",
+    header: headers[4],
+    width: 155,
+    sortable: true,
+    resizable: true,
+    type: "text",
+  },
+  {
+    id: "_actions",
+    header: l("safe_console_details"),
+    width: 96,
+    pin: "colPinEnd",
+    type: "action",
+    meta: {
+      items: [
+        {
+          id: "inspect",
+          label: l("safe_console_details"),
+        },
+      ],
+    },
+  },
+]);
+
 const More = $derived(ar ? ArrowLeft : ArrowRight);
+
 export function exportRows() {
   downloadReport(
     ["ID", ...headers],
     filtered.map((row) => [row.id, ...row.cells]),
   );
 }
+
+function openRow(row: GridRow) {
+  const raw = row._raw as Row | undefined;
+  if (!raw) return;
+  selected = raw;
+  detailOpen = true;
+}
 </script>
 
-<section class="panel records">
-  <header>
-    {#if overview}
-      <h2>{L("safe_console_recent_incidents")}</h2>
-      <Button variant="ghost" size="sm" onclick={showAll}>{L("safe_console_view_all")}<More size={16}/></Button>
-    {:else}
-      <div class="search-wrap">
-        <Search size={16}/>
-        <Input type="search" placeholder={L("safe_console_search_records")} aria-label={L("safe_console_search")} bind:value={search} oninput={()=>page=0}/>
-      </div>
-      {#if section==="incidents"}
+<section class="overflow-hidden rounded-lg border border-border bg-card">
+  {#if overview}
+    <div class="flex items-center justify-between border-b border-border px-4 py-3">
+      <h2 class="text-sm font-semibold text-foreground">
+        {l("safe_console_recent_incidents")}
+      </h2>
+      <Button variant="ghost" size="sm" onclick={showAll}>
+        {l("safe_console_view_all")}
+        <More size={16} />
+      </Button>
+    </div>
+  {/if}
+
+  <OrbisGrid
+    {columns}
+    source={gridRows}
+    height={overview ? "320px" : "clamp(440px, calc(100dvh - 210px), 860px)"}
+    rtl={ar}
+    readonly
+    rowSize={40}
+    headerSort
+    clientQuery={!overview}
+    toolbar={!overview}
+    showSearch={!overview}
+    showFilterButton={!overview}
+    showRefresh={!overview}
+    hasMore={!overview && visibleLimit < filtered.length}
+    onloadmore={() => {
+      visibleLimit += 50;
+    }}
+    onrefresh={refresh}
+    onaction={(ev) => openRow(ev.row)}
+    emptyTitle={l("safe_console_no_matching_records_in_this_period")}
+  >
+    {#snippet toolbarFilters()}
+      {#if section === "incidents"}
         <Select.Root
           type="single"
           value={status || "all"}
           onValueChange={(v) => {
             status = v === "open" || v === "contained" ? v : "";
-            page = 0;
+            visibleLimit = 50;
           }}
         >
-          <Select.Trigger class="w-48">
+          <Select.Trigger class="h-8 w-44 text-xs">
             <span>
               {status === "open"
-                ? L("safe_console_open_or_investigating")
+                ? l("safe_console_open_or_investigating")
                 : status === "contained"
-                  ? L("safe_console_contained")
-                  : L("safe_console_all_statuses")}
+                  ? l("safe_console_contained")
+                  : l("safe_console_all_statuses")}
             </span>
           </Select.Trigger>
           <Select.Content>
-            <Select.Item value="all">{L("safe_console_all_statuses")}</Select.Item>
-            <Select.Item value="open">{L("safe_console_open_or_investigating")}</Select.Item>
-            <Select.Item value="contained">{L("safe_console_contained")}</Select.Item>
+            <Select.Item value="all">{l("safe_console_all_statuses")}</Select.Item>
+            <Select.Item value="open">{l("safe_console_open_or_investigating")}</Select.Item>
+            <Select.Item value="contained">{l("safe_console_contained")}</Select.Item>
           </Select.Content>
         </Select.Root>
       {/if}
-      {#if section==="incidents"||section==="alerts"}
+      {#if section === "incidents" || section === "alerts"}
         <Select.Root
           type="single"
           value={level || "all"}
           onValueChange={(v) => {
             level = v && v !== "all" ? (v as ThreatSeverity) : "";
-            page = 0;
+            visibleLimit = 50;
           }}
         >
-          <Select.Trigger class="w-44">
-            <span>{level ? labels[level] : L("safe_console_all_severities")}</span>
+          <Select.Trigger class="h-8 w-40 text-xs">
+            <span>{level ? labels[level] : l("safe_console_all_severities")}</span>
           </Select.Trigger>
           <Select.Content>
-            <Select.Item value="all">{L("safe_console_all_severities")}</Select.Item>
+            <Select.Item value="all">{l("safe_console_all_severities")}</Select.Item>
             {#each levels as key}
               <Select.Item value={key}>{labels[key]}</Select.Item>
             {/each}
           </Select.Content>
         </Select.Root>
       {/if}
-    {/if}
-  </header>
-  <div class="scroll">
-    <Table.Root>
-      <Table.Header>
-        <Table.Row>
-          {#each headers as heading}
-            <Table.Head>{heading}</Table.Head>
-          {/each}
-          <Table.Head aria-label={L("safe_console_details")} />
-        </Table.Row>
-      </Table.Header>
-      <Table.Body>
-        {#each visible as row}
-          <Table.Row>
-            {#each row.cells as cell,i}
-              <Table.Cell>
-                {#if i===0}
-                  <button class="open-record" onclick={()=>{selected=row;detailOpen=true}}>
-                    <span class="record-icon"><Icon size={17}/></span><bdi>{cell}</bdi>
-                  </button>
-                {:else if i===1 && row.severity}
-                  <Badge variant={row.severity === "critical" || row.severity === "high" ? "destructive" : "secondary"}>{cell}</Badge>
-                {:else if i===3 && row.status}
-                  <Badge variant={row.status === "contained" || row.status === "resolved" ? "default" : "secondary"}>{cell}</Badge>
-                {:else}<bdi>{cell}</bdi>{/if}
-              </Table.Cell>
-            {/each}
-            <Table.Cell><Next size={15}/></Table.Cell>
-          </Table.Row>
-        {:else}
-          <Table.Row>
-            <Table.Cell class="empty" colspan={6}>{L("safe_console_no_matching_records_in_this_period")}</Table.Cell>
-          </Table.Row>
-        {/each}
-      </Table.Body>
-    </Table.Root>
-  </div>
-  {#if !overview}
-    <footer>
-      <span>{filtered.length} {L("safe_console_records")}</span>
-      <Button variant="ghost" size="icon-sm" aria-label={L("safe_console_previous")} disabled={!current} onclick={()=>page=current-1}><Previous size={18}/></Button>
-      <bdi>{current+1} / {last+1}</bdi>
-      <Button variant="ghost" size="icon-sm" aria-label={L("safe_console_next")} disabled={current>=last} onclick={()=>page=current+1}><Next size={18}/></Button>
-    </footer>
-  {/if}
+    {/snippet}
+  </OrbisGrid>
 </section>
 
 <Dialog.Root bind:open={detailOpen} onOpenChange={(o) => { if (!o) selected = undefined; }}>
@@ -351,62 +401,36 @@ export function exportRows() {
       <Dialog.Header>
         <Dialog.Title>{selected.cells[0]}</Dialog.Title>
       </Dialog.Header>
-      <div class="details">
+      <div class="grid gap-3 py-2 text-sm">
         {#if assessment}
-          <p>{L("safe_console_recommendation_at_evaluation")} · <strong>{recommendations[assessment.recommendation]}</strong></p>
-          <small>{L("safe_console_a_recommendation_alone_does_not_confirm_")}</small>
-          <dl>
-            <div><dt>{L("safe_console_device_id")}</dt><dd><bdi>{assessment.device_id}</bdi></dd></div>
-            <div><dt>{L("safe_console_evidence")}</dt><dd>{assessment.evidence.map(id=>evidence[id]).join(ar?"، ":", ")}</dd></div>
+          <p>{l("safe_console_recommendation_at_evaluation")} · <strong>{recommendations[assessment.recommendation]}</strong></p>
+          <small class="text-xs text-muted-foreground">{l("safe_console_a_recommendation_alone_does_not_confirm_")}</small>
+          <dl class="grid gap-1.5 text-xs">
+            <div class="flex justify-between gap-3"><dt class="text-muted-foreground">{l("safe_console_device_id")}</dt><dd><bdi>{assessment.device_id}</bdi></dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-muted-foreground">{l("safe_console_evidence")}</dt><dd>{assessment.evidence.map(id=>evidence[id]).join(ar?"، ":", ")}</dd></div>
             {#each assessment.sysmon_records ?? [] as record}
-              <div>
-                <dt>{L("safe_console_sysmon_record")} · <bdi>#{record.record_id}</bdi></dt>
+              <div class="flex justify-between gap-3">
+                <dt class="text-muted-foreground">{l("safe_console_sysmon_record")} · <bdi>#{record.record_id}</bdi></dt>
                 <dd>{evidence[record.kind]} · {formatTime(record.observed_at,ar)}</dd>
               </div>
             {/each}
-            <div><dt>{L("safe_console_sensors")}</dt><dd>{assessment.sensors.map(sensor=>sensor==="gateway"?L("safe_console_gateway"):L("safe_console_endpoint")).join(" · ")}</dd></div>
-            <div><dt>{L("safe_console_policy_version")}</dt><dd>{assessment.policy_version}</dd></div>
-            <div><dt>{L("safe_console_evaluated")}</dt><dd>{formatTime(assessment.evaluated_at,ar)}</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-muted-foreground">{l("safe_console_sensors")}</dt><dd>{assessment.sensors.map(sensor=>sensor==="gateway"?l("safe_console_gateway"):l("safe_console_endpoint")).join(" · ")}</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-muted-foreground">{l("safe_console_policy_version")}</dt><dd>{assessment.policy_version}</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-muted-foreground">{l("safe_console_evaluated")}</dt><dd>{formatTime(assessment.evaluated_at,ar)}</dd></div>
           </dl>
         {:else}
-          <p>{selected.note}</p>
+          <p class="text-xs text-muted-foreground">{selected.note}</p>
         {/if}
-        <dl>
-          <div><dt>{L("safe_console_id")}</dt><dd><bdi>{selected.id}</bdi></dd></div>
+        <dl class="grid gap-1.5 border-t border-border pt-2 text-xs">
+          <div class="flex justify-between gap-3"><dt class="text-muted-foreground">{l("safe_console_id")}</dt><dd><bdi>{selected.id}</bdi></dd></div>
           {#each headers.slice(1) as field,i}
-            <div><dt>{field}</dt><dd><bdi>{selected.cells[i+1]}</bdi></dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-muted-foreground">{field}</dt><dd><bdi>{selected.cells[i+1]}</bdi></dd></div>
           {/each}
         </dl>
         {#if incident}
-          <IncidentWorkflow {incident} {ar} {accessKey} labels={statusText}
-            refresh={()=>{detailOpen=false;refresh()}}
-            updated={value=>{
-              updated(value);
-              if(selected) {
-                selected.status=value.status;
-                selected.cells[3]=statusText[value.status][ar?0:1];
-              }
-            }}/>
+          <IncidentWorkflow {incident} {accessKey} {ar} labels={statusText} {updated} {refresh}/>
         {/if}
       </div>
     {/if}
   </Dialog.Content>
 </Dialog.Root>
-
-<style>
-  header,footer,.open-record,dl div {display:flex;align-items:center;gap:8px}
-  header {justify-content:space-between;flex-wrap:wrap;padding:16px 22px}
-  .search-wrap {display:flex;align-items:center;gap:8px;flex:1;max-width:340px;color:var(--muted-foreground)}
-  .scroll {overflow:auto;border-radius:0 0 var(--corner-xl) var(--corner-xl)}
-  .open-record {font-weight:500;color:var(--foreground);gap:10px}
-  .open-record bdi {max-width:32ch;overflow:hidden;text-overflow:ellipsis}
-  .record-icon {padding:6px;border-radius:7px;background:var(--inset);color:var(--muted-foreground)}
-  footer {padding:12px 20px;border-top:1px solid var(--border);font-size:13px}
-  footer span {margin-inline-end:auto}
-  .details {padding:0 22px 20px;overflow-wrap:anywhere}
-  dl {margin:20px 0 8px}
-  dl div {justify-content:space-between;border-top:1px solid var(--border);padding:10px 0}
-  dt {flex-shrink:0}
-  dd {min-width:0;text-align:end}
-  dt,small {color:var(--muted-foreground)}
-</style>
