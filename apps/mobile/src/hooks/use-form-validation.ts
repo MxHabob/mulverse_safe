@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import type { z } from "zod";
 
 export type FieldValidator<
   T extends Record<string, string>,
@@ -101,6 +102,95 @@ export function useFormValidation<T extends Record<string, string>>({
     setValue,
     markTouched,
     validateAll,
+    reset,
+  };
+}
+
+export function useZodForm<T extends Record<string, string>>({
+  schema,
+  initialValues,
+}: {
+  schema: z.ZodType<T>;
+  initialValues: T;
+}) {
+  const [values, setValues] = useState<T>(initialValues);
+  const [errors, setErrors] = useState<Partial<Record<keyof T, string>>>({});
+  const [touched, setTouched] = useState<Partial<Record<keyof T, boolean>>>({});
+
+  const extractFieldErrors = useCallback(
+    (nextValues: T): Partial<Record<keyof T, string>> => {
+      const parsed = schema.safeParse(nextValues);
+      if (parsed.success) return {};
+      const nextErrors: Partial<Record<keyof T, string>> = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] as keyof T | undefined;
+        if (key && !nextErrors[key]) {
+          nextErrors[key] = issue.message;
+        }
+      }
+      return nextErrors;
+    },
+    [schema],
+  );
+
+  const setValue = useCallback(
+    <K extends keyof T>(field: K, value: T[K]) => {
+      setValues((prev) => {
+        const next = { ...prev, [field]: value };
+        if (touched[field] || errors[field]) {
+          const all = extractFieldErrors(next);
+          setErrors((prevErr) => ({ ...prevErr, [field]: all[field] }));
+        }
+        return next;
+      });
+    },
+    [errors, extractFieldErrors, touched],
+  );
+
+  const markTouched = useCallback(
+    <K extends keyof T>(field: K) => {
+      setTouched((prev) => ({ ...prev, [field]: true }));
+      const all = extractFieldErrors(values);
+      setErrors((prevErr) => ({ ...prevErr, [field]: all[field] }));
+    },
+    [extractFieldErrors, values],
+  );
+
+  const validateAll = useCallback((): boolean => {
+    const all = extractFieldErrors(values);
+    const allTouched: Partial<Record<keyof T, boolean>> = {};
+    (Object.keys(values) as (keyof T)[]).forEach((k) => {
+      allTouched[k] = true;
+    });
+    setTouched(allTouched);
+    setErrors(all);
+    return Object.keys(all).length === 0;
+  }, [extractFieldErrors, values]);
+
+  const bindField = useCallback(
+    <K extends keyof T>(field: K) => ({
+      value: values[field],
+      onChangeText: (text: string) => setValue(field, text as T[K]),
+      onBlur: () => markTouched(field),
+      error: touched[field] ? errors[field] : undefined,
+    }),
+    [errors, markTouched, setValue, touched, values],
+  );
+
+  const reset = useCallback(() => {
+    setValues(initialValues);
+    setErrors({});
+    setTouched({});
+  }, [initialValues]);
+
+  return {
+    values,
+    errors,
+    touched,
+    setValue,
+    markTouched,
+    validateAll,
+    bindField,
     reset,
   };
 }

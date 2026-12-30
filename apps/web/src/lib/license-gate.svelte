@@ -10,6 +10,7 @@ import { Input } from "@safe/ui/input";
 import {
   activateLicenseKey,
   deactivateLicenseKey,
+  extractApiError,
   refreshLicenseState,
   startLicenseTrial,
   type LicenseSummary,
@@ -19,11 +20,15 @@ import { l } from "#lib/i18n.svelte";
 
 let {
   organizationId = "",
+  organizationName = "",
+  userName = "",
   requiredFeature = null,
   entitlements = [],
   children,
 }: {
   organizationId?: string;
+  organizationName?: string;
+  userName?: string;
   requiredFeature?: string | null;
   entitlements?: string[];
   children: Snippet;
@@ -50,18 +55,18 @@ const license = $derived(licenseQuery.data ?? null);
 const busy = $derived(actionMutation.isPending);
 const error = $derived(
   actionMutation.error
-    ? String(actionMutation.error)
+    ? extractApiError(actionMutation.error, String(actionMutation.error))
     : licenseQuery.error
-      ? String(licenseQuery.error)
+      ? extractApiError(licenseQuery.error, String(licenseQuery.error))
       : "",
 );
 
 const authorized = $derived(
-  license === null ||
-    (license.is_operational !== false &&
-      (!requiredFeature ||
-        entitlements.length === 0 ||
-        entitlements.includes(requiredFeature))),
+  license !== null &&
+    license.is_operational !== false &&
+    (!requiredFeature ||
+      entitlements.length === 0 ||
+      entitlements.includes(requiredFeature)),
 );
 
 function deactivate() {
@@ -121,14 +126,24 @@ onMount(() => {
 
       {#if error}
         <p class="mt-4 text-xs text-error" role="alert">{error}</p>
+      {:else if !license}
+        <p class="mt-4 text-xs text-error" role="alert">
+          {l("safe_license_unavailable_error")}
+        </p>
       {/if}
 
       <form
         class="mt-5 grid gap-3"
         onsubmit={(event) => {
           event.preventDefault();
+          const key = productKey.trim().toUpperCase();
+          if (!key) return;
           actionMutation.mutate(() =>
-            activateLicenseKey(productKey.trim(), organizationId || undefined),
+            activateLicenseKey(key, organizationId || undefined, {
+              organizationId: organizationId || undefined,
+              organizationName: organizationName || undefined,
+              adminName: userName || undefined,
+            }),
           );
         }}
       >
@@ -138,7 +153,7 @@ onMount(() => {
           autocomplete="off"
           autocapitalize="characters"
           dir="ltr"
-          class="font-mono text-xs"
+          class="font-mono text-xs uppercase"
           disabled={busy}
         />
         <div class="flex flex-wrap gap-2">
@@ -153,6 +168,8 @@ onMount(() => {
               actionMutation.mutate(() =>
                 startLicenseTrial({
                   organizationId: organizationId || undefined,
+                  organizationName: organizationName || undefined,
+                  adminName: userName || undefined,
                 }),
               )}
           >

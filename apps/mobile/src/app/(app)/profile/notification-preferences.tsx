@@ -1,16 +1,13 @@
-import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { Header } from "@/components/header";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { useI18n } from "@/lib/i18n";
+import { useProfileSettings } from "@/lib/settings/profile-settings";
 
 export default function ProfileNotificationPreferencesScreen() {
   const { isArabic, t } = useI18n();
-  const [scamAlerts, setScamAlerts] = useState(true);
-  const [appNotifGuard, setAppNotifGuard] = useState(true);
-  const [screenAlerts, setScreenAlerts] = useState(true);
-  const [ruleUpdates, setRuleUpdates] = useState(true);
+  const { settings, updateSetting } = useProfileSettings();
 
   return (
     <View
@@ -19,37 +16,49 @@ export default function ProfileNotificationPreferencesScreen() {
     >
       <Header title={t("safe_profile_notifications_title")} showBack />
       <ScrollView
-        className="flex-1 px-4 pt-3"
-        contentContainerStyle={{ paddingBottom: 48, gap: 16 }}
+        className="flex-1 px-5 pt-4"
+        contentContainerStyle={{ paddingBottom: 48, gap: 20 }}
         contentContainerClassName="w-full max-w-xl self-center"
       >
-        <View className="rounded-2xl bg-surface px-4 divide-y divide-border/30">
+        <View className="rounded-2xl bg-surface px-5 divide-y divide-border/30">
           <View className="flex-row items-center justify-between py-4">
-            <Text className="text-sm font-medium text-foreground flex-1 pr-3">
+            <Text className="text-base font-medium text-foreground flex-1 pr-3">
               {t("safe_settings_notif_scam")}
             </Text>
-            <Switch value={scamAlerts} onValueChange={setScamAlerts} />
+            <Switch
+              value={settings.scamAlerts}
+              onValueChange={(v) => updateSetting("scamAlerts", v)}
+            />
           </View>
 
           <View className="flex-row items-center justify-between py-4">
-            <Text className="text-sm font-medium text-foreground flex-1 pr-3">
+            <Text className="text-base font-medium text-foreground flex-1 pr-3">
               {t("safe_shield_notif_title")}
             </Text>
-            <Switch value={appNotifGuard} onValueChange={setAppNotifGuard} />
+            <Switch
+              value={settings.appNotifGuard}
+              onValueChange={(v) => updateSetting("appNotifGuard", v)}
+            />
           </View>
 
           <View className="flex-row items-center justify-between py-4">
-            <Text className="text-sm font-medium text-foreground flex-1 pr-3">
+            <Text className="text-base font-medium text-foreground flex-1 pr-3">
               {t("safe_shield_screen_title")}
             </Text>
-            <Switch value={screenAlerts} onValueChange={setScreenAlerts} />
+            <Switch
+              value={settings.screenAlerts}
+              onValueChange={(v) => updateSetting("screenAlerts", v)}
+            />
           </View>
 
           <View className="flex-row items-center justify-between py-4">
-            <Text className="text-sm font-medium text-foreground flex-1 pr-3">
+            <Text className="text-base font-medium text-foreground flex-1 pr-3">
               {t("safe_settings_notif_rules")}
             </Text>
-            <Switch value={ruleUpdates} onValueChange={setRuleUpdates} />
+            <Switch
+              value={settings.ruleUpdates}
+              onValueChange={(v) => updateSetting("ruleUpdates", v)}
+            />
           </View>
         </View>
       </ScrollView>

@@ -1,222 +1,298 @@
-import { LockClosed } from "@safe/icons/native";
+import { LockClosed, ShieldCheck } from "@safe/icons/native";
+import * as Localization from "expo-localization";
 import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { AppState, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Header } from "@/components/header";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerScrollView,
-  DrawerTitle,
-} from "@/components/ui/drawer";
 import { Text } from "@/components/ui/text";
 import {
   countryFlag,
-  VPN_SERVERS,
   WorldVpnMap,
   type VpnLocation,
 } from "@/components/vpn/world-vpn-map";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/lib/i18n";
+import {
+  getLocalVpnStatus,
+  startLocalVpn,
+  stopLocalVpn,
+  type LocalVpnStatus,
+} from "@/lib/vpn/local-vpn";
+
+function resolveRegionName(code: string, locale: "ar" | "en", fallback?: string) {
+  try {
+    const dn = new Intl.DisplayNames([locale], { type: "region" });
+    return dn.of(code) || fallback || code;
+  } catch {
+    return fallback || code;
+  }
+}
+
+function getDeviceRegionFallback(): VpnLocation | null {
+  try {
+    const code = Localization.getLocales()[0]?.regionCode?.toUpperCase();
+    if (!code || code.length !== 2) return null;
+    return {
+      code,
+      name: resolveRegionName(code, "en"),
+      nameAr: resolveRegionName(code, "ar"),
+      ip: "—",
+      latencyMs: 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchJsonWithTimeout(url: string, timeoutMs = 4500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    return (await res.json()) as Record<string, unknown>;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function detectLiveGeoLocation(): Promise<VpnLocation | null> {
+  const providers = [
+    async () => {
+      const data = await fetchJsonWithTimeout("https://ipwho.is/");
+      if (data?.success && typeof data.country_code === "string" && typeof data.ip === "string") {
+        return {
+          code: data.country_code.toUpperCase(),
+          name: typeof data.country === "string" ? data.country : undefined,
+          ip: data.ip,
+        };
+      }
+      return null;
+    },
+    async () => {
+      const data = await fetchJsonWithTimeout("https://api.ip.sb/geoip");
+      if (typeof data?.country_code === "string" && typeof data?.ip === "string") {
+        return {
+          code: data.country_code.toUpperCase(),
+          name: typeof data.country === "string" ? data.country : undefined,
+          ip: data.ip,
+        };
+      }
+      return null;
+    },
+    async () => {
+      const data = await fetchJsonWithTimeout("https://get.geojs.io/v1/ip/geo.json");
+      if (typeof data?.country_code === "string" && typeof data?.ip === "string") {
+        return {
+          code: data.country_code.toUpperCase(),
+          name: typeof data.country === "string" ? data.country : undefined,
+          ip: data.ip,
+        };
+      }
+      return null;
+    },
+    async () => {
+      const data = await fetchJsonWithTimeout("https://ipapi.co/json/");
+      if (typeof data?.country_code === "string" && typeof data?.ip === "string") {
+        return {
+          code: data.country_code.toUpperCase(),
+          name: typeof data.country_name === "string" ? data.country_name : undefined,
+          ip: data.ip,
+        };
+      }
+      return null;
+    },
+  ];
+
+  for (const probe of providers) {
+    const found = await probe();
+    if (found) {
+      return {
+        code: found.code,
+        name: resolveRegionName(found.code, "en", found.name),
+        nameAr: resolveRegionName(found.code, "ar", found.name),
+        ip: found.ip,
+        latencyMs: 0,
+      };
+    }
+  }
+  return null;
+}
+
+let cachedNetworkLocation: VpnLocation | null = null;
 
 export default function VpnScreen() {
   const { isArabic, t } = useI18n();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
 
-  const [networkLocation, setNetworkLocation] = useState<VpnLocation>({
-    code: "YE",
-    name: "Yemen",
-    nameAr: "اليمن",
-    ip: "—",
-    latencyMs: 38,
-  });
-  const [selectedServer, setSelectedServer] = useState<VpnLocation | null>(
-    null,
+  const [networkLocation, setNetworkLocation] = useState<VpnLocation | null>(
+    () => cachedNetworkLocation ?? getDeviceRegionFallback(),
   );
-  const [serverPickerOpen, setServerPickerOpen] = useState(false);
+  const [vpnStatus, setVpnStatus] = useState<LocalVpnStatus>({
+    running: false,
+    inspectedCount: 0,
+    blockedCount: 0,
+    lastBlockedDomain: "",
+  });
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
-    async function resolveNetworkLocation() {
-      try {
-        const res = await fetch("https://ipwho.is/");
-        if (res.ok) {
-          const data = (await res.json()) as {
-            success?: boolean;
-            country?: string;
-            country_code?: string;
-            ip?: string;
-          };
-          if (active && data?.success && data.country_code && data.ip) {
-            const code = data.country_code.toUpperCase();
-            const matched = VPN_SERVERS.find((s) => s.code === code);
-            const resolved: VpnLocation = {
-              code,
-              name: data.country ?? code,
-              nameAr: matched?.nameAr ?? data.country ?? code,
-              ip: data.ip,
-              latencyMs: matched?.latencyMs ?? 35,
-            };
-            setNetworkLocation(resolved);
-            return;
-          }
-        }
-      } catch {
-        // Try fallback provider
+    const resolveNetworkLocation = async () => {
+      const live = await detectLiveGeoLocation();
+      if (active && live) {
+        cachedNetworkLocation = live;
+        setNetworkLocation(live);
       }
+    };
 
-      try {
-        const res = await fetch("https://ipapi.co/json/");
-        if (res.ok) {
-          const data = (await res.json()) as {
-            country_name?: string;
-            country_code?: string;
-            ip?: string;
-          };
-          if (active && data?.country_code && data.ip) {
-            const code = data.country_code.toUpperCase();
-            const matched = VPN_SERVERS.find((s) => s.code === code);
-            const resolved: VpnLocation = {
-              code,
-              name: data.country_name ?? code,
-              nameAr: matched?.nameAr ?? data.country_name ?? code,
-              ip: data.ip,
-              latencyMs: matched?.latencyMs ?? 35,
-            };
-            setNetworkLocation(resolved);
-          }
-        }
-      } catch {
-        // Offline
-      }
-    }
+    const syncVpn = () => {
+      void getLocalVpnStatus().then((s) => {
+        if (active) setVpnStatus(s);
+      });
+    };
+
     void resolveNetworkLocation();
+    syncVpn();
+
+    const timer = setInterval(syncVpn, 2500);
+    const appSub = AppState.addEventListener("change", (next) => {
+      if (next === "active") {
+        syncVpn();
+        void resolveNetworkLocation();
+      }
+    });
     return () => {
       active = false;
+      clearInterval(timer);
+      appSub.remove();
     };
   }, []);
+
+  async function toggleLocalShield() {
+    setBusy(true);
+    try {
+      if (vpnStatus.running) {
+        await stopLocalVpn();
+      } else {
+        await startLocalVpn();
+      }
+      const next = await getLocalVpnStatus();
+      setVpnStatus(next);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <View
       className="flex-1 bg-background"
       style={{ direction: isArabic ? "rtl" : "ltr" }}
     >
-      {/* Full-bleed Top Map showing current network location */}
+      {/* Full-bleed Top Map showing real network location */}
       <View className="flex-1 relative">
-        <WorldVpnMap activeLocation={networkLocation} connected={false} />
+        <WorldVpnMap
+          activeLocation={networkLocation ?? undefined}
+          connected={vpnStatus.running}
+        />
 
-        {/* Floating Transparent Header */}
         <View className="absolute inset-x-0 top-0 z-20">
           <Header />
         </View>
 
-        {/* Status Overlay above Header gradient */}
+        {/* Status Overlay (fixed heights to prevent layout shifts) */}
         <View
           pointerEvents="none"
           style={{ paddingTop: Math.max(insets.top, 14) + 12 }}
           className="absolute inset-x-0 top-0 z-50 items-center gap-1.5"
         >
-          <LockClosed size={26} color={theme.primary} />
+          <View className="h-7 w-7 items-center justify-center">
+            {vpnStatus.running ? (
+              <ShieldCheck size={26} color={theme.success} />
+            ) : (
+              <LockClosed size={26} color={theme.primary} />
+            )}
+          </View>
           <Text className="text-lg font-bold text-foreground">
-            {t("safe_vpn_unprotected")}
+            {vpnStatus.running
+              ? t("safe_vpn_local_protected")
+              : t("safe_vpn_unprotected")}
           </Text>
-          <View className="rounded-xl bg-surface/90 px-3.5 py-1.5">
+          <View
+            className={`min-h-7 rounded-xl bg-surface/90 px-3.5 py-1.5 ${
+              networkLocation ? "opacity-100" : "opacity-0"
+            }`}
+          >
             <Text className="text-xs font-medium text-foreground">
-              {countryFlag(networkLocation.code)}{" "}
-              {isArabic ? networkLocation.nameAr : networkLocation.name}
-              {networkLocation.ip !== "—" ? ` • ${networkLocation.ip}` : ""}
+              {networkLocation
+                ? `${countryFlag(networkLocation.code)} ${
+                    isArabic ? networkLocation.nameAr : networkLocation.name
+                  }${networkLocation.ip !== "—" ? ` • ${networkLocation.ip}` : ""}`
+                : " "}
             </Text>
           </View>
         </View>
       </View>
 
-      {/* Bottom Controls (Proton VPN Style, compact so map stays large) */}
+      {/* Bottom Controls (stable height — no map resize on toggle) */}
       <View
         className="px-5 pt-1 gap-2 w-full max-w-xl self-center"
         style={{ paddingBottom: Math.max(insets.bottom, 8) + 72 }}
       >
-        <Text className="px-1 text-sm font-medium text-foreground">
-          {t("safe_vpn_default_conn")}
-        </Text>
+        <View className="rounded-2xl bg-surface p-4 gap-3">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-2.5">
+              <ShieldCheck
+                size={18}
+                color={vpnStatus.running ? theme.success : theme.textSecondary}
+              />
+              <Text className="text-sm font-semibold text-foreground">
+                {t("safe_vpn_local_mode_label")}
+              </Text>
+            </View>
+          </View>
 
-        <View className="rounded-2xl bg-surface p-3.5 gap-3">
-          <Pressable
-            onPress={() => setServerPickerOpen(true)}
-            className="flex-row items-center gap-3 py-1 active:opacity-80"
+          <View
+            className={`flex-row items-center justify-between rounded-xl bg-background/70 px-3.5 py-2.5 ${
+              vpnStatus.running ? "opacity-100" : "opacity-50"
+            }`}
           >
-            <Text className="text-xl">
-              {selectedServer ? countryFlag(selectedServer.code) : "⚡"}
+            <Text className="text-xs text-muted-foreground">
+              {t("safe_vpn_inspected_queries")}:{" "}
+              <Text className="font-semibold text-foreground">
+                {vpnStatus.running ? vpnStatus.inspectedCount : "—"}
+              </Text>
             </Text>
-            <Text className="text-base font-semibold text-foreground">
-              {selectedServer
-                ? isArabic
-                  ? selectedServer.nameAr
-                  : selectedServer.name
-                : t("safe_vpn_fastest")}
+            <Text className="text-xs text-muted-foreground">
+              {t("safe_vpn_blocked_threats")}:{" "}
+              <Text className="font-semibold text-primary">
+                {vpnStatus.running ? vpnStatus.blockedCount : "—"}
+              </Text>
             </Text>
-          </Pressable>
+          </View>
 
-          <Button size="lg" variant="secondary" disabled onPress={() => {}}>
-            <Text className="text-base font-semibold text-muted-foreground">
-              {t("safe_vpn_soon")}
+          <Button
+            size="lg"
+            variant={vpnStatus.running ? "secondary" : "default"}
+            disabled={busy}
+            onPress={() => void toggleLocalShield()}
+          >
+            <Text
+              className={`text-base font-semibold ${
+                vpnStatus.running ? "text-foreground" : "text-primary-foreground"
+              }`}
+            >
+              {vpnStatus.running
+                ? t("safe_vpn_disconnect_local")
+                : t("safe_vpn_connect_local")}
             </Text>
           </Button>
         </View>
       </View>
-
-      {/* Country / Server Picker Sheet */}
-      <Drawer
-        visible={serverPickerOpen}
-        onClose={() => setServerPickerOpen(false)}
-      >
-        <DrawerContent>
-          <DrawerHeader>
-            <DrawerTitle>{t("safe_vpn_select_country")}</DrawerTitle>
-          </DrawerHeader>
-          <DrawerScrollView>
-            <View className="gap-1.5 pb-6">
-              <Pressable
-                onPress={() => {
-                  setSelectedServer(null);
-                  setServerPickerOpen(false);
-                }}
-                className="flex-row items-center justify-between rounded-xl bg-surface px-4 py-3.5 active:opacity-80"
-              >
-                <View className="flex-row items-center gap-3">
-                  <Text className="text-xl">⚡</Text>
-                  <Text className="text-base font-medium text-foreground">
-                    {t("safe_vpn_fastest")}
-                  </Text>
-                </View>
-              </Pressable>
-              {VPN_SERVERS.map((server) => (
-                <Pressable
-                  key={server.code}
-                  onPress={() => {
-                    setSelectedServer(server);
-                    setServerPickerOpen(false);
-                  }}
-                  className="flex-row items-center justify-between rounded-xl bg-surface px-4 py-3.5 active:opacity-80"
-                >
-                  <View className="flex-row items-center gap-3">
-                    <Text className="text-xl">{countryFlag(server.code)}</Text>
-                    <Text className="text-base font-medium text-foreground">
-                      {isArabic ? server.nameAr : server.name}
-                    </Text>
-                  </View>
-                  <Text className="text-xs text-muted-foreground">
-                    {server.latencyMs} ms
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </DrawerScrollView>
-        </DrawerContent>
-      </Drawer>
     </View>
   );
 }

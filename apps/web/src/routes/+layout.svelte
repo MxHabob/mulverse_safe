@@ -168,9 +168,12 @@ onMount(() => {
   <ActivationDialog
     bind:open={activationOpen}
     accessKey={app.accessKey}
+    organizationId={app.organizationId}
+    organizationName={app.organizationName}
     onSignedIn={(token, name) => {
       app.signInSuccess(token, name);
     }}
+    onSwitchOrganization={(orgId, orgName) => app.switchOrganization(orgId, orgName)}
     onSignOut={() => {
       app.signOut();
       void goto("/login");

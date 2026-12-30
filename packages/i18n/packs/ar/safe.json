@@ -319,5 +319,17 @@
   "safe_auth_terms": "شروط الاستخدام",
   "safe_auth_and": "و",
   "safe_auth_privacy": "سياسة الخصوصية",
-  "safe_auth_email_exists": "هذا البريد الإلكتروني مسجل مسبقًا. يمكنك تسجيل الدخول."
+  "safe_auth_email_exists": "هذا البريد الإلكتروني مسجل مسبقًا. يمكنك تسجيل الدخول.",
+  "safe_auth_show_password": "إظهار كلمة المرور",
+  "safe_auth_hide_password": "إخفاء كلمة المرور",
+  "safe_license_unavailable_error": "تعذر التحقق من حالة الترخيص. يرجى التحديث أو تفعيل مفتاح المنتج.",
+  "safe_auth_mode_password": "كلمة المرور",
+  "safe_auth_mode_otp": "رمز البريد (OTP)",
+  "safe_auth_send_code": "إرسال رمز التحقق",
+  "safe_auth_otp_code": "رمز التحقق",
+  "safe_auth_verify_signin": "تحقق وسجّل الدخول",
+  "safe_auth_change_email": "تغيير البريد",
+  "safe_auth_otp_sent": "تم إرسال رمز التحقق إلى بريدك الإلكتروني.",
+  "safe_org_active": "المؤسسة النشطة",
+  "safe_org_switch": "تبديل المؤسسة"
 }

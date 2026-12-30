@@ -2,6 +2,7 @@
 import { Button } from "@safe/ui/button";
 import { Input } from "@safe/ui/input";
 import { Label } from "@safe/ui/label";
+import { Eye, EyeSlash } from "@safe/icons/svelte";
 import { l } from "#lib/i18n.svelte";
 
 let {
@@ -23,6 +24,8 @@ let {
   onBack: () => void;
   onSubmit: () => void;
 } = $props();
+
+let showPassword = $state(false);
 </script>
 
 <form
@@ -50,7 +53,28 @@ let {
     </div>
     <div class="grid gap-1">
       <Label for="ob-pass" class="text-xs">{l("safe_console_password")}</Label>
-      <Input id="ob-pass" type="password" bind:value={password} dir="ltr" required />
+      <div class="relative">
+        <Input
+          id="ob-pass"
+          type={showPassword ? "text" : "password"}
+          bind:value={password}
+          dir="ltr"
+          class="pe-9"
+          required
+        />
+        <button
+          type="button"
+          class="absolute inset-y-0 end-0 flex items-center px-2.5 text-muted-foreground hover:text-foreground"
+          aria-label={showPassword ? l("safe_auth_hide_password") : l("safe_auth_show_password")}
+          onclick={() => (showPassword = !showPassword)}
+        >
+          {#if showPassword}
+            <EyeSlash class="size-4" />
+          {:else}
+            <Eye class="size-4" />
+          {/if}
+        </button>
+      </div>
     </div>
   </div>
 

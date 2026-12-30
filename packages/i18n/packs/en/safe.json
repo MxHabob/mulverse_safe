@@ -319,5 +319,17 @@
   "safe_auth_terms": "Terms of Service",
   "safe_auth_and": "and",
   "safe_auth_privacy": "Privacy Policy",
-  "safe_auth_email_exists": "This email is already registered. You can sign in."
+  "safe_auth_email_exists": "This email is already registered. You can sign in.",
+  "safe_auth_show_password": "Show password",
+  "safe_auth_hide_password": "Hide password",
+  "safe_license_unavailable_error": "Unable to verify license status. Please refresh or activate a product key.",
+  "safe_auth_mode_password": "Password",
+  "safe_auth_mode_otp": "Email OTP",
+  "safe_auth_send_code": "Send verification code",
+  "safe_auth_otp_code": "Verification code",
+  "safe_auth_verify_signin": "Verify & Sign in",
+  "safe_auth_change_email": "Change email",
+  "safe_auth_otp_sent": "Verification code sent to your email.",
+  "safe_org_active": "Active organization",
+  "safe_org_switch": "Switch organization"
 }

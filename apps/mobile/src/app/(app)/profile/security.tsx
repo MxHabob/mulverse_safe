@@ -1,14 +1,20 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Header } from "@/components/header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
+import { useToast } from "@/components/ui/toast";
 import { useLatestRulesQuery } from "@/hooks/queries";
+import { useScreenCaptureGuard } from "@/hooks/use-screen-capture-guard";
 import { useAuth } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { clearNotificationGuardAlerts } from "@/lib/security/device-guards";
+import { useProfileSettings } from "@/lib/settings/profile-settings";
 import {
   isSystemAutofillEnabled,
   requestSystemAutofill,
@@ -17,13 +23,13 @@ import {
 export default function ProfileSecurityScreen() {
   const { isArabic, t } = useI18n();
   const router = useRouter();
+  const toast = useToast();
+  const queryClient = useQueryClient();
   const { isAuthenticated } = useAuth();
-  const [biometricLock, setBiometricLock] = useState(true);
-  const [screenBlock, setScreenBlock] = useState(true);
-  const [dnsBlocking, setDnsBlocking] = useState(true);
-  const [screenShareGuard, setScreenShareGuard] = useState(true);
-  const [notificationAnalysis, setNotificationAnalysis] = useState(true);
+  const { settings, updateSetting } = useProfileSettings();
   const [autofillActive, setAutofillActive] = useState(false);
+
+  useScreenCaptureGuard(settings.screenBlock, "profile-security");
 
   const rulesQuery = useLatestRulesQuery();
   const rulesVersion = rulesQuery.data?.version ?? "2026.12.29.1";
@@ -39,73 +45,106 @@ export default function ProfileSecurityScreen() {
     >
       <Header title={t("safe_profile_security_title")} showBack />
       <ScrollView
-        className="flex-1 px-4 pt-3"
-        contentContainerStyle={{ paddingBottom: 48, gap: 16 }}
+        className="flex-1 px-5 pt-4"
+        contentContainerStyle={{ paddingBottom: 48, gap: 20 }}
         contentContainerClassName="w-full max-w-xl self-center"
       >
-        <View className="rounded-2xl bg-surface p-4 gap-2">
+        <View className="rounded-2xl bg-surface p-5 gap-2">
           <View className="flex-row items-center justify-between">
-            <Text className="text-base font-bold text-foreground">
+            <Text className="text-lg font-bold text-foreground">
               {t("safe_profile_device_title")}
             </Text>
-            <Badge variant="success">Ed25519 + SQLCipher</Badge>
+            <Badge variant="success">MS-PQ V1</Badge>
           </View>
-          <Text className="text-xs text-muted-foreground">
+          <Text className="text-sm text-muted-foreground">
             {t("safe_profile_device_desc")}
           </Text>
         </View>
 
         {/* Vault & Device Security */}
-        <View className="rounded-2xl bg-surface px-4 divide-y divide-border/30">
+        <View className="rounded-2xl bg-surface px-5 divide-y divide-border/30">
           <View className="flex-row items-center justify-between py-4">
-            <Text className="text-sm font-medium text-foreground flex-1 pr-3">
+            <Text className="text-base font-medium text-foreground flex-1 pr-3">
               {t("safe_settings_biometric")}
             </Text>
-            <Switch value={biometricLock} onValueChange={setBiometricLock} />
+            <Switch
+              value={settings.biometricLock}
+              onValueChange={(v) => updateSetting("biometricLock", v)}
+            />
           </View>
 
           <View className="flex-row items-center justify-between py-4">
-            <Text className="text-sm font-medium text-foreground flex-1 pr-3">
+            <Text className="text-base font-medium text-foreground flex-1 pr-3">
               {t("safe_settings_screen_block")}
             </Text>
-            <Switch value={screenBlock} onValueChange={setScreenBlock} />
+            <Switch
+              value={settings.screenBlock}
+              onValueChange={(v) => updateSetting("screenBlock", v)}
+            />
           </View>
         </View>
 
         {/* Shield Protection Controls */}
-        <View className="rounded-2xl bg-surface px-4 divide-y divide-border/30">
+        <View className="rounded-2xl bg-surface px-5 divide-y divide-border/30">
           <View className="flex-row items-center justify-between py-4">
-            <Text className="text-sm font-medium text-foreground flex-1 pr-3">
+            <Text className="text-base font-medium text-foreground flex-1 pr-3">
               {t("safe_shield_dns_title")}
             </Text>
-            <Switch value={dnsBlocking} onValueChange={setDnsBlocking} />
-          </View>
-
-          <View className="flex-row items-center justify-between py-4">
-            <Text className="text-sm font-medium text-foreground flex-1 pr-3">
-              {t("safe_shield_screen_title")}
-            </Text>
             <Switch
-              value={screenShareGuard}
-              onValueChange={setScreenShareGuard}
+              value={settings.dnsBlocking}
+              onValueChange={(v) => updateSetting("dnsBlocking", v)}
             />
           </View>
 
           <View className="flex-row items-center justify-between py-4">
-            <Text className="text-sm font-medium text-foreground flex-1 pr-3">
+            <Text className="text-base font-medium text-foreground flex-1 pr-3">
+              {t("safe_shield_screen_title")}
+            </Text>
+            <Switch
+              value={settings.screenShareGuard}
+              onValueChange={(v) => updateSetting("screenShareGuard", v)}
+            />
+          </View>
+
+          <View className="flex-row items-center justify-between py-4">
+            <Text className="text-base font-medium text-foreground flex-1 pr-3">
               {t("safe_shield_notif_title")}
             </Text>
             <Switch
-              value={notificationAnalysis}
-              onValueChange={setNotificationAnalysis}
+              value={settings.notificationAnalysis}
+              onValueChange={(v) => updateSetting("notificationAnalysis", v)}
             />
           </View>
         </View>
 
+        {/* Elder Mode & Family Guardian */}
+        <View className="rounded-2xl bg-surface p-5 gap-4">
+          <Text className="text-lg font-bold text-foreground">
+            {t("safe_elder_mode_title")}
+          </Text>
+          <View className="flex-row items-center justify-between py-1">
+            <Text className="text-base font-medium text-foreground flex-1 pr-3">
+              {t("safe_elder_mode_toggle")}
+            </Text>
+            <Switch
+              value={settings.elderMode}
+              onValueChange={(v) => updateSetting("elderMode", v)}
+            />
+          </View>
+          <Input
+            label={t("safe_elder_guardian_label")}
+            value={settings.guardianContact}
+            onChangeText={(v) => updateSetting("guardianContact", v)}
+            placeholder={t("safe_elder_guardian_placeholder")}
+            keyboardType="phone-pad"
+            inputDirection="ltr"
+          />
+        </View>
+
         {/* System & Keyboard Autofill */}
-        <View className="rounded-2xl bg-surface p-4 gap-3">
+        <View className="rounded-2xl bg-surface p-5 gap-3">
           <View className="flex-row items-center justify-between">
-            <Text className="text-sm font-semibold text-foreground">
+            <Text className="text-base font-semibold text-foreground">
               {t("safe_shield_autofill_title")}
             </Text>
             {autofillActive ? (
@@ -130,9 +169,9 @@ export default function ProfileSecurityScreen() {
         </View>
 
         {/* Signed Protection Rules */}
-        <View className="rounded-2xl bg-surface p-4 gap-3">
+        <View className="rounded-2xl bg-surface p-5 gap-3">
           <View className="flex-row items-center justify-between">
-            <Text className="text-sm font-semibold text-foreground">
+            <Text className="text-base font-semibold text-foreground">
               {t("safe_shield_rules_title")}
             </Text>
             <Badge variant="success">v{rulesVersion}</Badge>
@@ -155,19 +194,33 @@ export default function ProfileSecurityScreen() {
         {isAuthenticated ? (
           <Pressable
             onPress={() => router.push("/(app)/vault/legacy" as never)}
-            className="rounded-2xl bg-surface p-4 flex-row items-center justify-between active:opacity-80"
+            className="rounded-2xl bg-surface p-5 flex-row items-center justify-between active:opacity-80"
           >
             <View className="flex-1 gap-1 pe-3">
-              <Text className="text-sm font-semibold text-foreground">
+              <Text className="text-base font-semibold text-foreground">
                 {t("safe_legacy_title")}
               </Text>
-              <Text className="text-xs text-muted-foreground">
+              <Text className="text-sm text-muted-foreground">
                 {t("safe_legacy_manage")}
               </Text>
             </View>
             <Badge variant="secondary">2-of-3</Badge>
           </Pressable>
         ) : null}
+
+        <Button
+          variant="secondary"
+          size="lg"
+          onPress={() => {
+            queryClient.clear();
+            void clearNotificationGuardAlerts();
+            toast.success(t("safe_profile_cache_cleared"));
+          }}
+        >
+          <Text className="text-base font-semibold text-foreground">
+            {t("safe_profile_clear_cache")}
+          </Text>
+        </Button>
       </ScrollView>
     </View>
   );

@@ -6,6 +6,7 @@ import {
   getSessionOrganizationId,
   getSessionUserName,
   registerOrganizationAndAdmin,
+  setLastEmail,
   startLicenseTrial,
 } from "#lib/api/client";
 import { safeQueryKeys } from "#lib/core/queries";
@@ -94,6 +95,7 @@ const registerMutation = createMutation(() => ({
   onError: (err) => {
     const msg = extractApiError(err, "");
     if (msg.toLowerCase().includes("already") || msg.includes("409")) {
+      setLastEmail(email.trim());
       toast.info(l("safe_auth_email_exists"));
       onGoToLogin();
     }

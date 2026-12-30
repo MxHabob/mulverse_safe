@@ -41,6 +41,7 @@ jobs:
             js:
               - 'apps/web/**'
               - 'apps/mobile/**'
+              - 'apps/extension/**'
               - 'packages/**'
               - 'scripts/**'
               - 'turbo.json'
@@ -92,6 +93,7 @@ jobs:
         run: |
           bun test
           bun test apps/desktop/scripts/
+          bun test apps/extension/tests/
 
   # ── Job 2: Rust Feature-Flag Matrix & unit tests (no Postgres) ───
   rust-checks:

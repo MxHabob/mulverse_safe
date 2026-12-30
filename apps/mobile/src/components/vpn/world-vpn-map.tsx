@@ -169,20 +169,19 @@ function getPathBounds(path: string): {
 }
 
 interface WorldVpnMapProps {
-  activeLocation: VpnLocation;
+  activeLocation?: VpnLocation;
   connected: boolean;
 }
 
 export function WorldVpnMap({ activeLocation, connected }: WorldVpnMapProps) {
   const theme = useTheme();
   const pulse = useSharedValue(0);
-  const window = useWindowDimensions();
-  const [viewport, setViewport] = useState({
-    width: window.width,
-    height: Math.round(window.height * 0.68),
-  });
+  const [viewport, setViewport] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
 
-  const activeId = activeLocation.code.toLowerCase();
+  const activeId = activeLocation?.code.toLowerCase() ?? "";
 
   useEffect(() => {
     pulse.value = withRepeat(
@@ -199,6 +198,7 @@ export function WorldVpnMap({ activeLocation, connected }: WorldVpnMapProps) {
 
   // Compute crisp native SVG viewBox with tighter zoom & lower-center camera framing
   const camera = useMemo(() => {
+    if (!viewport) return null;
     const loc = worldMap.locations.find((l) => l.id === activeId);
     const bounds = loc
       ? getPathBounds(loc.path)
@@ -229,12 +229,18 @@ export function WorldVpnMap({ activeLocation, connected }: WorldVpnMapProps) {
       beaconLeft,
       beaconTop,
     };
-  }, [activeId, viewport.height, viewport.width]);
+  }, [activeId, viewport]);
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     if (width > 0 && height > 0) {
-      setViewport({ width, height });
+      setViewport((prev) =>
+        prev &&
+        Math.abs(prev.width - width) < 1 &&
+        Math.abs(prev.height - height) < 1
+          ? prev
+          : { width, height },
+      );
     }
   };
 
@@ -245,97 +251,103 @@ export function WorldVpnMap({ activeLocation, connected }: WorldVpnMapProps) {
       onLayout={handleLayout}
       className="flex-1 w-full overflow-hidden bg-background items-center justify-center"
     >
-      <Svg
-        width={viewport.width}
-        height={viewport.height}
-        viewBox={camera.viewBox}
-      >
-        {worldMap.locations.map((loc) => {
-          const isSelected = loc.id === activeId;
-          return (
-            <Path
-              key={loc.id}
-              d={loc.path}
-              fill={isSelected ? beaconColor : theme.muted}
-              fillOpacity={isSelected ? 0.36 : 1}
-              stroke={isSelected ? beaconColor : theme.border}
-              strokeWidth={isSelected ? 0.6 : 0.28}
-              strokeLinejoin="round"
-            />
-          );
-        })}
-      </Svg>
+      {viewport && camera ? (
+        <>
+          <Svg
+            width={viewport.width}
+            height={viewport.height}
+            viewBox={camera.viewBox}
+          >
+            {worldMap.locations.map((loc) => {
+              const isSelected = loc.id === activeId;
+              return (
+                <Path
+                  key={loc.id}
+                  d={loc.path}
+                  fill={isSelected ? beaconColor : theme.muted}
+                  fillOpacity={isSelected ? 0.36 : 1}
+                  stroke={isSelected ? beaconColor : theme.border}
+                  strokeWidth={isSelected ? 0.6 : 0.28}
+                  strokeLinejoin="round"
+                />
+              );
+            })}
+          </Svg>
 
-      <LinearGradient
-        colors={[`${theme.background}CC`, `${theme.background}00`]}
-        locations={[0, 1]}
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          top: 0,
-          height: 110,
-        }}
-      />
-
-      <LinearGradient
-        colors={[`${theme.background}00`, theme.background]}
-        locations={[0, 1]}
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 84,
-        }}
-      />
-
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          left: camera.beaconLeft - 19,
-          top: camera.beaconTop - 19,
-          width: 38,
-          height: 38,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Animated.View
-          style={[
-            {
-              position: "absolute",
-              width: 38,
-              height: 38,
-              borderRadius: 19,
-              backgroundColor: beaconColor,
-            },
-            pulseStyle,
-          ]}
-        />
-        <View
-          style={{
-            width: 18,
-            height: 18,
-            borderRadius: 9,
-            backgroundColor: "#FFFFFF",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <View
+          <LinearGradient
+            colors={[`${theme.background}CC`, `${theme.background}00`]}
+            locations={[0, 1]}
+            pointerEvents="none"
             style={{
-              width: 8,
-              height: 8,
-              borderRadius: 4,
-              backgroundColor: beaconColor,
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: 0,
+              height: 110,
             }}
           />
-        </View>
-      </View>
+
+          <LinearGradient
+            colors={[`${theme.background}00`, theme.background]}
+            locations={[0, 1]}
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 84,
+            }}
+          />
+
+          {activeId ? (
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                left: camera.beaconLeft - 19,
+                top: camera.beaconTop - 19,
+                width: 38,
+                height: 38,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Animated.View
+                style={[
+                  {
+                    position: "absolute",
+                    width: 38,
+                    height: 38,
+                    borderRadius: 19,
+                    backgroundColor: beaconColor,
+                  },
+                  pulseStyle,
+                ]}
+              />
+              <View
+                style={{
+                  width: 18,
+                  height: 18,
+                  borderRadius: 9,
+                  backgroundColor: "#FFFFFF",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <View
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: beaconColor,
+                  }}
+                />
+              </View>
+            </View>
+          ) : null}
+        </>
+      ) : null}
     </View>
   );
 }

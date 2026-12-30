@@ -12,7 +12,9 @@ import { Label } from "@safe/ui/label";
 import {
   activateLicenseKey,
   apiUrl,
+  extractApiError,
   getSessionUserName,
+  listUserOrganizations,
   loginSaasAccount,
 } from "#lib/api/client";
 import { safeQueries, safeQueryKeys } from "#lib/core/queries";
@@ -21,12 +23,18 @@ import { l } from "#lib/i18n.svelte";
 let {
   open = $bindable(false),
   accessKey,
+  organizationId = "",
+  organizationName = "",
   onSignedIn,
+  onSwitchOrganization,
   onSignOut,
 }: {
   open: boolean;
   accessKey: string;
+  organizationId?: string;
+  organizationName?: string;
   onSignedIn: (token: string, userName?: string) => void;
+  onSwitchOrganization?: (orgId: string, orgName: string) => Promise<void>;
   onSignOut: () => void;
 } = $props();
 
@@ -42,8 +50,24 @@ const licenseQuery = createQuery(() => ({
   enabled: open,
 }));
 
+const orgsQuery = createQuery(() => ({
+  queryKey: ["user-organizations", accessKey] as const,
+  queryFn: listUserOrganizations,
+  enabled: open && Boolean(accessKey),
+}));
+
+const switchOrgMutation = createMutation(() => ({
+  mutationFn: async (org: { id: string; name: string }) => {
+    await onSwitchOrganization?.(org.id, org.name);
+  },
+}));
+
 const activateMutation = createMutation(() => ({
-  mutationFn: (key: string) => activateLicenseKey(key),
+  mutationFn: (key: string) =>
+    activateLicenseKey(key, organizationId || undefined, {
+      organizationId: organizationId || undefined,
+      organizationName: organizationName || undefined,
+    }),
   onSuccess: (next) => {
     qc.setQueryData(safeQueryKeys.license(), next);
     productKey = "";
@@ -63,16 +87,12 @@ const signInMutation = createMutation(() => ({
 const license = $derived(licenseQuery.data ?? null);
 const licenseErr = $derived(
   activateMutation.error
-    ? activateMutation.error instanceof Error
-      ? activateMutation.error.message
-      : "Activation failed"
+    ? extractApiError(activateMutation.error, "Activation failed")
     : "",
 );
 const authError = $derived(
   signInMutation.error
-    ? signInMutation.error instanceof Error
-      ? signInMutation.error.message
-      : "Authentication failed"
+    ? extractApiError(signInMutation.error, "Authentication failed")
     : "",
 );
 
@@ -147,11 +167,37 @@ function handleSignIn(e: Event) {
         </div>
 
         {#if accessKey}
-          <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5">
-            <Badge variant="default">{l("safe_console_connected_org")}</Badge>
-            <Button variant="outline" size="sm" onclick={onSignOut}>
-              {l("safe_console_disconnect")}
-            </Button>
+          <div class="grid gap-2.5 rounded-lg border border-border bg-card px-3.5 py-2.5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <Badge variant="default">{l("safe_console_connected_org")}</Badge>
+                {#if organizationName}
+                  <span class="text-xs font-medium text-foreground">{organizationName}</span>
+                {/if}
+              </div>
+              <Button variant="outline" size="sm" onclick={onSignOut}>
+                {l("safe_console_disconnect")}
+              </Button>
+            </div>
+
+            {#if orgsQuery.data && orgsQuery.data.length > 1 && onSwitchOrganization}
+              <div class="grid gap-1.5 border-t border-border pt-2">
+                <span class="text-[11px] text-muted-foreground">{l("safe_org_switch")}</span>
+                <div class="flex flex-wrap gap-1.5">
+                  {#each orgsQuery.data as org (org.id)}
+                    <Button
+                      variant={org.id === organizationId ? "default" : "outline"}
+                      size="sm"
+                      class="h-7 text-xs"
+                      disabled={org.id === organizationId || switchOrgMutation.isPending}
+                      onclick={() => switchOrgMutation.mutate({ id: org.id, name: org.name })}
+                    >
+                      {org.name}
+                    </Button>
+                  {/each}
+                </div>
+              </div>
+            {/if}
           </div>
         {:else}
           <form class="grid gap-2.5" onsubmit={handleSignIn}>
