@@ -9,7 +9,12 @@ import { Button } from "@safe/ui/button";
 import * as Dialog from "@safe/ui/dialog";
 import { Input } from "@safe/ui/input";
 import { Label } from "@safe/ui/label";
-import { activateLicenseKey, apiUrl, loginSaasAccount } from "#lib/api/client";
+import {
+  activateLicenseKey,
+  apiUrl,
+  getSessionUserName,
+  loginSaasAccount,
+} from "#lib/api/client";
 import { safeQueries, safeQueryKeys } from "#lib/core/queries";
 import { l } from "#lib/i18n.svelte";
 
@@ -50,10 +55,7 @@ const signInMutation = createMutation(() => ({
   mutationFn: () => loginSaasAccount(email.trim(), password),
   onSuccess: (res) => {
     password = "";
-    onSignedIn(
-      res.access_token,
-      res.user.display_name || res.user.name || res.user.email,
-    );
+    onSignedIn(res.access_token, getSessionUserName(res));
     open = false;
   },
 }));

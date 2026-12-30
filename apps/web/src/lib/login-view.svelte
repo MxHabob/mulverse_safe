@@ -2,7 +2,11 @@
 import { Button } from "@safe/ui/button";
 import { Input } from "@safe/ui/input";
 import { Label } from "@safe/ui/label";
-import { loginSaasAccount, type AuthSession } from "#lib/api/client";
+import {
+  extractApiError,
+  loginSaasAccount,
+  type AuthSession,
+} from "#lib/api/client";
 import OnboardingBrandPanel from "#lib/features/auth/onboarding-brand-panel.svelte";
 import { l } from "#lib/i18n.svelte";
 import AnimatedLogo from "#lib/shared/animated-logo.svelte";
@@ -31,7 +35,7 @@ async function handleSubmit(e: Event) {
     password = "";
     onSignedIn(session);
   } catch (err) {
-    error = err instanceof Error ? err.message : "Authentication failed";
+    error = extractApiError(err, "Authentication failed");
   } finally {
     busy = false;
   }

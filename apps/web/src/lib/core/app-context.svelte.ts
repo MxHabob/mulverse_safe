@@ -4,6 +4,8 @@ import {
   api,
   fetchLicenseSummary,
   getServerUrl,
+  getSessionOrganizationId,
+  getSessionUserName,
   setServerUrl,
   subscribeSocStream,
   type AuthSession,
@@ -237,12 +239,8 @@ export function createAppContext() {
           persistSession({
             accessKey: next.access_token,
             refreshToken: next.refresh_token ?? refreshToken,
-            userName:
-              next.user?.display_name ||
-              next.user?.name ||
-              next.user?.email ||
-              userName,
-            organizationId: next.organization?.id ?? organizationId,
+            userName: getSessionUserName(next) || userName,
+            organizationId: getSessionOrganizationId(next) || organizationId,
             organizationName: next.organization?.name ?? organizationName,
           });
           await refreshEntitlements();

@@ -318,5 +318,6 @@
   "safe_auth_terms_prefix": "By continuing, you agree to the",
   "safe_auth_terms": "Terms of Service",
   "safe_auth_and": "and",
-  "safe_auth_privacy": "Privacy Policy"
+  "safe_auth_privacy": "Privacy Policy",
+  "safe_auth_email_exists": "This email is already registered. You can sign in."
 }

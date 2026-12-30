@@ -167,9 +167,29 @@ export async function deactivateLicenseKey(): Promise<LicenseSummary | null> {
 export type AuthSession = {
   access_token: string;
   refresh_token?: string;
-  user: { email: string; display_name?: string; name?: string };
-  organization?: { id: string; name: string };
+  user_id?: string;
+  organization_id?: string;
+  role?: string;
+  display_name?: string;
+  email?: string;
+  user?: { email?: string; display_name?: string; name?: string };
+  organization?: { id?: string; name?: string };
 };
+
+export function getSessionUserName(session: AuthSession): string {
+  return (
+    session.display_name ||
+    session.email ||
+    session.user?.display_name ||
+    session.user?.name ||
+    session.user?.email ||
+    ""
+  );
+}
+
+export function getSessionOrganizationId(session: AuthSession): string {
+  return session.organization_id || session.organization?.id || "";
+}
 
 export async function checkServerHealth(url: string): Promise<boolean> {
   const clean = url.trim().replace(/\/+$/, "");
@@ -177,6 +197,19 @@ export async function checkServerHealth(url: string): Promise<boolean> {
   const probe = createSafeClient({ baseUrl: clean });
   const res = await probe.healthCheck();
   return !res.error && Boolean(res.response?.ok);
+}
+
+export function extractApiError(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === "string" && err) return err;
+  if (typeof err === "object" && err !== null) {
+    const rec = err as Record<string, unknown>;
+    for (const key of ["message", "error", "detail"]) {
+      const val = rec[key];
+      if (typeof val === "string" && val.trim()) return val;
+    }
+  }
+  return fallback;
 }
 
 export async function registerOrganizationAndAdmin(input: {

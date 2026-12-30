@@ -8,8 +8,7 @@ const DICTS = {};
 export async function ensureLocaleLoaded(locale) {
   const code = locale === "en" ? "en" : "ar";
   if (DICTS[code]) return;
-  const mod =
-    code === "en" ? await import("./_en.js") : await import("./_ar.js");
+  const mod = code === "en" ? await import("./_en.js") : await import("./_ar.js");
   DICTS[code] = mod.default;
 }
 
@@ -32,6996 +31,3053 @@ function resolve(key, inputs, options) {
   });
 }
 
-export const accessibility_coming_soon = (inputs, options) =>
-  resolve("accessibility_coming_soon", inputs, options);
-export const accessibility_form_guidance_description = (inputs, options) =>
-  resolve("accessibility_form_guidance_description", inputs, options);
-export const accessibility_form_guidance_title = (inputs, options) =>
-  resolve("accessibility_form_guidance_title", inputs, options);
-export const accessibility_keyboard_description = (inputs, options) =>
-  resolve("accessibility_keyboard_description", inputs, options);
-export const accessibility_keyboard_title = (inputs, options) =>
-  resolve("accessibility_keyboard_title", inputs, options);
-export const accessibility_screen_reader_description = (inputs, options) =>
-  resolve("accessibility_screen_reader_description", inputs, options);
-export const accessibility_screen_reader_title = (inputs, options) =>
-  resolve("accessibility_screen_reader_title", inputs, options);
-export const accessibility_speech_detail_full = (inputs, options) =>
-  resolve("accessibility_speech_detail_full", inputs, options);
-export const accessibility_speech_detail_label = (inputs, options) =>
-  resolve("accessibility_speech_detail_label", inputs, options);
-export const accessibility_speech_detail_value = (inputs, options) =>
-  resolve("accessibility_speech_detail_value", inputs, options);
-export const accessibility_speech_enabled_description = (inputs, options) =>
-  resolve("accessibility_speech_enabled_description", inputs, options);
-export const accessibility_speech_enabled_label = (inputs, options) =>
-  resolve("accessibility_speech_enabled_label", inputs, options);
-export const accessibility_speech_language_ar = (inputs, options) =>
-  resolve("accessibility_speech_language_ar", inputs, options);
-export const accessibility_speech_language_auto = (inputs, options) =>
-  resolve("accessibility_speech_language_auto", inputs, options);
-export const accessibility_speech_language_en = (inputs, options) =>
-  resolve("accessibility_speech_language_en", inputs, options);
-export const accessibility_speech_language_label = (inputs, options) =>
-  resolve("accessibility_speech_language_label", inputs, options);
-export const accessibility_speech_no_arabic_voice = (inputs, options) =>
-  resolve("accessibility_speech_no_arabic_voice", inputs, options);
-export const accessibility_speech_on_edit_label = (inputs, options) =>
-  resolve("accessibility_speech_on_edit_label", inputs, options);
-export const accessibility_speech_on_focus_label = (inputs, options) =>
-  resolve("accessibility_speech_on_focus_label", inputs, options);
-export const accessibility_speech_rate_label = (inputs, options) =>
-  resolve("accessibility_speech_rate_label", inputs, options);
-export const accessibility_speech_scope_all = (inputs, options) =>
-  resolve("accessibility_speech_scope_all", inputs, options);
-export const accessibility_speech_scope_inputs = (inputs, options) =>
-  resolve("accessibility_speech_scope_inputs", inputs, options);
-export const accessibility_speech_scope_label = (inputs, options) =>
-  resolve("accessibility_speech_scope_label", inputs, options);
-export const accessibility_speech_scope_off = (inputs, options) =>
-  resolve("accessibility_speech_scope_off", inputs, options);
-export const accessibility_speech_scope_tables = (inputs, options) =>
-  resolve("accessibility_speech_scope_tables", inputs, options);
-export const accessibility_speech_test_btn = (inputs, options) =>
-  resolve("accessibility_speech_test_btn", inputs, options);
-export const accessibility_speech_test_sample = (inputs, options) =>
-  resolve("accessibility_speech_test_sample", inputs, options);
-export const accessibility_speech_title = (inputs, options) =>
-  resolve("accessibility_speech_title", inputs, options);
-export const accessibility_speech_unsupported = (inputs, options) =>
-  resolve("accessibility_speech_unsupported", inputs, options);
-export const accessibility_upcoming_title = (inputs, options) =>
-  resolve("accessibility_upcoming_title", inputs, options);
-export const accessibility_visual_alerts_description = (inputs, options) =>
-  resolve("accessibility_visual_alerts_description", inputs, options);
-export const accessibility_visual_alerts_title = (inputs, options) =>
-  resolve("accessibility_visual_alerts_title", inputs, options);
-export const accessibility_zoom_description = (inputs, options) =>
-  resolve("accessibility_zoom_description", inputs, options);
-export const accessibility_zoom_title = (inputs, options) =>
-  resolve("accessibility_zoom_title", inputs, options);
-export const appearance_accessibility_interaction = (inputs, options) =>
-  resolve("appearance_accessibility_interaction", inputs, options);
-export const appearance_accessibility_title = (inputs, options) =>
-  resolve("appearance_accessibility_title", inputs, options);
-export const appearance_contrast_enhanced = (inputs, options) =>
-  resolve("appearance_contrast_enhanced", inputs, options);
-export const appearance_contrast_normal = (inputs, options) =>
-  resolve("appearance_contrast_normal", inputs, options);
-export const appearance_contrast_title = (inputs, options) =>
-  resolve("appearance_contrast_title", inputs, options);
-export const appearance_focus_description = (inputs, options) =>
-  resolve("appearance_focus_description", inputs, options);
-export const appearance_focus_label = (inputs, options) =>
-  resolve("appearance_focus_label", inputs, options);
-export const appearance_font_size_comfortable = (inputs, options) =>
-  resolve("appearance_font_size_comfortable", inputs, options);
-export const appearance_font_size_default = (inputs, options) =>
-  resolve("appearance_font_size_default", inputs, options);
-export const appearance_font_size_label = (inputs, options) =>
-  resolve("appearance_font_size_label", inputs, options);
-export const appearance_font_size_large = (inputs, options) =>
-  resolve("appearance_font_size_large", inputs, options);
-export const appearance_font_size_larger = (inputs, options) =>
-  resolve("appearance_font_size_larger", inputs, options);
-export const appearance_font_weight_bold = (inputs, options) =>
-  resolve("appearance_font_weight_bold", inputs, options);
-export const appearance_font_weight_default = (inputs, options) =>
-  resolve("appearance_font_weight_default", inputs, options);
-export const appearance_font_weight_label = (inputs, options) =>
-  resolve("appearance_font_weight_label", inputs, options);
-export const appearance_font_weight_medium = (inputs, options) =>
-  resolve("appearance_font_weight_medium", inputs, options);
-export const appearance_high_contrast_label = (inputs, options) =>
-  resolve("appearance_high_contrast_label", inputs, options);
-export const appearance_live_preview = (inputs, options) =>
-  resolve("appearance_live_preview", inputs, options);
-export const appearance_motion_full = (inputs, options) =>
-  resolve("appearance_motion_full", inputs, options);
-export const appearance_motion_label = (inputs, options) =>
-  resolve("appearance_motion_label", inputs, options);
-export const appearance_motion_reduce = (inputs, options) =>
-  resolve("appearance_motion_reduce", inputs, options);
-export const appearance_motion_system = (inputs, options) =>
-  resolve("appearance_motion_system", inputs, options);
-export const appearance_preview_student_name = (inputs, options) =>
-  resolve("appearance_preview_student_name", inputs, options);
-export const appearance_reading_preset = (inputs, options) =>
-  resolve("appearance_reading_preset", inputs, options);
-export const appearance_reset = (inputs, options) =>
-  resolve("appearance_reset", inputs, options);
-export const appearance_theme_catppuccin_desc = (inputs, options) =>
-  resolve("appearance_theme_catppuccin_desc", inputs, options);
-export const appearance_theme_catppuccin_label = (inputs, options) =>
-  resolve("appearance_theme_catppuccin_label", inputs, options);
-export const appearance_theme_emerald_academy_desc = (inputs, options) =>
-  resolve("appearance_theme_emerald_academy_desc", inputs, options);
-export const appearance_theme_emerald_academy_label = (inputs, options) =>
-  resolve("appearance_theme_emerald_academy_label", inputs, options);
-export const appearance_theme_github_primer_desc = (inputs, options) =>
-  resolve("appearance_theme_github_primer_desc", inputs, options);
-export const appearance_theme_github_primer_label = (inputs, options) =>
-  resolve("appearance_theme_github_primer_label", inputs, options);
-export const appearance_theme_graphite_mono_desc = (inputs, options) =>
-  resolve("appearance_theme_graphite_mono_desc", inputs, options);
-export const appearance_theme_graphite_mono_label = (inputs, options) =>
-  resolve("appearance_theme_graphite_mono_label", inputs, options);
-export const appearance_theme_label = (inputs, options) =>
-  resolve("appearance_theme_label", inputs, options);
-export const appearance_theme_midnight_slate_desc = (inputs, options) =>
-  resolve("appearance_theme_midnight_slate_desc", inputs, options);
-export const appearance_theme_midnight_slate_label = (inputs, options) =>
-  resolve("appearance_theme_midnight_slate_label", inputs, options);
-export const appearance_theme_orbis_modern_desc = (inputs, options) =>
-  resolve("appearance_theme_orbis_modern_desc", inputs, options);
-export const appearance_theme_orbis_modern_label = (inputs, options) =>
-  resolve("appearance_theme_orbis_modern_label", inputs, options);
-export const appearance_theme_packs_aria = (inputs, options) =>
-  resolve("appearance_theme_packs_aria", inputs, options);
-export const appearance_theme_tokyo_night_desc = (inputs, options) =>
-  resolve("appearance_theme_tokyo_night_desc", inputs, options);
-export const appearance_theme_tokyo_night_label = (inputs, options) =>
-  resolve("appearance_theme_tokyo_night_label", inputs, options);
-export const appearance_theme_warm_sand_desc = (inputs, options) =>
-  resolve("appearance_theme_warm_sand_desc", inputs, options);
-export const appearance_theme_warm_sand_label = (inputs, options) =>
-  resolve("appearance_theme_warm_sand_label", inputs, options);
-export const appearance_toast_position_bottom_center = (inputs, options) =>
-  resolve("appearance_toast_position_bottom_center", inputs, options);
-export const appearance_toast_position_bottom_left = (inputs, options) =>
-  resolve("appearance_toast_position_bottom_left", inputs, options);
-export const appearance_toast_position_bottom_right = (inputs, options) =>
-  resolve("appearance_toast_position_bottom_right", inputs, options);
-export const appearance_toast_position_label = (inputs, options) =>
-  resolve("appearance_toast_position_label", inputs, options);
-export const appearance_toast_position_top_center = (inputs, options) =>
-  resolve("appearance_toast_position_top_center", inputs, options);
-export const appearance_toast_position_top_left = (inputs, options) =>
-  resolve("appearance_toast_position_top_left", inputs, options);
-export const appearance_toast_position_top_right = (inputs, options) =>
-  resolve("appearance_toast_position_top_right", inputs, options);
-export const appearance_toast_preview = (inputs, options) =>
-  resolve("appearance_toast_preview", inputs, options);
-export const appearance_toast_preview_message = (inputs, options) =>
-  resolve("appearance_toast_preview_message", inputs, options);
-export const appearance_visual_title = (inputs, options) =>
-  resolve("appearance_visual_title", inputs, options);
-export const bilingual_entry_failure = (inputs, options) =>
-  resolve("bilingual_entry_failure", inputs, options);
-export const bilingual_entry_loading = (inputs, options) =>
-  resolve("bilingual_entry_loading", inputs, options);
-export const common_account_avatar_gravatar_desc = (inputs, options) =>
-  resolve("common_account_avatar_gravatar_desc", inputs, options);
-export const common_account_avatar_section = (inputs, options) =>
-  resolve("common_account_avatar_section", inputs, options);
-export const common_account_avatar_use_gravatar = (inputs, options) =>
-  resolve("common_account_avatar_use_gravatar", inputs, options);
-export const common_account_details_name_desc = (inputs, options) =>
-  resolve("common_account_details_name_desc", inputs, options);
-export const common_account_details_section = (inputs, options) =>
-  resolve("common_account_details_section", inputs, options);
-export const common_account_details_userid = (inputs, options) =>
-  resolve("common_account_details_userid", inputs, options);
-export const common_account_details_userid_desc = (inputs, options) =>
-  resolve("common_account_details_userid_desc", inputs, options);
-export const common_account_identities_configure_in_integrations = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "common_account_identities_configure_in_integrations",
-    inputs,
-    options,
-  );
-export const common_account_identities_connect_google = (inputs, options) =>
-  resolve("common_account_identities_connect_google", inputs, options);
-export const common_account_identities_connect_microsoft = (inputs, options) =>
-  resolve("common_account_identities_connect_microsoft", inputs, options);
-export const common_account_identities_connected = (inputs, options) =>
-  resolve("common_account_identities_connected", inputs, options);
-export const common_account_identities_connecting = (inputs, options) =>
-  resolve("common_account_identities_connecting", inputs, options);
-export const common_account_identities_disconnect = (inputs, options) =>
-  resolve("common_account_identities_disconnect", inputs, options);
-export const common_account_identities_disconnect_success = (inputs, options) =>
-  resolve("common_account_identities_disconnect_success", inputs, options);
-export const common_account_identities_google_desc = (inputs, options) =>
-  resolve("common_account_identities_google_desc", inputs, options);
-export const common_account_identities_google_linked_desc = (inputs, options) =>
-  resolve("common_account_identities_google_linked_desc", inputs, options);
-export const common_account_identities_google_title = (inputs, options) =>
-  resolve("common_account_identities_google_title", inputs, options);
-export const common_account_identities_microsoft_desc = (inputs, options) =>
-  resolve("common_account_identities_microsoft_desc", inputs, options);
-export const common_account_identities_microsoft_linked_desc = (
-  inputs,
-  options,
-) =>
-  resolve("common_account_identities_microsoft_linked_desc", inputs, options);
-export const common_account_identities_microsoft_title = (inputs, options) =>
-  resolve("common_account_identities_microsoft_title", inputs, options);
-export const common_account_identities_org_enabled = (inputs, options) =>
-  resolve("common_account_identities_org_enabled", inputs, options);
-export const common_account_identities_section = (inputs, options) =>
-  resolve("common_account_identities_section", inputs, options);
-export const common_account_menu_information = (inputs, options) =>
-  resolve("common_account_menu_information", inputs, options);
-export const common_account_menu_security = (inputs, options) =>
-  resolve("common_account_menu_security", inputs, options);
-export const common_account_mfa_active = (inputs, options) =>
-  resolve("common_account_mfa_active", inputs, options);
-export const common_account_mfa_disabled = (inputs, options) =>
-  resolve("common_account_mfa_disabled", inputs, options);
-export const common_account_mfa_disabled_desc = (inputs, options) =>
-  resolve("common_account_mfa_disabled_desc", inputs, options);
-export const common_account_mfa_enable_btn = (inputs, options) =>
-  resolve("common_account_mfa_enable_btn", inputs, options);
-export const common_account_mfa_enabled_desc = (inputs, options) =>
-  resolve("common_account_mfa_enabled_desc", inputs, options);
-export const common_account_mfa_reconfigure_btn = (inputs, options) =>
-  resolve("common_account_mfa_reconfigure_btn", inputs, options);
-export const common_account_mfa_section = (inputs, options) =>
-  resolve("common_account_mfa_section", inputs, options);
-export const common_account_mfa_totp_title = (inputs, options) =>
-  resolve("common_account_mfa_totp_title", inputs, options);
-export const common_account_password_confirm_desc = (inputs, options) =>
-  resolve("common_account_password_confirm_desc", inputs, options);
-export const common_account_password_confirm_label = (inputs, options) =>
-  resolve("common_account_password_confirm_label", inputs, options);
-export const common_account_password_current_desc = (inputs, options) =>
-  resolve("common_account_password_current_desc", inputs, options);
-export const common_account_password_current_label = (inputs, options) =>
-  resolve("common_account_password_current_label", inputs, options);
-export const common_account_password_match_error = (inputs, options) =>
-  resolve("common_account_password_match_error", inputs, options);
-export const common_account_password_new_desc = (inputs, options) =>
-  resolve("common_account_password_new_desc", inputs, options);
-export const common_account_password_new_label = (inputs, options) =>
-  resolve("common_account_password_new_label", inputs, options);
-export const common_account_password_section = (inputs, options) =>
-  resolve("common_account_password_section", inputs, options);
-export const common_account_password_update_btn = (inputs, options) =>
-  resolve("common_account_password_update_btn", inputs, options);
-export const common_account_password_update_success = (inputs, options) =>
-  resolve("common_account_password_update_success", inputs, options);
-export const common_account_password_updating = (inputs, options) =>
-  resolve("common_account_password_updating", inputs, options);
-export const common_account_preferences_lang_desc = (inputs, options) =>
-  resolve("common_account_preferences_lang_desc", inputs, options);
-export const common_account_preferences_section = (inputs, options) =>
-  resolve("common_account_preferences_section", inputs, options);
-export const common_account_preferences_theme_desc = (inputs, options) =>
-  resolve("common_account_preferences_theme_desc", inputs, options);
-export const common_account_save_error = (inputs, options) =>
-  resolve("common_account_save_error", inputs, options);
-export const common_account_save_success = (inputs, options) =>
-  resolve("common_account_save_success", inputs, options);
-export const common_account_security_title = (inputs, options) =>
-  resolve("common_account_security_title", inputs, options);
-export const common_account_sessions_active_now = (inputs, options) =>
-  resolve("common_account_sessions_active_now", inputs, options);
-export const common_account_sessions_active_session = (inputs, options) =>
-  resolve("common_account_sessions_active_session", inputs, options);
-export const common_account_sessions_current_device = (inputs, options) =>
-  resolve("common_account_sessions_current_device", inputs, options);
-export const common_account_sessions_empty = (inputs, options) =>
-  resolve("common_account_sessions_empty", inputs, options);
-export const common_account_sessions_last_active = (inputs, options) =>
-  resolve("common_account_sessions_last_active", inputs, options);
-export const common_account_sessions_revoke_btn = (inputs, options) =>
-  resolve("common_account_sessions_revoke_btn", inputs, options);
-export const common_account_sessions_revoke_success = (inputs, options) =>
-  resolve("common_account_sessions_revoke_success", inputs, options);
-export const common_account_sessions_section = (inputs, options) =>
-  resolve("common_account_sessions_section", inputs, options);
-export const common_account_sessions_trusted = (inputs, options) =>
-  resolve("common_account_sessions_trusted", inputs, options);
-export const common_account_settings_title = (inputs, options) =>
-  resolve("common_account_settings_title", inputs, options);
-export const common_action_add = (inputs, options) =>
-  resolve("common_action_add", inputs, options);
-export const common_action_back = (inputs, options) =>
-  resolve("common_action_back", inputs, options);
-export const common_action_cancel = (inputs, options) =>
-  resolve("common_action_cancel", inputs, options);
-export const common_action_close = (inputs, options) =>
-  resolve("common_action_close", inputs, options);
-export const common_action_collapse = (inputs, options) =>
-  resolve("common_action_collapse", inputs, options);
-export const common_action_connect = (inputs, options) =>
-  resolve("common_action_connect", inputs, options);
-export const common_action_copy = (inputs, options) =>
-  resolve("common_action_copy", inputs, options);
-export const common_action_create = (inputs, options) =>
-  resolve("common_action_create", inputs, options);
-export const common_action_delete = (inputs, options) =>
-  resolve("common_action_delete", inputs, options);
-export const common_action_edit = (inputs, options) =>
-  resolve("common_action_edit", inputs, options);
-export const common_action_edit_simple = (inputs, options) =>
-  resolve("common_action_edit_simple", inputs, options);
-export const common_action_enroll_student = (inputs, options) =>
-  resolve("common_action_enroll_student", inputs, options);
-export const common_action_export = (inputs, options) =>
-  resolve("common_action_export", inputs, options);
-export const common_action_failed = (inputs, options) =>
-  resolve("common_action_failed", inputs, options);
-export const common_action_import = (inputs, options) =>
-  resolve("common_action_import", inputs, options);
-export const common_action_manage_classes = (inputs, options) =>
-  resolve("common_action_manage_classes", inputs, options);
-export const common_action_preview = (inputs, options) =>
-  resolve("common_action_preview", inputs, options);
-export const common_action_record_payment = (inputs, options) =>
-  resolve("common_action_record_payment", inputs, options);
-export const common_action_retry = (inputs, options) =>
-  resolve("common_action_retry", inputs, options);
-export const common_action_save = (inputs, options) =>
-  resolve("common_action_save", inputs, options);
-export const common_action_share = (inputs, options) =>
-  resolve("common_action_share", inputs, options);
-export const common_action_unlink = (inputs, options) =>
-  resolve("common_action_unlink", inputs, options);
-export const common_action_update = (inputs, options) =>
-  resolve("common_action_update", inputs, options);
-export const common_action_view_reports = (inputs, options) =>
-  resolve("common_action_view_reports", inputs, options);
-export const common_agent_default_user_name = (inputs, options) =>
-  resolve("common_agent_default_user_name", inputs, options);
-export const common_alert_deleted_successfully = (inputs, options) =>
-  resolve("common_alert_deleted_successfully", inputs, options);
-export const common_approval_reject = (inputs, options) =>
-  resolve("common_approval_reject", inputs, options);
-export const common_assessment_configure_hint = (inputs, options) =>
-  resolve("common_assessment_configure_hint", inputs, options);
-export const common_assessment_label_name_ar = (inputs, options) =>
-  resolve("common_assessment_label_name_ar", inputs, options);
-export const common_assessment_label_name_en = (inputs, options) =>
-  resolve("common_assessment_label_name_en", inputs, options);
-export const common_assessment_label_type = (inputs, options) =>
-  resolve("common_assessment_label_type", inputs, options);
-export const common_assessment_label_weight = (inputs, options) =>
-  resolve("common_assessment_label_weight", inputs, options);
-export const common_assessment_no_scheme = (inputs, options) =>
-  resolve("common_assessment_no_scheme", inputs, options);
-export const common_assessment_option_classwork = (inputs, options) =>
-  resolve("common_assessment_option_classwork", inputs, options);
-export const common_assessment_option_exam = (inputs, options) =>
-  resolve("common_assessment_option_exam", inputs, options);
-export const common_assessment_option_quiz = (inputs, options) =>
-  resolve("common_assessment_option_quiz", inputs, options);
-export const common_assessment_placeholder_name_ar = (inputs, options) =>
-  resolve("common_assessment_placeholder_name_ar", inputs, options);
-export const common_assessment_placeholder_name_en = (inputs, options) =>
-  resolve("common_assessment_placeholder_name_en", inputs, options);
-export const common_assessment_scheme = (inputs, options) =>
-  resolve("common_assessment_scheme", inputs, options);
-export const common_assessment_sheet_title = (inputs, options) =>
-  resolve("common_assessment_sheet_title", inputs, options);
-export const common_assessment_toast_error_name = (inputs, options) =>
-  resolve("common_assessment_toast_error_name", inputs, options);
-export const common_assessment_toast_success = (inputs, options) =>
-  resolve("common_assessment_toast_success", inputs, options);
-export const common_assessments_type_homework = (inputs, options) =>
-  resolve("common_assessments_type_homework", inputs, options);
-export const common_attendance_empty_title = (inputs, options) =>
-  resolve("common_attendance_empty_title", inputs, options);
-export const common_attendance_status_absent = (inputs, options) =>
-  resolve("common_attendance_status_absent", inputs, options);
-export const common_attendance_status_excused = (inputs, options) =>
-  resolve("common_attendance_status_excused", inputs, options);
-export const common_attendance_status_late = (inputs, options) =>
-  resolve("common_attendance_status_late", inputs, options);
-export const common_attendance_status_present = (inputs, options) =>
-  resolve("common_attendance_status_present", inputs, options);
-export const common_audit_details_title = (inputs, options) =>
-  resolve("common_audit_details_title", inputs, options);
-export const common_autopilot_channels_label = (inputs, options) =>
-  resolve("common_autopilot_channels_label", inputs, options);
-export const common_autopilot_dismiss_task = (inputs, options) =>
-  resolve("common_autopilot_dismiss_task", inputs, options);
-export const common_autopilot_execute_now = (inputs, options) =>
-  resolve("common_autopilot_execute_now", inputs, options);
-export const common_autopilot_filter_active = (inputs, options) =>
-  resolve("common_autopilot_filter_active", inputs, options);
-export const common_autopilot_filter_completed = (inputs, options) =>
-  resolve("common_autopilot_filter_completed", inputs, options);
-export const common_autopilot_in_app_only = (inputs, options) =>
-  resolve("common_autopilot_in_app_only", inputs, options);
-export const common_autopilot_popover_ai_center = (inputs, options) =>
-  resolve("common_autopilot_popover_ai_center", inputs, options);
-export const common_autopilot_popover_attempts_count = (inputs, options) =>
-  resolve("common_autopilot_popover_attempts_count", inputs, options);
-export const common_autopilot_popover_config_title = (inputs, options) =>
-  resolve("common_autopilot_popover_config_title", inputs, options);
-export const common_autopilot_popover_diagnostics_warning = (inputs, options) =>
-  resolve("common_autopilot_popover_diagnostics_warning", inputs, options);
-export const common_autopilot_popover_mode_automatic = (inputs, options) =>
-  resolve("common_autopilot_popover_mode_automatic", inputs, options);
-export const common_autopilot_popover_mode_manual = (inputs, options) =>
-  resolve("common_autopilot_popover_mode_manual", inputs, options);
-export const common_autopilot_popover_mode_suggested = (inputs, options) =>
-  resolve("common_autopilot_popover_mode_suggested", inputs, options);
-export const common_autopilot_popover_no_tasks = (inputs, options) =>
-  resolve("common_autopilot_popover_no_tasks", inputs, options);
-export const common_autopilot_popover_run_tick = (inputs, options) =>
-  resolve("common_autopilot_popover_run_tick", inputs, options);
-export const common_autopilot_popover_tasks_section = (inputs, options) =>
-  resolve("common_autopilot_popover_tasks_section", inputs, options);
-export const common_autopilot_popover_tick_running = (inputs, options) =>
-  resolve("common_autopilot_popover_tick_running", inputs, options);
-export const common_autopilot_popover_title = (inputs, options) =>
-  resolve("common_autopilot_popover_title", inputs, options);
-export const common_autopilot_task_attendance_warning = (inputs, options) =>
-  resolve("common_autopilot_task_attendance_warning", inputs, options);
-export const common_autopilot_task_backup = (inputs, options) =>
-  resolve("common_autopilot_task_backup", inputs, options);
-export const common_autopilot_task_enrollment_close = (inputs, options) =>
-  resolve("common_autopilot_task_enrollment_close", inputs, options);
-export const common_autopilot_task_enrollment_open = (inputs, options) =>
-  resolve("common_autopilot_task_enrollment_open", inputs, options);
-export const common_autopilot_task_fee_due_notice = (inputs, options) =>
-  resolve("common_autopilot_task_fee_due_notice", inputs, options);
-export const common_autopilot_task_grade_entry_close = (inputs, options) =>
-  resolve("common_autopilot_task_grade_entry_close", inputs, options);
-export const common_autopilot_task_grade_entry_open = (inputs, options) =>
-  resolve("common_autopilot_task_grade_entry_open", inputs, options);
-export const common_autopilot_task_health_check = (inputs, options) =>
-  resolve("common_autopilot_task_health_check", inputs, options);
-export const common_autopilot_task_period_lock = (inputs, options) =>
-  resolve("common_autopilot_task_period_lock", inputs, options);
-export const common_autopilot_task_period_transition = (inputs, options) =>
-  resolve("common_autopilot_task_period_transition", inputs, options);
-export const common_autopilot_task_promotion_dry_run = (inputs, options) =>
-  resolve("common_autopilot_task_promotion_dry_run", inputs, options);
-export const common_autopilot_task_promotion_execute = (inputs, options) =>
-  resolve("common_autopilot_task_promotion_execute", inputs, options);
-export const common_autopilot_task_report_generation = (inputs, options) =>
-  resolve("common_autopilot_task_report_generation", inputs, options);
-export const common_autopilot_task_stale_task_cleanup = (inputs, options) =>
-  resolve("common_autopilot_task_stale_task_cleanup", inputs, options);
-export const common_autopilot_task_sync_calendar = (inputs, options) =>
-  resolve("common_autopilot_task_sync_calendar", inputs, options);
-export const common_autopilot_task_year_close = (inputs, options) =>
-  resolve("common_autopilot_task_year_close", inputs, options);
-export const common_banner_description = (inputs, options) =>
-  resolve("common_banner_description", inputs, options);
-export const common_banner_title = (inputs, options) =>
-  resolve("common_banner_title", inputs, options);
-export const common_breadcrumb_behavior = (inputs, options) =>
-  resolve("common_breadcrumb_behavior", inputs, options);
-export const common_breadcrumb_fees = (inputs, options) =>
-  resolve("common_breadcrumb_fees", inputs, options);
-export const common_breadcrumb_grades = (inputs, options) =>
-  resolve("common_breadcrumb_grades", inputs, options);
-export const common_breadcrumb_student_profile = (inputs, options) =>
-  resolve("common_breadcrumb_student_profile", inputs, options);
-export const common_btn_cancel = (inputs, options) =>
-  resolve("common_btn_cancel", inputs, options);
-export const common_bulk_col_dob = (inputs, options) =>
-  resolve("common_bulk_col_dob", inputs, options);
-export const common_bulk_col_guardian_rel = (inputs, options) =>
-  resolve("common_bulk_col_guardian_rel", inputs, options);
-export const common_bulk_col_phone = (inputs, options) =>
-  resolve("common_bulk_col_phone", inputs, options);
-export const common_bulk_hub_title = (inputs, options) =>
-  resolve("common_bulk_hub_title", inputs, options);
-export const common_calendar_field_mode_suggested = (inputs, options) =>
-  resolve("common_calendar_field_mode_suggested", inputs, options);
-export const common_calendar_status_failed = (inputs, options) =>
-  resolve("common_calendar_status_failed", inputs, options);
-export const common_calendar_status_pending = (inputs, options) =>
-  resolve("common_calendar_status_pending", inputs, options);
-export const common_card_active_classes = (inputs, options) =>
-  resolve("common_card_active_classes", inputs, options);
-export const common_card_attendance_rate = (inputs, options) =>
-  resolve("common_card_attendance_rate", inputs, options);
-export const common_card_detail_total_enrolled = (inputs, options) =>
-  resolve("common_card_detail_total_enrolled", inputs, options);
-export const common_card_enrollment_rate = (inputs, options) =>
-  resolve("common_card_enrollment_rate", inputs, options);
-export const common_card_staff_members = (inputs, options) =>
-  resolve("common_card_staff_members", inputs, options);
-export const common_cash_account_created = (inputs, options) =>
-  resolve("common_cash_account_created", inputs, options);
-export const common_cash_account_name_required = (inputs, options) =>
-  resolve("common_cash_account_name_required", inputs, options);
-export const common_cash_account_type_bank = (inputs, options) =>
-  resolve("common_cash_account_type_bank", inputs, options);
-export const common_class_label_grade = (inputs, options) =>
-  resolve("common_class_label_grade", inputs, options);
-export const common_class_placeholder_name_en = (inputs, options) =>
-  resolve("common_class_placeholder_name_en", inputs, options);
-export const common_classes_add_class = (inputs, options) =>
-  resolve("common_classes_add_class", inputs, options);
-export const common_classes_attendance = (inputs, options) =>
-  resolve("common_classes_attendance", inputs, options);
-export const common_classes_avg_size = (inputs, options) =>
-  resolve("common_classes_avg_size", inputs, options);
-export const common_classes_code_unavailable = (inputs, options) =>
-  resolve("common_classes_code_unavailable", inputs, options);
-export const common_classes_empty_desc = (inputs, options) =>
-  resolve("common_classes_empty_desc", inputs, options);
-export const common_classes_empty_title = (inputs, options) =>
-  resolve("common_classes_empty_title", inputs, options);
-export const common_classes_enrolled_students = (inputs, options) =>
-  resolve("common_classes_enrolled_students", inputs, options);
-export const common_classes_grade_level_label = (inputs, options) =>
-  resolve("common_classes_grade_level_label", inputs, options);
-export const common_classes_load_error = (inputs, options) =>
-  resolve("common_classes_load_error", inputs, options);
-export const common_classes_new_class = (inputs, options) =>
-  resolve("common_classes_new_class", inputs, options);
-export const common_classes_status_full = (inputs, options) =>
-  resolve("common_classes_status_full", inputs, options);
-export const common_classes_subjects_count = (inputs, options) =>
-  resolve("common_classes_subjects_count", inputs, options);
-export const common_classes_total_classes = (inputs, options) =>
-  resolve("common_classes_total_classes", inputs, options);
-export const common_classes_value_unavailable = (inputs, options) =>
-  resolve("common_classes_value_unavailable", inputs, options);
-export const common_code = (inputs, options) =>
-  resolve("common_code", inputs, options);
-export const common_col_name = (inputs, options) =>
-  resolve("common_col_name", inputs, options);
-export const common_confirm_delete_record = (inputs, options) =>
-  resolve("common_confirm_delete_record", inputs, options);
-export const common_control_calculate_ranking = (inputs, options) =>
-  resolve("common_control_calculate_ranking", inputs, options);
-export const common_control_col_grade = (inputs, options) =>
-  resolve("common_control_col_grade", inputs, options);
-export const common_control_col_percentage = (inputs, options) =>
-  resolve("common_control_col_percentage", inputs, options);
-export const common_control_entry_closed_desc = (inputs, options) =>
-  resolve("common_control_entry_closed_desc", inputs, options);
-export const common_control_entry_closed_title = (inputs, options) =>
-  resolve("common_control_entry_closed_title", inputs, options);
-export const common_control_grade_distribution = (inputs, options) =>
-  resolve("common_control_grade_distribution", inputs, options);
-export const common_control_grade_excellent = (inputs, options) =>
-  resolve("common_control_grade_excellent", inputs, options);
-export const common_control_label = (inputs, options) =>
-  resolve("common_control_label", inputs, options);
-export const common_control_loading = (inputs, options) =>
-  resolve("common_control_loading", inputs, options);
-export const common_control_no_data = (inputs, options) =>
-  resolve("common_control_no_data", inputs, options);
-export const common_control_no_subjects_for_class = (inputs, options) =>
-  resolve("common_control_no_subjects_for_class", inputs, options);
-export const common_control_period_locked_title = (inputs, options) =>
-  resolve("common_control_period_locked_title", inputs, options);
-export const common_control_refresh = (inputs, options) =>
-  resolve("common_control_refresh", inputs, options);
-export const common_control_save_success = (inputs, options) =>
-  resolve("common_control_save_success", inputs, options);
-export const common_control_select_class = (inputs, options) =>
-  resolve("common_control_select_class", inputs, options);
-export const common_copied = (inputs, options) =>
-  resolve("common_copied", inputs, options);
-export const common_copied_to_clipboard = (inputs, options) =>
-  resolve("common_copied_to_clipboard", inputs, options);
-export const common_core_subject = (inputs, options) =>
-  resolve("common_core_subject", inputs, options);
-export const common_coursework_gradebook = (inputs, options) =>
-  resolve("common_coursework_gradebook", inputs, options);
-export const common_cs_assessment_default = (inputs, options) =>
-  resolve("common_cs_assessment_default", inputs, options);
-export const common_cs_assessment_scheme = (inputs, options) =>
-  resolve("common_cs_assessment_scheme", inputs, options);
-export const common_cs_col_hours = (inputs, options) =>
-  resolve("common_cs_col_hours", inputs, options);
-export const common_cs_col_teacher = (inputs, options) =>
-  resolve("common_cs_col_teacher", inputs, options);
-export const common_cs_create_success = (inputs, options) =>
-  resolve("common_cs_create_success", inputs, options);
-export const common_cs_form_all_teachers = (inputs, options) =>
-  resolve("common_cs_form_all_teachers", inputs, options);
-export const common_cs_form_no_teachers = (inputs, options) =>
-  resolve("common_cs_form_no_teachers", inputs, options);
-export const common_cs_form_select_class = (inputs, options) =>
-  resolve("common_cs_form_select_class", inputs, options);
-export const common_cs_form_select_subject = (inputs, options) =>
-  resolve("common_cs_form_select_subject", inputs, options);
-export const common_cs_form_select_teacher = (inputs, options) =>
-  resolve("common_cs_form_select_teacher", inputs, options);
-export const common_cs_sheet_create_title = (inputs, options) =>
-  resolve("common_cs_sheet_create_title", inputs, options);
-export const common_cs_update_success = (inputs, options) =>
-  resolve("common_cs_update_success", inputs, options);
-export const common_cycle_form_name = (inputs, options) =>
-  resolve("common_cycle_form_name", inputs, options);
-export const common_cycle_form_type_year = (inputs, options) =>
-  resolve("common_cycle_form_type_year", inputs, options);
-export const common_description = (inputs, options) =>
-  resolve("common_description", inputs, options);
-export const common_detail_edit_data = (inputs, options) =>
-  resolve("common_detail_edit_data", inputs, options);
-export const common_detail_gpa = (inputs, options) =>
-  resolve("common_detail_gpa", inputs, options);
-export const common_detail_tab_behavior = (inputs, options) =>
-  resolve("common_detail_tab_behavior", inputs, options);
-export const common_docs_action_show_in_folder = (inputs, options) =>
-  resolve("common_docs_action_show_in_folder", inputs, options);
-export const common_docs_add_btn = (inputs, options) =>
-  resolve("common_docs_add_btn", inputs, options);
-export const common_docs_btn_upload = (inputs, options) =>
-  resolve("common_docs_btn_upload", inputs, options);
-export const common_docs_delete_confirm = (inputs, options) =>
-  resolve("common_docs_delete_confirm", inputs, options);
-export const common_docs_delete_success = (inputs, options) =>
-  resolve("common_docs_delete_success", inputs, options);
-export const common_docs_empty = (inputs, options) =>
-  resolve("common_docs_empty", inputs, options);
-export const common_docs_empty_hint = (inputs, options) =>
-  resolve("common_docs_empty_hint", inputs, options);
-export const common_docs_trash_confirm = (inputs, options) =>
-  resolve("common_docs_trash_confirm", inputs, options);
-export const common_docs_trash_success = (inputs, options) =>
-  resolve("common_docs_trash_success", inputs, options);
-export const common_docs_trash_title = (inputs, options) =>
-  resolve("common_docs_trash_title", inputs, options);
-export const common_docs_upload_success = (inputs, options) =>
-  resolve("common_docs_upload_success", inputs, options);
-export const common_done = (inputs, options) =>
-  resolve("common_done", inputs, options);
-export const common_dt_add = (inputs, options) =>
-  resolve("common_dt_add", inputs, options);
-export const common_dt_code_placeholder = (inputs, options) =>
-  resolve("common_dt_code_placeholder", inputs, options);
-export const common_dt_col_method = (inputs, options) =>
-  resolve("common_dt_col_method", inputs, options);
-export const common_dt_col_value = (inputs, options) =>
-  resolve("common_dt_col_value", inputs, options);
-export const common_dt_create_success = (inputs, options) =>
-  resolve("common_dt_create_success", inputs, options);
-export const common_dt_empty = (inputs, options) =>
-  resolve("common_dt_empty", inputs, options);
-export const common_dt_empty_desc = (inputs, options) =>
-  resolve("common_dt_empty_desc", inputs, options);
-export const common_dt_error_name_required = (inputs, options) =>
-  resolve("common_dt_error_name_required", inputs, options);
-export const common_dt_form_auto_apply = (inputs, options) =>
-  resolve("common_dt_form_auto_apply", inputs, options);
-export const common_dt_form_code = (inputs, options) =>
-  resolve("common_dt_form_code", inputs, options);
-export const common_dt_form_name = (inputs, options) =>
-  resolve("common_dt_form_name", inputs, options);
-export const common_dt_form_options_title = (inputs, options) =>
-  resolve("common_dt_form_options_title", inputs, options);
-export const common_dt_form_priority = (inputs, options) =>
-  resolve("common_dt_form_priority", inputs, options);
-export const common_dt_form_priority_placeholder = (inputs, options) =>
-  resolve("common_dt_form_priority_placeholder", inputs, options);
-export const common_dt_form_requires_approval = (inputs, options) =>
-  resolve("common_dt_form_requires_approval", inputs, options);
-export const common_dt_form_stackable = (inputs, options) =>
-  resolve("common_dt_form_stackable", inputs, options);
-export const common_dt_form_type = (inputs, options) =>
-  resolve("common_dt_form_type", inputs, options);
-export const common_dt_method_fixed = (inputs, options) =>
-  resolve("common_dt_method_fixed", inputs, options);
-export const common_dt_method_percentage = (inputs, options) =>
-  resolve("common_dt_method_percentage", inputs, options);
-export const common_dt_name_placeholder = (inputs, options) =>
-  resolve("common_dt_name_placeholder", inputs, options);
-export const common_dt_sheet_create_title = (inputs, options) =>
-  resolve("common_dt_sheet_create_title", inputs, options);
-export const common_dt_title = (inputs, options) =>
-  resolve("common_dt_title", inputs, options);
-export const common_dt_type_manual = (inputs, options) =>
-  resolve("common_dt_type_manual", inputs, options);
-export const common_dt_type_scholarship = (inputs, options) =>
-  resolve("common_dt_type_scholarship", inputs, options);
-export const common_dt_type_system = (inputs, options) =>
-  resolve("common_dt_type_system", inputs, options);
-export const common_dt_update_success = (inputs, options) =>
-  resolve("common_dt_update_success", inputs, options);
-export const common_dt_value_fixed_placeholder = (inputs, options) =>
-  resolve("common_dt_value_fixed_placeholder", inputs, options);
-export const common_dt_value_percentage_placeholder = (inputs, options) =>
-  resolve("common_dt_value_percentage_placeholder", inputs, options);
-export const common_elective_subject = (inputs, options) =>
-  resolve("common_elective_subject", inputs, options);
-export const common_empty_classes_desc = (inputs, options) =>
-  resolve("common_empty_classes_desc", inputs, options);
-export const common_error_load_overview = (inputs, options) =>
-  resolve("common_error_load_overview", inputs, options);
-export const common_error_occurred = (inputs, options) =>
-  resolve("common_error_occurred", inputs, options);
-export const common_error_state_message = (inputs, options) =>
-  resolve("common_error_state_message", inputs, options);
-export const common_exams_actions_generate_seating = (inputs, options) =>
-  resolve("common_exams_actions_generate_seating", inputs, options);
-export const common_exams_create_name = (inputs, options) =>
-  resolve("common_exams_create_name", inputs, options);
-export const common_exams_create_name_ar = (inputs, options) =>
-  resolve("common_exams_create_name_ar", inputs, options);
-export const common_exams_create_submit = (inputs, options) =>
-  resolve("common_exams_create_submit", inputs, options);
-export const common_exams_create_success = (inputs, options) =>
-  resolve("common_exams_create_success", inputs, options);
-export const common_exams_create_title = (inputs, options) =>
-  resolve("common_exams_create_title", inputs, options);
-export const common_exams_create_type = (inputs, options) =>
-  resolve("common_exams_create_type", inputs, options);
-export const common_exams_detail_schedule = (inputs, options) =>
-  resolve("common_exams_detail_schedule", inputs, options);
-export const common_exams_detail_seating = (inputs, options) =>
-  resolve("common_exams_detail_seating", inputs, options);
-export const common_exams_detail_subjects = (inputs, options) =>
-  resolve("common_exams_detail_subjects", inputs, options);
-export const common_exams_sessions_create = (inputs, options) =>
-  resolve("common_exams_sessions_create", inputs, options);
-export const common_exams_sessions_empty = (inputs, options) =>
-  resolve("common_exams_sessions_empty", inputs, options);
-export const common_exams_sessions_search = (inputs, options) =>
-  resolve("common_exams_sessions_search", inputs, options);
-export const common_exams_sessions_title = (inputs, options) =>
-  resolve("common_exams_sessions_title", inputs, options);
-export const common_exams_stat_proctors = (inputs, options) =>
-  resolve("common_exams_stat_proctors", inputs, options);
-export const common_exams_status_completed = (inputs, options) =>
-  resolve("common_exams_status_completed", inputs, options);
-export const common_exams_status_grading = (inputs, options) =>
-  resolve("common_exams_status_grading", inputs, options);
-export const common_exams_status_scheduled = (inputs, options) =>
-  resolve("common_exams_status_scheduled", inputs, options);
-export const common_exams_subjects_add = (inputs, options) =>
-  resolve("common_exams_subjects_add", inputs, options);
-export const common_exams_subjects_score = (inputs, options) =>
-  resolve("common_exams_subjects_score", inputs, options);
-export const common_export = (inputs, options) =>
-  resolve("common_export", inputs, options);
-export const common_export_saved = (inputs, options) =>
-  resolve("common_export_saved", inputs, options);
-export const common_fee_button_assign = (inputs, options) =>
-  resolve("common_fee_button_assign", inputs, options);
-export const common_fee_dropdown_loading_ledgers = (inputs, options) =>
-  resolve("common_fee_dropdown_loading_ledgers", inputs, options);
-export const common_fee_dropdown_loading_students = (inputs, options) =>
-  resolve("common_fee_dropdown_loading_students", inputs, options);
-export const common_fee_label_amount = (inputs, options) =>
-  resolve("common_fee_label_amount", inputs, options);
-export const common_fee_label_due = (inputs, options) =>
-  resolve("common_fee_label_due", inputs, options);
-export const common_fee_label_ledger = (inputs, options) =>
-  resolve("common_fee_label_ledger", inputs, options);
-export const common_fee_label_student = (inputs, options) =>
-  resolve("common_fee_label_student", inputs, options);
-export const common_fee_sheet_title = (inputs, options) =>
-  resolve("common_fee_sheet_title", inputs, options);
-export const common_fee_toast_assigning = (inputs, options) =>
-  resolve("common_fee_toast_assigning", inputs, options);
-export const common_fee_toast_error_amount = (inputs, options) =>
-  resolve("common_fee_toast_error_amount", inputs, options);
-export const common_fee_toast_success = (inputs, options) =>
-  resolve("common_fee_toast_success", inputs, options);
-export const common_filter = (inputs, options) =>
-  resolve("common_filter", inputs, options);
-export const common_filter_academic_status = (inputs, options) =>
-  resolve("common_filter_academic_status", inputs, options);
-export const common_filter_active = (inputs, options) =>
-  resolve("common_filter_active", inputs, options);
-export const common_filter_add_rule = (inputs, options) =>
-  resolve("common_filter_add_rule", inputs, options);
-export const common_filter_add_sub_group = (inputs, options) =>
-  resolve("common_filter_add_sub_group", inputs, options);
-export const common_filter_advanced = (inputs, options) =>
-  resolve("common_filter_advanced", inputs, options);
-export const common_filter_all = (inputs, options) =>
-  resolve("common_filter_all", inputs, options);
-export const common_filter_all_classes = (inputs, options) =>
-  resolve("common_filter_all_classes", inputs, options);
-export const common_filter_apply = (inputs, options) =>
-  resolve("common_filter_apply", inputs, options);
-export const common_filter_classes = (inputs, options) =>
-  resolve("common_filter_classes", inputs, options);
-export const common_filter_clear = (inputs, options) =>
-  resolve("common_filter_clear", inputs, options);
-export const common_filter_false = (inputs, options) =>
-  resolve("common_filter_false", inputs, options);
-export const common_filter_group = (inputs, options) =>
-  resolve("common_filter_group", inputs, options);
-export const common_filter_match_all = (inputs, options) =>
-  resolve("common_filter_match_all", inputs, options);
-export const common_filter_match_any = (inputs, options) =>
-  resolve("common_filter_match_any", inputs, options);
-export const common_filter_no_rules = (inputs, options) =>
-  resolve("common_filter_no_rules", inputs, options);
-export const common_filter_not_applicable = (inputs, options) =>
-  resolve("common_filter_not_applicable", inputs, options);
-export const common_filter_operator_between = (inputs, options) =>
-  resolve("common_filter_operator_between", inputs, options);
-export const common_filter_operator_contains = (inputs, options) =>
-  resolve("common_filter_operator_contains", inputs, options);
-export const common_filter_operator_ends_with = (inputs, options) =>
-  resolve("common_filter_operator_ends_with", inputs, options);
-export const common_filter_operator_equal = (inputs, options) =>
-  resolve("common_filter_operator_equal", inputs, options);
-export const common_filter_operator_greater_than = (inputs, options) =>
-  resolve("common_filter_operator_greater_than", inputs, options);
-export const common_filter_operator_greater_than_or_equal = (inputs, options) =>
-  resolve("common_filter_operator_greater_than_or_equal", inputs, options);
-export const common_filter_operator_in = (inputs, options) =>
-  resolve("common_filter_operator_in", inputs, options);
-export const common_filter_operator_is = (inputs, options) =>
-  resolve("common_filter_operator_is", inputs, options);
-export const common_filter_operator_is_empty = (inputs, options) =>
-  resolve("common_filter_operator_is_empty", inputs, options);
-export const common_filter_operator_is_not_empty = (inputs, options) =>
-  resolve("common_filter_operator_is_not_empty", inputs, options);
-export const common_filter_operator_less_than = (inputs, options) =>
-  resolve("common_filter_operator_less_than", inputs, options);
-export const common_filter_operator_less_than_or_equal = (inputs, options) =>
-  resolve("common_filter_operator_less_than_or_equal", inputs, options);
-export const common_filter_operator_not_contains = (inputs, options) =>
-  resolve("common_filter_operator_not_contains", inputs, options);
-export const common_filter_operator_not_equal = (inputs, options) =>
-  resolve("common_filter_operator_not_equal", inputs, options);
-export const common_filter_operator_not_in = (inputs, options) =>
-  resolve("common_filter_operator_not_in", inputs, options);
-export const common_filter_operator_starts_with = (inputs, options) =>
-  resolve("common_filter_operator_starts_with", inputs, options);
-export const common_filter_remove_condition = (inputs, options) =>
-  resolve("common_filter_remove_condition", inputs, options);
-export const common_filter_remove_group = (inputs, options) =>
-  resolve("common_filter_remove_group", inputs, options);
-export const common_filter_rule = (inputs, options) =>
-  resolve("common_filter_rule", inputs, options);
-export const common_filter_select_field = (inputs, options) =>
-  resolve("common_filter_select_field", inputs, options);
-export const common_filter_select_value = (inputs, options) =>
-  resolve("common_filter_select_value", inputs, options);
-export const common_filter_true = (inputs, options) =>
-  resolve("common_filter_true", inputs, options);
-export const common_filter_value_placeholder = (inputs, options) =>
-  resolve("common_filter_value_placeholder", inputs, options);
-export const common_filter_withdrawn = (inputs, options) =>
-  resolve("common_filter_withdrawn", inputs, options);
-export const common_form_address = (inputs, options) =>
-  resolve("common_form_address", inputs, options);
-export const common_form_apply_discount = (inputs, options) =>
-  resolve("common_form_apply_discount", inputs, options);
-export const common_form_basic_info = (inputs, options) =>
-  resolve("common_form_basic_info", inputs, options);
-export const common_form_btn_create = (inputs, options) =>
-  resolve("common_form_btn_create", inputs, options);
-export const common_form_day = (inputs, options) =>
-  resolve("common_form_day", inputs, options);
-export const common_form_discount_custom_amount = (inputs, options) =>
-  resolve("common_form_discount_custom_amount", inputs, options);
-export const common_form_discount_section = (inputs, options) =>
-  resolve("common_form_discount_section", inputs, options);
-export const common_form_discount_type_custom = (inputs, options) =>
-  resolve("common_form_discount_type_custom", inputs, options);
-export const common_form_discount_type_template = (inputs, options) =>
-  resolve("common_form_discount_type_template", inputs, options);
-export const common_form_district = (inputs, options) =>
-  resolve("common_form_district", inputs, options);
-export const common_form_doc_national_id = (inputs, options) =>
-  resolve("common_form_doc_national_id", inputs, options);
-export const common_form_documents_title = (inputs, options) =>
-  resolve("common_form_documents_title", inputs, options);
-export const common_form_error_class_required = (inputs, options) =>
-  resolve("common_form_error_class_required", inputs, options);
-export const common_form_error_name_required = (inputs, options) =>
-  resolve("common_form_error_name_required", inputs, options);
-export const common_form_error_required_fields = (inputs, options) =>
-  resolve("common_form_error_required_fields", inputs, options);
-export const common_form_error_save = (inputs, options) =>
-  resolve("common_form_error_save", inputs, options);
-export const common_form_female = (inputs, options) =>
-  resolve("common_form_female", inputs, options);
-export const common_form_full_name_ar = (inputs, options) =>
-  resolve("common_form_full_name_ar", inputs, options);
-export const common_form_full_name_ar_placeholder = (inputs, options) =>
-  resolve("common_form_full_name_ar_placeholder", inputs, options);
-export const common_form_full_name_en = (inputs, options) =>
-  resolve("common_form_full_name_en", inputs, options);
-export const common_form_full_name_en_placeholder = (inputs, options) =>
-  resolve("common_form_full_name_en_placeholder", inputs, options);
-export const common_form_governorate = (inputs, options) =>
-  resolve("common_form_governorate", inputs, options);
-export const common_form_guardian_add = (inputs, options) =>
-  resolve("common_form_guardian_add", inputs, options);
-export const common_form_guardian_fullname_desc = (inputs, options) =>
-  resolve("common_form_guardian_fullname_desc", inputs, options);
-export const common_form_guardian_job_label = (inputs, options) =>
-  resolve("common_form_guardian_job_label", inputs, options);
-export const common_form_guardian_job_placeholder = (inputs, options) =>
-  resolve("common_form_guardian_job_placeholder", inputs, options);
-export const common_form_guardian_national_id_label = (inputs, options) =>
-  resolve("common_form_guardian_national_id_label", inputs, options);
-export const common_form_guardian_nid_desc = (inputs, options) =>
-  resolve("common_form_guardian_nid_desc", inputs, options);
-export const common_form_guardian_no_phone = (inputs, options) =>
-  resolve("common_form_guardian_no_phone", inputs, options);
-export const common_form_guardian_number = (inputs, options) =>
-  resolve("common_form_guardian_number", inputs, options);
-export const common_form_guardian_payment_share = (inputs, options) =>
-  resolve("common_form_guardian_payment_share", inputs, options);
-export const common_form_guardian_perms_label = (inputs, options) =>
-  resolve("common_form_guardian_perms_label", inputs, options);
-export const common_form_guardian_phone_desc = (inputs, options) =>
-  resolve("common_form_guardian_phone_desc", inputs, options);
-export const common_form_guardian_registered = (inputs, options) =>
-  resolve("common_form_guardian_registered", inputs, options);
-export const common_form_guardian_rel_desc = (inputs, options) =>
-  resolve("common_form_guardian_rel_desc", inputs, options);
-export const common_form_guardian_remove = (inputs, options) =>
-  resolve("common_form_guardian_remove", inputs, options);
-export const common_form_guardian_role_emergency = (inputs, options) =>
-  resolve("common_form_guardian_role_emergency", inputs, options);
-export const common_form_guardian_role_payer = (inputs, options) =>
-  resolve("common_form_guardian_role_payer", inputs, options);
-export const common_form_guardian_role_primary = (inputs, options) =>
-  resolve("common_form_guardian_role_primary", inputs, options);
-export const common_form_guardian_search_label = (inputs, options) =>
-  resolve("common_form_guardian_search_label", inputs, options);
-export const common_form_guardian_search_placeholder = (inputs, options) =>
-  resolve("common_form_guardian_search_placeholder", inputs, options);
-export const common_form_guardian_search_placeholder_ext = (inputs, options) =>
-  resolve("common_form_guardian_search_placeholder_ext", inputs, options);
-export const common_form_initialization_error = (inputs, options) =>
-  resolve("common_form_initialization_error", inputs, options);
-export const common_form_location_address_ph = (inputs, options) =>
-  resolve("common_form_location_address_ph", inputs, options);
-export const common_form_location_dist_ph = (inputs, options) =>
-  resolve("common_form_location_dist_ph", inputs, options);
-export const common_form_location_gov_ph = (inputs, options) =>
-  resolve("common_form_location_gov_ph", inputs, options);
-export const common_form_location_school_ph = (inputs, options) =>
-  resolve("common_form_location_school_ph", inputs, options);
-export const common_form_location_title = (inputs, options) =>
-  resolve("common_form_location_title", inputs, options);
-export const common_form_male = (inputs, options) =>
-  resolve("common_form_male", inputs, options);
-export const common_form_month = (inputs, options) =>
-  resolve("common_form_month", inputs, options);
-export const common_form_nationality = (inputs, options) =>
-  resolve("common_form_nationality", inputs, options);
-export const common_form_optional_fees_section = (inputs, options) =>
-  resolve("common_form_optional_fees_section", inputs, options);
-export const common_form_passport_number = (inputs, options) =>
-  resolve("common_form_passport_number", inputs, options);
-export const common_form_passport_number_placeholder = (inputs, options) =>
-  resolve("common_form_passport_number_placeholder", inputs, options);
-export const common_form_place_of_birth = (inputs, options) =>
-  resolve("common_form_place_of_birth", inputs, options);
-export const common_form_previous_school = (inputs, options) =>
-  resolve("common_form_previous_school", inputs, options);
-export const common_form_profile_nid_label = (inputs, options) =>
-  resolve("common_form_profile_nid_label", inputs, options);
-export const common_form_select_class = (inputs, options) =>
-  resolve("common_form_select_class", inputs, options);
-export const common_form_sex = (inputs, options) =>
-  resolve("common_form_sex", inputs, options);
-export const common_form_status_graduated = (inputs, options) =>
-  resolve("common_form_status_graduated", inputs, options);
-export const common_form_student_email = (inputs, options) =>
-  resolve("common_form_student_email", inputs, options);
-export const common_form_student_info = (inputs, options) =>
-  resolve("common_form_student_info", inputs, options);
-export const common_form_student_number = (inputs, options) =>
-  resolve("common_form_student_number", inputs, options);
-export const common_form_student_phone = (inputs, options) =>
-  resolve("common_form_student_phone", inputs, options);
-export const common_form_success_create = (inputs, options) =>
-  resolve("common_form_success_create", inputs, options);
-export const common_form_success_update = (inputs, options) =>
-  resolve("common_form_success_update", inputs, options);
-export const common_form_summary_discount = (inputs, options) =>
-  resolve("common_form_summary_discount", inputs, options);
-export const common_form_target_class = (inputs, options) =>
-  resolve("common_form_target_class", inputs, options);
-export const common_form_year = (inputs, options) =>
-  resolve("common_form_year", inputs, options);
-export const common_ft_amount_placeholder = (inputs, options) =>
-  resolve("common_ft_amount_placeholder", inputs, options);
-export const common_ft_applicability = (inputs, options) =>
-  resolve("common_ft_applicability", inputs, options);
-export const common_ft_apply_all = (inputs, options) =>
-  resolve("common_ft_apply_all", inputs, options);
-export const common_ft_category_activity = (inputs, options) =>
-  resolve("common_ft_category_activity", inputs, options);
-export const common_ft_category_books = (inputs, options) =>
-  resolve("common_ft_category_books", inputs, options);
-export const common_ft_category_exam = (inputs, options) =>
-  resolve("common_ft_category_exam", inputs, options);
-export const common_ft_category_registration = (inputs, options) =>
-  resolve("common_ft_category_registration", inputs, options);
-export const common_ft_category_transport = (inputs, options) =>
-  resolve("common_ft_category_transport", inputs, options);
-export const common_ft_category_tuition = (inputs, options) =>
-  resolve("common_ft_category_tuition", inputs, options);
-export const common_ft_category_uniform = (inputs, options) =>
-  resolve("common_ft_category_uniform", inputs, options);
-export const common_ft_code_placeholder = (inputs, options) =>
-  resolve("common_ft_code_placeholder", inputs, options);
-export const common_ft_col_amount = (inputs, options) =>
-  resolve("common_ft_col_amount", inputs, options);
-export const common_ft_col_category = (inputs, options) =>
-  resolve("common_ft_col_category", inputs, options);
-export const common_ft_col_frequency = (inputs, options) =>
-  resolve("common_ft_col_frequency", inputs, options);
-export const common_ft_col_name = (inputs, options) =>
-  resolve("common_ft_col_name", inputs, options);
-export const common_ft_create_success = (inputs, options) =>
-  resolve("common_ft_create_success", inputs, options);
-export const common_ft_empty = (inputs, options) =>
-  resolve("common_ft_empty", inputs, options);
-export const common_ft_empty_desc = (inputs, options) =>
-  resolve("common_ft_empty_desc", inputs, options);
-export const common_ft_error_levels_required = (inputs, options) =>
-  resolve("common_ft_error_levels_required", inputs, options);
-export const common_ft_error_name_required = (inputs, options) =>
-  resolve("common_ft_error_name_required", inputs, options);
-export const common_ft_frequency_monthly = (inputs, options) =>
-  resolve("common_ft_frequency_monthly", inputs, options);
-export const common_ft_frequency_once = (inputs, options) =>
-  resolve("common_ft_frequency_once", inputs, options);
-export const common_ft_frequency_termly = (inputs, options) =>
-  resolve("common_ft_frequency_termly", inputs, options);
-export const common_ft_frequency_yearly = (inputs, options) =>
-  resolve("common_ft_frequency_yearly", inputs, options);
-export const common_ft_mandatory = (inputs, options) =>
-  resolve("common_ft_mandatory", inputs, options);
-export const common_ft_name_ar_placeholder = (inputs, options) =>
-  resolve("common_ft_name_ar_placeholder", inputs, options);
-export const common_ft_name_en_placeholder = (inputs, options) =>
-  resolve("common_ft_name_en_placeholder", inputs, options);
-export const common_ft_no_levels = (inputs, options) =>
-  resolve("common_ft_no_levels", inputs, options);
-export const common_ft_sheet_create_title = (inputs, options) =>
-  resolve("common_ft_sheet_create_title", inputs, options);
-export const common_ft_target_levels = (inputs, options) =>
-  resolve("common_ft_target_levels", inputs, options);
-export const common_ft_update_success = (inputs, options) =>
-  resolve("common_ft_update_success", inputs, options);
-export const common_gender_dist_title = (inputs, options) =>
-  resolve("common_gender_dist_title", inputs, options);
-export const common_general_timezone = (inputs, options) =>
-  resolve("common_general_timezone", inputs, options);
-export const common_grade = (inputs, options) =>
-  resolve("common_grade", inputs, options);
-export const common_grade_column_student = (inputs, options) =>
-  resolve("common_grade_column_student", inputs, options);
-export const common_grades_col_total = (inputs, options) =>
-  resolve("common_grades_col_total", inputs, options);
-export const common_grades_save_error = (inputs, options) =>
-  resolve("common_grades_save_error", inputs, options);
-export const common_grades_save_success = (inputs, options) =>
-  resolve("common_grades_save_success", inputs, options);
-export const common_greeting_afternoon = (inputs, options) =>
-  resolve("common_greeting_afternoon", inputs, options);
-export const common_greeting_evening = (inputs, options) =>
-  resolve("common_greeting_evening", inputs, options);
-export const common_greeting_morning = (inputs, options) =>
-  resolve("common_greeting_morning", inputs, options);
-export const common_guardians_add = (inputs, options) =>
-  resolve("common_guardians_add", inputs, options);
-export const common_guardians_col_name = (inputs, options) =>
-  resolve("common_guardians_col_name", inputs, options);
-export const common_guardians_create_success = (inputs, options) =>
-  resolve("common_guardians_create_success", inputs, options);
-export const common_guardians_delete_confirm = (inputs, options) =>
-  resolve("common_guardians_delete_confirm", inputs, options);
-export const common_guardians_delete_failed = (inputs, options) =>
-  resolve("common_guardians_delete_failed", inputs, options);
-export const common_guardians_delete_success = (inputs, options) =>
-  resolve("common_guardians_delete_success", inputs, options);
-export const common_guardians_desc = (inputs, options) =>
-  resolve("common_guardians_desc", inputs, options);
-export const common_guardians_email_desc = (inputs, options) =>
-  resolve("common_guardians_email_desc", inputs, options);
-export const common_guardians_empty = (inputs, options) =>
-  resolve("common_guardians_empty", inputs, options);
-export const common_guardians_empty_desc = (inputs, options) =>
-  resolve("common_guardians_empty_desc", inputs, options);
-export const common_guardians_relation_grandparent = (inputs, options) =>
-  resolve("common_guardians_relation_grandparent", inputs, options);
-export const common_guardians_relation_sibling = (inputs, options) =>
-  resolve("common_guardians_relation_sibling", inputs, options);
-export const common_guardians_relation_uncle = (inputs, options) =>
-  resolve("common_guardians_relation_uncle", inputs, options);
-export const common_guardians_relationship_father = (inputs, options) =>
-  resolve("common_guardians_relationship_father", inputs, options);
-export const common_guardians_relationship_mother = (inputs, options) =>
-  resolve("common_guardians_relationship_mother", inputs, options);
-export const common_guardians_relationship_other = (inputs, options) =>
-  resolve("common_guardians_relationship_other", inputs, options);
-export const common_guardians_roles_desc = (inputs, options) =>
-  resolve("common_guardians_roles_desc", inputs, options);
-export const common_guardians_roles_title = (inputs, options) =>
-  resolve("common_guardians_roles_title", inputs, options);
-export const common_guardians_tab = (inputs, options) =>
-  resolve("common_guardians_tab", inputs, options);
-export const common_guardians_update_success = (inputs, options) =>
-  resolve("common_guardians_update_success", inputs, options);
-export const common_header_org_billing = (inputs, options) =>
-  resolve("common_header_org_billing", inputs, options);
-export const common_header_org_branch = (inputs, options) =>
-  resolve("common_header_org_branch", inputs, options);
-export const common_header_org_branches = (inputs, options) =>
-  resolve("common_header_org_branches", inputs, options);
-export const common_header_org_members = (inputs, options) =>
-  resolve("common_header_org_members", inputs, options);
-export const common_header_org_settings = (inputs, options) =>
-  resolve("common_header_org_settings", inputs, options);
-export const common_header_search = (inputs, options) =>
-  resolve("common_header_search", inputs, options);
-export const common_header_search_shortcut = (inputs, options) =>
-  resolve("common_header_search_shortcut", inputs, options);
-export const common_header_search_title = (inputs, options) =>
-  resolve("common_header_search_title", inputs, options);
-export const common_header_switch_org = (inputs, options) =>
-  resolve("common_header_switch_org", inputs, options);
-export const common_hijri_month_1 = (inputs, options) =>
-  resolve("common_hijri_month_1", inputs, options);
-export const common_hijri_month_10 = (inputs, options) =>
-  resolve("common_hijri_month_10", inputs, options);
-export const common_hijri_month_11 = (inputs, options) =>
-  resolve("common_hijri_month_11", inputs, options);
-export const common_hijri_month_12 = (inputs, options) =>
-  resolve("common_hijri_month_12", inputs, options);
-export const common_hijri_month_2 = (inputs, options) =>
-  resolve("common_hijri_month_2", inputs, options);
-export const common_hijri_month_3 = (inputs, options) =>
-  resolve("common_hijri_month_3", inputs, options);
-export const common_hijri_month_4 = (inputs, options) =>
-  resolve("common_hijri_month_4", inputs, options);
-export const common_hijri_month_5 = (inputs, options) =>
-  resolve("common_hijri_month_5", inputs, options);
-export const common_hijri_month_6 = (inputs, options) =>
-  resolve("common_hijri_month_6", inputs, options);
-export const common_hijri_month_7 = (inputs, options) =>
-  resolve("common_hijri_month_7", inputs, options);
-export const common_hijri_month_8 = (inputs, options) =>
-  resolve("common_hijri_month_8", inputs, options);
-export const common_hijri_month_9 = (inputs, options) =>
-  resolve("common_hijri_month_9", inputs, options);
-export const common_hold_to_confirm = (inputs, options) =>
-  resolve("common_hold_to_confirm", inputs, options);
-export const common_hours_per_week = (inputs, options) =>
-  resolve("common_hours_per_week", inputs, options);
-export const common_insight_classes = (inputs, options) =>
-  resolve("common_insight_classes", inputs, options);
-export const common_insight_classes_link = (inputs, options) =>
-  resolve("common_insight_classes_link", inputs, options);
-export const common_insight_show_number = (inputs, options) =>
-  resolve("common_insight_show_number", inputs, options);
-export const common_insight_staff = (inputs, options) =>
-  resolve("common_insight_staff", inputs, options);
-export const common_insight_staff_link = (inputs, options) =>
-  resolve("common_insight_staff_link", inputs, options);
-export const common_insight_students = (inputs, options) =>
-  resolve("common_insight_students", inputs, options);
-export const common_insight_students_link = (inputs, options) =>
-  resolve("common_insight_students_link", inputs, options);
-export const common_inspector_withdraw = (inputs, options) =>
-  resolve("common_inspector_withdraw", inputs, options);
-export const common_je_col_actions = (inputs, options) =>
-  resolve("common_je_col_actions", inputs, options);
-export const common_je_title = (inputs, options) =>
-  resolve("common_je_title", inputs, options);
-export const common_lab_required_subject = (inputs, options) =>
-  resolve("common_lab_required_subject", inputs, options);
-export const common_ledger_btn_add_account = (inputs, options) =>
-  resolve("common_ledger_btn_add_account", inputs, options);
-export const common_ledger_col_code = (inputs, options) =>
-  resolve("common_ledger_col_code", inputs, options);
-export const common_ledger_entity_created = (inputs, options) =>
-  resolve("common_ledger_entity_created", inputs, options);
-export const common_ledger_entity_employee = (inputs, options) =>
-  resolve("common_ledger_entity_employee", inputs, options);
-export const common_ledger_entity_name_ar_placeholder = (inputs, options) =>
-  resolve("common_ledger_entity_name_ar_placeholder", inputs, options);
-export const common_ledger_entity_name_en_placeholder = (inputs, options) =>
-  resolve("common_ledger_entity_name_en_placeholder", inputs, options);
-export const common_ledger_entity_partner = (inputs, options) =>
-  resolve("common_ledger_entity_partner", inputs, options);
-export const common_ledger_entity_student = (inputs, options) =>
-  resolve("common_ledger_entity_student", inputs, options);
-export const common_ledger_entity_vendor = (inputs, options) =>
-  resolve("common_ledger_entity_vendor", inputs, options);
-export const common_ledger_error_entity_name = (inputs, options) =>
-  resolve("common_ledger_error_entity_name", inputs, options);
-export const common_ledger_error_name = (inputs, options) =>
-  resolve("common_ledger_error_name", inputs, options);
-export const common_ledger_error_parent = (inputs, options) =>
-  resolve("common_ledger_error_parent", inputs, options);
-export const common_ledger_label_cash_account_type = (inputs, options) =>
-  resolve("common_ledger_label_cash_account_type", inputs, options);
-export const common_ledger_label_name_ar = (inputs, options) =>
-  resolve("common_ledger_label_name_ar", inputs, options);
-export const common_ledger_label_name_en = (inputs, options) =>
-  resolve("common_ledger_label_name_en", inputs, options);
-export const common_ledger_label_parent = (inputs, options) =>
-  resolve("common_ledger_label_parent", inputs, options);
-export const common_ledger_label_type = (inputs, options) =>
-  resolve("common_ledger_label_type", inputs, options);
-export const common_ledger_name_ar = (inputs, options) =>
-  resolve("common_ledger_name_ar", inputs, options);
-export const common_ledger_name_en = (inputs, options) =>
-  resolve("common_ledger_name_en", inputs, options);
-export const common_ledger_period_all = (inputs, options) =>
-  resolve("common_ledger_period_all", inputs, options);
-export const common_ledger_placeholder_parent = (inputs, options) =>
-  resolve("common_ledger_placeholder_parent", inputs, options);
-export const common_ledger_tab_cash_account = (inputs, options) =>
-  resolve("common_ledger_tab_cash_account", inputs, options);
-export const common_ledger_tab_entity = (inputs, options) =>
-  resolve("common_ledger_tab_entity", inputs, options);
-export const common_ledger_tab_gl = (inputs, options) =>
-  resolve("common_ledger_tab_gl", inputs, options);
-export const common_ledger_toast_error_submit = (inputs, options) =>
-  resolve("common_ledger_toast_error_submit", inputs, options);
-export const common_ledger_toast_success = (inputs, options) =>
-  resolve("common_ledger_toast_success", inputs, options);
-export const common_ledger_type_cash = (inputs, options) =>
-  resolve("common_ledger_type_cash", inputs, options);
-export const common_lesson_class = (inputs, options) =>
-  resolve("common_lesson_class", inputs, options);
-export const common_lesson_content = (inputs, options) =>
-  resolve("common_lesson_content", inputs, options);
-export const common_lesson_edit_success = (inputs, options) =>
-  resolve("common_lesson_edit_success", inputs, options);
-export const common_lesson_edit_title = (inputs, options) =>
-  resolve("common_lesson_edit_title", inputs, options);
-export const common_lesson_error_subject_link = (inputs, options) =>
-  resolve("common_lesson_error_subject_link", inputs, options);
-export const common_lesson_homework = (inputs, options) =>
-  resolve("common_lesson_homework", inputs, options);
-export const common_lesson_homework_placeholder = (inputs, options) =>
-  resolve("common_lesson_homework_placeholder", inputs, options);
-export const common_lesson_label_day = (inputs, options) =>
-  resolve("common_lesson_label_day", inputs, options);
-export const common_lesson_label_period = (inputs, options) =>
-  resolve("common_lesson_label_period", inputs, options);
-export const common_lesson_label_room = (inputs, options) =>
-  resolve("common_lesson_label_room", inputs, options);
-export const common_lesson_label_teacher = (inputs, options) =>
-  resolve("common_lesson_label_teacher", inputs, options);
-export const common_lesson_notes = (inputs, options) =>
-  resolve("common_lesson_notes", inputs, options);
-export const common_lesson_notes_placeholder = (inputs, options) =>
-  resolve("common_lesson_notes_placeholder", inputs, options);
-export const common_lesson_option_no_room = (inputs, options) =>
-  resolve("common_lesson_option_no_room", inputs, options);
-export const common_lesson_option_no_teacher = (inputs, options) =>
-  resolve("common_lesson_option_no_teacher", inputs, options);
-export const common_lesson_option_select_room = (inputs, options) =>
-  resolve("common_lesson_option_select_room", inputs, options);
-export const common_lesson_placement = (inputs, options) =>
-  resolve("common_lesson_placement", inputs, options);
-export const common_lesson_required_fields = (inputs, options) =>
-  resolve("common_lesson_required_fields", inputs, options);
-export const common_lesson_save = (inputs, options) =>
-  resolve("common_lesson_save", inputs, options);
-export const common_lesson_select_class = (inputs, options) =>
-  resolve("common_lesson_select_class", inputs, options);
-export const common_lesson_select_slot = (inputs, options) =>
-  resolve("common_lesson_select_slot", inputs, options);
-export const common_lesson_select_subject = (inputs, options) =>
-  resolve("common_lesson_select_subject", inputs, options);
-export const common_lesson_sheet_title = (inputs, options) =>
-  resolve("common_lesson_sheet_title", inputs, options);
-export const common_lesson_subject = (inputs, options) =>
-  resolve("common_lesson_subject", inputs, options);
-export const common_lesson_toast_error = (inputs, options) =>
-  resolve("common_lesson_toast_error", inputs, options);
-export const common_lesson_toast_success = (inputs, options) =>
-  resolve("common_lesson_toast_success", inputs, options);
-export const common_lesson_topic = (inputs, options) =>
-  resolve("common_lesson_topic", inputs, options);
-export const common_lesson_topic_placeholder = (inputs, options) =>
-  resolve("common_lesson_topic_placeholder", inputs, options);
-export const common_list_separator = (inputs, options) =>
-  resolve("common_list_separator", inputs, options);
-export const common_load_error = (inputs, options) =>
-  resolve("common_load_error", inputs, options);
-export const common_loading = (inputs, options) =>
-  resolve("common_loading", inputs, options);
-export const common_loading_error = (inputs, options) =>
-  resolve("common_loading_error", inputs, options);
-export const common_login_privacy_policy = (inputs, options) =>
-  resolve("common_login_privacy_policy", inputs, options);
-export const common_login_title = (inputs, options) =>
-  resolve("common_login_title", inputs, options);
-export const common_metrics_period = (inputs, options) =>
-  resolve("common_metrics_period", inputs, options);
-export const common_mfa_challenge_dialog_title = (inputs, options) =>
-  resolve("common_mfa_challenge_dialog_title", inputs, options);
-export const common_mfa_challenge_invalid_code = (inputs, options) =>
-  resolve("common_mfa_challenge_invalid_code", inputs, options);
-export const common_mfa_challenge_recovery_desc = (inputs, options) =>
-  resolve("common_mfa_challenge_recovery_desc", inputs, options);
-export const common_mfa_challenge_recovery_hint = (inputs, options) =>
-  resolve("common_mfa_challenge_recovery_hint", inputs, options);
-export const common_mfa_challenge_remember_device = (inputs, options) =>
-  resolve("common_mfa_challenge_remember_device", inputs, options);
-export const common_mfa_challenge_submit_btn = (inputs, options) =>
-  resolve("common_mfa_challenge_submit_btn", inputs, options);
-export const common_mfa_challenge_success = (inputs, options) =>
-  resolve("common_mfa_challenge_success", inputs, options);
-export const common_mfa_challenge_totp_desc = (inputs, options) =>
-  resolve("common_mfa_challenge_totp_desc", inputs, options);
-export const common_mfa_challenge_use_recovery = (inputs, options) =>
-  resolve("common_mfa_challenge_use_recovery", inputs, options);
-export const common_mfa_challenge_use_totp = (inputs, options) =>
-  resolve("common_mfa_challenge_use_totp", inputs, options);
-export const common_mfa_enroll_codes_warning_desc = (inputs, options) =>
-  resolve("common_mfa_enroll_codes_warning_desc", inputs, options);
-export const common_mfa_enroll_codes_warning_title = (inputs, options) =>
-  resolve("common_mfa_enroll_codes_warning_title", inputs, options);
-export const common_mfa_enroll_confirm_btn = (inputs, options) =>
-  resolve("common_mfa_enroll_confirm_btn", inputs, options);
-export const common_mfa_enroll_copied = (inputs, options) =>
-  resolve("common_mfa_enroll_copied", inputs, options);
-export const common_mfa_enroll_copy = (inputs, options) =>
-  resolve("common_mfa_enroll_copy", inputs, options);
-export const common_mfa_enroll_copy_all_codes = (inputs, options) =>
-  resolve("common_mfa_enroll_copy_all_codes", inputs, options);
-export const common_mfa_enroll_dialog_desc = (inputs, options) =>
-  resolve("common_mfa_enroll_dialog_desc", inputs, options);
-export const common_mfa_enroll_dialog_title = (inputs, options) =>
-  resolve("common_mfa_enroll_dialog_title", inputs, options);
-export const common_mfa_enroll_digit_hint = (inputs, options) =>
-  resolve("common_mfa_enroll_digit_hint", inputs, options);
-export const common_mfa_enroll_download_txt = (inputs, options) =>
-  resolve("common_mfa_enroll_download_txt", inputs, options);
-export const common_mfa_enroll_finish_btn = (inputs, options) =>
-  resolve("common_mfa_enroll_finish_btn", inputs, options);
-export const common_mfa_enroll_manual_key = (inputs, options) =>
-  resolve("common_mfa_enroll_manual_key", inputs, options);
-export const common_mfa_enroll_qr_step_info = (inputs, options) =>
-  resolve("common_mfa_enroll_qr_step_info", inputs, options);
-export const common_mfa_enroll_step_verify_btn = (inputs, options) =>
-  resolve("common_mfa_enroll_step_verify_btn", inputs, options);
-export const common_mfa_enroll_success = (inputs, options) =>
-  resolve("common_mfa_enroll_success", inputs, options);
-export const common_mfa_enroll_verify_info = (inputs, options) =>
-  resolve("common_mfa_enroll_verify_info", inputs, options);
-export const common_nav_academic_policy = (inputs, options) =>
-  resolve("common_nav_academic_policy", inputs, options);
-export const common_nav_academics = (inputs, options) =>
-  resolve("common_nav_academics", inputs, options);
-export const common_nav_account = (inputs, options) =>
-  resolve("common_nav_account", inputs, options);
-export const common_nav_attendance = (inputs, options) =>
-  resolve("common_nav_attendance", inputs, options);
-export const common_nav_audit = (inputs, options) =>
-  resolve("common_nav_audit", inputs, options);
-export const common_nav_dashboard = (inputs, options) =>
-  resolve("common_nav_dashboard", inputs, options);
-export const common_nav_exams = (inputs, options) =>
-  resolve("common_nav_exams", inputs, options);
-export const common_nav_finance = (inputs, options) =>
-  resolve("common_nav_finance", inputs, options);
-export const common_nav_notifications = (inputs, options) =>
-  resolve("common_nav_notifications", inputs, options);
-export const common_nav_ordering = (inputs, options) =>
-  resolve("common_nav_ordering", inputs, options);
-export const common_nav_overview = (inputs, options) =>
-  resolve("common_nav_overview", inputs, options);
-export const common_nav_reports = (inputs, options) =>
-  resolve("common_nav_reports", inputs, options);
-export const common_nav_rooms = (inputs, options) =>
-  resolve("common_nav_rooms", inputs, options);
-export const common_nav_security = (inputs, options) =>
-  resolve("common_nav_security", inputs, options);
-export const common_new = (inputs, options) =>
-  resolve("common_new", inputs, options);
-export const common_no_changes_to_save = (inputs, options) =>
-  resolve("common_no_changes_to_save", inputs, options);
-export const common_onboarding_break_custom = (inputs, options) =>
-  resolve("common_onboarding_break_custom", inputs, options);
-export const common_onboarding_break_lunch = (inputs, options) =>
-  resolve("common_onboarding_break_lunch", inputs, options);
-export const common_onboarding_break_prayer = (inputs, options) =>
-  resolve("common_onboarding_break_prayer", inputs, options);
-export const common_onboarding_break_recess = (inputs, options) =>
-  resolve("common_onboarding_break_recess", inputs, options);
-export const common_onboarding_popover_tasks_completed = (inputs, options) =>
-  resolve("common_onboarding_popover_tasks_completed", inputs, options);
-export const common_onboarding_prev_btn = (inputs, options) =>
-  resolve("common_onboarding_prev_btn", inputs, options);
-export const common_org_unit_add_title = (inputs, options) =>
-  resolve("common_org_unit_add_title", inputs, options);
-export const common_org_unit_branch = (inputs, options) =>
-  resolve("common_org_unit_branch", inputs, options);
-export const common_org_unit_building = (inputs, options) =>
-  resolve("common_org_unit_building", inputs, options);
-export const common_org_unit_building_placeholder = (inputs, options) =>
-  resolve("common_org_unit_building_placeholder", inputs, options);
-export const common_org_unit_capacity = (inputs, options) =>
-  resolve("common_org_unit_capacity", inputs, options);
-export const common_org_unit_capacity_placeholder = (inputs, options) =>
-  resolve("common_org_unit_capacity_placeholder", inputs, options);
-export const common_org_unit_code = (inputs, options) =>
-  resolve("common_org_unit_code", inputs, options);
-export const common_org_unit_college = (inputs, options) =>
-  resolve("common_org_unit_college", inputs, options);
-export const common_org_unit_create = (inputs, options) =>
-  resolve("common_org_unit_create", inputs, options);
-export const common_org_unit_create_success = (inputs, options) =>
-  resolve("common_org_unit_create_success", inputs, options);
-export const common_org_unit_department = (inputs, options) =>
-  resolve("common_org_unit_department", inputs, options);
-export const common_org_unit_edit_title = (inputs, options) =>
-  resolve("common_org_unit_edit_title", inputs, options);
-export const common_org_unit_error_name_required = (inputs, options) =>
-  resolve("common_org_unit_error_name_required", inputs, options);
-export const common_org_unit_facility = (inputs, options) =>
-  resolve("common_org_unit_facility", inputs, options);
-export const common_org_unit_head = (inputs, options) =>
-  resolve("common_org_unit_head", inputs, options);
-export const common_org_unit_isolated = (inputs, options) =>
-  resolve("common_org_unit_isolated", inputs, options);
-export const common_org_unit_isolation = (inputs, options) =>
-  resolve("common_org_unit_isolation", inputs, options);
-export const common_org_unit_location = (inputs, options) =>
-  resolve("common_org_unit_location", inputs, options);
-export const common_org_unit_more_details = (inputs, options) =>
-  resolve("common_org_unit_more_details", inputs, options);
-export const common_org_unit_name_ar = (inputs, options) =>
-  resolve("common_org_unit_name_ar", inputs, options);
-export const common_org_unit_name_ar_placeholder = (inputs, options) =>
-  resolve("common_org_unit_name_ar_placeholder", inputs, options);
-export const common_org_unit_name_en = (inputs, options) =>
-  resolve("common_org_unit_name_en", inputs, options);
-export const common_org_unit_name_en_placeholder = (inputs, options) =>
-  resolve("common_org_unit_name_en_placeholder", inputs, options);
-export const common_org_unit_none = (inputs, options) =>
-  resolve("common_org_unit_none", inputs, options);
-export const common_org_unit_parent = (inputs, options) =>
-  resolve("common_org_unit_parent", inputs, options);
-export const common_org_unit_program = (inputs, options) =>
-  resolve("common_org_unit_program", inputs, options);
-export const common_org_unit_read_only = (inputs, options) =>
-  resolve("common_org_unit_read_only", inputs, options);
-export const common_org_unit_room = (inputs, options) =>
-  resolve("common_org_unit_room", inputs, options);
-export const common_org_unit_room_placeholder = (inputs, options) =>
-  resolve("common_org_unit_room_placeholder", inputs, options);
-export const common_org_unit_root = (inputs, options) =>
-  resolve("common_org_unit_root", inputs, options);
-export const common_org_unit_section = (inputs, options) =>
-  resolve("common_org_unit_section", inputs, options);
-export const common_org_unit_shared = (inputs, options) =>
-  resolve("common_org_unit_shared", inputs, options);
-export const common_org_unit_stage = (inputs, options) =>
-  resolve("common_org_unit_stage", inputs, options);
-export const common_org_unit_type = (inputs, options) =>
-  resolve("common_org_unit_type", inputs, options);
-export const common_org_unit_update = (inputs, options) =>
-  resolve("common_org_unit_update", inputs, options);
-export const common_org_unit_update_success = (inputs, options) =>
-  resolve("common_org_unit_update_success", inputs, options);
-export const common_override_draft_preserved = (inputs, options) =>
-  resolve("common_override_draft_preserved", inputs, options);
-export const common_override_enrollment_closed = (inputs, options) =>
-  resolve("common_override_enrollment_closed", inputs, options);
-export const common_override_grade_closed = (inputs, options) =>
-  resolve("common_override_grade_closed", inputs, options);
-export const common_override_pending_badge = (inputs, options) =>
-  resolve("common_override_pending_badge", inputs, options);
-export const common_override_reason_placeholder = (inputs, options) =>
-  resolve("common_override_reason_placeholder", inputs, options);
-export const common_override_submit = (inputs, options) =>
-  resolve("common_override_submit", inputs, options);
-export const common_override_submit_all = (inputs, options) =>
-  resolve("common_override_submit_all", inputs, options);
-export const common_override_submitted = (inputs, options) =>
-  resolve("common_override_submitted", inputs, options);
-export const common_override_targets_remaining = (inputs, options) =>
-  resolve("common_override_targets_remaining", inputs, options);
-export const common_override_type_enrollment = (inputs, options) =>
-  resolve("common_override_type_enrollment", inputs, options);
-export const common_override_type_grade = (inputs, options) =>
-  resolve("common_override_type_grade", inputs, options);
-export const common_overview_date = (inputs, options) =>
-  resolve("common_overview_date", inputs, options);
-export const common_overview_view_all = (inputs, options) =>
-  resolve("common_overview_view_all", inputs, options);
-export const common_page_title_dashboard = (inputs, options) =>
-  resolve("common_page_title_dashboard", inputs, options);
-export const common_page_title_reports = (inputs, options) =>
-  resolve("common_page_title_reports", inputs, options);
-export const common_page_title_students = (inputs, options) =>
-  resolve("common_page_title_students", inputs, options);
-export const common_payment_toast_success = (inputs, options) =>
-  resolve("common_payment_toast_success", inputs, options);
-export const common_period_form_error_dates_required = (inputs, options) =>
-  resolve("common_period_form_error_dates_required", inputs, options);
-export const common_period_form_grading_gpa = (inputs, options) =>
-  resolve("common_period_form_grading_gpa", inputs, options);
-export const common_period_form_name_en_placeholder = (inputs, options) =>
-  resolve("common_period_form_name_en_placeholder", inputs, options);
-export const common_period_form_name_placeholder = (inputs, options) =>
-  resolve("common_period_form_name_placeholder", inputs, options);
-export const common_period_form_parent = (inputs, options) =>
-  resolve("common_period_form_parent", inputs, options);
-export const common_period_form_parent_none = (inputs, options) =>
-  resolve("common_period_form_parent_none", inputs, options);
-export const common_period_form_saving = (inputs, options) =>
-  resolve("common_period_form_saving", inputs, options);
-export const common_period_form_success = (inputs, options) =>
-  resolve("common_period_form_success", inputs, options);
-export const common_period_form_title_create = (inputs, options) =>
-  resolve("common_period_form_title_create", inputs, options);
-export const common_period_form_type_term = (inputs, options) =>
-  resolve("common_period_form_type_term", inputs, options);
-export const common_period_type_annual = (inputs, options) =>
-  resolve("common_period_type_annual", inputs, options);
-export const common_personal_info = (inputs, options) =>
-  resolve("common_personal_info", inputs, options);
-export const common_phase_active = (inputs, options) =>
-  resolve("common_phase_active", inputs, options);
-export const common_phase_locked = (inputs, options) =>
-  resolve("common_phase_locked", inputs, options);
-export const common_print_all_sections = (inputs, options) =>
-  resolve("common_print_all_sections", inputs, options);
-export const common_print_by_subject = (inputs, options) =>
-  resolve("common_print_by_subject", inputs, options);
-export const common_print_by_teacher = (inputs, options) =>
-  resolve("common_print_by_teacher", inputs, options);
-export const common_print_certificates_filename = (inputs, options) =>
-  resolve("common_print_certificates_filename", inputs, options);
-export const common_print_certificates_zip_by_student = (inputs, options) =>
-  resolve("common_print_certificates_zip_by_student", inputs, options);
-export const common_print_choose_sections = (inputs, options) =>
-  resolve("common_print_choose_sections", inputs, options);
-export const common_print_layout_1 = (inputs, options) =>
-  resolve("common_print_layout_1", inputs, options);
-export const common_print_multi_up_advanced = (inputs, options) =>
-  resolve("common_print_multi_up_advanced", inputs, options);
-export const common_print_multi_up_center_on_sheet = (inputs, options) =>
-  resolve("common_print_multi_up_center_on_sheet", inputs, options);
-export const common_print_multi_up_columns = (inputs, options) =>
-  resolve("common_print_multi_up_columns", inputs, options);
-export const common_print_multi_up_complete = (inputs, options) =>
-  resolve("common_print_multi_up_complete", inputs, options);
-export const common_print_multi_up_complete_detail = (inputs, options) =>
-  resolve("common_print_multi_up_complete_detail", inputs, options);
-export const common_print_multi_up_cut_lines = (inputs, options) =>
-  resolve("common_print_multi_up_cut_lines", inputs, options);
-export const common_print_multi_up_cut_lines_desc = (inputs, options) =>
-  resolve("common_print_multi_up_cut_lines_desc", inputs, options);
-export const common_print_multi_up_download = (inputs, options) =>
-  resolve("common_print_multi_up_download", inputs, options);
-export const common_print_multi_up_entity_type = (inputs, options) =>
-  resolve("common_print_multi_up_entity_type", inputs, options);
-export const common_print_multi_up_fill_ltr = (inputs, options) =>
-  resolve("common_print_multi_up_fill_ltr", inputs, options);
-export const common_print_multi_up_fill_order = (inputs, options) =>
-  resolve("common_print_multi_up_fill_order", inputs, options);
-export const common_print_multi_up_fill_rtl = (inputs, options) =>
-  resolve("common_print_multi_up_fill_rtl", inputs, options);
-export const common_print_multi_up_gap_horizontal = (inputs, options) =>
-  resolve("common_print_multi_up_gap_horizontal", inputs, options);
-export const common_print_multi_up_gap_vertical = (inputs, options) =>
-  resolve("common_print_multi_up_gap_vertical", inputs, options);
-export const common_print_multi_up_items_per_sheet = (inputs, options) =>
-  resolve("common_print_multi_up_items_per_sheet", inputs, options);
-export const common_print_multi_up_landscape = (inputs, options) =>
-  resolve("common_print_multi_up_landscape", inputs, options);
-export const common_print_multi_up_layout_10 = (inputs, options) =>
-  resolve("common_print_multi_up_layout_10", inputs, options);
-export const common_print_multi_up_layout_2 = (inputs, options) =>
-  resolve("common_print_multi_up_layout_2", inputs, options);
-export const common_print_multi_up_layout_4 = (inputs, options) =>
-  resolve("common_print_multi_up_layout_4", inputs, options);
-export const common_print_multi_up_layout_6 = (inputs, options) =>
-  resolve("common_print_multi_up_layout_6", inputs, options);
-export const common_print_multi_up_layout_auto = (inputs, options) =>
-  resolve("common_print_multi_up_layout_auto", inputs, options);
-export const common_print_multi_up_layout_custom = (inputs, options) =>
-  resolve("common_print_multi_up_layout_custom", inputs, options);
-export const common_print_multi_up_layout_mode = (inputs, options) =>
-  resolve("common_print_multi_up_layout_mode", inputs, options);
-export const common_print_multi_up_layout_preview = (inputs, options) =>
-  resolve("common_print_multi_up_layout_preview", inputs, options);
-export const common_print_multi_up_margin_bottom = (inputs, options) =>
-  resolve("common_print_multi_up_margin_bottom", inputs, options);
-export const common_print_multi_up_margin_left = (inputs, options) =>
-  resolve("common_print_multi_up_margin_left", inputs, options);
-export const common_print_multi_up_margin_right = (inputs, options) =>
-  resolve("common_print_multi_up_margin_right", inputs, options);
-export const common_print_multi_up_margin_top = (inputs, options) =>
-  resolve("common_print_multi_up_margin_top", inputs, options);
-export const common_print_multi_up_margins = (inputs, options) =>
-  resolve("common_print_multi_up_margins", inputs, options);
-export const common_print_multi_up_no_templates = (inputs, options) =>
-  resolve("common_print_multi_up_no_templates", inputs, options);
-export const common_print_multi_up_orientation = (inputs, options) =>
-  resolve("common_print_multi_up_orientation", inputs, options);
-export const common_print_multi_up_overflow_hint = (inputs, options) =>
-  resolve("common_print_multi_up_overflow_hint", inputs, options);
-export const common_print_multi_up_page_of = (inputs, options) =>
-  resolve("common_print_multi_up_page_of", inputs, options);
-export const common_print_multi_up_pdf_saved = (inputs, options) =>
-  resolve("common_print_multi_up_pdf_saved", inputs, options);
-export const common_print_multi_up_portrait = (inputs, options) =>
-  resolve("common_print_multi_up_portrait", inputs, options);
-export const common_print_multi_up_preview_empty = (inputs, options) =>
-  resolve("common_print_multi_up_preview_empty", inputs, options);
-export const common_print_multi_up_preview_loading = (inputs, options) =>
-  resolve("common_print_multi_up_preview_loading", inputs, options);
-export const common_print_multi_up_preview_sample = (inputs, options) =>
-  resolve("common_print_multi_up_preview_sample", inputs, options);
-export const common_print_multi_up_processing = (inputs, options) =>
-  resolve("common_print_multi_up_processing", inputs, options);
-export const common_print_multi_up_records_selected = (inputs, options) =>
-  resolve("common_print_multi_up_records_selected", inputs, options);
-export const common_print_multi_up_rows = (inputs, options) =>
-  resolve("common_print_multi_up_rows", inputs, options);
-export const common_print_multi_up_scale_to_fit = (inputs, options) =>
-  resolve("common_print_multi_up_scale_to_fit", inputs, options);
-export const common_print_multi_up_scale_to_fit_desc = (inputs, options) =>
-  resolve("common_print_multi_up_scale_to_fit_desc", inputs, options);
-export const common_print_multi_up_sheet_size = (inputs, options) =>
-  resolve("common_print_multi_up_sheet_size", inputs, options);
-export const common_print_multi_up_sheets_needed = (inputs, options) =>
-  resolve("common_print_multi_up_sheets_needed", inputs, options);
-export const common_print_multi_up_suggested_layouts = (inputs, options) =>
-  resolve("common_print_multi_up_suggested_layouts", inputs, options);
-export const common_print_multi_up_template = (inputs, options) =>
-  resolve("common_print_multi_up_template", inputs, options);
-export const common_print_multi_up_template_placeholder = (inputs, options) =>
-  resolve("common_print_multi_up_template_placeholder", inputs, options);
-export const common_print_multi_up_title = (inputs, options) =>
-  resolve("common_print_multi_up_title", inputs, options);
-export const common_print_preprinted_a4_hint = (inputs, options) =>
-  resolve("common_print_preprinted_a4_hint", inputs, options);
-export const common_print_reset_layout = (inputs, options) =>
-  resolve("common_print_reset_layout", inputs, options);
-export const common_print_scope = (inputs, options) =>
-  resolve("common_print_scope", inputs, options);
-export const common_print_search_sections = (inputs, options) =>
-  resolve("common_print_search_sections", inputs, options);
-export const common_print_search_subject = (inputs, options) =>
-  resolve("common_print_search_subject", inputs, options);
-export const common_print_search_teacher = (inputs, options) =>
-  resolve("common_print_search_teacher", inputs, options);
-export const common_print_select_subject = (inputs, options) =>
-  resolve("common_print_select_subject", inputs, options);
-export const common_print_select_teacher = (inputs, options) =>
-  resolve("common_print_select_teacher", inputs, options);
-export const common_print_selected_sections = (inputs, options) =>
-  resolve("common_print_selected_sections", inputs, options);
-export const common_print_sheet_badge = (inputs, options) =>
-  resolve("common_print_sheet_badge", inputs, options);
-export const common_print_sheet_custom = (inputs, options) =>
-  resolve("common_print_sheet_custom", inputs, options);
-export const common_print_sheet_height_mm = (inputs, options) =>
-  resolve("common_print_sheet_height_mm", inputs, options);
-export const common_print_sheet_id_card = (inputs, options) =>
-  resolve("common_print_sheet_id_card", inputs, options);
-export const common_print_sheet_width_mm = (inputs, options) =>
-  resolve("common_print_sheet_width_mm", inputs, options);
-export const common_print_templates = (inputs, options) =>
-  resolve("common_print_templates", inputs, options);
-export const common_promo_already_enrolled = (inputs, options) =>
-  resolve("common_promo_already_enrolled", inputs, options);
-export const common_promo_attendance = (inputs, options) =>
-  resolve("common_promo_attendance", inputs, options);
-export const common_promo_auto_assess_fees = (inputs, options) =>
-  resolve("common_promo_auto_assess_fees", inputs, options);
-export const common_promo_complete = (inputs, options) =>
-  resolve("common_promo_complete", inputs, options);
-export const common_promo_decision = (inputs, options) =>
-  resolve("common_promo_decision", inputs, options);
-export const common_promo_desc_history_subtitle = (inputs, options) =>
-  resolve("common_promo_desc_history_subtitle", inputs, options);
-export const common_promo_excluded = (inputs, options) =>
-  resolve("common_promo_excluded", inputs, options);
-export const common_promo_execute = (inputs, options) =>
-  resolve("common_promo_execute", inputs, options);
-export const common_promo_execute_confirm = (inputs, options) =>
-  resolve("common_promo_execute_confirm", inputs, options);
-export const common_promo_failed_subjects = (inputs, options) =>
-  resolve("common_promo_failed_subjects", inputs, options);
-export const common_promo_financial_hold = (inputs, options) =>
-  resolve("common_promo_financial_hold", inputs, options);
-export const common_promo_history = (inputs, options) =>
-  resolve("common_promo_history", inputs, options);
-export const common_promo_job_status_dry_run = (inputs, options) =>
-  resolve("common_promo_job_status_dry_run", inputs, options);
-export const common_promo_job_status_executing = (inputs, options) =>
-  resolve("common_promo_job_status_executing", inputs, options);
-export const common_promo_list_separator = (inputs, options) =>
-  resolve("common_promo_list_separator", inputs, options);
-export const common_promo_mapping = (inputs, options) =>
-  resolve("common_promo_mapping", inputs, options);
-export const common_promo_no_jobs = (inputs, options) =>
-  resolve("common_promo_no_jobs", inputs, options);
-export const common_promo_no_jobs_desc = (inputs, options) =>
-  resolve("common_promo_no_jobs_desc", inputs, options);
-export const common_promo_override_reason = (inputs, options) =>
-  resolve("common_promo_override_reason", inputs, options);
-export const common_promo_promoted = (inputs, options) =>
-  resolve("common_promo_promoted", inputs, options);
-export const common_promo_reason = (inputs, options) =>
-  resolve("common_promo_reason", inputs, options);
-export const common_promo_resit_pending = (inputs, options) =>
-  resolve("common_promo_resit_pending", inputs, options);
-export const common_promo_resit_short = (inputs, options) =>
-  resolve("common_promo_resit_short", inputs, options);
-export const common_promo_resit_warning = (inputs, options) =>
-  resolve("common_promo_resit_warning", inputs, options);
-export const common_promo_retained = (inputs, options) =>
-  resolve("common_promo_retained", inputs, options);
-export const common_promo_rollback = (inputs, options) =>
-  resolve("common_promo_rollback", inputs, options);
-export const common_promo_rollback_confirm = (inputs, options) =>
-  resolve("common_promo_rollback_confirm", inputs, options);
-export const common_promo_rolled_back = (inputs, options) =>
-  resolve("common_promo_rolled_back", inputs, options);
-export const common_promo_running = (inputs, options) =>
-  resolve("common_promo_running", inputs, options);
-export const common_promo_title = (inputs, options) =>
-  resolve("common_promo_title", inputs, options);
-export const common_promo_total = (inputs, options) =>
-  resolve("common_promo_total", inputs, options);
-export const common_promo_view_details = (inputs, options) =>
-  resolve("common_promo_view_details", inputs, options);
-export const common_promo_wizard_title = (inputs, options) =>
-  resolve("common_promo_wizard_title", inputs, options);
-export const common_refresh = (inputs, options) =>
-  resolve("common_refresh", inputs, options);
-export const common_required = (inputs, options) =>
-  resolve("common_required", inputs, options);
-export const common_retry = (inputs, options) =>
-  resolve("common_retry", inputs, options);
-export const common_rooms_add = (inputs, options) =>
-  resolve("common_rooms_add", inputs, options);
-export const common_rooms_bulk_action = (inputs, options) =>
-  resolve("common_rooms_bulk_action", inputs, options);
-export const common_rooms_bulk_all_duplicates = (inputs, options) =>
-  resolve("common_rooms_bulk_all_duplicates", inputs, options);
-export const common_rooms_bulk_clear_selection = (inputs, options) =>
-  resolve("common_rooms_bulk_clear_selection", inputs, options);
-export const common_rooms_bulk_count_label = (inputs, options) =>
-  resolve("common_rooms_bulk_count_label", inputs, options);
-export const common_rooms_bulk_creating = (inputs, options) =>
-  resolve("common_rooms_bulk_creating", inputs, options);
-export const common_rooms_bulk_delete = (inputs, options) =>
-  resolve("common_rooms_bulk_delete", inputs, options);
-export const common_rooms_bulk_delete_confirm_desc = (inputs, options) =>
-  resolve("common_rooms_bulk_delete_confirm_desc", inputs, options);
-export const common_rooms_bulk_delete_confirm_title = (inputs, options) =>
-  resolve("common_rooms_bulk_delete_confirm_title", inputs, options);
-export const common_rooms_bulk_deleted_success = (inputs, options) =>
-  resolve("common_rooms_bulk_deleted_success", inputs, options);
-export const common_rooms_bulk_duplicate_badge = (inputs, options) =>
-  resolve("common_rooms_bulk_duplicate_badge", inputs, options);
-export const common_rooms_bulk_duplicates_warning = (inputs, options) =>
-  resolve("common_rooms_bulk_duplicates_warning", inputs, options);
-export const common_rooms_bulk_error_count = (inputs, options) =>
-  resolve("common_rooms_bulk_error_count", inputs, options);
-export const common_rooms_bulk_error_name = (inputs, options) =>
-  resolve("common_rooms_bulk_error_name", inputs, options);
-export const common_rooms_bulk_mode_bulk = (inputs, options) =>
-  resolve("common_rooms_bulk_mode_bulk", inputs, options);
-export const common_rooms_bulk_mode_single = (inputs, options) =>
-  resolve("common_rooms_bulk_mode_single", inputs, options);
-export const common_rooms_bulk_move_branch = (inputs, options) =>
-  resolve("common_rooms_bulk_move_branch", inputs, options);
-export const common_rooms_bulk_moved_success = (inputs, options) =>
-  resolve("common_rooms_bulk_moved_success", inputs, options);
-export const common_rooms_bulk_name_ar_label = (inputs, options) =>
-  resolve("common_rooms_bulk_name_ar_label", inputs, options);
-export const common_rooms_bulk_name_ar_placeholder = (inputs, options) =>
-  resolve("common_rooms_bulk_name_ar_placeholder", inputs, options);
-export const common_rooms_bulk_name_en_label = (inputs, options) =>
-  resolve("common_rooms_bulk_name_en_label", inputs, options);
-export const common_rooms_bulk_name_en_placeholder = (inputs, options) =>
-  resolve("common_rooms_bulk_name_en_placeholder", inputs, options);
-export const common_rooms_bulk_naming_hint = (inputs, options) =>
-  resolve("common_rooms_bulk_naming_hint", inputs, options);
-export const common_rooms_bulk_pad_2 = (inputs, options) =>
-  resolve("common_rooms_bulk_pad_2", inputs, options);
-export const common_rooms_bulk_pad_3 = (inputs, options) =>
-  resolve("common_rooms_bulk_pad_3", inputs, options);
-export const common_rooms_bulk_pad_label = (inputs, options) =>
-  resolve("common_rooms_bulk_pad_label", inputs, options);
-export const common_rooms_bulk_pad_none = (inputs, options) =>
-  resolve("common_rooms_bulk_pad_none", inputs, options);
-export const common_rooms_bulk_partial_warning = (inputs, options) =>
-  resolve("common_rooms_bulk_partial_warning", inputs, options);
-export const common_rooms_bulk_preset_classroom = (inputs, options) =>
-  resolve("common_rooms_bulk_preset_classroom", inputs, options);
-export const common_rooms_bulk_preset_exam = (inputs, options) =>
-  resolve("common_rooms_bulk_preset_exam", inputs, options);
-export const common_rooms_bulk_preset_lab = (inputs, options) =>
-  resolve("common_rooms_bulk_preset_lab", inputs, options);
-export const common_rooms_bulk_preset_lecture = (inputs, options) =>
-  resolve("common_rooms_bulk_preset_lecture", inputs, options);
-export const common_rooms_bulk_presets_label = (inputs, options) =>
-  resolve("common_rooms_bulk_presets_label", inputs, options);
-export const common_rooms_bulk_preview_empty = (inputs, options) =>
-  resolve("common_rooms_bulk_preview_empty", inputs, options);
-export const common_rooms_bulk_preview_title = (inputs, options) =>
-  resolve("common_rooms_bulk_preview_title", inputs, options);
-export const common_rooms_bulk_sep_dash = (inputs, options) =>
-  resolve("common_rooms_bulk_sep_dash", inputs, options);
-export const common_rooms_bulk_sep_label = (inputs, options) =>
-  resolve("common_rooms_bulk_sep_label", inputs, options);
-export const common_rooms_bulk_sep_none = (inputs, options) =>
-  resolve("common_rooms_bulk_sep_none", inputs, options);
-export const common_rooms_bulk_sep_space = (inputs, options) =>
-  resolve("common_rooms_bulk_sep_space", inputs, options);
-export const common_rooms_bulk_skip_duplicates = (inputs, options) =>
-  resolve("common_rooms_bulk_skip_duplicates", inputs, options);
-export const common_rooms_bulk_start_label = (inputs, options) =>
-  resolve("common_rooms_bulk_start_label", inputs, options);
-export const common_rooms_bulk_success = (inputs, options) =>
-  resolve("common_rooms_bulk_success", inputs, options);
-export const common_rooms_bulk_title = (inputs, options) =>
-  resolve("common_rooms_bulk_title", inputs, options);
-export const common_rooms_col_capacity = (inputs, options) =>
-  resolve("common_rooms_col_capacity", inputs, options);
-export const common_rooms_col_location = (inputs, options) =>
-  resolve("common_rooms_col_location", inputs, options);
-export const common_rooms_col_name = (inputs, options) =>
-  resolve("common_rooms_col_name", inputs, options);
-export const common_rooms_create_success = (inputs, options) =>
-  resolve("common_rooms_create_success", inputs, options);
-export const common_rooms_edit_title = (inputs, options) =>
-  resolve("common_rooms_edit_title", inputs, options);
-export const common_rooms_empty = (inputs, options) =>
-  resolve("common_rooms_empty", inputs, options);
-export const common_rooms_empty_desc = (inputs, options) =>
-  resolve("common_rooms_empty_desc", inputs, options);
-export const common_rooms_error_name_required = (inputs, options) =>
-  resolve("common_rooms_error_name_required", inputs, options);
-export const common_rooms_exam_committee = (inputs, options) =>
-  resolve("common_rooms_exam_committee", inputs, options);
-export const common_rooms_exam_committee_help = (inputs, options) =>
-  resolve("common_rooms_exam_committee_help", inputs, options);
-export const common_rooms_general_room = (inputs, options) =>
-  resolve("common_rooms_general_room", inputs, options);
-export const common_rooms_label_building = (inputs, options) =>
-  resolve("common_rooms_label_building", inputs, options);
-export const common_rooms_label_floor = (inputs, options) =>
-  resolve("common_rooms_label_floor", inputs, options);
-export const common_rooms_label_name_ar = (inputs, options) =>
-  resolve("common_rooms_label_name_ar", inputs, options);
-export const common_rooms_label_name_en = (inputs, options) =>
-  resolve("common_rooms_label_name_en", inputs, options);
-export const common_rooms_location_hint = (inputs, options) =>
-  resolve("common_rooms_location_hint", inputs, options);
-export const common_rooms_no_locations = (inputs, options) =>
-  resolve("common_rooms_no_locations", inputs, options);
-export const common_rooms_placeholder_capacity = (inputs, options) =>
-  resolve("common_rooms_placeholder_capacity", inputs, options);
-export const common_rooms_placeholder_floor = (inputs, options) =>
-  resolve("common_rooms_placeholder_floor", inputs, options);
-export const common_rooms_placeholder_name_ar = (inputs, options) =>
-  resolve("common_rooms_placeholder_name_ar", inputs, options);
-export const common_rooms_placeholder_name_en = (inputs, options) =>
-  resolve("common_rooms_placeholder_name_en", inputs, options);
-export const common_rooms_search_placeholder = (inputs, options) =>
-  resolve("common_rooms_search_placeholder", inputs, options);
-export const common_rooms_type_classroom = (inputs, options) =>
-  resolve("common_rooms_type_classroom", inputs, options);
-export const common_rooms_type_label = (inputs, options) =>
-  resolve("common_rooms_type_label", inputs, options);
-export const common_rooms_type_laboratory = (inputs, options) =>
-  resolve("common_rooms_type_laboratory", inputs, options);
-export const common_rooms_type_lecture_hall = (inputs, options) =>
-  resolve("common_rooms_type_lecture_hall", inputs, options);
-export const common_rooms_type_office = (inputs, options) =>
-  resolve("common_rooms_type_office", inputs, options);
-export const common_rooms_type_other = (inputs, options) =>
-  resolve("common_rooms_type_other", inputs, options);
-export const common_rooms_update_success = (inputs, options) =>
-  resolve("common_rooms_update_success", inputs, options);
-export const common_save_changes = (inputs, options) =>
-  resolve("common_save_changes", inputs, options);
-export const common_saving = (inputs, options) =>
-  resolve("common_saving", inputs, options);
-export const common_schedule_ai_status_done = (inputs, options) =>
-  resolve("common_schedule_ai_status_done", inputs, options);
-export const common_schedule_free_periods = (inputs, options) =>
-  resolve("common_schedule_free_periods", inputs, options);
-export const common_schedule_occupancy_rate = (inputs, options) =>
-  resolve("common_schedule_occupancy_rate", inputs, options);
-export const common_schedule_occupied_periods = (inputs, options) =>
-  resolve("common_schedule_occupied_periods", inputs, options);
-export const common_schedule_teaching_load = (inputs, options) =>
-  resolve("common_schedule_teaching_load", inputs, options);
-export const common_search_add = (inputs, options) =>
-  resolve("common_search_add", inputs, options);
-export const common_search_ask_orbis_hint = (inputs, options) =>
-  resolve("common_search_ask_orbis_hint", inputs, options);
-export const common_search_footer_navigate = (inputs, options) =>
-  resolve("common_search_footer_navigate", inputs, options);
-export const common_search_footer_select = (inputs, options) =>
-  resolve("common_search_footer_select", inputs, options);
-export const common_search_group_accounts = (inputs, options) =>
-  resolve("common_search_group_accounts", inputs, options);
-export const common_search_group_classes = (inputs, options) =>
-  resolve("common_search_group_classes", inputs, options);
-export const common_search_group_currencies = (inputs, options) =>
-  resolve("common_search_group_currencies", inputs, options);
-export const common_search_group_discount_templates = (inputs, options) =>
-  resolve("common_search_group_discount_templates", inputs, options);
-export const common_search_group_fee_templates = (inputs, options) =>
-  resolve("common_search_group_fee_templates", inputs, options);
-export const common_search_group_groups = (inputs, options) =>
-  resolve("common_search_group_groups", inputs, options);
-export const common_search_group_org_units = (inputs, options) =>
-  resolve("common_search_group_org_units", inputs, options);
-export const common_search_group_periods = (inputs, options) =>
-  resolve("common_search_group_periods", inputs, options);
-export const common_search_group_rooms = (inputs, options) =>
-  resolve("common_search_group_rooms", inputs, options);
-export const common_search_group_shortcuts = (inputs, options) =>
-  resolve("common_search_group_shortcuts", inputs, options);
-export const common_search_group_subjects = (inputs, options) =>
-  resolve("common_search_group_subjects", inputs, options);
-export const common_search_group_system_pages = (inputs, options) =>
-  resolve("common_search_group_system_pages", inputs, options);
-export const common_search_group_users = (inputs, options) =>
-  resolve("common_search_group_users", inputs, options);
-export const common_search_load_failed = (inputs, options) =>
-  resolve("common_search_load_failed", inputs, options);
-export const common_search_loading = (inputs, options) =>
-  resolve("common_search_loading", inputs, options);
-export const common_search_no_results = (inputs, options) =>
-  resolve("common_search_no_results", inputs, options);
-export const common_search_no_results_partial = (inputs, options) =>
-  resolve("common_search_no_results_partial", inputs, options);
-export const common_select_nationality = (inputs, options) =>
-  resolve("common_select_nationality", inputs, options);
-export const common_select_role = (inputs, options) =>
-  resolve("common_select_role", inputs, options);
-export const common_sidebar_fees = (inputs, options) =>
-  resolve("common_sidebar_fees", inputs, options);
-export const common_sidebar_help_community = (inputs, options) =>
-  resolve("common_sidebar_help_community", inputs, options);
-export const common_sidebar_help_terms = (inputs, options) =>
-  resolve("common_sidebar_help_terms", inputs, options);
-export const common_sidebar_ledgers = (inputs, options) =>
-  resolve("common_sidebar_ledgers", inputs, options);
-export const common_sidebar_mulverse_configure = (inputs, options) =>
-  resolve("common_sidebar_mulverse_configure", inputs, options);
-export const common_sidebar_mulverse_connect_desc = (inputs, options) =>
-  resolve("common_sidebar_mulverse_connect_desc", inputs, options);
-export const common_sidebar_mulverse_connect_title = (inputs, options) =>
-  resolve("common_sidebar_mulverse_connect_title", inputs, options);
-export const common_sidebar_payments = (inputs, options) =>
-  resolve("common_sidebar_payments", inputs, options);
-export const common_sign_out = (inputs, options) =>
-  resolve("common_sign_out", inputs, options);
-export const common_sign_out_confirm_desc = (inputs, options) =>
-  resolve("common_sign_out_confirm_desc", inputs, options);
-export const common_sign_out_confirm_title = (inputs, options) =>
-  resolve("common_sign_out_confirm_title", inputs, options);
-export const common_sort_order = (inputs, options) =>
-  resolve("common_sort_order", inputs, options);
-export const common_state_saving = (inputs, options) =>
-  resolve("common_state_saving", inputs, options);
-export const common_status = (inputs, options) =>
-  resolve("common_status", inputs, options);
-export const common_status_disabled = (inputs, options) =>
-  resolve("common_status_disabled", inputs, options);
-export const common_status_draft = (inputs, options) =>
-  resolve("common_status_draft", inputs, options);
-export const common_status_not_enrolled = (inputs, options) =>
-  resolve("common_status_not_enrolled", inputs, options);
-export const common_status_withdrawn = (inputs, options) =>
-  resolve("common_status_withdrawn", inputs, options);
-export const common_student_layout_transfer_class = (inputs, options) =>
-  resolve("common_student_layout_transfer_class", inputs, options);
-export const common_students_empty_title = (inputs, options) =>
-  resolve("common_students_empty_title", inputs, options);
-export const common_subject_label_code = (inputs, options) =>
-  resolve("common_subject_label_code", inputs, options);
-export const common_subject_label_credit_hours = (inputs, options) =>
-  resolve("common_subject_label_credit_hours", inputs, options);
-export const common_subject_label_name_ar = (inputs, options) =>
-  resolve("common_subject_label_name_ar", inputs, options);
-export const common_subject_label_name_en = (inputs, options) =>
-  resolve("common_subject_label_name_en", inputs, options);
-export const common_subject_label_periods = (inputs, options) =>
-  resolve("common_subject_label_periods", inputs, options);
-export const common_subject_placeholder_code = (inputs, options) =>
-  resolve("common_subject_placeholder_code", inputs, options);
-export const common_subject_placeholder_name_ar = (inputs, options) =>
-  resolve("common_subject_placeholder_name_ar", inputs, options);
-export const common_subject_placeholder_name_en = (inputs, options) =>
-  resolve("common_subject_placeholder_name_en", inputs, options);
-export const common_subject_sheet_title = (inputs, options) =>
-  resolve("common_subject_sheet_title", inputs, options);
-export const common_subject_toast_error_name = (inputs, options) =>
-  resolve("common_subject_toast_error_name", inputs, options);
-export const common_subject_toast_success = (inputs, options) =>
-  resolve("common_subject_toast_success", inputs, options);
-export const common_subjects_empty_desc_general = (inputs, options) =>
-  resolve("common_subjects_empty_desc_general", inputs, options);
-export const common_subjects_empty_title = (inputs, options) =>
-  resolve("common_subjects_empty_title", inputs, options);
-export const common_switcher_no_results = (inputs, options) =>
-  resolve("common_switcher_no_results", inputs, options);
-export const common_table_class = (inputs, options) =>
-  resolve("common_table_class", inputs, options);
-export const common_table_enrolled_at = (inputs, options) =>
-  resolve("common_table_enrolled_at", inputs, options);
-export const common_table_no_students = (inputs, options) =>
-  resolve("common_table_no_students", inputs, options);
-export const common_table_no_students_hint = (inputs, options) =>
-  resolve("common_table_no_students_hint", inputs, options);
-export const common_table_student_number = (inputs, options) =>
-  resolve("common_table_student_number", inputs, options);
-export const common_td_back_to_editor = (inputs, options) =>
-  resolve("common_td_back_to_editor", inputs, options);
-export const common_td_body = (inputs, options) =>
-  resolve("common_td_body", inputs, options);
-export const common_td_body_sample = (inputs, options) =>
-  resolve("common_td_body_sample", inputs, options);
-export const common_td_body_small = (inputs, options) =>
-  resolve("common_td_body_small", inputs, options);
-export const common_td_body_small_sample = (inputs, options) =>
-  resolve("common_td_body_small_sample", inputs, options);
-export const common_td_caption = (inputs, options) =>
-  resolve("common_td_caption", inputs, options);
-export const common_td_caption_sample = (inputs, options) =>
-  resolve("common_td_caption_sample", inputs, options);
-export const common_td_ctx_lock = (inputs, options) =>
-  resolve("common_td_ctx_lock", inputs, options);
-export const common_td_heading1 = (inputs, options) =>
-  resolve("common_td_heading1", inputs, options);
-export const common_td_heading1_sample = (inputs, options) =>
-  resolve("common_td_heading1_sample", inputs, options);
-export const common_td_heading2 = (inputs, options) =>
-  resolve("common_td_heading2", inputs, options);
-export const common_td_heading2_sample = (inputs, options) =>
-  resolve("common_td_heading2_sample", inputs, options);
-export const common_td_heading3 = (inputs, options) =>
-  resolve("common_td_heading3", inputs, options);
-export const common_td_heading3_sample = (inputs, options) =>
-  resolve("common_td_heading3_sample", inputs, options);
-export const common_td_label = (inputs, options) =>
-  resolve("common_td_label", inputs, options);
-export const common_td_label_sample = (inputs, options) =>
-  resolve("common_td_label_sample", inputs, options);
-export const common_td_number = (inputs, options) =>
-  resolve("common_td_number", inputs, options);
-export const common_td_number_sample = (inputs, options) =>
-  resolve("common_td_number_sample", inputs, options);
-export const common_td_panel_elements = (inputs, options) =>
-  resolve("common_td_panel_elements", inputs, options);
-export const common_td_panel_media = (inputs, options) =>
-  resolve("common_td_panel_media", inputs, options);
-export const common_td_panel_pages = (inputs, options) =>
-  resolve("common_td_panel_pages", inputs, options);
-export const common_td_panel_settings = (inputs, options) =>
-  resolve("common_td_panel_settings", inputs, options);
-export const common_td_panel_text = (inputs, options) =>
-  resolve("common_td_panel_text", inputs, options);
-export const common_td_panel_tools = (inputs, options) =>
-  resolve("common_td_panel_tools", inputs, options);
-export const common_teacher = (inputs, options) =>
-  resolve("common_teacher", inputs, options);
-export const common_titlebar_close = (inputs, options) =>
-  resolve("common_titlebar_close", inputs, options);
-export const common_titlebar_focus_mode = (inputs, options) =>
-  resolve("common_titlebar_focus_mode", inputs, options);
-export const common_titlebar_focus_mode_tooltip = (inputs, options) =>
-  resolve("common_titlebar_focus_mode_tooltip", inputs, options);
-export const common_titlebar_maximize = (inputs, options) =>
-  resolve("common_titlebar_maximize", inputs, options);
-export const common_titlebar_minimize = (inputs, options) =>
-  resolve("common_titlebar_minimize", inputs, options);
-export const common_titlebar_restore = (inputs, options) =>
-  resolve("common_titlebar_restore", inputs, options);
-export const common_titlebar_standalone_window = (inputs, options) =>
-  resolve("common_titlebar_standalone_window", inputs, options);
-export const common_titlebar_standalone_window_failed = (inputs, options) =>
-  resolve("common_titlebar_standalone_window_failed", inputs, options);
-export const common_titlebar_theme_toggle = (inputs, options) =>
-  resolve("common_titlebar_theme_toggle", inputs, options);
-export const common_unassigned = (inputs, options) =>
-  resolve("common_unassigned", inputs, options);
-export const common_unexpected_error_message = (inputs, options) =>
-  resolve("common_unexpected_error_message", inputs, options);
-export const common_unsaved_changes = (inputs, options) =>
-  resolve("common_unsaved_changes", inputs, options);
-export const common_unsaved_changes_desc = (inputs, options) =>
-  resolve("common_unsaved_changes_desc", inputs, options);
-export const common_unsaved_discard = (inputs, options) =>
-  resolve("common_unsaved_discard", inputs, options);
-export const common_unsaved_save_and_continue = (inputs, options) =>
-  resolve("common_unsaved_save_and_continue", inputs, options);
-export const common_unsaved_stay = (inputs, options) =>
-  resolve("common_unsaved_stay", inputs, options);
-export const common_upgrade_btn_later = (inputs, options) =>
-  resolve("common_upgrade_btn_later", inputs, options);
-export const common_upgrade_btn_now = (inputs, options) =>
-  resolve("common_upgrade_btn_now", inputs, options);
-export const common_upgrade_compare_plans = (inputs, options) =>
-  resolve("common_upgrade_compare_plans", inputs, options);
-export const common_upgrade_desc_1 = (inputs, options) =>
-  resolve("common_upgrade_desc_1", inputs, options);
-export const common_upgrade_desc_2 = (inputs, options) =>
-  resolve("common_upgrade_desc_2", inputs, options);
-export const common_upgrade_desc_3 = (inputs, options) =>
-  resolve("common_upgrade_desc_3", inputs, options);
-export const common_upgrade_desc_4 = (inputs, options) =>
-  resolve("common_upgrade_desc_4", inputs, options);
-export const common_upgrade_feature_1 = (inputs, options) =>
-  resolve("common_upgrade_feature_1", inputs, options);
-export const common_upgrade_feature_2 = (inputs, options) =>
-  resolve("common_upgrade_feature_2", inputs, options);
-export const common_upgrade_feature_3 = (inputs, options) =>
-  resolve("common_upgrade_feature_3", inputs, options);
-export const common_upgrade_feature_4 = (inputs, options) =>
-  resolve("common_upgrade_feature_4", inputs, options);
-export const common_upgrade_feature_5 = (inputs, options) =>
-  resolve("common_upgrade_feature_5", inputs, options);
-export const common_upgrade_feature_more = (inputs, options) =>
-  resolve("common_upgrade_feature_more", inputs, options);
-export const common_upgrade_features_title = (inputs, options) =>
-  resolve("common_upgrade_features_title", inputs, options);
-export const common_upgrade_next_stop = (inputs, options) =>
-  resolve("common_upgrade_next_stop", inputs, options);
-export const common_upgrade_plan_dev = (inputs, options) =>
-  resolve("common_upgrade_plan_dev", inputs, options);
-export const common_upgrade_title = (inputs, options) =>
-  resolve("common_upgrade_title", inputs, options);
-export const common_user_form_name_en = (inputs, options) =>
-  resolve("common_user_form_name_en", inputs, options);
-export const common_user_form_password = (inputs, options) =>
-  resolve("common_user_form_password", inputs, options);
-export const common_user_form_role = (inputs, options) =>
-  resolve("common_user_form_role", inputs, options);
-export const common_users_filter_guardian = (inputs, options) =>
-  resolve("common_users_filter_guardian", inputs, options);
-export const common_validation_guardian_name_required = (inputs, options) =>
-  resolve("common_validation_guardian_name_required", inputs, options);
-export const common_whats_new_header_title = (inputs, options) =>
-  resolve("common_whats_new_header_title", inputs, options);
-export const common_whats_new_open_changelog_failed = (inputs, options) =>
-  resolve("common_whats_new_open_changelog_failed", inputs, options);
-export const common_whats_new_read_more = (inputs, options) =>
-  resolve("common_whats_new_read_more", inputs, options);
-export const common_word_academic_number = (inputs, options) =>
-  resolve("common_word_academic_number", inputs, options);
-export const common_word_dob = (inputs, options) =>
-  resolve("common_word_dob", inputs, options);
-export const common_word_email = (inputs, options) =>
-  resolve("common_word_email", inputs, options);
-export const common_word_fullname = (inputs, options) =>
-  resolve("common_word_fullname", inputs, options);
-export const common_word_phone = (inputs, options) =>
-  resolve("common_word_phone", inputs, options);
-export const common_word_semester = (inputs, options) =>
-  resolve("common_word_semester", inputs, options);
-export const common_word_settings = (inputs, options) =>
-  resolve("common_word_settings", inputs, options);
-export const common_word_status = (inputs, options) =>
-  resolve("common_word_status", inputs, options);
-export const common_word_student = (inputs, options) =>
-  resolve("common_word_student", inputs, options);
-export const common_word_students = (inputs, options) =>
-  resolve("common_word_students", inputs, options);
-export const common_word_subject = (inputs, options) =>
-  resolve("common_word_subject", inputs, options);
-export const common_word_type = (inputs, options) =>
-  resolve("common_word_type", inputs, options);
-export const common_word_unit = (inputs, options) =>
-  resolve("common_word_unit", inputs, options);
-export const common_year_archived_banner = (inputs, options) =>
-  resolve("common_year_archived_banner", inputs, options);
-export const common_year_current = (inputs, options) =>
-  resolve("common_year_current", inputs, options);
-export const common_year_end_date = (inputs, options) =>
-  resolve("common_year_end_date", inputs, options);
-export const common_year_start_date = (inputs, options) =>
-  resolve("common_year_start_date", inputs, options);
-export const common_year_status_archived = (inputs, options) =>
-  resolve("common_year_status_archived", inputs, options);
-export const license_activate_btn = (inputs, options) =>
-  resolve("license_activate_btn", inputs, options);
-export const license_activating = (inputs, options) =>
-  resolve("license_activating", inputs, options);
-export const license_activation_desc = (inputs, options) =>
-  resolve("license_activation_desc", inputs, options);
-export const license_activation_success = (inputs, options) =>
-  resolve("license_activation_success", inputs, options);
-export const license_activation_title = (inputs, options) =>
-  resolve("license_activation_title", inputs, options);
-export const license_active_change_plan_hint = (inputs, options) =>
-  resolve("license_active_change_plan_hint", inputs, options);
-export const license_active_description = (inputs, options) =>
-  resolve("license_active_description", inputs, options);
-export const license_active_title = (inputs, options) =>
-  resolve("license_active_title", inputs, options);
-export const license_admin_required_hint = (inputs, options) =>
-  resolve("license_admin_required_hint", inputs, options);
-export const license_banner_activate = (inputs, options) =>
-  resolve("license_banner_activate", inputs, options);
-export const license_banner_expired = (inputs, options) =>
-  resolve("license_banner_expired", inputs, options);
-export const license_banner_expiring = (inputs, options) =>
-  resolve("license_banner_expiring", inputs, options);
-export const license_banner_suspended = (inputs, options) =>
-  resolve("license_banner_suspended", inputs, options);
-export const license_banner_trial_ending = (inputs, options) =>
-  resolve("license_banner_trial_ending", inputs, options);
-export const license_billing_financial_records = (inputs, options) =>
-  resolve("license_billing_financial_records", inputs, options);
-export const license_billing_financial_records_description = (
-  inputs,
-  options,
-) => resolve("license_billing_financial_records_description", inputs, options);
-export const license_billing_manage_fees = (inputs, options) =>
-  resolve("license_billing_manage_fees", inputs, options);
-export const license_billing_view_payments = (inputs, options) =>
-  resolve("license_billing_view_payments", inputs, options);
-export const license_billing_view_plans = (inputs, options) =>
-  resolve("license_billing_view_plans", inputs, options);
-export const license_change_server_btn = (inputs, options) =>
-  resolve("license_change_server_btn", inputs, options);
-export const license_current_plan = (inputs, options) =>
-  resolve("license_current_plan", inputs, options);
-export const license_days_remaining = (inputs, options) =>
-  resolve("license_days_remaining", inputs, options);
-export const license_deactivate_btn = (inputs, options) =>
-  resolve("license_deactivate_btn", inputs, options);
-export const license_deactivate_desc = (inputs, options) =>
-  resolve("license_deactivate_desc", inputs, options);
-export const license_deactivate_title = (inputs, options) =>
-  resolve("license_deactivate_title", inputs, options);
-export const license_deactivated = (inputs, options) =>
-  resolve("license_deactivated", inputs, options);
-export const license_deactivated_success = (inputs, options) =>
-  resolve("license_deactivated_success", inputs, options);
-export const license_deactivating = (inputs, options) =>
-  resolve("license_deactivating", inputs, options);
-export const license_feature_ai_grading = (inputs, options) =>
-  resolve("license_feature_ai_grading", inputs, options);
-export const license_feature_campus_analytics = (inputs, options) =>
-  resolve("license_feature_campus_analytics", inputs, options);
-export const license_feature_exam_tools = (inputs, options) =>
-  resolve("license_feature_exam_tools", inputs, options);
-export const license_feature_multi_branch = (inputs, options) =>
-  resolve("license_feature_multi_branch", inputs, options);
-export const license_feature_offline_sync = (inputs, options) =>
-  resolve("license_feature_offline_sync", inputs, options);
-export const license_feature_parent_portal = (inputs, options) =>
-  resolve("license_feature_parent_portal", inputs, options);
-export const license_feature_sso = (inputs, options) =>
-  resolve("license_feature_sso", inputs, options);
-export const license_feature_students = (inputs, options) =>
-  resolve("license_feature_students", inputs, options);
-export const license_features_title = (inputs, options) =>
-  resolve("license_features_title", inputs, options);
-export const license_gate_description = (inputs, options) =>
-  resolve("license_gate_description", inputs, options);
-export const license_gate_title = (inputs, options) =>
-  resolve("license_gate_title", inputs, options);
-export const license_installation_id = (inputs, options) =>
-  resolve("license_installation_id", inputs, options);
-export const license_invalid_key_format = (inputs, options) =>
-  resolve("license_invalid_key_format", inputs, options);
-export const license_key_label = (inputs, options) =>
-  resolve("license_key_label", inputs, options);
-export const license_key_placeholder = (inputs, options) =>
-  resolve("license_key_placeholder", inputs, options);
-export const license_last_sync = (inputs, options) =>
-  resolve("license_last_sync", inputs, options);
-export const license_limit_branches_max = (inputs, options) =>
-  resolve("license_limit_branches_max", inputs, options);
-export const license_limit_classes_max = (inputs, options) =>
-  resolve("license_limit_classes_max", inputs, options);
-export const license_limit_devices_max = (inputs, options) =>
-  resolve("license_limit_devices_max", inputs, options);
-export const license_limit_staff_max = (inputs, options) =>
-  resolve("license_limit_staff_max", inputs, options);
-export const license_limit_storage_gb_max = (inputs, options) =>
-  resolve("license_limit_storage_gb_max", inputs, options);
-export const license_limit_students_max = (inputs, options) =>
-  resolve("license_limit_students_max", inputs, options);
-export const license_limit_unlimited = (inputs, options) =>
-  resolve("license_limit_unlimited", inputs, options);
-export const license_limits_title = (inputs, options) =>
-  resolve("license_limits_title", inputs, options);
-export const license_manage_btn = (inputs, options) =>
-  resolve("license_manage_btn", inputs, options);
-export const license_nav_title = (inputs, options) =>
-  resolve("license_nav_title", inputs, options);
-export const license_never_synced = (inputs, options) =>
-  resolve("license_never_synced", inputs, options);
-export const license_plan_label = (inputs, options) =>
-  resolve("license_plan_label", inputs, options);
-export const license_refresh_btn = (inputs, options) =>
-  resolve("license_refresh_btn", inputs, options);
-export const license_refreshing = (inputs, options) =>
-  resolve("license_refreshing", inputs, options);
-export const license_setup_activate_product = (inputs, options) =>
-  resolve("license_setup_activate_product", inputs, options);
-export const license_setup_step_description = (inputs, options) =>
-  resolve("license_setup_step_description", inputs, options);
-export const license_setup_step_title = (inputs, options) =>
-  resolve("license_setup_step_title", inputs, options);
-export const license_start_trial_btn = (inputs, options) =>
-  resolve("license_start_trial_btn", inputs, options);
-export const license_status_active = (inputs, options) =>
-  resolve("license_status_active", inputs, options);
-export const license_status_expired = (inputs, options) =>
-  resolve("license_status_expired", inputs, options);
-export const license_status_expiring = (inputs, options) =>
-  resolve("license_status_expiring", inputs, options);
-export const license_status_offline_grace = (inputs, options) =>
-  resolve("license_status_offline_grace", inputs, options);
-export const license_status_pending = (inputs, options) =>
-  resolve("license_status_pending", inputs, options);
-export const license_status_revoked = (inputs, options) =>
-  resolve("license_status_revoked", inputs, options);
-export const license_status_suspended = (inputs, options) =>
-  resolve("license_status_suspended", inputs, options);
-export const license_status_title = (inputs, options) =>
-  resolve("license_status_title", inputs, options);
-export const license_status_trial = (inputs, options) =>
-  resolve("license_status_trial", inputs, options);
-export const license_status_unavailable = (inputs, options) =>
-  resolve("license_status_unavailable", inputs, options);
-export const license_trial_days_remaining = (inputs, options) =>
-  resolve("license_trial_days_remaining", inputs, options);
-export const license_trial_started = (inputs, options) =>
-  resolve("license_trial_started", inputs, options);
-export const license_trial_waiting_description = (inputs, options) =>
-  resolve("license_trial_waiting_description", inputs, options);
-export const license_trial_waiting_title = (inputs, options) =>
-  resolve("license_trial_waiting_title", inputs, options);
-export const license_unit_branches = (inputs, options) =>
-  resolve("license_unit_branches", inputs, options);
-export const license_unit_classes = (inputs, options) =>
-  resolve("license_unit_classes", inputs, options);
-export const license_unit_devices = (inputs, options) =>
-  resolve("license_unit_devices", inputs, options);
-export const license_unit_gb = (inputs, options) =>
-  resolve("license_unit_gb", inputs, options);
-export const license_unit_students = (inputs, options) =>
-  resolve("license_unit_students", inputs, options);
-export const license_unit_users = (inputs, options) =>
-  resolve("license_unit_users", inputs, options);
-export const license_valid_until = (inputs, options) =>
-  resolve("license_valid_until", inputs, options);
-export const license_wrong_organization_context_description = (
-  inputs,
-  options,
-) => resolve("license_wrong_organization_context_description", inputs, options);
-export const license_wrong_organization_context_title = (inputs, options) =>
-  resolve("license_wrong_organization_context_title", inputs, options);
-export const safe_app_name = (inputs, options) =>
-  resolve("safe_app_name", inputs, options);
-export const safe_auth_and = (inputs, options) =>
-  resolve("safe_auth_and", inputs, options);
-export const safe_auth_edit_connection = (inputs, options) =>
-  resolve("safe_auth_edit_connection", inputs, options);
-export const safe_auth_forgot_password = (inputs, options) =>
-  resolve("safe_auth_forgot_password", inputs, options);
-export const safe_auth_guest_mode = (inputs, options) =>
-  resolve("safe_auth_guest_mode", inputs, options);
-export const safe_auth_identifier = (inputs, options) =>
-  resolve("safe_auth_identifier", inputs, options);
-export const safe_auth_password = (inputs, options) =>
-  resolve("safe_auth_password", inputs, options);
-export const safe_auth_privacy = (inputs, options) =>
-  resolve("safe_auth_privacy", inputs, options);
-export const safe_auth_sign_in_btn = (inputs, options) =>
-  resolve("safe_auth_sign_in_btn", inputs, options);
-export const safe_auth_sign_in_subtitle = (inputs, options) =>
-  resolve("safe_auth_sign_in_subtitle", inputs, options);
-export const safe_auth_sign_in_title = (inputs, options) =>
-  resolve("safe_auth_sign_in_title", inputs, options);
-export const safe_auth_sign_out = (inputs, options) =>
-  resolve("safe_auth_sign_out", inputs, options);
-export const safe_auth_signin_title = (inputs, options) =>
-  resolve("safe_auth_signin_title", inputs, options);
-export const safe_auth_terms = (inputs, options) =>
-  resolve("safe_auth_terms", inputs, options);
-export const safe_auth_terms_prefix = (inputs, options) =>
-  resolve("safe_auth_terms_prefix", inputs, options);
-export const safe_console_a_recommendation_alone_does_not_confirm_ = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_a_recommendation_alone_does_not_confirm_",
-    inputs,
-    options,
-  );
-export const safe_console_a_secure_https_connection_is_required = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_a_secure_https_connection_is_required",
-    inputs,
-    options,
-  );
-export const safe_console_access_key = (inputs, options) =>
-  resolve("safe_console_access_key", inputs, options);
-export const safe_console_activate = (inputs, options) =>
-  resolve("safe_console_activate", inputs, options);
-export const safe_console_activate_and_connect = (inputs, options) =>
-  resolve("safe_console_activate_and_connect", inputs, options);
-export const safe_console_activating = (inputs, options) =>
-  resolve("safe_console_activating", inputs, options);
-export const safe_console_activation_title = (inputs, options) =>
-  resolve("safe_console_activation_title", inputs, options);
-export const safe_console_active = (inputs, options) =>
-  resolve("safe_console_active", inputs, options);
-export const safe_console_active_ips = (inputs, options) =>
-  resolve("safe_console_active_ips", inputs, options);
-export const safe_console_activity_log = (inputs, options) =>
-  resolve("safe_console_activity_log", inputs, options);
-export const safe_console_add_project = (inputs, options) =>
-  resolve("safe_console_add_project", inputs, options);
-export const safe_console_agent_health = (inputs, options) =>
-  resolve("safe_console_agent_health", inputs, options);
-export const safe_console_alert = (inputs, options) =>
-  resolve("safe_console_alert", inputs, options);
-export const safe_console_alerts_label = (inputs, options) =>
-  resolve("safe_console_alerts_label", inputs, options);
-export const safe_console_all_severities = (inputs, options) =>
-  resolve("safe_console_all_severities", inputs, options);
-export const safe_console_all_statuses = (inputs, options) =>
-  resolve("safe_console_all_statuses", inputs, options);
-export const safe_console_analyst = (inputs, options) =>
-  resolve("safe_console_analyst", inputs, options);
-export const safe_console_analyzing = (inputs, options) =>
-  resolve("safe_console_analyzing", inputs, options);
-export const safe_console_app_updates = (inputs, options) =>
-  resolve("safe_console_app_updates", inputs, options);
-export const safe_console_appearance = (inputs, options) =>
-  resolve("safe_console_appearance", inputs, options);
-export const safe_console_autonomous_soar_decisions = (inputs, options) =>
-  resolve("safe_console_autonomous_soar_decisions", inputs, options);
-export const safe_console_avoid_sensitive_information = (inputs, options) =>
-  resolve("safe_console_avoid_sensitive_information", inputs, options);
-export const safe_console_awaiting_access_key = (inputs, options) =>
-  resolve("safe_console_awaiting_access_key", inputs, options);
-export const safe_console_awaiting_agent_acknowledgement = (inputs, options) =>
-  resolve("safe_console_awaiting_agent_acknowledgement", inputs, options);
-export const safe_console_backtest_desc = (inputs, options) =>
-  resolve("safe_console_backtest_desc", inputs, options);
-export const safe_console_block_destination = (inputs, options) =>
-  resolve("safe_console_block_destination", inputs, options);
-export const safe_console_bytes = (inputs, options) =>
-  resolve("safe_console_bytes", inputs, options);
-export const safe_console_cancel = (inputs, options) =>
-  resolve("safe_console_cancel", inputs, options);
-export const safe_console_change_saved = (inputs, options) =>
-  resolve("safe_console_change_saved", inputs, options);
-export const safe_console_change_status = (inputs, options) =>
-  resolve("safe_console_change_status", inputs, options);
-export const safe_console_check_in_overdue = (inputs, options) =>
-  resolve("safe_console_check_in_overdue", inputs, options);
-export const safe_console_check_read_permissions_and_scan_limits = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_check_read_permissions_and_scan_limits",
-    inputs,
-    options,
-  );
-export const safe_console_check_status = (inputs, options) =>
-  resolve("safe_console_check_status", inputs, options);
-export const safe_console_check_updates = (inputs, options) =>
-  resolve("safe_console_check_updates", inputs, options);
-export const safe_console_checking = (inputs, options) =>
-  resolve("safe_console_checking", inputs, options);
-export const safe_console_checking_device_status = (inputs, options) =>
-  resolve("safe_console_checking_device_status", inputs, options);
-export const safe_console_checking_updates = (inputs, options) =>
-  resolve("safe_console_checking_updates", inputs, options);
-export const safe_console_clear = (inputs, options) =>
-  resolve("safe_console_clear", inputs, options);
-export const safe_console_close = (inputs, options) =>
-  resolve("safe_console_close", inputs, options);
-export const safe_console_close_menu = (inputs, options) =>
-  resolve("safe_console_close_menu", inputs, options);
-export const safe_console_col_identifier = (inputs, options) =>
-  resolve("safe_console_col_identifier", inputs, options);
-export const safe_console_col_package = (inputs, options) =>
-  resolve("safe_console_col_package", inputs, options);
-export const safe_console_col_permissions = (inputs, options) =>
-  resolve("safe_console_col_permissions", inputs, options);
-export const safe_console_col_publisher_trust = (inputs, options) =>
-  resolve("safe_console_col_publisher_trust", inputs, options);
-export const safe_console_compliance_desc = (inputs, options) =>
-  resolve("safe_console_compliance_desc", inputs, options);
-export const safe_console_compliance_publishers = (inputs, options) =>
-  resolve("safe_console_compliance_publishers", inputs, options);
-export const safe_console_compliance_score = (inputs, options) =>
-  resolve("safe_console_compliance_score", inputs, options);
-export const safe_console_confirm_request = (inputs, options) =>
-  resolve("safe_console_confirm_request", inputs, options);
-export const safe_console_confirmed_malicious_connection = (inputs, options) =>
-  resolve("safe_console_confirmed_malicious_connection", inputs, options);
-export const safe_console_connect = (inputs, options) =>
-  resolve("safe_console_connect", inputs, options);
-export const safe_console_connect_to_organization = (inputs, options) =>
-  resolve("safe_console_connect_to_organization", inputs, options);
-export const safe_console_connected = (inputs, options) =>
-  resolve("safe_console_connected", inputs, options);
-export const safe_console_connected_org = (inputs, options) =>
-  resolve("safe_console_connected_org", inputs, options);
-export const safe_console_connected_to_organization = (inputs, options) =>
-  resolve("safe_console_connected_to_organization", inputs, options);
-export const safe_console_connecting = (inputs, options) =>
-  resolve("safe_console_connecting", inputs, options);
-export const safe_console_connection_unavailable = (inputs, options) =>
-  resolve("safe_console_connection_unavailable", inputs, options);
-export const safe_console_connections = (inputs, options) =>
-  resolve("safe_console_connections", inputs, options);
-export const safe_console_contained = (inputs, options) =>
-  resolve("safe_console_contained", inputs, options);
-export const safe_console_contained_incidents = (inputs, options) =>
-  resolve("safe_console_contained_incidents", inputs, options);
-export const safe_console_copied = (inputs, options) =>
-  resolve("safe_console_copied", inputs, options);
-export const safe_console_copy = (inputs, options) =>
-  resolve("safe_console_copy", inputs, options);
-export const safe_console_could_not_confirm_the_latest_status_refr = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_could_not_confirm_the_latest_status_refr",
-    inputs,
-    options,
-  );
-export const safe_console_could_not_load_data_check_your_key_and_s = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_could_not_load_data_check_your_key_and_s",
-    inputs,
-    options,
-  );
-export const safe_console_critical = (inputs, options) =>
-  resolve("safe_console_critical", inputs, options);
-export const safe_console_dark = (inputs, options) =>
-  resolve("safe_console_dark", inputs, options);
-export const safe_console_defense_soc = (inputs, options) =>
-  resolve("safe_console_defense_soc", inputs, options);
-export const safe_console_delivery_queue_full_new_event_processing = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_delivery_queue_full_new_event_processing",
-    inputs,
-    options,
-  );
-export const safe_console_destination = (inputs, options) =>
-  resolve("safe_console_destination", inputs, options);
-export const safe_console_details = (inputs, options) =>
-  resolve("safe_console_details", inputs, options);
-export const safe_console_detected = (inputs, options) =>
-  resolve("safe_console_detected", inputs, options);
-export const safe_console_device = (inputs, options) =>
-  resolve("safe_console_device", inputs, options);
-export const safe_console_device_id = (inputs, options) =>
-  resolve("safe_console_device_id", inputs, options);
-export const safe_console_device_name_or_id = (inputs, options) =>
-  resolve("safe_console_device_name_or_id", inputs, options);
-export const safe_console_device_response = (inputs, options) =>
-  resolve("safe_console_device_response", inputs, options);
-export const safe_console_device_source = (inputs, options) =>
-  resolve("safe_console_device_source", inputs, options);
-export const safe_console_devices = (inputs, options) =>
-  resolve("safe_console_devices", inputs, options);
-export const safe_console_devices_seen = (inputs, options) =>
-  resolve("safe_console_devices_seen", inputs, options);
-export const safe_console_disconnect = (inputs, options) =>
-  resolve("safe_console_disconnect", inputs, options);
-export const safe_console_disconnected = (inputs, options) =>
-  resolve("safe_console_disconnected", inputs, options);
-export const safe_console_email = (inputs, options) =>
-  resolve("safe_console_email", inputs, options);
-export const safe_console_endpoint = (inputs, options) =>
-  resolve("safe_console_endpoint", inputs, options);
-export const safe_console_enforcement_mode = (inputs, options) =>
-  resolve("safe_console_enforcement_mode", inputs, options);
-export const safe_console_established_tcp = (inputs, options) =>
-  resolve("safe_console_established_tcp", inputs, options);
-export const safe_console_evaluated = (inputs, options) =>
-  resolve("safe_console_evaluated", inputs, options);
-export const safe_console_evaluating = (inputs, options) =>
-  resolve("safe_console_evaluating", inputs, options);
-export const safe_console_event_source_disconnected = (inputs, options) =>
-  resolve("safe_console_event_source_disconnected", inputs, options);
-export const safe_console_evidence = (inputs, options) =>
-  resolve("safe_console_evidence", inputs, options);
-export const safe_console_expires = (inputs, options) =>
-  resolve("safe_console_expires", inputs, options);
-export const safe_console_export_incidents = (inputs, options) =>
-  resolve("safe_console_export_incidents", inputs, options);
-export const safe_console_export_report = (inputs, options) =>
-  resolve("safe_console_export_report", inputs, options);
-export const safe_console_failed_to_analyze_pcap = (inputs, options) =>
-  resolve("safe_console_failed_to_analyze_pcap", inputs, options);
-export const safe_console_files = (inputs, options) =>
-  resolve("safe_console_files", inputs, options);
-export const safe_console_find_agent = (inputs, options) =>
-  resolve("safe_console_find_agent", inputs, options);
-export const safe_console_gateway = (inputs, options) =>
-  resolve("safe_console_gateway", inputs, options);
-export const safe_console_governance = (inputs, options) =>
-  resolve("safe_console_governance", inputs, options);
-export const safe_console_greeting_afternoon = (inputs, options) =>
-  resolve("safe_console_greeting_afternoon", inputs, options);
-export const safe_console_greeting_evening = (inputs, options) =>
-  resolve("safe_console_greeting_evening", inputs, options);
-export const safe_console_greeting_morning = (inputs, options) =>
-  resolve("safe_console_greeting_morning", inputs, options);
-export const safe_console_greeting_night = (inputs, options) =>
-  resolve("safe_console_greeting_night", inputs, options);
-export const safe_console_guardrail_protected = (inputs, options) =>
-  resolve("safe_console_guardrail_protected", inputs, options);
-export const safe_console_high = (inputs, options) =>
-  resolve("safe_console_high", inputs, options);
-export const safe_console_high_risk_short = (inputs, options) =>
-  resolve("safe_console_high_risk_short", inputs, options);
-export const safe_console_id = (inputs, options) =>
-  resolve("safe_console_id", inputs, options);
-export const safe_console_incident = (inputs, options) =>
-  resolve("safe_console_incident", inputs, options);
-export const safe_console_incident_severity = (inputs, options) =>
-  resolve("safe_console_incident_severity", inputs, options);
-export const safe_console_incident_workflow = (inputs, options) =>
-  resolve("safe_console_incident_workflow", inputs, options);
-export const safe_console_incidents = (inputs, options) =>
-  resolve("safe_console_incidents", inputs, options);
-export const safe_console_installation_id = (inputs, options) =>
-  resolve("safe_console_installation_id", inputs, options);
-export const safe_console_interface = (inputs, options) =>
-  resolve("safe_console_interface", inputs, options);
-export const safe_console_investigate_activity = (inputs, options) =>
-  resolve("safe_console_investigate_activity", inputs, options);
-export const safe_console_isolate_device = (inputs, options) =>
-  resolve("safe_console_isolate_device", inputs, options);
-export const safe_console_lang_code = (inputs, options) =>
-  resolve("safe_console_lang_code", inputs, options);
-export const safe_console_language = (inputs, options) =>
-  resolve("safe_console_language", inputs, options);
-export const safe_console_last_14_days = (inputs, options) =>
-  resolve("safe_console_last_14_days", inputs, options);
-export const safe_console_last_30_days = (inputs, options) =>
-  resolve("safe_console_last_30_days", inputs, options);
-export const safe_console_last_7_days = (inputs, options) =>
-  resolve("safe_console_last_7_days", inputs, options);
-export const safe_console_last_acknowledgement = (inputs, options) =>
-  resolve("safe_console_last_acknowledgement", inputs, options);
-export const safe_console_last_contact = (inputs, options) =>
-  resolve("safe_console_last_contact", inputs, options);
-export const safe_console_last_file_alert = (inputs, options) =>
-  resolve("safe_console_last_file_alert", inputs, options);
-export const safe_console_last_scan = (inputs, options) =>
-  resolve("safe_console_last_scan", inputs, options);
-export const safe_console_last_seen = (inputs, options) =>
-  resolve("safe_console_last_seen", inputs, options);
-export const safe_console_last_sync = (inputs, options) =>
-  resolve("safe_console_last_sync", inputs, options);
-export const safe_console_last_updated = (inputs, options) =>
-  resolve("safe_console_last_updated", inputs, options);
-export const safe_console_legacy_agent = (inputs, options) =>
-  resolve("safe_console_legacy_agent", inputs, options);
-export const safe_console_license_activated = (inputs, options) =>
-  resolve("safe_console_license_activated", inputs, options);
-export const safe_console_license_and_connection = (inputs, options) =>
-  resolve("safe_console_license_and_connection", inputs, options);
-export const safe_console_license_status = (inputs, options) =>
-  resolve("safe_console_license_status", inputs, options);
-export const safe_console_light = (inputs, options) =>
-  resolve("safe_console_light", inputs, options);
-export const safe_console_live = (inputs, options) =>
-  resolve("safe_console_live", inputs, options);
-export const safe_console_live_telemetry = (inputs, options) =>
-  resolve("safe_console_live_telemetry", inputs, options);
-export const safe_console_loading = (inputs, options) =>
-  resolve("safe_console_loading", inputs, options);
-export const safe_console_loading_activity = (inputs, options) =>
-  resolve("safe_console_loading_activity", inputs, options);
-export const safe_console_local = (inputs, options) =>
-  resolve("safe_console_local", inputs, options);
-export const safe_console_local_mode = (inputs, options) =>
-  resolve("safe_console_local_mode", inputs, options);
-export const safe_console_local_protection_mode = (inputs, options) =>
-  resolve("safe_console_local_protection_mode", inputs, options);
-export const safe_console_low = (inputs, options) =>
-  resolve("safe_console_low", inputs, options);
-export const safe_console_main_navigation = (inputs, options) =>
-  resolve("safe_console_main_navigation", inputs, options);
-export const safe_console_malicious_connection_and_execution = (
-  inputs,
-  options,
-) =>
-  resolve("safe_console_malicious_connection_and_execution", inputs, options);
-export const safe_console_malicious_execution = (inputs, options) =>
-  resolve("safe_console_malicious_execution", inputs, options);
-export const safe_console_malicious_file_hash_match = (inputs, options) =>
-  resolve("safe_console_malicious_file_hash_match", inputs, options);
-export const safe_console_maximize = (inputs, options) =>
-  resolve("safe_console_maximize", inputs, options);
-export const safe_console_medium = (inputs, options) =>
-  resolve("safe_console_medium", inputs, options);
-export const safe_console_minimize = (inputs, options) =>
-  resolve("safe_console_minimize", inputs, options);
-export const safe_console_mismatch = (inputs, options) =>
-  resolve("safe_console_mismatch", inputs, options);
-export const safe_console_modules_desc = (inputs, options) =>
-  resolve("safe_console_modules_desc", inputs, options);
-export const safe_console_modules_packages = (inputs, options) =>
-  resolve("safe_console_modules_packages", inputs, options);
-export const safe_console_monitor_mode = (inputs, options) =>
-  resolve("safe_console_monitor_mode", inputs, options);
-export const safe_console_network_alerts = (inputs, options) =>
-  resolve("safe_console_network_alerts", inputs, options);
-export const safe_console_new_terminal = (inputs, options) =>
-  resolve("safe_console_new_terminal", inputs, options);
-export const safe_console_next = (inputs, options) =>
-  resolve("safe_console_next", inputs, options);
-export const safe_console_no_active_security_problems_detected = (
-  inputs,
-  options,
-) =>
-  resolve("safe_console_no_active_security_problems_detected", inputs, options);
-export const safe_console_no_agent_check_in_yet = (inputs, options) =>
-  resolve("safe_console_no_agent_check_in_yet", inputs, options);
-export const safe_console_no_check_ins_for_matching_devices = (
-  inputs,
-  options,
-) => resolve("safe_console_no_check_ins_for_matching_devices", inputs, options);
-export const safe_console_no_device_action_recorded_for_this_incid = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_no_device_action_recorded_for_this_incid",
-    inputs,
-    options,
-  );
-export const safe_console_no_events_received = (inputs, options) =>
-  resolve("safe_console_no_events_received", inputs, options);
-export const safe_console_no_local_detection_status_reported = (
-  inputs,
-  options,
-) =>
-  resolve("safe_console_no_local_detection_status_reported", inputs, options);
-export const safe_console_no_matching_records_in_this_period = (
-  inputs,
-  options,
-) =>
-  resolve("safe_console_no_matching_records_in_this_period", inputs, options);
-export const safe_console_no_monitoring_data_received_yet = (inputs, options) =>
-  resolve("safe_console_no_monitoring_data_received_yet", inputs, options);
-export const safe_console_no_status_changes_yet = (inputs, options) =>
-  resolve("safe_console_no_status_changes_yet", inputs, options);
-export const safe_console_no_sync_in_30_seconds_enforcement_may_be = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_no_sync_in_30_seconds_enforcement_may_be",
-    inputs,
-    options,
-  );
-export const safe_console_only_the_latest_1_000_check_ins_are_show = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_only_the_latest_1_000_check_ins_are_show",
-    inputs,
-    options,
-  );
-export const safe_console_only_the_latest_1_000_records_per_catego = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_only_the_latest_1_000_records_per_catego",
-    inputs,
-    options,
-  );
-export const safe_console_open_incidents = (inputs, options) =>
-  resolve("safe_console_open_incidents", inputs, options);
-export const safe_console_open_or_investigating = (inputs, options) =>
-  resolve("safe_console_open_or_investigating", inputs, options);
-export const safe_console_operating_system = (inputs, options) =>
-  resolve("safe_console_operating_system", inputs, options);
-export const safe_console_optional_note = (inputs, options) =>
-  resolve("safe_console_optional_note", inputs, options);
-export const safe_console_org_connection = (inputs, options) =>
-  resolve("safe_console_org_connection", inputs, options);
-export const safe_console_org_server = (inputs, options) =>
-  resolve("safe_console_org_server", inputs, options);
-export const safe_console_organization_soc = (inputs, options) =>
-  resolve("safe_console_organization_soc", inputs, options);
-export const safe_console_output = (inputs, options) =>
-  resolve("safe_console_output", inputs, options);
-export const safe_console_overview = (inputs, options) =>
-  resolve("safe_console_overview", inputs, options);
-export const safe_console_packages_updates = (inputs, options) =>
-  resolve("safe_console_packages_updates", inputs, options);
-export const safe_console_packet_captures = (inputs, options) =>
-  resolve("safe_console_packet_captures", inputs, options);
-export const safe_console_packets = (inputs, options) =>
-  resolve("safe_console_packets", inputs, options);
-export const safe_console_partial_coverage = (inputs, options) =>
-  resolve("safe_console_partial_coverage", inputs, options);
-export const safe_console_password = (inputs, options) =>
-  resolve("safe_console_password", inputs, options);
-export const safe_console_pcap_analysis = (inputs, options) =>
-  resolve("safe_console_pcap_analysis", inputs, options);
-export const safe_console_pcap_traffic_inspector = (inputs, options) =>
-  resolve("safe_console_pcap_traffic_inspector", inputs, options);
-export const safe_console_pending_delivery = (inputs, options) =>
-  resolve("safe_console_pending_delivery", inputs, options);
-export const safe_console_periodic_scan_at_last_sync = (inputs, options) =>
-  resolve("safe_console_periodic_scan_at_last_sync", inputs, options);
-export const safe_console_policies_sandbox = (inputs, options) =>
-  resolve("safe_console_policies_sandbox", inputs, options);
-export const safe_console_policy_decision = (inputs, options) =>
-  resolve("safe_console_policy_decision", inputs, options);
-export const safe_console_policy_version = (inputs, options) =>
-  resolve("safe_console_policy_version", inputs, options);
-export const safe_console_ports = (inputs, options) =>
-  resolve("safe_console_ports", inputs, options);
-export const safe_console_previous = (inputs, options) =>
-  resolve("safe_console_previous", inputs, options);
-export const safe_console_previous_requests = (inputs, options) =>
-  resolve("safe_console_previous_requests", inputs, options);
-export const safe_console_problems = (inputs, options) =>
-  resolve("safe_console_problems", inputs, options);
-export const safe_console_processes = (inputs, options) =>
-  resolve("safe_console_processes", inputs, options);
-export const safe_console_processes_without_sha_256 = (inputs, options) =>
-  resolve("safe_console_processes_without_sha_256", inputs, options);
-export const safe_console_project_name = (inputs, options) =>
-  resolve("safe_console_project_name", inputs, options);
-export const safe_console_projects_desc = (inputs, options) =>
-  resolve("safe_console_projects_desc", inputs, options);
-export const safe_console_projects_workspaces = (inputs, options) =>
-  resolve("safe_console_projects_workspaces", inputs, options);
-export const safe_console_protected_file_change = (inputs, options) =>
-  resolve("safe_console_protected_file_change", inputs, options);
-export const safe_console_protection_status_cannot_be_verified_yet = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_protection_status_cannot_be_verified_yet",
-    inputs,
-    options,
-  );
-export const safe_console_read_or_delivery_errors_since_launch = (
-  inputs,
-  options,
-) =>
-  resolve("safe_console_read_or_delivery_errors_since_launch", inputs, options);
-export const safe_console_reason_for_change = (inputs, options) =>
-  resolve("safe_console_reason_for_change", inputs, options);
-export const safe_console_recent_incidents = (inputs, options) =>
-  resolve("safe_console_recent_incidents", inputs, options);
-export const safe_console_recommendation_at_evaluation = (inputs, options) =>
-  resolve("safe_console_recommendation_at_evaluation", inputs, options);
-export const safe_console_records = (inputs, options) =>
-  resolve("safe_console_records", inputs, options);
-export const safe_console_refresh = (inputs, options) =>
-  resolve("safe_console_refresh", inputs, options);
-export const safe_console_refresh_data = (inputs, options) =>
-  resolve("safe_console_refresh_data", inputs, options);
-export const safe_console_reopened_automatically_after_new_evidenc = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_reopened_automatically_after_new_evidenc",
-    inputs,
-    options,
-  );
-export const safe_console_request_approval = (inputs, options) =>
-  resolve("safe_console_request_approval", inputs, options);
-export const safe_console_request_expired_verify_connectivity_inde = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_request_expired_verify_connectivity_inde",
-    inputs,
-    options,
-  );
-export const safe_console_requested_by_responder = (inputs, options) =>
-  resolve("safe_console_requested_by_responder", inputs, options);
-export const safe_console_response_is_not_enabled_for_this_device = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_response_is_not_enabled_for_this_device",
-    inputs,
-    options,
-  );
-export const safe_console_restore = (inputs, options) =>
-  resolve("safe_console_restore", inputs, options);
-export const safe_console_retry = (inputs, options) =>
-  resolve("safe_console_retry", inputs, options);
-export const safe_console_risk_score = (inputs, options) =>
-  resolve("safe_console_risk_score", inputs, options);
-export const safe_console_run_audit = (inputs, options) =>
-  resolve("safe_console_run_audit", inputs, options);
-export const safe_console_run_autonomous_soar = (inputs, options) =>
-  resolve("safe_console_run_autonomous_soar", inputs, options);
-export const safe_console_run_backtest = (inputs, options) =>
-  resolve("safe_console_run_backtest", inputs, options);
-export const safe_console_save_status = (inputs, options) =>
-  resolve("safe_console_save_status", inputs, options);
-export const safe_console_saving = (inputs, options) =>
-  resolve("safe_console_saving", inputs, options);
-export const safe_console_search = (inputs, options) =>
-  resolve("safe_console_search", inputs, options);
-export const safe_console_search_records = (inputs, options) =>
-  resolve("safe_console_search_records", inputs, options);
-export const safe_console_security_center = (inputs, options) =>
-  resolve("safe_console_security_center", inputs, options);
-export const safe_console_security_incidents = (inputs, options) =>
-  resolve("safe_console_security_incidents", inputs, options);
-export const safe_console_sensors = (inputs, options) =>
-  resolve("safe_console_sensors", inputs, options);
-export const safe_console_session = (inputs, options) =>
-  resolve("safe_console_session", inputs, options);
-export const safe_console_settings = (inputs, options) =>
-  resolve("safe_console_settings", inputs, options);
-export const safe_console_severity = (inputs, options) =>
-  resolve("safe_console_severity", inputs, options);
-export const safe_console_show_more = (inputs, options) =>
-  resolve("safe_console_show_more", inputs, options);
-export const safe_console_showing_the_latest_100_changes = (inputs, options) =>
-  resolve("safe_console_showing_the_latest_100_changes", inputs, options);
-export const safe_console_sidebar = (inputs, options) =>
-  resolve("safe_console_sidebar", inputs, options);
-export const safe_console_simulation_mode = (inputs, options) =>
-  resolve("safe_console_simulation_mode", inputs, options);
-export const safe_console_source = (inputs, options) =>
-  resolve("safe_console_source", inputs, options);
-export const safe_console_started = (inputs, options) =>
-  resolve("safe_console_started", inputs, options);
-export const safe_console_status = (inputs, options) =>
-  resolve("safe_console_status", inputs, options);
-export const safe_console_status_unconfirmed_check_before_sending_ = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_status_unconfirmed_check_before_sending_",
-    inputs,
-    options,
-  );
-export const safe_console_subscribed_at_last_sync = (inputs, options) =>
-  resolve("safe_console_subscribed_at_last_sync", inputs, options);
-export const safe_console_suspicious_connection = (inputs, options) =>
-  resolve("safe_console_suspicious_connection", inputs, options);
-export const safe_console_switch = (inputs, options) =>
-  resolve("safe_console_switch", inputs, options);
-export const safe_console_switch_lang_label = (inputs, options) =>
-  resolve("safe_console_switch_lang_label", inputs, options);
-export const safe_console_switch_theme = (inputs, options) =>
-  resolve("safe_console_switch_theme", inputs, options);
-export const safe_console_syncing = (inputs, options) =>
-  resolve("safe_console_syncing", inputs, options);
-export const safe_console_sysmon_record = (inputs, options) =>
-  resolve("safe_console_sysmon_record", inputs, options);
-export const safe_console_system = (inputs, options) =>
-  resolve("safe_console_system", inputs, options);
-export const safe_console_system_posture_soc_rules = (inputs, options) =>
-  resolve("safe_console_system_posture_soc_rules", inputs, options);
-export const safe_console_terminal = (inputs, options) =>
-  resolve("safe_console_terminal", inputs, options);
-export const safe_console_terminal_and_diagnostics_panel = (inputs, options) =>
-  resolve("safe_console_terminal_and_diagnostics_panel", inputs, options);
-export const safe_console_the_agent_will_be_asked_to_block_outboun = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_the_agent_will_be_asked_to_block_outboun",
-    inputs,
-    options,
-  );
-export const safe_console_the_agent_will_be_asked_to_remove_this_i = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_the_agent_will_be_asked_to_remove_this_i",
-    inputs,
-    options,
-  );
-export const safe_console_this_can_interrupt_network_access_for_up = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_this_can_interrupt_network_access_for_up",
-    inputs,
-    options,
-  );
-export const safe_console_this_incident_changed_review_the_latest_ = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_this_incident_changed_review_the_latest_",
-    inputs,
-    options,
-  );
-export const safe_console_threat_activity = (inputs, options) =>
-  resolve("safe_console_threat_activity", inputs, options);
-export const safe_console_toggle_problems_panel = (inputs, options) =>
-  resolve("safe_console_toggle_problems_panel", inputs, options);
-export const safe_console_toggle_terminal_ctrl = (inputs, options) =>
-  resolve("safe_console_toggle_terminal_ctrl", inputs, options);
-export const safe_console_unable_to_refresh_agent_status = (inputs, options) =>
-  resolve("safe_console_unable_to_refresh_agent_status", inputs, options);
-export const safe_console_unknown = (inputs, options) =>
-  resolve("safe_console_unknown", inputs, options);
-export const safe_console_up_to_date = (inputs, options) =>
-  resolve("safe_console_up_to_date", inputs, options);
-export const safe_console_update_available = (inputs, options) =>
-  resolve("safe_console_update_available", inputs, options);
-export const safe_console_updates_desktop_only = (inputs, options) =>
-  resolve("safe_console_updates_desktop_only", inputs, options);
-export const safe_console_upload_a_pcap_capture_to_extract_flows_a = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_upload_a_pcap_capture_to_extract_flows_a",
-    inputs,
-    options,
-  );
-export const safe_console_upload_pcap = (inputs, options) =>
-  resolve("safe_console_upload_pcap", inputs, options);
-export const safe_console_use_the_access_key_for_your_role_it_is_c = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "safe_console_use_the_access_key_for_your_role_it_is_c",
-    inputs,
-    options,
-  );
-export const safe_console_using_your_organization_server = (inputs, options) =>
-  resolve("safe_console_using_your_organization_server", inputs, options);
-export const safe_console_verified = (inputs, options) =>
-  resolve("safe_console_verified", inputs, options);
-export const safe_console_view_all = (inputs, options) =>
-  resolve("safe_console_view_all", inputs, options);
-export const safe_console_workspace = (inputs, options) =>
-  resolve("safe_console_workspace", inputs, options);
-export const safe_license_deactivate = (inputs, options) =>
-  resolve("safe_license_deactivate", inputs, options);
-export const safe_license_deactivate_confirm = (inputs, options) =>
-  resolve("safe_license_deactivate_confirm", inputs, options);
-export const safe_license_gate_desc = (inputs, options) =>
-  resolve("safe_license_gate_desc", inputs, options);
-export const safe_license_gate_title = (inputs, options) =>
-  resolve("safe_license_gate_title", inputs, options);
-export const safe_license_refresh = (inputs, options) =>
-  resolve("safe_license_refresh", inputs, options);
-export const safe_license_trial_days = (inputs, options) =>
-  resolve("safe_license_trial_days", inputs, options);
-export const safe_nav_alerts = (inputs, options) =>
-  resolve("safe_nav_alerts", inputs, options);
-export const safe_nav_profile = (inputs, options) =>
-  resolve("safe_nav_profile", inputs, options);
-export const safe_nav_scanner = (inputs, options) =>
-  resolve("safe_nav_scanner", inputs, options);
-export const safe_nav_shield = (inputs, options) =>
-  resolve("safe_nav_shield", inputs, options);
-export const safe_nav_vault = (inputs, options) =>
-  resolve("safe_nav_vault", inputs, options);
-export const safe_onboarding_admin_name = (inputs, options) =>
-  resolve("safe_onboarding_admin_name", inputs, options);
-export const safe_onboarding_admin_phone = (inputs, options) =>
-  resolve("safe_onboarding_admin_phone", inputs, options);
-export const safe_onboarding_back = (inputs, options) =>
-  resolve("safe_onboarding_back", inputs, options);
-export const safe_onboarding_city = (inputs, options) =>
-  resolve("safe_onboarding_city", inputs, options);
-export const safe_onboarding_continue = (inputs, options) =>
-  resolve("safe_onboarding_continue", inputs, options);
-export const safe_onboarding_country = (inputs, options) =>
-  resolve("safe_onboarding_country", inputs, options);
-export const safe_onboarding_create_org = (inputs, options) =>
-  resolve("safe_onboarding_create_org", inputs, options);
-export const safe_onboarding_creating = (inputs, options) =>
-  resolve("safe_onboarding_creating", inputs, options);
-export const safe_onboarding_institution_type = (inputs, options) =>
-  resolve("safe_onboarding_institution_type", inputs, options);
-export const safe_onboarding_login_tab = (inputs, options) =>
-  resolve("safe_onboarding_login_tab", inputs, options);
-export const safe_onboarding_next = (inputs, options) =>
-  resolve("safe_onboarding_next", inputs, options);
-export const safe_onboarding_org_name = (inputs, options) =>
-  resolve("safe_onboarding_org_name", inputs, options);
-export const safe_onboarding_org_name_ar = (inputs, options) =>
-  resolve("safe_onboarding_org_name_ar", inputs, options);
-export const safe_onboarding_org_size = (inputs, options) =>
-  resolve("safe_onboarding_org_size", inputs, options);
-export const safe_onboarding_region = (inputs, options) =>
-  resolve("safe_onboarding_region", inputs, options);
-export const safe_onboarding_register_tab = (inputs, options) =>
-  resolve("safe_onboarding_register_tab", inputs, options);
-export const safe_onboarding_server_url = (inputs, options) =>
-  resolve("safe_onboarding_server_url", inputs, options);
-export const safe_onboarding_skip_local = (inputs, options) =>
-  resolve("safe_onboarding_skip_local", inputs, options);
-export const safe_onboarding_start_trial = (inputs, options) =>
-  resolve("safe_onboarding_start_trial", inputs, options);
-export const safe_onboarding_step_account = (inputs, options) =>
-  resolve("safe_onboarding_step_account", inputs, options);
-export const safe_onboarding_step_activation = (inputs, options) =>
-  resolve("safe_onboarding_step_activation", inputs, options);
-export const safe_onboarding_step_admin = (inputs, options) =>
-  resolve("safe_onboarding_step_admin", inputs, options);
-export const safe_onboarding_step_connection = (inputs, options) =>
-  resolve("safe_onboarding_step_connection", inputs, options);
-export const safe_onboarding_step_location = (inputs, options) =>
-  resolve("safe_onboarding_step_location", inputs, options);
-export const safe_onboarding_step_org = (inputs, options) =>
-  resolve("safe_onboarding_step_org", inputs, options);
-export const safe_onboarding_test_connection = (inputs, options) =>
-  resolve("safe_onboarding_test_connection", inputs, options);
-export const safe_onboarding_title = (inputs, options) =>
-  resolve("safe_onboarding_title", inputs, options);
-export const safe_onboarding_trial_badge = (inputs, options) =>
-  resolve("safe_onboarding_trial_badge", inputs, options);
-export const safe_onboarding_type_education = (inputs, options) =>
-  resolve("safe_onboarding_type_education", inputs, options);
-export const safe_onboarding_type_enterprise = (inputs, options) =>
-  resolve("safe_onboarding_type_enterprise", inputs, options);
-export const safe_onboarding_type_finance = (inputs, options) =>
-  resolve("safe_onboarding_type_finance", inputs, options);
-export const safe_onboarding_type_government = (inputs, options) =>
-  resolve("safe_onboarding_type_government", inputs, options);
-export const safe_onboarding_type_healthcare = (inputs, options) =>
-  resolve("safe_onboarding_type_healthcare", inputs, options);
-export const safe_tagline = (inputs, options) =>
-  resolve("safe_tagline", inputs, options);
-export const settings_academic_allow_grade_edit_after_close = (
-  inputs,
-  options,
-) => resolve("settings_academic_allow_grade_edit_after_close", inputs, options);
-export const settings_academic_enrollment_auto_close = (inputs, options) =>
-  resolve("settings_academic_enrollment_auto_close", inputs, options);
-export const settings_academic_exclude_withdrawn = (inputs, options) =>
-  resolve("settings_academic_exclude_withdrawn", inputs, options);
-export const settings_academic_gpa_good_standing = (inputs, options) =>
-  resolve("settings_academic_gpa_good_standing", inputs, options);
-export const settings_academic_gpa_governance_title = (inputs, options) =>
-  resolve("settings_academic_gpa_governance_title", inputs, options);
-export const settings_academic_gpa_honors = (inputs, options) =>
-  resolve("settings_academic_gpa_honors", inputs, options);
-export const settings_academic_gpa_warning = (inputs, options) =>
-  resolve("settings_academic_gpa_warning", inputs, options);
-export const settings_academic_grade_edit_approval = (inputs, options) =>
-  resolve("settings_academic_grade_edit_approval", inputs, options);
-export const settings_academic_grade_entry_auto_close = (inputs, options) =>
-  resolve("settings_academic_grade_entry_auto_close", inputs, options);
-export const settings_academic_policy_decimal_places = (inputs, options) =>
-  resolve("settings_academic_policy_decimal_places", inputs, options);
-export const settings_academic_policy_honors_threshold = (inputs, options) =>
-  resolve("settings_academic_policy_honors_threshold", inputs, options);
-export const settings_academic_policy_max_failed = (inputs, options) =>
-  resolve("settings_academic_policy_max_failed", inputs, options);
-export const settings_academic_policy_max_rank = (inputs, options) =>
-  resolve("settings_academic_policy_max_rank", inputs, options);
-export const settings_academic_policy_min_attendance = (inputs, options) =>
-  resolve("settings_academic_policy_min_attendance", inputs, options);
-export const settings_academic_policy_minimum_exam = (inputs, options) =>
-  resolve("settings_academic_policy_minimum_exam", inputs, options);
-export const settings_academic_policy_passing_threshold = (inputs, options) =>
-  resolve("settings_academic_policy_passing_threshold", inputs, options);
-export const settings_academic_policy_ranking_enabled = (inputs, options) =>
-  resolve("settings_academic_policy_ranking_enabled", inputs, options);
-export const settings_academic_policy_ranking_scope = (inputs, options) =>
-  resolve("settings_academic_policy_ranking_scope", inputs, options);
-export const settings_academic_policy_round_down = (inputs, options) =>
-  resolve("settings_academic_policy_round_down", inputs, options);
-export const settings_academic_policy_round_half_up = (inputs, options) =>
-  resolve("settings_academic_policy_round_half_up", inputs, options);
-export const settings_academic_policy_round_up = (inputs, options) =>
-  resolve("settings_academic_policy_round_up", inputs, options);
-export const settings_academic_policy_rounding = (inputs, options) =>
-  resolve("settings_academic_policy_rounding", inputs, options);
-export const settings_academic_policy_saved = (inputs, options) =>
-  resolve("settings_academic_policy_saved", inputs, options);
-export const settings_academic_policy_scope_class = (inputs, options) =>
-  resolve("settings_academic_policy_scope_class", inputs, options);
-export const settings_academic_policy_scope_cohort = (inputs, options) =>
-  resolve("settings_academic_policy_scope_cohort", inputs, options);
-export const settings_academic_policy_scope_grade = (inputs, options) =>
-  resolve("settings_academic_policy_scope_grade", inputs, options);
-export const settings_academic_policy_scope_org = (inputs, options) =>
-  resolve("settings_academic_policy_scope_org", inputs, options);
-export const settings_academic_policy_show_tied_rank = (inputs, options) =>
-  resolve("settings_academic_policy_show_tied_rank", inputs, options);
-export const settings_academic_policy_show_tied_rank_desc = (inputs, options) =>
-  resolve("settings_academic_policy_show_tied_rank_desc", inputs, options);
-export const settings_academic_policy_tie_dense = (inputs, options) =>
-  resolve("settings_academic_policy_tie_dense", inputs, options);
-export const settings_academic_policy_tie_fractional = (inputs, options) =>
-  resolve("settings_academic_policy_tie_fractional", inputs, options);
-export const settings_academic_policy_tie_policy = (inputs, options) =>
-  resolve("settings_academic_policy_tie_policy", inputs, options);
-export const settings_academic_policy_tie_standard = (inputs, options) =>
-  resolve("settings_academic_policy_tie_standard", inputs, options);
-export const settings_academic_policy_truncate = (inputs, options) =>
-  resolve("settings_academic_policy_truncate", inputs, options);
-export const settings_action_discard_changes = (inputs, options) =>
-  resolve("settings_action_discard_changes", inputs, options);
-export const settings_action_save_changes = (inputs, options) =>
-  resolve("settings_action_save_changes", inputs, options);
-export const settings_appearance_language = (inputs, options) =>
-  resolve("settings_appearance_language", inputs, options);
-export const settings_appearance_theme = (inputs, options) =>
-  resolve("settings_appearance_theme", inputs, options);
-export const settings_archive_action_download = (inputs, options) =>
-  resolve("settings_archive_action_download", inputs, options);
-export const settings_assessment_component_passing_error = (inputs, options) =>
-  resolve("settings_assessment_component_passing_error", inputs, options);
-export const settings_assessment_component_weight_limit_error = (
-  inputs,
-  options,
-) =>
-  resolve("settings_assessment_component_weight_limit_error", inputs, options);
-export const settings_assessment_default_scheme = (inputs, options) =>
-  resolve("settings_assessment_default_scheme", inputs, options);
-export const settings_assessment_level_annual = (inputs, options) =>
-  resolve("settings_assessment_level_annual", inputs, options);
-export const settings_assessment_level_certificate = (inputs, options) =>
-  resolve("settings_assessment_level_certificate", inputs, options);
-export const settings_assessment_level_certificate_cumulative = (
-  inputs,
-  options,
-) =>
-  resolve("settings_assessment_level_certificate_cumulative", inputs, options);
-export const settings_assessment_level_coursework = (inputs, options) =>
-  resolve("settings_assessment_level_coursework", inputs, options);
-export const settings_assessment_level_final = (inputs, options) =>
-  resolve("settings_assessment_level_final", inputs, options);
-export const settings_assessment_level_midterm = (inputs, options) =>
-  resolve("settings_assessment_level_midterm", inputs, options);
-export const settings_assessment_level_module = (inputs, options) =>
-  resolve("settings_assessment_level_module", inputs, options);
-export const settings_assessment_level_monthly_period = (inputs, options) =>
-  resolve("settings_assessment_level_monthly_period", inputs, options);
-export const settings_assessment_level_term = (inputs, options) =>
-  resolve("settings_assessment_level_term", inputs, options);
-export const settings_assessment_scope_all = (inputs, options) =>
-  resolve("settings_assessment_scope_all", inputs, options);
-export const settings_auth_absolute_title = (inputs, options) =>
-  resolve("settings_auth_absolute_title", inputs, options);
-export const settings_auth_access_ttl_title = (inputs, options) =>
-  resolve("settings_auth_access_ttl_title", inputs, options);
-export const settings_auth_google_sso_title = (inputs, options) =>
-  resolve("settings_auth_google_sso_title", inputs, options);
-export const settings_auth_idle_timeout_title = (inputs, options) =>
-  resolve("settings_auth_idle_timeout_title", inputs, options);
-export const settings_auth_lockout_duration_title = (inputs, options) =>
-  resolve("settings_auth_lockout_duration_title", inputs, options);
-export const settings_auth_max_failed_title = (inputs, options) =>
-  resolve("settings_auth_max_failed_title", inputs, options);
-export const settings_auth_max_sessions_title = (inputs, options) =>
-  resolve("settings_auth_max_sessions_title", inputs, options);
-export const settings_auth_mfa_admins_title = (inputs, options) =>
-  resolve("settings_auth_mfa_admins_title", inputs, options);
-export const settings_auth_min_one_method_error = (inputs, options) =>
-  resolve("settings_auth_min_one_method_error", inputs, options);
-export const settings_auth_overflow_evict = (inputs, options) =>
-  resolve("settings_auth_overflow_evict", inputs, options);
-export const settings_auth_overflow_reject = (inputs, options) =>
-  resolve("settings_auth_overflow_reject", inputs, options);
-export const settings_auth_overflow_title = (inputs, options) =>
-  resolve("settings_auth_overflow_title", inputs, options);
-export const settings_auth_overflow_unlimited = (inputs, options) =>
-  resolve("settings_auth_overflow_unlimited", inputs, options);
-export const settings_auth_password_login_title = (inputs, options) =>
-  resolve("settings_auth_password_login_title", inputs, options);
-export const settings_auth_platform_card_title = (inputs, options) =>
-  resolve("settings_auth_platform_card_title", inputs, options);
-export const settings_auth_platform_desktop_badge = (inputs, options) =>
-  resolve("settings_auth_platform_desktop_badge", inputs, options);
-export const settings_auth_platform_desktop_desc = (inputs, options) =>
-  resolve("settings_auth_platform_desktop_desc", inputs, options);
-export const settings_auth_platform_desktop_label = (inputs, options) =>
-  resolve("settings_auth_platform_desktop_label", inputs, options);
-export const settings_auth_platform_mobile_badge = (inputs, options) =>
-  resolve("settings_auth_platform_mobile_badge", inputs, options);
-export const settings_auth_platform_mobile_desc = (inputs, options) =>
-  resolve("settings_auth_platform_mobile_desc", inputs, options);
-export const settings_auth_platform_mobile_label = (inputs, options) =>
-  resolve("settings_auth_platform_mobile_label", inputs, options);
-export const settings_auth_platform_web_badge = (inputs, options) =>
-  resolve("settings_auth_platform_web_badge", inputs, options);
-export const settings_auth_platform_web_desc = (inputs, options) =>
-  resolve("settings_auth_platform_web_desc", inputs, options);
-export const settings_auth_platform_web_label = (inputs, options) =>
-  resolve("settings_auth_platform_web_label", inputs, options);
-export const settings_auth_restore_recommended = (inputs, options) =>
-  resolve("settings_auth_restore_recommended", inputs, options);
-export const settings_auth_saved_success = (inputs, options) =>
-  resolve("settings_auth_saved_success", inputs, options);
-export const settings_auth_stay_signed_in_title = (inputs, options) =>
-  resolve("settings_auth_stay_signed_in_title", inputs, options);
-export const settings_auth_title = (inputs, options) =>
-  resolve("settings_auth_title", inputs, options);
-export const settings_auth_trusted_days_title = (inputs, options) =>
-  resolve("settings_auth_trusted_days_title", inputs, options);
-export const settings_auth_unit_attempts = (inputs, options) =>
-  resolve("settings_auth_unit_attempts", inputs, options);
-export const settings_auth_unit_days = (inputs, options) =>
-  resolve("settings_auth_unit_days", inputs, options);
-export const settings_auth_unit_hours = (inputs, options) =>
-  resolve("settings_auth_unit_hours", inputs, options);
-export const settings_auth_unit_minutes = (inputs, options) =>
-  resolve("settings_auth_unit_minutes", inputs, options);
-export const settings_auth_unit_seconds = (inputs, options) =>
-  resolve("settings_auth_unit_seconds", inputs, options);
-export const settings_auth_unit_sessions = (inputs, options) =>
-  resolve("settings_auth_unit_sessions", inputs, options);
-export const settings_auth_warning_title = (inputs, options) =>
-  resolve("settings_auth_warning_title", inputs, options);
-export const settings_branch_delete_with_children = (inputs, options) =>
-  resolve("settings_branch_delete_with_children", inputs, options);
-export const settings_calc_add_band = (inputs, options) =>
-  resolve("settings_calc_add_band", inputs, options);
-export const settings_calc_band_code = (inputs, options) =>
-  resolve("settings_calc_band_code", inputs, options);
-export const settings_calc_band_label = (inputs, options) =>
-  resolve("settings_calc_band_label", inputs, options);
-export const settings_calc_band_min = (inputs, options) =>
-  resolve("settings_calc_band_min", inputs, options);
-export const settings_calc_custom_plan_badge = (inputs, options) =>
-  resolve("settings_calc_custom_plan_badge", inputs, options);
-export const settings_calc_grade_bands = (inputs, options) =>
-  resolve("settings_calc_grade_bands", inputs, options);
-export const settings_calc_normalize = (inputs, options) =>
-  resolve("settings_calc_normalize", inputs, options);
-export const settings_calc_outcome_eval = (inputs, options) =>
-  resolve("settings_calc_outcome_eval", inputs, options);
-export const settings_calc_output_name = (inputs, options) =>
-  resolve("settings_calc_output_name", inputs, options);
-export const settings_calc_preset_applied = (inputs, options) =>
-  resolve("settings_calc_preset_applied", inputs, options);
-export const settings_calc_preview = (inputs, options) =>
-  resolve("settings_calc_preview", inputs, options);
-export const settings_calc_preview_result = (inputs, options) =>
-  resolve("settings_calc_preview_result", inputs, options);
-export const settings_calc_replace_custom = (inputs, options) =>
-  resolve("settings_calc_replace_custom", inputs, options);
-export const settings_calc_saved = (inputs, options) =>
-  resolve("settings_calc_saved", inputs, options);
-export const settings_calc_scale = (inputs, options) =>
-  resolve("settings_calc_scale", inputs, options);
-export const settings_calc_scale_placeholder = (inputs, options) =>
-  resolve("settings_calc_scale_placeholder", inputs, options);
-export const settings_connection_settings = (inputs, options) =>
-  resolve("settings_connection_settings", inputs, options);
-export const settings_currencies_add_btn = (inputs, options) =>
-  resolve("settings_currencies_add_btn", inputs, options);
-export const settings_currencies_add_dialog_title = (inputs, options) =>
-  resolve("settings_currencies_add_dialog_title", inputs, options);
-export const settings_currencies_added_success = (inputs, options) =>
-  resolve("settings_currencies_added_success", inputs, options);
-export const settings_currencies_already_exists = (inputs, options) =>
-  resolve("settings_currencies_already_exists", inputs, options);
-export const settings_currencies_btn_delete_confirm = (inputs, options) =>
-  resolve("settings_currencies_btn_delete_confirm", inputs, options);
-export const settings_currencies_col_rate = (inputs, options) =>
-  resolve("settings_currencies_col_rate", inputs, options);
-export const settings_currencies_col_symbol = (inputs, options) =>
-  resolve("settings_currencies_col_symbol", inputs, options);
-export const settings_currencies_edit_dialog_title = (inputs, options) =>
-  resolve("settings_currencies_edit_dialog_title", inputs, options);
-export const settings_currencies_invalid_code = (inputs, options) =>
-  resolve("settings_currencies_invalid_code", inputs, options);
-export const settings_currencies_no_currencies_title = (inputs, options) =>
-  resolve("settings_currencies_no_currencies_title", inputs, options);
-export const settings_currencies_seed_hint = (inputs, options) =>
-  resolve("settings_currencies_seed_hint", inputs, options);
-export const settings_currencies_symbol_position_after = (inputs, options) =>
-  resolve("settings_currencies_symbol_position_after", inputs, options);
-export const settings_currencies_symbol_position_before = (inputs, options) =>
-  resolve("settings_currencies_symbol_position_before", inputs, options);
-export const settings_currencies_type_base = (inputs, options) =>
-  resolve("settings_currencies_type_base", inputs, options);
-export const settings_currencies_type_sub = (inputs, options) =>
-  resolve("settings_currencies_type_sub", inputs, options);
-export const settings_currencies_updated_success = (inputs, options) =>
-  resolve("settings_currencies_updated_success", inputs, options);
-export const settings_desktop_policy_read_only = (inputs, options) =>
-  resolve("settings_desktop_policy_read_only", inputs, options);
-export const settings_entitlement_current_status = (inputs, options) =>
-  resolve("settings_entitlement_current_status", inputs, options);
-export const settings_entitlement_features_title = (inputs, options) =>
-  resolve("settings_entitlement_features_title", inputs, options);
-export const settings_entitlement_max_allowed = (inputs, options) =>
-  resolve("settings_entitlement_max_allowed", inputs, options);
-export const settings_entitlement_plan = (inputs, options) =>
-  resolve("settings_entitlement_plan", inputs, options);
-export const settings_entitlement_plan_unavailable = (inputs, options) =>
-  resolve("settings_entitlement_plan_unavailable", inputs, options);
-export const settings_entitlement_students = (inputs, options) =>
-  resolve("settings_entitlement_students", inputs, options);
-export const settings_entitlement_title = (inputs, options) =>
-  resolve("settings_entitlement_title", inputs, options);
-export const settings_entitlement_unlimited = (inputs, options) =>
-  resolve("settings_entitlement_unlimited", inputs, options);
-export const settings_entitlement_users = (inputs, options) =>
-  resolve("settings_entitlement_users", inputs, options);
-export const settings_fee_templates_add = (inputs, options) =>
-  resolve("settings_fee_templates_add", inputs, options);
-export const settings_finance_allow_partial_payments = (inputs, options) =>
-  resolve("settings_finance_allow_partial_payments", inputs, options);
-export const settings_finance_default_tax_rate = (inputs, options) =>
-  resolve("settings_finance_default_tax_rate", inputs, options);
-export const settings_finance_invalid_due_days = (inputs, options) =>
-  resolve("settings_finance_invalid_due_days", inputs, options);
-export const settings_finance_invalid_late_fee = (inputs, options) =>
-  resolve("settings_finance_invalid_late_fee", inputs, options);
-export const settings_finance_invalid_tax_rate = (inputs, options) =>
-  resolve("settings_finance_invalid_tax_rate", inputs, options);
-export const settings_finance_invoice_due_days = (inputs, options) =>
-  resolve("settings_finance_invoice_due_days", inputs, options);
-export const settings_finance_late_fee_title = (inputs, options) =>
-  resolve("settings_finance_late_fee_title", inputs, options);
-export const settings_finance_late_fee_type = (inputs, options) =>
-  resolve("settings_finance_late_fee_type", inputs, options);
-export const settings_finance_late_fee_type_fixed = (inputs, options) =>
-  resolve("settings_finance_late_fee_type_fixed", inputs, options);
-export const settings_finance_late_fee_type_none = (inputs, options) =>
-  resolve("settings_finance_late_fee_type_none", inputs, options);
-export const settings_finance_late_fee_type_percentage = (inputs, options) =>
-  resolve("settings_finance_late_fee_type_percentage", inputs, options);
-export const settings_finance_late_fee_value = (inputs, options) =>
-  resolve("settings_finance_late_fee_value", inputs, options);
-export const settings_finance_saved = (inputs, options) =>
-  resolve("settings_finance_saved", inputs, options);
-export const settings_finance_tax_invoicing_title = (inputs, options) =>
-  resolve("settings_finance_tax_invoicing_title", inputs, options);
-export const settings_general_avatar_save = (inputs, options) =>
-  resolve("settings_general_avatar_save", inputs, options);
-export const settings_general_city = (inputs, options) =>
-  resolve("settings_general_city", inputs, options);
-export const settings_general_code = (inputs, options) =>
-  resolve("settings_general_code", inputs, options);
-export const settings_general_code_desc = (inputs, options) =>
-  resolve("settings_general_code_desc", inputs, options);
-export const settings_general_color = (inputs, options) =>
-  resolve("settings_general_color", inputs, options);
-export const settings_general_color_desc = (inputs, options) =>
-  resolve("settings_general_color_desc", inputs, options);
-export const settings_general_country_code = (inputs, options) =>
-  resolve("settings_general_country_code", inputs, options);
-export const settings_general_country_name = (inputs, options) =>
-  resolve("settings_general_country_name", inputs, options);
-export const settings_general_currency_desc = (inputs, options) =>
-  resolve("settings_general_currency_desc", inputs, options);
-export const settings_general_date_format = (inputs, options) =>
-  resolve("settings_general_date_format", inputs, options);
-export const settings_general_date_format_desc = (inputs, options) =>
-  resolve("settings_general_date_format_desc", inputs, options);
-export const settings_general_date_full_dmy = (inputs, options) =>
-  resolve("settings_general_date_full_dmy", inputs, options);
-export const settings_general_date_iso = (inputs, options) =>
-  resolve("settings_general_date_iso", inputs, options);
-export const settings_general_date_long_dmy = (inputs, options) =>
-  resolve("settings_general_date_long_dmy", inputs, options);
-export const settings_general_date_long_mdy = (inputs, options) =>
-  resolve("settings_general_date_long_mdy", inputs, options);
-export const settings_general_date_numeric_dmy = (inputs, options) =>
-  resolve("settings_general_date_numeric_dmy", inputs, options);
-export const settings_general_date_numeric_mdy = (inputs, options) =>
-  resolve("settings_general_date_numeric_mdy", inputs, options);
-export const settings_general_date_short_dmy = (inputs, options) =>
-  resolve("settings_general_date_short_dmy", inputs, options);
-export const settings_general_date_short_mdy = (inputs, options) =>
-  resolve("settings_general_date_short_mdy", inputs, options);
-export const settings_general_display_name = (inputs, options) =>
-  resolve("settings_general_display_name", inputs, options);
-export const settings_general_educational_track = (inputs, options) =>
-  resolve("settings_general_educational_track", inputs, options);
-export const settings_general_favicon = (inputs, options) =>
-  resolve("settings_general_favicon", inputs, options);
-export const settings_general_favicon_desc = (inputs, options) =>
-  resolve("settings_general_favicon_desc", inputs, options);
-export const settings_general_format_locale = (inputs, options) =>
-  resolve("settings_general_format_locale", inputs, options);
-export const settings_general_format_locale_arabic = (inputs, options) =>
-  resolve("settings_general_format_locale_arabic", inputs, options);
-export const settings_general_format_locale_arabic_latin_digits = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "settings_general_format_locale_arabic_latin_digits",
-    inputs,
-    options,
-  );
-export const settings_general_format_locale_auto = (inputs, options) =>
-  resolve("settings_general_format_locale_auto", inputs, options);
-export const settings_general_format_locale_desc = (inputs, options) =>
-  resolve("settings_general_format_locale_desc", inputs, options);
-export const settings_general_format_locale_english_uk = (inputs, options) =>
-  resolve("settings_general_format_locale_english_uk", inputs, options);
-export const settings_general_format_locale_english_us = (inputs, options) =>
-  resolve("settings_general_format_locale_english_us", inputs, options);
-export const settings_general_hijri = (inputs, options) =>
-  resolve("settings_general_hijri", inputs, options);
-export const settings_general_hijri_desc = (inputs, options) =>
-  resolve("settings_general_hijri_desc", inputs, options);
-export const settings_general_id = (inputs, options) =>
-  resolve("settings_general_id", inputs, options);
-export const settings_general_id_desc = (inputs, options) =>
-  resolve("settings_general_id_desc", inputs, options);
-export const settings_general_institution_institute = (inputs, options) =>
-  resolve("settings_general_institution_institute", inputs, options);
-export const settings_general_institution_school = (inputs, options) =>
-  resolve("settings_general_institution_school", inputs, options);
-export const settings_general_institution_type = (inputs, options) =>
-  resolve("settings_general_institution_type", inputs, options);
-export const settings_general_institution_university = (inputs, options) =>
-  resolve("settings_general_institution_university", inputs, options);
-export const settings_general_license_number = (inputs, options) =>
-  resolve("settings_general_license_number", inputs, options);
-export const settings_general_locale = (inputs, options) =>
-  resolve("settings_general_locale", inputs, options);
-export const settings_general_locale_desc = (inputs, options) =>
-  resolve("settings_general_locale_desc", inputs, options);
-export const settings_general_ministry_name = (inputs, options) =>
-  resolve("settings_general_ministry_name", inputs, options);
-export const settings_general_name_desc = (inputs, options) =>
-  resolve("settings_general_name_desc", inputs, options);
-export const settings_general_name_placeholder = (inputs, options) =>
-  resolve("settings_general_name_placeholder", inputs, options);
-export const settings_general_organization_size = (inputs, options) =>
-  resolve("settings_general_organization_size", inputs, options);
-export const settings_general_phone = (inputs, options) =>
-  resolve("settings_general_phone", inputs, options);
-export const settings_general_region_name = (inputs, options) =>
-  resolve("settings_general_region_name", inputs, options);
-export const settings_general_remove_btn = (inputs, options) =>
-  resolve("settings_general_remove_btn", inputs, options);
-export const settings_general_remove_desc = (inputs, options) =>
-  resolve("settings_general_remove_desc", inputs, options);
-export const settings_general_save_success = (inputs, options) =>
-  resolve("settings_general_save_success", inputs, options);
-export const settings_general_section_branding = (inputs, options) =>
-  resolve("settings_general_section_branding", inputs, options);
-export const settings_general_section_info = (inputs, options) =>
-  resolve("settings_general_section_info", inputs, options);
-export const settings_general_section_profile = (inputs, options) =>
-  resolve("settings_general_section_profile", inputs, options);
-export const settings_general_section_regional = (inputs, options) =>
-  resolve("settings_general_section_regional", inputs, options);
-export const settings_general_slug = (inputs, options) =>
-  resolve("settings_general_slug", inputs, options);
-export const settings_general_slug_desc = (inputs, options) =>
-  resolve("settings_general_slug_desc", inputs, options);
-export const settings_general_tax_id = (inputs, options) =>
-  resolve("settings_general_tax_id", inputs, options);
-export const settings_general_time_format = (inputs, options) =>
-  resolve("settings_general_time_format", inputs, options);
-export const settings_general_time_format_12_hour = (inputs, options) =>
-  resolve("settings_general_time_format_12_hour", inputs, options);
-export const settings_general_time_format_24_hour = (inputs, options) =>
-  resolve("settings_general_time_format_24_hour", inputs, options);
-export const settings_general_time_format_desc = (inputs, options) =>
-  resolve("settings_general_time_format_desc", inputs, options);
-export const settings_general_time_format_locale = (inputs, options) =>
-  resolve("settings_general_time_format_locale", inputs, options);
-export const settings_general_timezone_desc = (inputs, options) =>
-  resolve("settings_general_timezone_desc", inputs, options);
-export const settings_general_website = (inputs, options) =>
-  resolve("settings_general_website", inputs, options);
-export const settings_language_packs_activate = (inputs, options) =>
-  resolve("settings_language_packs_activate", inputs, options);
-export const settings_language_packs_active = (inputs, options) =>
-  resolve("settings_language_packs_active", inputs, options);
-export const settings_language_packs_export = (inputs, options) =>
-  resolve("settings_language_packs_export", inputs, options);
-export const settings_language_packs_import = (inputs, options) =>
-  resolve("settings_language_packs_import", inputs, options);
-export const settings_language_packs_installed = (inputs, options) =>
-  resolve("settings_language_packs_installed", inputs, options);
-export const settings_language_packs_invalid = (inputs, options) =>
-  resolve("settings_language_packs_invalid", inputs, options);
-export const settings_language_packs_title = (inputs, options) =>
-  resolve("settings_language_packs_title", inputs, options);
-export const settings_modules_cap_auto_alerts_desc = (inputs, options) =>
-  resolve("settings_modules_cap_auto_alerts_desc", inputs, options);
-export const settings_modules_cap_auto_alerts_title = (inputs, options) =>
-  resolve("settings_modules_cap_auto_alerts_title", inputs, options);
-export const settings_modules_cap_auto_reports_desc = (inputs, options) =>
-  resolve("settings_modules_cap_auto_reports_desc", inputs, options);
-export const settings_modules_cap_auto_reports_title = (inputs, options) =>
-  resolve("settings_modules_cap_auto_reports_title", inputs, options);
-export const settings_modules_cap_auto_schedule_desc = (inputs, options) =>
-  resolve("settings_modules_cap_auto_schedule_desc", inputs, options);
-export const settings_modules_cap_auto_schedule_title = (inputs, options) =>
-  resolve("settings_modules_cap_auto_schedule_title", inputs, options);
-export const settings_modules_cap_core_finance_desc = (inputs, options) =>
-  resolve("settings_modules_cap_core_finance_desc", inputs, options);
-export const settings_modules_cap_core_finance_title = (inputs, options) =>
-  resolve("settings_modules_cap_core_finance_title", inputs, options);
-export const settings_modules_cap_core_hr_desc = (inputs, options) =>
-  resolve("settings_modules_cap_core_hr_desc", inputs, options);
-export const settings_modules_cap_core_hr_title = (inputs, options) =>
-  resolve("settings_modules_cap_core_hr_title", inputs, options);
-export const settings_modules_cap_core_records_desc = (inputs, options) =>
-  resolve("settings_modules_cap_core_records_desc", inputs, options);
-export const settings_modules_cap_core_records_title = (inputs, options) =>
-  resolve("settings_modules_cap_core_records_title", inputs, options);
-export const settings_modules_cap_learning_assess_desc = (inputs, options) =>
-  resolve("settings_modules_cap_learning_assess_desc", inputs, options);
-export const settings_modules_cap_learning_assess_title = (inputs, options) =>
-  resolve("settings_modules_cap_learning_assess_title", inputs, options);
-export const settings_modules_cap_learning_courses_desc = (inputs, options) =>
-  resolve("settings_modules_cap_learning_courses_desc", inputs, options);
-export const settings_modules_cap_learning_courses_title = (inputs, options) =>
-  resolve("settings_modules_cap_learning_courses_title", inputs, options);
-export const settings_modules_cap_learning_progress_desc = (inputs, options) =>
-  resolve("settings_modules_cap_learning_progress_desc", inputs, options);
-export const settings_modules_cap_learning_progress_title = (inputs, options) =>
-  resolve("settings_modules_cap_learning_progress_title", inputs, options);
-export const settings_modules_cap_live_attendance_desc = (inputs, options) =>
-  resolve("settings_modules_cap_live_attendance_desc", inputs, options);
-export const settings_modules_cap_live_attendance_title = (inputs, options) =>
-  resolve("settings_modules_cap_live_attendance_title", inputs, options);
-export const settings_modules_cap_live_recordings_desc = (inputs, options) =>
-  resolve("settings_modules_cap_live_recordings_desc", inputs, options);
-export const settings_modules_cap_live_recordings_title = (inputs, options) =>
-  resolve("settings_modules_cap_live_recordings_title", inputs, options);
-export const settings_modules_cap_live_rooms_desc = (inputs, options) =>
-  resolve("settings_modules_cap_live_rooms_desc", inputs, options);
-export const settings_modules_cap_live_rooms_title = (inputs, options) =>
-  resolve("settings_modules_cap_live_rooms_title", inputs, options);
-export const settings_modules_control_subtitle = (inputs, options) =>
-  resolve("settings_modules_control_subtitle", inputs, options);
-export const settings_modules_control_title = (inputs, options) =>
-  resolve("settings_modules_control_title", inputs, options);
-export const settings_modules_desc_autopilot = (inputs, options) =>
-  resolve("settings_modules_desc_autopilot", inputs, options);
-export const settings_modules_desc_core = (inputs, options) =>
-  resolve("settings_modules_desc_core", inputs, options);
-export const settings_modules_desc_default = (inputs, options) =>
-  resolve("settings_modules_desc_default", inputs, options);
-export const settings_modules_desc_learning = (inputs, options) =>
-  resolve("settings_modules_desc_learning", inputs, options);
-export const settings_modules_desc_live = (inputs, options) =>
-  resolve("settings_modules_desc_live", inputs, options);
-export const settings_modules_page_subtitle = (inputs, options) =>
-  resolve("settings_modules_page_subtitle", inputs, options);
-export const settings_modules_page_title = (inputs, options) =>
-  resolve("settings_modules_page_title", inputs, options);
-export const settings_modules_requires_license = (inputs, options) =>
-  resolve("settings_modules_requires_license", inputs, options);
-export const settings_modules_status_active = (inputs, options) =>
-  resolve("settings_modules_status_active", inputs, options);
-export const settings_modules_status_inactive = (inputs, options) =>
-  resolve("settings_modules_status_inactive", inputs, options);
-export const settings_mulverse_backups_description = (inputs, options) =>
-  resolve("settings_mulverse_backups_description", inputs, options);
-export const settings_mulverse_backups_title = (inputs, options) =>
-  resolve("settings_mulverse_backups_title", inputs, options);
-export const settings_mulverse_browse_integrations = (inputs, options) =>
-  resolve("settings_mulverse_browse_integrations", inputs, options);
-export const settings_mulverse_cloud = (inputs, options) =>
-  resolve("settings_mulverse_cloud", inputs, options);
-export const settings_mulverse_coming_soon = (inputs, options) =>
-  resolve("settings_mulverse_coming_soon", inputs, options);
-export const settings_mulverse_database_description = (inputs, options) =>
-  resolve("settings_mulverse_database_description", inputs, options);
-export const settings_mulverse_database_title = (inputs, options) =>
-  resolve("settings_mulverse_database_title", inputs, options);
-export const settings_mulverse_description = (inputs, options) =>
-  resolve("settings_mulverse_description", inputs, options);
-export const settings_mulverse_enabled = (inputs, options) =>
-  resolve("settings_mulverse_enabled", inputs, options);
-export const settings_mulverse_no_products = (inputs, options) =>
-  resolve("settings_mulverse_no_products", inputs, options);
-export const settings_mulverse_orbis_ai = (inputs, options) =>
-  resolve("settings_mulverse_orbis_ai", inputs, options);
-export const settings_mulverse_orbis_mobile = (inputs, options) =>
-  resolve("settings_mulverse_orbis_mobile", inputs, options);
-export const settings_mulverse_products_description = (inputs, options) =>
-  resolve("settings_mulverse_products_description", inputs, options);
-export const settings_mulverse_products_title = (inputs, options) =>
-  resolve("settings_mulverse_products_title", inputs, options);
-export const settings_mulverse_storage_description = (inputs, options) =>
-  resolve("settings_mulverse_storage_description", inputs, options);
-export const settings_mulverse_storage_title = (inputs, options) =>
-  resolve("settings_mulverse_storage_title", inputs, options);
-export const settings_mulverse_title = (inputs, options) =>
-  resolve("settings_mulverse_title", inputs, options);
-export const settings_mulverse_upcoming_description = (inputs, options) =>
-  resolve("settings_mulverse_upcoming_description", inputs, options);
-export const settings_mulverse_upcoming_title = (inputs, options) =>
-  resolve("settings_mulverse_upcoming_title", inputs, options);
-export const settings_nav_academic_calendars = (inputs, options) =>
-  resolve("settings_nav_academic_calendars", inputs, options);
-export const settings_nav_admission = (inputs, options) =>
-  resolve("settings_nav_admission", inputs, options);
-export const settings_nav_approvals = (inputs, options) =>
-  resolve("settings_nav_approvals", inputs, options);
-export const settings_nav_archive = (inputs, options) =>
-  resolve("settings_nav_archive", inputs, options);
-export const settings_nav_assessment_schemes = (inputs, options) =>
-  resolve("settings_nav_assessment_schemes", inputs, options);
-export const settings_nav_calculation_engine = (inputs, options) =>
-  resolve("settings_nav_calculation_engine", inputs, options);
-export const settings_nav_currencies = (inputs, options) =>
-  resolve("settings_nav_currencies", inputs, options);
-export const settings_nav_cycles = (inputs, options) =>
-  resolve("settings_nav_cycles", inputs, options);
-export const settings_nav_database = (inputs, options) =>
-  resolve("settings_nav_database", inputs, options);
-export const settings_nav_discount_templates = (inputs, options) =>
-  resolve("settings_nav_discount_templates", inputs, options);
-export const settings_nav_fee_templates = (inputs, options) =>
-  resolve("settings_nav_fee_templates", inputs, options);
-export const settings_nav_finance_tax = (inputs, options) =>
-  resolve("settings_nav_finance_tax", inputs, options);
-export const settings_nav_general = (inputs, options) =>
-  resolve("settings_nav_general", inputs, options);
-export const settings_nav_import_export = (inputs, options) =>
-  resolve("settings_nav_import_export", inputs, options);
-export const settings_nav_login_rules = (inputs, options) =>
-  resolve("settings_nav_login_rules", inputs, options);
-export const settings_nav_modules = (inputs, options) =>
-  resolve("settings_nav_modules", inputs, options);
-export const settings_nav_orbis_mobile = (inputs, options) =>
-  resolve("settings_nav_orbis_mobile", inputs, options);
-export const settings_nav_periods = (inputs, options) =>
-  resolve("settings_nav_periods", inputs, options);
-export const settings_nav_permissions = (inputs, options) =>
-  resolve("settings_nav_permissions", inputs, options);
-export const settings_nav_rooms = (inputs, options) =>
-  resolve("settings_nav_rooms", inputs, options);
-export const settings_nav_subjects = (inputs, options) =>
-  resolve("settings_nav_subjects", inputs, options);
-export const settings_nav_templates = (inputs, options) =>
-  resolve("settings_nav_templates", inputs, options);
-export const settings_nav_title = (inputs, options) =>
-  resolve("settings_nav_title", inputs, options);
-export const settings_nav_units = (inputs, options) =>
-  resolve("settings_nav_units", inputs, options);
-export const settings_nav_users = (inputs, options) =>
-  resolve("settings_nav_users", inputs, options);
-export const settings_notifications_email = (inputs, options) =>
-  resolve("settings_notifications_email", inputs, options);
-export const settings_notifications_enrollment = (inputs, options) =>
-  resolve("settings_notifications_enrollment", inputs, options);
-export const settings_notifications_finance = (inputs, options) =>
-  resolve("settings_notifications_finance", inputs, options);
-export const settings_notifications_finance_reminders = (inputs, options) =>
-  resolve("settings_notifications_finance_reminders", inputs, options);
-export const settings_notifications_grades = (inputs, options) =>
-  resolve("settings_notifications_grades", inputs, options);
-export const settings_notifications_in_app = (inputs, options) =>
-  resolve("settings_notifications_in_app", inputs, options);
-export const settings_notifications_notify_absence = (inputs, options) =>
-  resolve("settings_notifications_notify_absence", inputs, options);
-export const settings_notifications_notify_grades = (inputs, options) =>
-  resolve("settings_notifications_notify_grades", inputs, options);
-export const settings_notifications_org_title = (inputs, options) =>
-  resolve("settings_notifications_org_title", inputs, options);
-export const settings_notifications_push = (inputs, options) =>
-  resolve("settings_notifications_push", inputs, options);
-export const settings_notifications_system = (inputs, options) =>
-  resolve("settings_notifications_system", inputs, options);
-export const settings_notifications_system_desktop = (inputs, options) =>
-  resolve("settings_notifications_system_desktop", inputs, options);
-export const settings_notifications_system_desktop_description = (
-  inputs,
-  options,
-) =>
-  resolve("settings_notifications_system_desktop_description", inputs, options);
-export const settings_notifications_system_disable = (inputs, options) =>
-  resolve("settings_notifications_system_disable", inputs, options);
-export const settings_notifications_system_disabled = (inputs, options) =>
-  resolve("settings_notifications_system_disabled", inputs, options);
-export const settings_notifications_system_enable = (inputs, options) =>
-  resolve("settings_notifications_system_enable", inputs, options);
-export const settings_notifications_system_enabled = (inputs, options) =>
-  resolve("settings_notifications_system_enabled", inputs, options);
-export const settings_notifications_system_permission_denied = (
-  inputs,
-  options,
-) =>
-  resolve("settings_notifications_system_permission_denied", inputs, options);
-export const settings_orbis_mobile_activate = (inputs, options) =>
-  resolve("settings_orbis_mobile_activate", inputs, options);
-export const settings_orbis_mobile_add_deployment = (inputs, options) =>
-  resolve("settings_orbis_mobile_add_deployment", inputs, options);
-export const settings_orbis_mobile_add_endpoint = (inputs, options) =>
-  resolve("settings_orbis_mobile_add_endpoint", inputs, options);
-export const settings_orbis_mobile_api_artifact_missing = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_artifact_missing", inputs, options);
-export const settings_orbis_mobile_api_browser_open_failed = (
-  inputs,
-  options,
-) => resolve("settings_orbis_mobile_api_browser_open_failed", inputs, options);
-export const settings_orbis_mobile_api_browser_opened = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_browser_opened", inputs, options);
-export const settings_orbis_mobile_api_check_releases = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_check_releases", inputs, options);
-export const settings_orbis_mobile_api_docker_bundle = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_docker_bundle", inputs, options);
-export const settings_orbis_mobile_api_download = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_download", inputs, options);
-export const settings_orbis_mobile_api_download_description = (
-  inputs,
-  options,
-) => resolve("settings_orbis_mobile_api_download_description", inputs, options);
-export const settings_orbis_mobile_api_download_title = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_download_title", inputs, options);
-export const settings_orbis_mobile_api_key = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_key", inputs, options);
-export const settings_orbis_mobile_api_linux_arm64 = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_linux_arm64", inputs, options);
-export const settings_orbis_mobile_api_linux_x64 = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_linux_x64", inputs, options);
-export const settings_orbis_mobile_api_macos_arm64 = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_macos_arm64", inputs, options);
-export const settings_orbis_mobile_api_opening_browser = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_opening_browser", inputs, options);
-export const settings_orbis_mobile_api_release_fetch_failed = (
-  inputs,
-  options,
-) => resolve("settings_orbis_mobile_api_release_fetch_failed", inputs, options);
-export const settings_orbis_mobile_api_release_invalid = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_release_invalid", inputs, options);
-export const settings_orbis_mobile_api_release_manifest_fetch_failed = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "settings_orbis_mobile_api_release_manifest_fetch_failed",
-    inputs,
-    options,
-  );
-export const settings_orbis_mobile_api_release_manifest_missing = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "settings_orbis_mobile_api_release_manifest_missing",
-    inputs,
-    options,
-  );
-export const settings_orbis_mobile_api_release_tag_mismatch = (
-  inputs,
-  options,
-) => resolve("settings_orbis_mobile_api_release_tag_mismatch", inputs, options);
-export const settings_orbis_mobile_api_release_version = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_release_version", inputs, options);
-export const settings_orbis_mobile_api_windows_x64 = (inputs, options) =>
-  resolve("settings_orbis_mobile_api_windows_x64", inputs, options);
-export const settings_orbis_mobile_connect = (inputs, options) =>
-  resolve("settings_orbis_mobile_connect", inputs, options);
-export const settings_orbis_mobile_connect_description = (inputs, options) =>
-  resolve("settings_orbis_mobile_connect_description", inputs, options);
-export const settings_orbis_mobile_deployment_name = (inputs, options) =>
-  resolve("settings_orbis_mobile_deployment_name", inputs, options);
-export const settings_orbis_mobile_deployments_description = (
-  inputs,
-  options,
-) => resolve("settings_orbis_mobile_deployments_description", inputs, options);
-export const settings_orbis_mobile_directory_description = (inputs, options) =>
-  resolve("settings_orbis_mobile_directory_description", inputs, options);
-export const settings_orbis_mobile_directory_step_one = (inputs, options) =>
-  resolve("settings_orbis_mobile_directory_step_one", inputs, options);
-export const settings_orbis_mobile_directory_step_three = (inputs, options) =>
-  resolve("settings_orbis_mobile_directory_step_three", inputs, options);
-export const settings_orbis_mobile_directory_step_two = (inputs, options) =>
-  resolve("settings_orbis_mobile_directory_step_two", inputs, options);
-export const settings_orbis_mobile_disable = (inputs, options) =>
-  resolve("settings_orbis_mobile_disable", inputs, options);
-export const settings_orbis_mobile_disconnect = (inputs, options) =>
-  resolve("settings_orbis_mobile_disconnect", inputs, options);
-export const settings_orbis_mobile_edit_endpoint = (inputs, options) =>
-  resolve("settings_orbis_mobile_edit_endpoint", inputs, options);
-export const settings_orbis_mobile_empty_deployments = (inputs, options) =>
-  resolve("settings_orbis_mobile_empty_deployments", inputs, options);
-export const settings_orbis_mobile_empty_endpoints = (inputs, options) =>
-  resolve("settings_orbis_mobile_empty_endpoints", inputs, options);
-export const settings_orbis_mobile_endpoint_url = (inputs, options) =>
-  resolve("settings_orbis_mobile_endpoint_url", inputs, options);
-export const settings_orbis_mobile_environment = (inputs, options) =>
-  resolve("settings_orbis_mobile_environment", inputs, options);
-export const settings_orbis_mobile_local_endpoint = (inputs, options) =>
-  resolve("settings_orbis_mobile_local_endpoint", inputs, options);
-export const settings_orbis_mobile_network_scope = (inputs, options) =>
-  resolve("settings_orbis_mobile_network_scope", inputs, options);
-export const settings_orbis_mobile_privacy = (inputs, options) =>
-  resolve("settings_orbis_mobile_privacy", inputs, options);
-export const settings_orbis_mobile_public_endpoint = (inputs, options) =>
-  resolve("settings_orbis_mobile_public_endpoint", inputs, options);
-export const settings_orbis_mobile_staff_actions = (inputs, options) =>
-  resolve("settings_orbis_mobile_staff_actions", inputs, options);
-export const settings_orbis_mobile_status_active = (inputs, options) =>
-  resolve("settings_orbis_mobile_status_active", inputs, options);
-export const settings_orbis_mobile_status_disabled = (inputs, options) =>
-  resolve("settings_orbis_mobile_status_disabled", inputs, options);
-export const settings_orbis_mobile_status_pending = (inputs, options) =>
-  resolve("settings_orbis_mobile_status_pending", inputs, options);
-export const settings_orbis_mobile_status_revoked = (inputs, options) =>
-  resolve("settings_orbis_mobile_status_revoked", inputs, options);
-export const settings_orbis_mobile_status_suspended = (inputs, options) =>
-  resolve("settings_orbis_mobile_status_suspended", inputs, options);
-export const settings_orbis_mobile_toast_connected = (inputs, options) =>
-  resolve("settings_orbis_mobile_toast_connected", inputs, options);
-export const settings_orbis_mobile_toast_deployment_created = (
-  inputs,
-  options,
-) => resolve("settings_orbis_mobile_toast_deployment_created", inputs, options);
-export const settings_orbis_mobile_toast_deployment_updated = (
-  inputs,
-  options,
-) => resolve("settings_orbis_mobile_toast_deployment_updated", inputs, options);
-export const settings_orbis_mobile_toast_disconnected = (inputs, options) =>
-  resolve("settings_orbis_mobile_toast_disconnected", inputs, options);
-export const settings_orbis_mobile_toast_endpoint_activated = (
-  inputs,
-  options,
-) => resolve("settings_orbis_mobile_toast_endpoint_activated", inputs, options);
-export const settings_orbis_mobile_toast_endpoint_added = (inputs, options) =>
-  resolve("settings_orbis_mobile_toast_endpoint_added", inputs, options);
-export const settings_orbis_mobile_toast_endpoint_disabled = (
-  inputs,
-  options,
-) => resolve("settings_orbis_mobile_toast_endpoint_disabled", inputs, options);
-export const settings_orbis_mobile_toast_endpoint_updated = (inputs, options) =>
-  resolve("settings_orbis_mobile_toast_endpoint_updated", inputs, options);
-export const settings_periods_add = (inputs, options) =>
-  resolve("settings_periods_add", inputs, options);
-export const settings_permissions_col_permissions = (inputs, options) =>
-  resolve("settings_permissions_col_permissions", inputs, options);
-export const settings_policy_agg_direct = (inputs, options) =>
-  resolve("settings_policy_agg_direct", inputs, options);
-export const settings_policy_agg_hybrid = (inputs, options) =>
-  resolve("settings_policy_agg_hybrid", inputs, options);
-export const settings_policy_agg_sub_periods = (inputs, options) =>
-  resolve("settings_policy_agg_sub_periods", inputs, options);
-export const settings_policy_aggregation_strategy = (inputs, options) =>
-  resolve("settings_policy_aggregation_strategy", inputs, options);
-export const settings_policy_allow_carryover = (inputs, options) =>
-  resolve("settings_policy_allow_carryover", inputs, options);
-export const settings_policy_grace_enabled = (inputs, options) =>
-  resolve("settings_policy_grace_enabled", inputs, options);
-export const settings_policy_grace_max_student = (inputs, options) =>
-  resolve("settings_policy_grace_max_student", inputs, options);
-export const settings_policy_grace_max_subject = (inputs, options) =>
-  resolve("settings_policy_grace_max_subject", inputs, options);
-export const settings_policy_grace_max_subjects = (inputs, options) =>
-  resolve("settings_policy_grace_max_subjects", inputs, options);
-export const settings_policy_grace_min_pct = (inputs, options) =>
-  resolve("settings_policy_grace_min_pct", inputs, options);
-export const settings_policy_max_carryover = (inputs, options) =>
-  resolve("settings_policy_max_carryover", inputs, options);
-export const settings_policy_max_conditional_subjects = (inputs, options) =>
-  resolve("settings_policy_max_conditional_subjects", inputs, options);
-export const settings_policy_max_resit_subjects = (inputs, options) =>
-  resolve("settings_policy_max_resit_subjects", inputs, options);
-export const settings_policy_resit_cap = (inputs, options) =>
-  resolve("settings_policy_resit_cap", inputs, options);
-export const settings_policy_resit_enabled = (inputs, options) =>
-  resolve("settings_policy_resit_enabled", inputs, options);
-export const settings_promo_auto_assess_fees = (inputs, options) =>
-  resolve("settings_promo_auto_assess_fees", inputs, options);
-export const settings_promo_auto_graduate = (inputs, options) =>
-  resolve("settings_promo_auto_graduate", inputs, options);
-export const settings_promo_check_attendance = (inputs, options) =>
-  resolve("settings_promo_check_attendance", inputs, options);
-export const settings_promo_clearance_block = (inputs, options) =>
-  resolve("settings_promo_clearance_block", inputs, options);
-export const settings_promo_clearance_ignore = (inputs, options) =>
-  resolve("settings_promo_clearance_ignore", inputs, options);
-export const settings_promo_clearance_warn = (inputs, options) =>
-  resolve("settings_promo_clearance_warn", inputs, options);
-export const settings_promo_financial_clearance = (inputs, options) =>
-  resolve("settings_promo_financial_clearance", inputs, options);
-export const settings_promo_level_order = (inputs, options) =>
-  resolve("settings_promo_level_order", inputs, options);
-export const settings_promo_level_order_hint = (inputs, options) =>
-  resolve("settings_promo_level_order_hint", inputs, options);
-export const settings_promo_policy_desc = (inputs, options) =>
-  resolve("settings_promo_policy_desc", inputs, options);
-export const settings_promo_policy_title = (inputs, options) =>
-  resolve("settings_promo_policy_title", inputs, options);
-export const settings_registration_save_error = (inputs, options) =>
-  resolve("settings_registration_save_error", inputs, options);
-export const settings_registration_save_success = (inputs, options) =>
-  resolve("settings_registration_save_success", inputs, options);
-export const settings_role_name_ar_placeholder = (inputs, options) =>
-  resolve("settings_role_name_ar_placeholder", inputs, options);
-export const settings_security_confirm_password = (inputs, options) =>
-  resolve("settings_security_confirm_password", inputs, options);
-export const settings_security_new_password = (inputs, options) =>
-  resolve("settings_security_new_password", inputs, options);
-export const settings_security_sessions = (inputs, options) =>
-  resolve("settings_security_sessions", inputs, options);
-export const settings_sidebar_academic_rules = (inputs, options) =>
-  resolve("settings_sidebar_academic_rules", inputs, options);
-export const settings_sidebar_assessment_schemes = (inputs, options) =>
-  resolve("settings_sidebar_assessment_schemes", inputs, options);
-export const settings_sidebar_branches = (inputs, options) =>
-  resolve("settings_sidebar_branches", inputs, options);
-export const settings_sidebar_finance = (inputs, options) =>
-  resolve("settings_sidebar_finance", inputs, options);
-export const settings_sidebar_general = (inputs, options) =>
-  resolve("settings_sidebar_general", inputs, options);
-export const settings_sidebar_operations = (inputs, options) =>
-  resolve("settings_sidebar_operations", inputs, options);
-export const settings_sidebar_organization = (inputs, options) =>
-  resolve("settings_sidebar_organization", inputs, options);
-export const settings_sounds_enabled = (inputs, options) =>
-  resolve("settings_sounds_enabled", inputs, options);
-export const settings_sounds_notifications = (inputs, options) =>
-  resolve("settings_sounds_notifications", inputs, options);
-export const settings_sounds_tasks = (inputs, options) =>
-  resolve("settings_sounds_tasks", inputs, options);
-export const settings_sounds_test = (inputs, options) =>
-  resolve("settings_sounds_test", inputs, options);
-export const settings_sounds_title = (inputs, options) =>
-  resolve("settings_sounds_title", inputs, options);
-export const settings_sounds_toasts = (inputs, options) =>
-  resolve("settings_sounds_toasts", inputs, options);
-export const settings_sounds_updates = (inputs, options) =>
-  resolve("settings_sounds_updates", inputs, options);
-export const settings_sounds_volume = (inputs, options) =>
-  resolve("settings_sounds_volume", inputs, options);
-export const settings_sounds_volume_high = (inputs, options) =>
-  resolve("settings_sounds_volume_high", inputs, options);
-export const settings_sounds_volume_low = (inputs, options) =>
-  resolve("settings_sounds_volume_low", inputs, options);
-export const settings_sounds_volume_medium = (inputs, options) =>
-  resolve("settings_sounds_volume_medium", inputs, options);
-export const settings_static_data_cache_error = (inputs, options) =>
-  resolve("settings_static_data_cache_error", inputs, options);
-export const settings_static_data_cache_status = (inputs, options) =>
-  resolve("settings_static_data_cache_status", inputs, options);
-export const settings_static_data_description = (inputs, options) =>
-  resolve("settings_static_data_description", inputs, options);
-export const settings_static_data_refresh = (inputs, options) =>
-  resolve("settings_static_data_refresh", inputs, options);
-export const settings_static_data_refreshing = (inputs, options) =>
-  resolve("settings_static_data_refreshing", inputs, options);
-export const settings_static_data_title = (inputs, options) =>
-  resolve("settings_static_data_title", inputs, options);
-export const settings_static_data_update_failed = (inputs, options) =>
-  resolve("settings_static_data_update_failed", inputs, options);
-export const settings_static_data_updated = (inputs, options) =>
-  resolve("settings_static_data_updated", inputs, options);
-export const settings_student_sort_admitted_at = (inputs, options) =>
-  resolve("settings_student_sort_admitted_at", inputs, options);
-export const settings_student_sort_ascending = (inputs, options) =>
-  resolve("settings_student_sort_ascending", inputs, options);
-export const settings_student_sort_birth_date = (inputs, options) =>
-  resolve("settings_student_sort_birth_date", inputs, options);
-export const settings_student_sort_created_at = (inputs, options) =>
-  resolve("settings_student_sort_created_at", inputs, options);
-export const settings_student_sort_descending = (inputs, options) =>
-  resolve("settings_student_sort_descending", inputs, options);
-export const settings_student_sort_direction = (inputs, options) =>
-  resolve("settings_student_sort_direction", inputs, options);
-export const settings_student_sort_field = (inputs, options) =>
-  resolve("settings_student_sort_field", inputs, options);
-export const settings_student_sort_gender = (inputs, options) =>
-  resolve("settings_student_sort_gender", inputs, options);
-export const settings_student_sort_name = (inputs, options) =>
-  resolve("settings_student_sort_name", inputs, options);
-export const settings_student_sort_none = (inputs, options) =>
-  resolve("settings_student_sort_none", inputs, options);
-export const settings_student_sort_section = (inputs, options) =>
-  resolve("settings_student_sort_section", inputs, options);
-export const settings_student_sort_status = (inputs, options) =>
-  resolve("settings_student_sort_status", inputs, options);
-export const settings_student_sort_student_number = (inputs, options) =>
-  resolve("settings_student_sort_student_number", inputs, options);
-export const settings_student_sort_tab = (inputs, options) =>
-  resolve("settings_student_sort_tab", inputs, options);
-export const settings_student_sort_then_by = (inputs, options) =>
-  resolve("settings_student_sort_then_by", inputs, options);
-export const settings_student_sort_then_by_second = (inputs, options) =>
-  resolve("settings_student_sort_then_by_second", inputs, options);
-export const settings_student_sort_title = (inputs, options) =>
-  resolve("settings_student_sort_title", inputs, options);
-export const settings_students_prevent_duplicate_full_name = (
-  inputs,
-  options,
-) => resolve("settings_students_prevent_duplicate_full_name", inputs, options);
-export const settings_subjects_search_placeholder_custom = (inputs, options) =>
-  resolve("settings_subjects_search_placeholder_custom", inputs, options);
-export const settings_template_marketplace_empty = (inputs, options) =>
-  resolve("settings_template_marketplace_empty", inputs, options);
-export const settings_template_marketplace_get = (inputs, options) =>
-  resolve("settings_template_marketplace_get", inputs, options);
-export const settings_template_marketplace_import_success = (inputs, options) =>
-  resolve("settings_template_marketplace_import_success", inputs, options);
-export const settings_template_marketplace_loading = (inputs, options) =>
-  resolve("settings_template_marketplace_loading", inputs, options);
-export const settings_template_marketplace_offline = (inputs, options) =>
-  resolve("settings_template_marketplace_offline", inputs, options);
-export const settings_template_marketplace_open = (inputs, options) =>
-  resolve("settings_template_marketplace_open", inputs, options);
-export const settings_template_marketplace_retry = (inputs, options) =>
-  resolve("settings_template_marketplace_retry", inputs, options);
-export const settings_template_marketplace_search = (inputs, options) =>
-  resolve("settings_template_marketplace_search", inputs, options);
-export const settings_template_marketplace_title = (inputs, options) =>
-  resolve("settings_template_marketplace_title", inputs, options);
-export const settings_templates_action_archive = (inputs, options) =>
-  resolve("settings_templates_action_archive", inputs, options);
-export const settings_templates_action_publish = (inputs, options) =>
-  resolve("settings_templates_action_publish", inputs, options);
-export const settings_templates_action_set_default = (inputs, options) =>
-  resolve("settings_templates_action_set_default", inputs, options);
-export const settings_templates_archive_success = (inputs, options) =>
-  resolve("settings_templates_archive_success", inputs, options);
-export const settings_templates_create_btn = (inputs, options) =>
-  resolve("settings_templates_create_btn", inputs, options);
-export const settings_templates_default_badge = (inputs, options) =>
-  resolve("settings_templates_default_badge", inputs, options);
-export const settings_templates_empty = (inputs, options) =>
-  resolve("settings_templates_empty", inputs, options);
-export const settings_templates_empty_desc = (inputs, options) =>
-  resolve("settings_templates_empty_desc", inputs, options);
-export const settings_templates_filter_doc_all = (inputs, options) =>
-  resolve("settings_templates_filter_doc_all", inputs, options);
-export const settings_templates_filter_entity_all = (inputs, options) =>
-  resolve("settings_templates_filter_entity_all", inputs, options);
-export const settings_templates_load_error = (inputs, options) =>
-  resolve("settings_templates_load_error", inputs, options);
-export const settings_templates_no_description = (inputs, options) =>
-  resolve("settings_templates_no_description", inputs, options);
-export const settings_templates_publish_success = (inputs, options) =>
-  resolve("settings_templates_publish_success", inputs, options);
-export const settings_templates_restore_success = (inputs, options) =>
-  resolve("settings_templates_restore_success", inputs, options);
-export const settings_templates_search_placeholder = (inputs, options) =>
-  resolve("settings_templates_search_placeholder", inputs, options);
-export const settings_templates_set_default_success = (inputs, options) =>
-  resolve("settings_templates_set_default_success", inputs, options);
-export const settings_trash_empty_desc = (inputs, options) =>
-  resolve("settings_trash_empty_desc", inputs, options);
-export const settings_trash_empty_title = (inputs, options) =>
-  resolve("settings_trash_empty_title", inputs, options);
-export const settings_trash_restore_action = (inputs, options) =>
-  resolve("settings_trash_restore_action", inputs, options);
-export const settings_trash_restore_error = (inputs, options) =>
-  resolve("settings_trash_restore_error", inputs, options);
-export const settings_trash_restore_success = (inputs, options) =>
-  resolve("settings_trash_restore_success", inputs, options);
-export const settings_trash_tab_documents = (inputs, options) =>
-  resolve("settings_trash_tab_documents", inputs, options);
-export const settings_trash_tab_employees = (inputs, options) =>
-  resolve("settings_trash_tab_employees", inputs, options);
-export const settings_trash_tab_sections = (inputs, options) =>
-  resolve("settings_trash_tab_sections", inputs, options);
-export const settings_trash_tab_students = (inputs, options) =>
-  resolve("settings_trash_tab_students", inputs, options);
-export const settings_ui_add_subunit = (inputs, options) =>
-  resolve("settings_ui_add_subunit", inputs, options);
-export const settings_ui_adjust_search_filters = (inputs, options) =>
-  resolve("settings_ui_adjust_search_filters", inputs, options);
-export const settings_ui_always_available = (inputs, options) =>
-  resolve("settings_ui_always_available", inputs, options);
-export const settings_ui_approval_admission = (inputs, options) =>
-  resolve("settings_ui_approval_admission", inputs, options);
-export const settings_ui_approval_capacity_override = (inputs, options) =>
-  resolve("settings_ui_approval_capacity_override", inputs, options);
-export const settings_ui_approval_discount_override = (inputs, options) =>
-  resolve("settings_ui_approval_discount_override", inputs, options);
-export const settings_ui_approval_late_enrollment = (inputs, options) =>
-  resolve("settings_ui_approval_late_enrollment", inputs, options);
-export const settings_ui_approval_locked_grade_change = (inputs, options) =>
-  resolve("settings_ui_approval_locked_grade_change", inputs, options);
-export const settings_ui_approval_prerequisite_bypass = (inputs, options) =>
-  resolve("settings_ui_approval_prerequisite_bypass", inputs, options);
-export const settings_ui_approval_unknown_type = (inputs, options) =>
-  resolve("settings_ui_approval_unknown_type", inputs, options);
-export const settings_ui_archive_actions = (inputs, options) =>
-  resolve("settings_ui_archive_actions", inputs, options);
-export const settings_ui_archive_archive_file_error = (inputs, options) =>
-  resolve("settings_ui_archive_archive_file_error", inputs, options);
-export const settings_ui_archive_audio_recordings = (inputs, options) =>
-  resolve("settings_ui_archive_audio_recordings", inputs, options);
-export const settings_ui_archive_bulk_delete_error = (inputs, options) =>
-  resolve("settings_ui_archive_bulk_delete_error", inputs, options);
-export const settings_ui_archive_category = (inputs, options) =>
-  resolve("settings_ui_archive_category", inputs, options);
-export const settings_ui_archive_clear_selection = (inputs, options) =>
-  resolve("settings_ui_archive_clear_selection", inputs, options);
-export const settings_ui_archive_create_folder = (inputs, options) =>
-  resolve("settings_ui_archive_create_folder", inputs, options);
-export const settings_ui_archive_delete_all = (inputs, options) =>
-  resolve("settings_ui_archive_delete_all", inputs, options);
-export const settings_ui_archive_delete_file_error = (inputs, options) =>
-  resolve("settings_ui_archive_delete_file_error", inputs, options);
-export const settings_ui_archive_delete_files_description = (inputs, options) =>
-  resolve("settings_ui_archive_delete_files_description", inputs, options);
-export const settings_ui_archive_delete_files_title = (inputs, options) =>
-  resolve("settings_ui_archive_delete_files_title", inputs, options);
-export const settings_ui_archive_delete_folder = (inputs, options) =>
-  resolve("settings_ui_archive_delete_folder", inputs, options);
-export const settings_ui_archive_delete_folder_description = (
-  inputs,
-  options,
-) => resolve("settings_ui_archive_delete_folder_description", inputs, options);
-export const settings_ui_archive_delete_folder_error = (inputs, options) =>
-  resolve("settings_ui_archive_delete_folder_error", inputs, options);
-export const settings_ui_archive_delete_folder_title = (inputs, options) =>
-  resolve("settings_ui_archive_delete_folder_title", inputs, options);
-export const settings_ui_archive_delete_selected = (inputs, options) =>
-  resolve("settings_ui_archive_delete_selected", inputs, options);
-export const settings_ui_archive_document_archived = (inputs, options) =>
-  resolve("settings_ui_archive_document_archived", inputs, options);
-export const settings_ui_archive_document_trashed = (inputs, options) =>
-  resolve("settings_ui_archive_document_trashed", inputs, options);
-export const settings_ui_archive_documents_count = (inputs, options) =>
-  resolve("settings_ui_archive_documents_count", inputs, options);
-export const settings_ui_archive_download_error = (inputs, options) =>
-  resolve("settings_ui_archive_download_error", inputs, options);
-export const settings_ui_archive_empty_description = (inputs, options) =>
-  resolve("settings_ui_archive_empty_description", inputs, options);
-export const settings_ui_archive_explorer = (inputs, options) =>
-  resolve("settings_ui_archive_explorer", inputs, options);
-export const settings_ui_archive_file_name = (inputs, options) =>
-  resolve("settings_ui_archive_file_name", inputs, options);
-export const settings_ui_archive_files_deleted = (inputs, options) =>
-  resolve("settings_ui_archive_files_deleted", inputs, options);
-export const settings_ui_archive_files_uploaded = (inputs, options) =>
-  resolve("settings_ui_archive_files_uploaded", inputs, options);
-export const settings_ui_archive_filter_search = (inputs, options) =>
-  resolve("settings_ui_archive_filter_search", inputs, options);
-export const settings_ui_archive_filters = (inputs, options) =>
-  resolve("settings_ui_archive_filters", inputs, options);
-export const settings_ui_archive_folder_deleted = (inputs, options) =>
-  resolve("settings_ui_archive_folder_deleted", inputs, options);
-export const settings_ui_archive_folder_empty = (inputs, options) =>
-  resolve("settings_ui_archive_folder_empty", inputs, options);
-export const settings_ui_archive_folders_count = (inputs, options) =>
-  resolve("settings_ui_archive_folders_count", inputs, options);
-export const settings_ui_archive_grid_view = (inputs, options) =>
-  resolve("settings_ui_archive_grid_view", inputs, options);
-export const settings_ui_archive_images = (inputs, options) =>
-  resolve("settings_ui_archive_images", inputs, options);
-export const settings_ui_archive_list_view = (inputs, options) =>
-  resolve("settings_ui_archive_list_view", inputs, options);
-export const settings_ui_archive_manual_reason = (inputs, options) =>
-  resolve("settings_ui_archive_manual_reason", inputs, options);
-export const settings_ui_archive_move_to_trash = (inputs, options) =>
-  resolve("settings_ui_archive_move_to_trash", inputs, options);
-export const settings_ui_archive_new_folder = (inputs, options) =>
-  resolve("settings_ui_archive_new_folder", inputs, options);
-export const settings_ui_archive_no_matching_filters = (inputs, options) =>
-  resolve("settings_ui_archive_no_matching_filters", inputs, options);
-export const settings_ui_archive_pdf_documents = (inputs, options) =>
-  resolve("settings_ui_archive_pdf_documents", inputs, options);
-export const settings_ui_archive_search_placeholder = (inputs, options) =>
-  resolve("settings_ui_archive_search_placeholder", inputs, options);
-export const settings_ui_archive_selected_items = (inputs, options) =>
-  resolve("settings_ui_archive_selected_items", inputs, options);
-export const settings_ui_archive_size = (inputs, options) =>
-  resolve("settings_ui_archive_size", inputs, options);
-export const settings_ui_archive_trash_description = (inputs, options) =>
-  resolve("settings_ui_archive_trash_description", inputs, options);
-export const settings_ui_archive_trash_title = (inputs, options) =>
-  resolve("settings_ui_archive_trash_title", inputs, options);
-export const settings_ui_archive_upload_date = (inputs, options) =>
-  resolve("settings_ui_archive_upload_date", inputs, options);
-export const settings_ui_archive_upload_error = (inputs, options) =>
-  resolve("settings_ui_archive_upload_error", inputs, options);
-export const settings_ui_archive_upload_fail_count = (inputs, options) =>
-  resolve("settings_ui_archive_upload_fail_count", inputs, options);
-export const settings_ui_archive_upload_files = (inputs, options) =>
-  resolve("settings_ui_archive_upload_files", inputs, options);
-export const settings_ui_archive_upload_progress = (inputs, options) =>
-  resolve("settings_ui_archive_upload_progress", inputs, options);
-export const settings_ui_archive_videos = (inputs, options) =>
-  resolve("settings_ui_archive_videos", inputs, options);
-export const settings_ui_assessment_component = (inputs, options) =>
-  resolve("settings_ui_assessment_component", inputs, options);
-export const settings_ui_assessment_component_add = (inputs, options) =>
-  resolve("settings_ui_assessment_component_add", inputs, options);
-export const settings_ui_assessment_component_added = (inputs, options) =>
-  resolve("settings_ui_assessment_component_added", inputs, options);
-export const settings_ui_assessment_component_deleted = (inputs, options) =>
-  resolve("settings_ui_assessment_component_deleted", inputs, options);
-export const settings_ui_assessment_component_example = (inputs, options) =>
-  resolve("settings_ui_assessment_component_example", inputs, options);
-export const settings_ui_assessment_component_name_ar = (inputs, options) =>
-  resolve("settings_ui_assessment_component_name_ar", inputs, options);
-export const settings_ui_assessment_component_name_en = (inputs, options) =>
-  resolve("settings_ui_assessment_component_name_en", inputs, options);
-export const settings_ui_assessment_component_updated = (inputs, options) =>
-  resolve("settings_ui_assessment_component_updated", inputs, options);
-export const settings_ui_assessment_components_empty = (inputs, options) =>
-  resolve("settings_ui_assessment_components_empty", inputs, options);
-export const settings_ui_assessment_max_score = (inputs, options) =>
-  resolve("settings_ui_assessment_max_score", inputs, options);
-export const settings_ui_assessment_passing_score = (inputs, options) =>
-  resolve("settings_ui_assessment_passing_score", inputs, options);
-export const settings_ui_assessment_scheme_add = (inputs, options) =>
-  resolve("settings_ui_assessment_scheme_add", inputs, options);
-export const settings_ui_assessment_scheme_create_title = (inputs, options) =>
-  resolve("settings_ui_assessment_scheme_create_title", inputs, options);
-export const settings_ui_assessment_scheme_created = (inputs, options) =>
-  resolve("settings_ui_assessment_scheme_created", inputs, options);
-export const settings_ui_assessment_scheme_delete = (inputs, options) =>
-  resolve("settings_ui_assessment_scheme_delete", inputs, options);
-export const settings_ui_assessment_scheme_deleted = (inputs, options) =>
-  resolve("settings_ui_assessment_scheme_deleted", inputs, options);
-export const settings_ui_assessment_scheme_description_example = (
-  inputs,
-  options,
-) =>
-  resolve("settings_ui_assessment_scheme_description_example", inputs, options);
-export const settings_ui_assessment_scheme_description_optional = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "settings_ui_assessment_scheme_description_optional",
-    inputs,
-    options,
-  );
-export const settings_ui_assessment_scheme_example = (inputs, options) =>
-  resolve("settings_ui_assessment_scheme_example", inputs, options);
-export const settings_ui_assessment_scheme_name_ar = (inputs, options) =>
-  resolve("settings_ui_assessment_scheme_name_ar", inputs, options);
-export const settings_ui_assessment_scheme_name_en = (inputs, options) =>
-  resolve("settings_ui_assessment_scheme_name_en", inputs, options);
-export const settings_ui_assessment_schemes_available = (inputs, options) =>
-  resolve("settings_ui_assessment_schemes_available", inputs, options);
-export const settings_ui_assessment_schemes_empty = (inputs, options) =>
-  resolve("settings_ui_assessment_schemes_empty", inputs, options);
-export const settings_ui_assessment_schemes_load_error = (inputs, options) =>
-  resolve("settings_ui_assessment_schemes_load_error", inputs, options);
-export const settings_ui_assessment_schemes_title = (inputs, options) =>
-  resolve("settings_ui_assessment_schemes_title", inputs, options);
-export const settings_ui_assessment_select_scheme = (inputs, options) =>
-  resolve("settings_ui_assessment_select_scheme", inputs, options);
-export const settings_ui_assessment_total_weight = (inputs, options) =>
-  resolve("settings_ui_assessment_total_weight", inputs, options);
-export const settings_ui_assessment_type = (inputs, options) =>
-  resolve("settings_ui_assessment_type", inputs, options);
-export const settings_ui_assessment_type_exam = (inputs, options) =>
-  resolve("settings_ui_assessment_type_exam", inputs, options);
-export const settings_ui_assessment_type_homework = (inputs, options) =>
-  resolve("settings_ui_assessment_type_homework", inputs, options);
-export const settings_ui_assessment_type_participation = (inputs, options) =>
-  resolve("settings_ui_assessment_type_participation", inputs, options);
-export const settings_ui_assessment_type_practical = (inputs, options) =>
-  resolve("settings_ui_assessment_type_practical", inputs, options);
-export const settings_ui_assessment_type_project = (inputs, options) =>
-  resolve("settings_ui_assessment_type_project", inputs, options);
-export const settings_ui_assessment_type_quiz = (inputs, options) =>
-  resolve("settings_ui_assessment_type_quiz", inputs, options);
-export const settings_ui_assessment_weight = (inputs, options) =>
-  resolve("settings_ui_assessment_weight", inputs, options);
-export const settings_ui_assessment_weight_percent = (inputs, options) =>
-  resolve("settings_ui_assessment_weight_percent", inputs, options);
-export const settings_ui_assessment_weight_remaining = (inputs, options) =>
-  resolve("settings_ui_assessment_weight_remaining", inputs, options);
-export const settings_ui_audit_action = (inputs, options) =>
-  resolve("settings_ui_audit_action", inputs, options);
-export const settings_ui_audit_entity_id = (inputs, options) =>
-  resolve("settings_ui_audit_entity_id", inputs, options);
-export const settings_ui_audit_entity_type = (inputs, options) =>
-  resolve("settings_ui_audit_entity_type", inputs, options);
-export const settings_ui_audit_ip_address = (inputs, options) =>
-  resolve("settings_ui_audit_ip_address", inputs, options);
-export const settings_ui_audit_metadata = (inputs, options) =>
-  resolve("settings_ui_audit_metadata", inputs, options);
-export const settings_ui_audit_target_entity = (inputs, options) =>
-  resolve("settings_ui_audit_target_entity", inputs, options);
-export const settings_ui_audit_user = (inputs, options) =>
-  resolve("settings_ui_audit_user", inputs, options);
-export const settings_ui_auth_load_error = (inputs, options) =>
-  resolve("settings_ui_auth_load_error", inputs, options);
-export const settings_ui_branch_active_count = (inputs, options) =>
-  resolve("settings_ui_branch_active_count", inputs, options);
-export const settings_ui_branch_creation_approval = (inputs, options) =>
-  resolve("settings_ui_branch_creation_approval", inputs, options);
-export const settings_ui_branch_creation_approval_hint = (inputs, options) =>
-  resolve("settings_ui_branch_creation_approval_hint", inputs, options);
-export const settings_ui_branch_data_scope = (inputs, options) =>
-  resolve("settings_ui_branch_data_scope", inputs, options);
-export const settings_ui_branch_default = (inputs, options) =>
-  resolve("settings_ui_branch_default", inputs, options);
-export const settings_ui_branch_disable_shared_scope_hint = (inputs, options) =>
-  resolve("settings_ui_branch_disable_shared_scope_hint", inputs, options);
-export const settings_ui_branch_enable_management = (inputs, options) =>
-  resolve("settings_ui_branch_enable_management", inputs, options);
-export const settings_ui_branch_management_description = (inputs, options) =>
-  resolve("settings_ui_branch_management_description", inputs, options);
-export const settings_ui_branch_management_title = (inputs, options) =>
-  resolve("settings_ui_branch_management_title", inputs, options);
-export const settings_ui_branch_max_count = (inputs, options) =>
-  resolve("settings_ui_branch_max_count", inputs, options);
-export const settings_ui_branch_max_count_hint = (inputs, options) =>
-  resolve("settings_ui_branch_max_count_hint", inputs, options);
-export const settings_ui_branch_name_example = (inputs, options) =>
-  resolve("settings_ui_branch_name_example", inputs, options);
-export const settings_ui_branch_none_default = (inputs, options) =>
-  resolve("settings_ui_branch_none_default", inputs, options);
-export const settings_ui_branch_scope_isolated = (inputs, options) =>
-  resolve("settings_ui_branch_scope_isolated", inputs, options);
-export const settings_ui_branch_scope_shared = (inputs, options) =>
-  resolve("settings_ui_branch_scope_shared", inputs, options);
-export const settings_ui_branch_selection_required = (inputs, options) =>
-  resolve("settings_ui_branch_selection_required", inputs, options);
-export const settings_ui_branch_selection_required_hint = (inputs, options) =>
-  resolve("settings_ui_branch_selection_required_hint", inputs, options);
-export const settings_ui_copy_suffix = (inputs, options) =>
-  resolve("settings_ui_copy_suffix", inputs, options);
-export const settings_ui_currency_arabic_name_example = (inputs, options) =>
-  resolve("settings_ui_currency_arabic_name_example", inputs, options);
-export const settings_ui_currency_decimal_places = (inputs, options) =>
-  resolve("settings_ui_currency_decimal_places", inputs, options);
-export const settings_ui_currency_english_name = (inputs, options) =>
-  resolve("settings_ui_currency_english_name", inputs, options);
-export const settings_ui_currency_english_name_example = (inputs, options) =>
-  resolve("settings_ui_currency_english_name_example", inputs, options);
-export const settings_ui_currency_search_by_name_or_code = (inputs, options) =>
-  resolve("settings_ui_currency_search_by_name_or_code", inputs, options);
-export const settings_ui_currency_search_placeholder = (inputs, options) =>
-  resolve("settings_ui_currency_search_placeholder", inputs, options);
-export const settings_ui_currency_select_placeholder = (inputs, options) =>
-  resolve("settings_ui_currency_select_placeholder", inputs, options);
-export const settings_ui_currency_set_as_base_description = (inputs, options) =>
-  resolve("settings_ui_currency_set_as_base_description", inputs, options);
-export const settings_ui_currency_symbol_position = (inputs, options) =>
-  resolve("settings_ui_currency_symbol_position", inputs, options);
-export const settings_ui_database_sqlite_embedded = (inputs, options) =>
-  resolve("settings_ui_database_sqlite_embedded", inputs, options);
-export const settings_ui_date_format_search_placeholder = (inputs, options) =>
-  resolve("settings_ui_date_format_search_placeholder", inputs, options);
-export const settings_ui_delete_org_unit_confirm = (inputs, options) =>
-  resolve("settings_ui_delete_org_unit_confirm", inputs, options);
-export const settings_ui_delivery_channel_integrations_hint = (
-  inputs,
-  options,
-) => resolve("settings_ui_delivery_channel_integrations_hint", inputs, options);
-export const settings_ui_delivery_channel_not_enabled = (inputs, options) =>
-  resolve("settings_ui_delivery_channel_not_enabled", inputs, options);
-export const settings_ui_delivery_email_description = (inputs, options) =>
-  resolve("settings_ui_delivery_email_description", inputs, options);
-export const settings_ui_delivery_email_name = (inputs, options) =>
-  resolve("settings_ui_delivery_email_name", inputs, options);
-export const settings_ui_delivery_manual_description = (inputs, options) =>
-  resolve("settings_ui_delivery_manual_description", inputs, options);
-export const settings_ui_delivery_manual_name = (inputs, options) =>
-  resolve("settings_ui_delivery_manual_name", inputs, options);
-export const settings_ui_delivery_send_to = (inputs, options) =>
-  resolve("settings_ui_delivery_send_to", inputs, options);
-export const settings_ui_delivery_sms_description = (inputs, options) =>
-  resolve("settings_ui_delivery_sms_description", inputs, options);
-export const settings_ui_delivery_sms_name = (inputs, options) =>
-  resolve("settings_ui_delivery_sms_name", inputs, options);
-export const settings_ui_delivery_whatsapp_description = (inputs, options) =>
-  resolve("settings_ui_delivery_whatsapp_description", inputs, options);
-export const settings_ui_delivery_whatsapp_name = (inputs, options) =>
-  resolve("settings_ui_delivery_whatsapp_name", inputs, options);
-export const settings_ui_discount_source_manual = (inputs, options) =>
-  resolve("settings_ui_discount_source_manual", inputs, options);
-export const settings_ui_discount_source_scholarship = (inputs, options) =>
-  resolve("settings_ui_discount_source_scholarship", inputs, options);
-export const settings_ui_discount_template_delete_error = (inputs, options) =>
-  resolve("settings_ui_discount_template_delete_error", inputs, options);
-export const settings_ui_discount_type_fixed = (inputs, options) =>
-  resolve("settings_ui_discount_type_fixed", inputs, options);
-export const settings_ui_discount_type_percentage = (inputs, options) =>
-  resolve("settings_ui_discount_type_percentage", inputs, options);
-export const settings_ui_document_requirement_example = (inputs, options) =>
-  resolve("settings_ui_document_requirement_example", inputs, options);
-export const settings_ui_email_example = (inputs, options) =>
-  resolve("settings_ui_email_example", inputs, options);
-export const settings_ui_email_integration_required = (inputs, options) =>
-  resolve("settings_ui_email_integration_required", inputs, options);
-export const settings_ui_employee_account_link_description = (
-  inputs,
-  options,
-) => resolve("settings_ui_employee_account_link_description", inputs, options);
-export const settings_ui_employee_already_has_account = (inputs, options) =>
-  resolve("settings_ui_employee_already_has_account", inputs, options);
-export const settings_ui_integration_connected = (inputs, options) =>
-  resolve("settings_ui_integration_connected", inputs, options);
-export const settings_ui_notification_attendance_description = (
-  inputs,
-  options,
-) =>
-  resolve("settings_ui_notification_attendance_description", inputs, options);
-export const settings_ui_notification_behavior_description = (
-  inputs,
-  options,
-) => resolve("settings_ui_notification_behavior_description", inputs, options);
-export const settings_ui_notification_default_providers = (inputs, options) =>
-  resolve("settings_ui_notification_default_providers", inputs, options);
-export const settings_ui_notification_enrollment_description = (
-  inputs,
-  options,
-) =>
-  resolve("settings_ui_notification_enrollment_description", inputs, options);
-export const settings_ui_notification_finance_description = (inputs, options) =>
-  resolve("settings_ui_notification_finance_description", inputs, options);
-export const settings_ui_notification_grades_description = (inputs, options) =>
-  resolve("settings_ui_notification_grades_description", inputs, options);
-export const settings_ui_notification_no_default = (inputs, options) =>
-  resolve("settings_ui_notification_no_default", inputs, options);
-export const settings_ui_notification_system_description = (inputs, options) =>
-  resolve("settings_ui_notification_system_description", inputs, options);
-export const settings_ui_org_unit_delete_success = (inputs, options) =>
-  resolve("settings_ui_org_unit_delete_success", inputs, options);
-export const settings_ui_organization_arabic_name = (inputs, options) =>
-  resolve("settings_ui_organization_arabic_name", inputs, options);
-export const settings_ui_organization_delete_unavailable = (inputs, options) =>
-  resolve("settings_ui_organization_delete_unavailable", inputs, options);
-export const settings_ui_period_close_confirm = (inputs, options) =>
-  resolve("settings_ui_period_close_confirm", inputs, options);
-export const settings_ui_period_open_confirm = (inputs, options) =>
-  resolve("settings_ui_period_open_confirm", inputs, options);
-export const settings_ui_role_custom_description = (inputs, options) =>
-  resolve("settings_ui_role_custom_description", inputs, options);
-export const settings_ui_role_delete_confirm = (inputs, options) =>
-  resolve("settings_ui_role_delete_confirm", inputs, options);
-export const settings_ui_role_system_description = (inputs, options) =>
-  resolve("settings_ui_role_system_description", inputs, options);
-export const settings_ui_room_floor = (inputs, options) =>
-  resolve("settings_ui_room_floor", inputs, options);
-export const settings_ui_session_terminate_confirm = (inputs, options) =>
-  resolve("settings_ui_session_terminate_confirm", inputs, options);
-export const settings_ui_sms_gateway_required = (inputs, options) =>
-  resolve("settings_ui_sms_gateway_required", inputs, options);
-export const settings_ui_student_account_link_description = (inputs, options) =>
-  resolve("settings_ui_student_account_link_description", inputs, options);
-export const settings_ui_student_already_has_account = (inputs, options) =>
-  resolve("settings_ui_student_already_has_account", inputs, options);
-export const settings_ui_student_number_digits_example = (inputs, options) =>
-  resolve("settings_ui_student_number_digits_example", inputs, options);
-export const settings_ui_student_number_prefix_example = (inputs, options) =>
-  resolve("settings_ui_student_number_prefix_example", inputs, options);
-export const settings_ui_system = (inputs, options) =>
-  resolve("settings_ui_system", inputs, options);
-export const settings_ui_system_account_email = (inputs, options) =>
-  resolve("settings_ui_system_account_email", inputs, options);
-export const settings_ui_unit_type_building = (inputs, options) =>
-  resolve("settings_ui_unit_type_building", inputs, options);
-export const settings_ui_unit_type_campus = (inputs, options) =>
-  resolve("settings_ui_unit_type_campus", inputs, options);
-export const settings_ui_unit_type_department = (inputs, options) =>
-  resolve("settings_ui_unit_type_department", inputs, options);
-export const settings_ui_unit_type_division = (inputs, options) =>
-  resolve("settings_ui_unit_type_division", inputs, options);
-export const settings_ui_unit_type_faculty = (inputs, options) =>
-  resolve("settings_ui_unit_type_faculty", inputs, options);
-export const settings_ui_unit_type_office = (inputs, options) =>
-  resolve("settings_ui_unit_type_office", inputs, options);
-export const settings_ui_unit_type_program = (inputs, options) =>
-  resolve("settings_ui_unit_type_program", inputs, options);
-export const settings_ui_unit_type_room = (inputs, options) =>
-  resolve("settings_ui_unit_type_room", inputs, options);
-export const settings_ui_unit_type_stage = (inputs, options) =>
-  resolve("settings_ui_unit_type_stage", inputs, options);
-export const settings_ui_unit_type_unit = (inputs, options) =>
-  resolve("settings_ui_unit_type_unit", inputs, options);
-export const settings_ui_units_empty_description = (inputs, options) =>
-  resolve("settings_ui_units_empty_description", inputs, options);
-export const settings_ui_units_empty_title = (inputs, options) =>
-  resolve("settings_ui_units_empty_title", inputs, options);
-export const settings_ui_units_load_error = (inputs, options) =>
-  resolve("settings_ui_units_load_error", inputs, options);
-export const settings_ui_units_no_search_results = (inputs, options) =>
-  resolve("settings_ui_units_no_search_results", inputs, options);
-export const settings_ui_unlimited = (inputs, options) =>
-  resolve("settings_ui_unlimited", inputs, options);
-export const settings_ui_user_account_provisioned = (inputs, options) =>
-  resolve("settings_ui_user_account_provisioned", inputs, options);
-export const settings_ui_user_delete_confirm = (inputs, options) =>
-  resolve("settings_ui_user_delete_confirm", inputs, options);
-export const settings_ui_user_deleted = (inputs, options) =>
-  resolve("settings_ui_user_deleted", inputs, options);
-export const settings_ui_user_name_arabic_example = (inputs, options) =>
-  resolve("settings_ui_user_name_arabic_example", inputs, options);
-export const settings_ui_user_name_english_example = (inputs, options) =>
-  resolve("settings_ui_user_name_english_example", inputs, options);
-export const settings_ui_username_example = (inputs, options) =>
-  resolve("settings_ui_username_example", inputs, options);
-export const settings_ui_username_min_length_error = (inputs, options) =>
-  resolve("settings_ui_username_min_length_error", inputs, options);
-export const settings_ui_whatsapp_integration_required = (inputs, options) =>
-  resolve("settings_ui_whatsapp_integration_required", inputs, options);
-export const settings_units_add = (inputs, options) =>
-  resolve("settings_units_add", inputs, options);
-export const settings_units_collapse_all = (inputs, options) =>
-  resolve("settings_units_collapse_all", inputs, options);
-export const settings_units_column_actions = (inputs, options) =>
-  resolve("settings_units_column_actions", inputs, options);
-export const settings_units_column_capacity = (inputs, options) =>
-  resolve("settings_units_column_capacity", inputs, options);
-export const settings_units_column_code = (inputs, options) =>
-  resolve("settings_units_column_code", inputs, options);
-export const settings_units_column_location = (inputs, options) =>
-  resolve("settings_units_column_location", inputs, options);
-export const settings_units_column_name = (inputs, options) =>
-  resolve("settings_units_column_name", inputs, options);
-export const settings_units_column_type = (inputs, options) =>
-  resolve("settings_units_column_type", inputs, options);
-export const settings_units_expand_all = (inputs, options) =>
-  resolve("settings_units_expand_all", inputs, options);
-export const settings_units_flat_list = (inputs, options) =>
-  resolve("settings_units_flat_list", inputs, options);
-export const settings_units_hierarchy = (inputs, options) =>
-  resolve("settings_units_hierarchy", inputs, options);
-export const settings_units_primary_campus = (inputs, options) =>
-  resolve("settings_units_primary_campus", inputs, options);
-export const settings_units_search_placeholder = (inputs, options) =>
-  resolve("settings_units_search_placeholder", inputs, options);
-export const settings_unsaved_changes = (inputs, options) =>
-  resolve("settings_unsaved_changes", inputs, options);
-export const settings_user_active_sessions_count = (inputs, options) =>
-  resolve("settings_user_active_sessions_count", inputs, options);
-export const settings_user_detail_activate_confirm = (inputs, options) =>
-  resolve("settings_user_detail_activate_confirm", inputs, options);
-export const settings_user_detail_activate_success = (inputs, options) =>
-  resolve("settings_user_detail_activate_success", inputs, options);
-export const settings_user_detail_btn_delete = (inputs, options) =>
-  resolve("settings_user_detail_btn_delete", inputs, options);
-export const settings_user_detail_btn_reset_pass = (inputs, options) =>
-  resolve("settings_user_detail_btn_reset_pass", inputs, options);
-export const settings_user_detail_deactivate_confirm = (inputs, options) =>
-  resolve("settings_user_detail_deactivate_confirm", inputs, options);
-export const settings_user_detail_deactivate_success = (inputs, options) =>
-  resolve("settings_user_detail_deactivate_success", inputs, options);
-export const settings_user_detail_deleted = (inputs, options) =>
-  resolve("settings_user_detail_deleted", inputs, options);
-export const settings_user_detail_no_sessions = (inputs, options) =>
-  resolve("settings_user_detail_no_sessions", inputs, options);
-export const settings_user_detail_notify_email = (inputs, options) =>
-  resolve("settings_user_detail_notify_email", inputs, options);
-export const settings_user_detail_notify_push = (inputs, options) =>
-  resolve("settings_user_detail_notify_push", inputs, options);
-export const settings_user_detail_pref_notifications = (inputs, options) =>
-  resolve("settings_user_detail_pref_notifications", inputs, options);
-export const settings_user_detail_pref_theme = (inputs, options) =>
-  resolve("settings_user_detail_pref_theme", inputs, options);
-export const settings_user_detail_reset_pass_desc = (inputs, options) =>
-  resolve("settings_user_detail_reset_pass_desc", inputs, options);
-export const settings_user_detail_reset_pass_title = (inputs, options) =>
-  resolve("settings_user_detail_reset_pass_title", inputs, options);
-export const settings_user_detail_saved = (inputs, options) =>
-  resolve("settings_user_detail_saved", inputs, options);
-export const settings_user_detail_settings_saved = (inputs, options) =>
-  resolve("settings_user_detail_settings_saved", inputs, options);
-export const settings_user_detail_tab_profile = (inputs, options) =>
-  resolve("settings_user_detail_tab_profile", inputs, options);
-export const settings_user_detail_tab_settings = (inputs, options) =>
-  resolve("settings_user_detail_tab_settings", inputs, options);
-export const settings_user_detail_theme_dark = (inputs, options) =>
-  resolve("settings_user_detail_theme_dark", inputs, options);
-export const settings_user_detail_theme_light = (inputs, options) =>
-  resolve("settings_user_detail_theme_light", inputs, options);
-export const settings_user_detail_theme_system = (inputs, options) =>
-  resolve("settings_user_detail_theme_system", inputs, options);
-export const settings_user_detail_title = (inputs, options) =>
-  resolve("settings_user_detail_title", inputs, options);
-export const settings_user_failed_attempts_count = (inputs, options) =>
-  resolve("settings_user_failed_attempts_count", inputs, options);
-export const settings_user_failed_attempts_title = (inputs, options) =>
-  resolve("settings_user_failed_attempts_title", inputs, options);
-export const settings_user_locked_title = (inputs, options) =>
-  resolve("settings_user_locked_title", inputs, options);
-export const settings_user_locked_until_suffix = (inputs, options) =>
-  resolve("settings_user_locked_until_suffix", inputs, options);
-export const settings_user_revoke_all_button = (inputs, options) =>
-  resolve("settings_user_revoke_all_button", inputs, options);
-export const settings_user_revoke_all_confirm = (inputs, options) =>
-  resolve("settings_user_revoke_all_confirm", inputs, options);
-export const settings_user_revoke_all_desc = (inputs, options) =>
-  resolve("settings_user_revoke_all_desc", inputs, options);
-export const settings_user_revoke_all_title = (inputs, options) =>
-  resolve("settings_user_revoke_all_title", inputs, options);
-export const settings_user_revoked_sessions_count = (inputs, options) =>
-  resolve("settings_user_revoked_sessions_count", inputs, options);
-export const settings_user_revoked_sessions_short = (inputs, options) =>
-  resolve("settings_user_revoked_sessions_short", inputs, options);
-export const settings_user_unlock_action = (inputs, options) =>
-  resolve("settings_user_unlock_action", inputs, options);
-export const settings_user_unlock_success = (inputs, options) =>
-  resolve("settings_user_unlock_success", inputs, options);
-export const settings_users_empty = (inputs, options) =>
-  resolve("settings_users_empty", inputs, options);
-export const settings_users_empty_desc = (inputs, options) =>
-  resolve("settings_users_empty_desc", inputs, options);
-export const settings_users_search_placeholder = (inputs, options) =>
-  resolve("settings_users_search_placeholder", inputs, options);
-export const shared_ui_academic_calendar_required_for_period = (
-  inputs,
-  options,
-) =>
-  resolve("shared_ui_academic_calendar_required_for_period", inputs, options);
-export const shared_ui_academics = (inputs, options) =>
-  resolve("shared_ui_academics", inputs, options);
-export const shared_ui_action_failed = (inputs, options) =>
-  resolve("shared_ui_action_failed", inputs, options);
-export const shared_ui_add_academic_period = (inputs, options) =>
-  resolve("shared_ui_add_academic_period", inputs, options);
-export const shared_ui_add_asset = (inputs, options) =>
-  resolve("shared_ui_add_asset", inputs, options);
-export const shared_ui_add_class = (inputs, options) =>
-  resolve("shared_ui_add_class", inputs, options);
-export const shared_ui_add_element = (inputs, options) =>
-  resolve("shared_ui_add_element", inputs, options);
-export const shared_ui_add_new = (inputs, options) =>
-  resolve("shared_ui_add_new", inputs, options);
-export const shared_ui_add_page = (inputs, options) =>
-  resolve("shared_ui_add_page", inputs, options);
-export const shared_ui_add_subject = (inputs, options) =>
-  resolve("shared_ui_add_subject", inputs, options);
-export const shared_ui_add_teacher = (inputs, options) =>
-  resolve("shared_ui_add_teacher", inputs, options);
-export const shared_ui_add_variable = (inputs, options) =>
-  resolve("shared_ui_add_variable", inputs, options);
-export const shared_ui_ai_empty_state = (inputs, options) =>
-  resolve("shared_ui_ai_empty_state", inputs, options);
-export const shared_ui_all = (inputs, options) =>
-  resolve("shared_ui_all", inputs, options);
-export const shared_ui_all_branches = (inputs, options) =>
-  resolve("shared_ui_all_branches", inputs, options);
-export const shared_ui_all_subjects = (inputs, options) =>
-  resolve("shared_ui_all_subjects", inputs, options);
-export const shared_ui_ask_orbis = (inputs, options) =>
-  resolve("shared_ui_ask_orbis", inputs, options);
-export const shared_ui_attendance_action_required = (inputs, options) =>
-  resolve("shared_ui_attendance_action_required", inputs, options);
-export const shared_ui_attendance_healthy = (inputs, options) =>
-  resolve("shared_ui_attendance_healthy", inputs, options);
-export const shared_ui_attendance_on_track = (inputs, options) =>
-  resolve("shared_ui_attendance_on_track", inputs, options);
-export const shared_ui_audit_attendance_marked = (inputs, options) =>
-  resolve("shared_ui_audit_attendance_marked", inputs, options);
-export const shared_ui_audit_employee_created = (inputs, options) =>
-  resolve("shared_ui_audit_employee_created", inputs, options);
-export const shared_ui_audit_employee_status_changed = (inputs, options) =>
-  resolve("shared_ui_audit_employee_status_changed", inputs, options);
-export const shared_ui_audit_employee_updated = (inputs, options) =>
-  resolve("shared_ui_audit_employee_updated", inputs, options);
-export const shared_ui_audit_grade_recorded = (inputs, options) =>
-  resolve("shared_ui_audit_grade_recorded", inputs, options);
-export const shared_ui_audit_group_assigned = (inputs, options) =>
-  resolve("shared_ui_audit_group_assigned", inputs, options);
-export const shared_ui_audit_group_created = (inputs, options) =>
-  resolve("shared_ui_audit_group_created", inputs, options);
-export const shared_ui_audit_group_updated = (inputs, options) =>
-  resolve("shared_ui_audit_group_updated", inputs, options);
-export const shared_ui_audit_journal_posted = (inputs, options) =>
-  resolve("shared_ui_audit_journal_posted", inputs, options);
-export const shared_ui_audit_load_failed = (inputs, options) =>
-  resolve("shared_ui_audit_load_failed", inputs, options);
-export const shared_ui_audit_payment_received = (inputs, options) =>
-  resolve("shared_ui_audit_payment_received", inputs, options);
-export const shared_ui_audit_student_created = (inputs, options) =>
-  resolve("shared_ui_audit_student_created", inputs, options);
-export const shared_ui_audit_student_status_changed = (inputs, options) =>
-  resolve("shared_ui_audit_student_status_changed", inputs, options);
-export const shared_ui_audit_student_updated = (inputs, options) =>
-  resolve("shared_ui_audit_student_updated", inputs, options);
-export const shared_ui_audit_trail_title = (inputs, options) =>
-  resolve("shared_ui_audit_trail_title", inputs, options);
-export const shared_ui_authenticated = (inputs, options) =>
-  resolve("shared_ui_authenticated", inputs, options);
-export const shared_ui_authenticating = (inputs, options) =>
-  resolve("shared_ui_authenticating", inputs, options);
-export const shared_ui_authentication_failed = (inputs, options) =>
-  resolve("shared_ui_authentication_failed", inputs, options);
-export const shared_ui_avatar = (inputs, options) =>
-  resolve("shared_ui_avatar", inputs, options);
-export const shared_ui_average_class_size = (inputs, options) =>
-  resolve("shared_ui_average_class_size", inputs, options);
-export const shared_ui_bring_elements_to_front = (inputs, options) =>
-  resolve("shared_ui_bring_elements_to_front", inputs, options);
-export const shared_ui_by = (inputs, options) =>
-  resolve("shared_ui_by", inputs, options);
-export const shared_ui_change = (inputs, options) =>
-  resolve("shared_ui_change", inputs, options);
-export const shared_ui_choose_color = (inputs, options) =>
-  resolve("shared_ui_choose_color", inputs, options);
-export const shared_ui_classes_directory_description = (inputs, options) =>
-  resolve("shared_ui_classes_directory_description", inputs, options);
-export const shared_ui_clear_search = (inputs, options) =>
-  resolve("shared_ui_clear_search", inputs, options);
-export const shared_ui_cli_command = (inputs, options) =>
-  resolve("shared_ui_cli_command", inputs, options);
-export const shared_ui_cli_session_not_connected = (inputs, options) =>
-  resolve("shared_ui_cli_session_not_connected", inputs, options);
-export const shared_ui_close_window = (inputs, options) =>
-  resolve("shared_ui_close_window", inputs, options);
-export const shared_ui_code = (inputs, options) =>
-  resolve("shared_ui_code", inputs, options);
-export const shared_ui_confirm_withdrawal = (inputs, options) =>
-  resolve("shared_ui_confirm_withdrawal", inputs, options);
-export const shared_ui_credit_hours = (inputs, options) =>
-  resolve("shared_ui_credit_hours", inputs, options);
-export const shared_ui_current_active_period = (inputs, options) =>
-  resolve("shared_ui_current_active_period", inputs, options);
-export const shared_ui_cut_elements = (inputs, options) =>
-  resolve("shared_ui_cut_elements", inputs, options);
-export const shared_ui_delete_multiple_elements = (inputs, options) =>
-  resolve("shared_ui_delete_multiple_elements", inputs, options);
-export const shared_ui_delete_template_confirmation_title = (inputs, options) =>
-  resolve("shared_ui_delete_template_confirmation_title", inputs, options);
-export const shared_ui_delete_user_confirmation_title = (inputs, options) =>
-  resolve("shared_ui_delete_user_confirmation_title", inputs, options);
-export const shared_ui_desktop = (inputs, options) =>
-  resolve("shared_ui_desktop", inputs, options);
-export const shared_ui_details = (inputs, options) =>
-  resolve("shared_ui_details", inputs, options);
-export const shared_ui_download_pdf = (inputs, options) =>
-  resolve("shared_ui_download_pdf", inputs, options);
-export const shared_ui_duplicate_element = (inputs, options) =>
-  resolve("shared_ui_duplicate_element", inputs, options);
-export const shared_ui_duplicate_elements = (inputs, options) =>
-  resolve("shared_ui_duplicate_elements", inputs, options);
-export const shared_ui_editor_panels = (inputs, options) =>
-  resolve("shared_ui_editor_panels", inputs, options);
-export const shared_ui_element_component = (inputs, options) =>
-  resolve("shared_ui_element_component", inputs, options);
-export const shared_ui_element_conditional = (inputs, options) =>
-  resolve("shared_ui_element_conditional", inputs, options);
-export const shared_ui_element_footer = (inputs, options) =>
-  resolve("shared_ui_element_footer", inputs, options);
-export const shared_ui_element_grid = (inputs, options) =>
-  resolve("shared_ui_element_grid", inputs, options);
-export const shared_ui_element_header = (inputs, options) =>
-  resolve("shared_ui_element_header", inputs, options);
-export const shared_ui_element_page_break = (inputs, options) =>
-  resolve("shared_ui_element_page_break", inputs, options);
-export const shared_ui_element_repeater = (inputs, options) =>
-  resolve("shared_ui_element_repeater", inputs, options);
-export const shared_ui_element_spacer = (inputs, options) =>
-  resolve("shared_ui_element_spacer", inputs, options);
-export const shared_ui_element_watermark = (inputs, options) =>
-  resolve("shared_ui_element_watermark", inputs, options);
-export const shared_ui_empty_document_received = (inputs, options) =>
-  resolve("shared_ui_empty_document_received", inputs, options);
-export const shared_ui_enrolled_students_total = (inputs, options) =>
-  resolve("shared_ui_enrolled_students_total", inputs, options);
-export const shared_ui_enrollment_history = (inputs, options) =>
-  resolve("shared_ui_enrollment_history", inputs, options);
-export const shared_ui_enter_password_to_retry = (inputs, options) =>
-  resolve("shared_ui_enter_password_to_retry", inputs, options);
-export const shared_ui_enterprise_management_console = (inputs, options) =>
-  resolve("shared_ui_enterprise_management_console", inputs, options);
-export const shared_ui_environment_label = (inputs, options) =>
-  resolve("shared_ui_environment_label", inputs, options);
-export const shared_ui_error = (inputs, options) =>
-  resolve("shared_ui_error", inputs, options);
-export const shared_ui_examinations = (inputs, options) =>
-  resolve("shared_ui_examinations", inputs, options);
-export const shared_ui_example_academic_calendar_code = (inputs, options) =>
-  resolve("shared_ui_example_academic_calendar_code", inputs, options);
-export const shared_ui_exchange_rate = (inputs, options) =>
-  resolve("shared_ui_exchange_rate", inputs, options);
-export const shared_ui_expand_sidebar = (inputs, options) =>
-  resolve("shared_ui_expand_sidebar", inputs, options);
-export const shared_ui_fetching_document = (inputs, options) =>
-  resolve("shared_ui_fetching_document", inputs, options);
-export const shared_ui_filters = (inputs, options) =>
-  resolve("shared_ui_filters", inputs, options);
-export const shared_ui_finance = (inputs, options) =>
-  resolve("shared_ui_finance", inputs, options);
-export const shared_ui_fit_contain = (inputs, options) =>
-  resolve("shared_ui_fit_contain", inputs, options);
-export const shared_ui_fit_cover = (inputs, options) =>
-  resolve("shared_ui_fit_cover", inputs, options);
-export const shared_ui_fit_fill = (inputs, options) =>
-  resolve("shared_ui_fit_fill", inputs, options);
-export const shared_ui_font = (inputs, options) =>
-  resolve("shared_ui_font", inputs, options);
-export const shared_ui_generate_temp_password_confirmation = (
-  inputs,
-  options,
-) => resolve("shared_ui_generate_temp_password_confirmation", inputs, options);
-export const shared_ui_generating_document = (inputs, options) =>
-  resolve("shared_ui_generating_document", inputs, options);
-export const shared_ui_generation_failed = (inputs, options) =>
-  resolve("shared_ui_generation_failed", inputs, options);
-export const shared_ui_hide_password = (inputs, options) =>
-  resolve("shared_ui_hide_password", inputs, options);
-export const shared_ui_initializing_report_generation = (inputs, options) =>
-  resolve("shared_ui_initializing_report_generation", inputs, options);
-export const shared_ui_latest_version_installed = (inputs, options) =>
-  resolve("shared_ui_latest_version_installed", inputs, options);
-export const shared_ui_loading_currencies = (inputs, options) =>
-  resolve("shared_ui_loading_currencies", inputs, options);
-export const shared_ui_loading_roles = (inputs, options) =>
-  resolve("shared_ui_loading_roles", inputs, options);
-export const shared_ui_locked = (inputs, options) =>
-  resolve("shared_ui_locked", inputs, options);
-export const shared_ui_logo = (inputs, options) =>
-  resolve("shared_ui_logo", inputs, options);
-export const shared_ui_maximize_restore = (inputs, options) =>
-  resolve("shared_ui_maximize_restore", inputs, options);
-export const shared_ui_minimize = (inputs, options) =>
-  resolve("shared_ui_minimize", inputs, options);
-export const shared_ui_move_element = (inputs, options) =>
-  resolve("shared_ui_move_element", inputs, options);
-export const shared_ui_move_elements = (inputs, options) =>
-  resolve("shared_ui_move_elements", inputs, options);
-export const shared_ui_multi_up_print_preview = (inputs, options) =>
-  resolve("shared_ui_multi_up_print_preview", inputs, options);
-export const shared_ui_multiple_changes = (inputs, options) =>
-  resolve("shared_ui_multiple_changes", inputs, options);
-export const shared_ui_no_audit_history = (inputs, options) =>
-  resolve("shared_ui_no_audit_history", inputs, options);
-export const shared_ui_no_matching_currencies = (inputs, options) =>
-  resolve("shared_ui_no_matching_currencies", inputs, options);
-export const shared_ui_no_matching_locales = (inputs, options) =>
-  resolve("shared_ui_no_matching_locales", inputs, options);
-export const shared_ui_no_matching_periods = (inputs, options) =>
-  resolve("shared_ui_no_matching_periods", inputs, options);
-export const shared_ui_no_matching_roles = (inputs, options) =>
-  resolve("shared_ui_no_matching_roles", inputs, options);
-export const shared_ui_no_matching_subjects = (inputs, options) =>
-  resolve("shared_ui_no_matching_subjects", inputs, options);
-export const shared_ui_no_matching_timezones = (inputs, options) =>
-  resolve("shared_ui_no_matching_timezones", inputs, options);
-export const shared_ui_no_previous_enrollments = (inputs, options) =>
-  resolve("shared_ui_no_previous_enrollments", inputs, options);
-export const shared_ui_no_report_generated = (inputs, options) =>
-  resolve("shared_ui_no_report_generated", inputs, options);
-export const shared_ui_none = (inputs, options) =>
-  resolve("shared_ui_none", inputs, options);
-export const shared_ui_onboarding_intro = (inputs, options) =>
-  resolve("shared_ui_onboarding_intro", inputs, options);
-export const shared_ui_onboarding_tasks_completed = (inputs, options) =>
-  resolve("shared_ui_onboarding_tasks_completed", inputs, options);
-export const shared_ui_orbis_search = (inputs, options) =>
-  resolve("shared_ui_orbis_search", inputs, options);
-export const shared_ui_organizational_unit_required = (inputs, options) =>
-  resolve("shared_ui_organizational_unit_required", inputs, options);
-export const shared_ui_page_x_of_y = (inputs, options) =>
-  resolve("shared_ui_page_x_of_y", inputs, options);
-export const shared_ui_password = (inputs, options) =>
-  resolve("shared_ui_password", inputs, options);
-export const shared_ui_paste_elements = (inputs, options) =>
-  resolve("shared_ui_paste_elements", inputs, options);
-export const shared_ui_pdf_preview = (inputs, options) =>
-  resolve("shared_ui_pdf_preview", inputs, options);
-export const shared_ui_print = (inputs, options) =>
-  resolve("shared_ui_print", inputs, options);
-export const shared_ui_print_enrollment_certificate = (inputs, options) =>
-  resolve("shared_ui_print_enrollment_certificate", inputs, options);
-export const shared_ui_print_natively = (inputs, options) =>
-  resolve("shared_ui_print_natively", inputs, options);
-export const shared_ui_print_preview_failed = (inputs, options) =>
-  resolve("shared_ui_print_preview_failed", inputs, options);
-export const shared_ui_ready = (inputs, options) =>
-  resolve("shared_ui_ready", inputs, options);
-export const shared_ui_ready_to_print = (inputs, options) =>
-  resolve("shared_ui_ready_to_print", inputs, options);
-export const shared_ui_record_payment = (inputs, options) =>
-  resolve("shared_ui_record_payment", inputs, options);
-export const shared_ui_refreshing = (inputs, options) =>
-  resolve("shared_ui_refreshing", inputs, options);
-export const shared_ui_registered_classes = (inputs, options) =>
-  resolve("shared_ui_registered_classes", inputs, options);
-export const shared_ui_related_actions = (inputs, options) =>
-  resolve("shared_ui_related_actions", inputs, options);
-export const shared_ui_reload_latest_data = (inputs, options) =>
-  resolve("shared_ui_reload_latest_data", inputs, options);
-export const shared_ui_remove_element = (inputs, options) =>
-  resolve("shared_ui_remove_element", inputs, options);
-export const shared_ui_remove_page = (inputs, options) =>
-  resolve("shared_ui_remove_page", inputs, options);
-export const shared_ui_remove_variable = (inputs, options) =>
-  resolve("shared_ui_remove_variable", inputs, options);
-export const shared_ui_report_generation_failed = (inputs, options) =>
-  resolve("shared_ui_report_generation_failed", inputs, options);
-export const shared_ui_report_generation_server_failed = (inputs, options) =>
-  resolve("shared_ui_report_generation_server_failed", inputs, options);
-export const shared_ui_report_generation_timed_out = (inputs, options) =>
-  resolve("shared_ui_report_generation_timed_out", inputs, options);
-export const shared_ui_request_override = (inputs, options) =>
-  resolve("shared_ui_request_override", inputs, options);
-export const shared_ui_reset_password_confirmation_title = (inputs, options) =>
-  resolve("shared_ui_reset_password_confirmation_title", inputs, options);
-export const shared_ui_reset_password_failed = (inputs, options) =>
-  resolve("shared_ui_reset_password_failed", inputs, options);
-export const shared_ui_resize_element = (inputs, options) =>
-  resolve("shared_ui_resize_element", inputs, options);
-export const shared_ui_resize_elements = (inputs, options) =>
-  resolve("shared_ui_resize_elements", inputs, options);
-export const shared_ui_resize_panel = (inputs, options) =>
-  resolve("shared_ui_resize_panel", inputs, options);
-export const shared_ui_review_attendance_records = (inputs, options) =>
-  resolve("shared_ui_review_attendance_records", inputs, options);
-export const shared_ui_search = (inputs, options) =>
-  resolve("shared_ui_search", inputs, options);
-export const shared_ui_search_classes_or_levels_placeholder = (
-  inputs,
-  options,
-) => resolve("shared_ui_search_classes_or_levels_placeholder", inputs, options);
-export const shared_ui_search_currencies_placeholder = (inputs, options) =>
-  resolve("shared_ui_search_currencies_placeholder", inputs, options);
-export const shared_ui_search_locales_placeholder = (inputs, options) =>
-  resolve("shared_ui_search_locales_placeholder", inputs, options);
-export const shared_ui_search_periods_placeholder = (inputs, options) =>
-  resolve("shared_ui_search_periods_placeholder", inputs, options);
-export const shared_ui_search_placeholder = (inputs, options) =>
-  resolve("shared_ui_search_placeholder", inputs, options);
-export const shared_ui_search_roles_placeholder = (inputs, options) =>
-  resolve("shared_ui_search_roles_placeholder", inputs, options);
-export const shared_ui_search_subjects_placeholder = (inputs, options) =>
-  resolve("shared_ui_search_subjects_placeholder", inputs, options);
-export const shared_ui_search_timezones_placeholder = (inputs, options) =>
-  resolve("shared_ui_search_timezones_placeholder", inputs, options);
-export const shared_ui_select_new_class = (inputs, options) =>
-  resolve("shared_ui_select_new_class", inputs, options);
-export const shared_ui_select_no_results = (inputs, options) =>
-  resolve("shared_ui_select_no_results", inputs, options);
-export const shared_ui_select_placeholder = (inputs, options) =>
-  resolve("shared_ui_select_placeholder", inputs, options);
-export const shared_ui_selected_branch = (inputs, options) =>
-  resolve("shared_ui_selected_branch", inputs, options);
-export const shared_ui_send_elements_to_back = (inputs, options) =>
-  resolve("shared_ui_send_elements_to_back", inputs, options);
-export const shared_ui_show_password = (inputs, options) =>
-  resolve("shared_ui_show_password", inputs, options);
-export const shared_ui_status_label = (inputs, options) =>
-  resolve("shared_ui_status_label", inputs, options);
-export const shared_ui_student_enrollment_certificate_title = (
-  inputs,
-  options,
-) => resolve("shared_ui_student_enrollment_certificate_title", inputs, options);
-export const shared_ui_student_fallback_name = (inputs, options) =>
-  resolve("shared_ui_student_fallback_name", inputs, options);
-export const shared_ui_student_status_updated = (inputs, options) =>
-  resolve("shared_ui_student_status_updated", inputs, options);
-export const shared_ui_super_admin_password = (inputs, options) =>
-  resolve("shared_ui_super_admin_password", inputs, options);
-export const shared_ui_system = (inputs, options) =>
-  resolve("shared_ui_system", inputs, options);
-export const shared_ui_system_actor = (inputs, options) =>
-  resolve("shared_ui_system_actor", inputs, options);
-export const shared_ui_target_academic_class = (inputs, options) =>
-  resolve("shared_ui_target_academic_class", inputs, options);
-export const shared_ui_template_archive_failed = (inputs, options) =>
-  resolve("shared_ui_template_archive_failed", inputs, options);
-export const shared_ui_template_create_failed = (inputs, options) =>
-  resolve("shared_ui_template_create_failed", inputs, options);
-export const shared_ui_template_created = (inputs, options) =>
-  resolve("shared_ui_template_created", inputs, options);
-export const shared_ui_template_delete_failed = (inputs, options) =>
-  resolve("shared_ui_template_delete_failed", inputs, options);
-export const shared_ui_template_deleted = (inputs, options) =>
-  resolve("shared_ui_template_deleted", inputs, options);
-export const shared_ui_template_editor_initialize_failed = (inputs, options) =>
-  resolve("shared_ui_template_editor_initialize_failed", inputs, options);
-export const shared_ui_template_name_required = (inputs, options) =>
-  resolve("shared_ui_template_name_required", inputs, options);
-export const shared_ui_template_preview_failed = (inputs, options) =>
-  resolve("shared_ui_template_preview_failed", inputs, options);
-export const shared_ui_template_publish_failed = (inputs, options) =>
-  resolve("shared_ui_template_publish_failed", inputs, options);
-export const shared_ui_template_restore_failed = (inputs, options) =>
-  resolve("shared_ui_template_restore_failed", inputs, options);
-export const shared_ui_template_save_failed = (inputs, options) =>
-  resolve("shared_ui_template_save_failed", inputs, options);
-export const shared_ui_transfer_student_description = (inputs, options) =>
-  resolve("shared_ui_transfer_student_description", inputs, options);
-export const shared_ui_type_array = (inputs, options) =>
-  resolve("shared_ui_type_array", inputs, options);
-export const shared_ui_type_boolean = (inputs, options) =>
-  resolve("shared_ui_type_boolean", inputs, options);
-export const shared_ui_type_date = (inputs, options) =>
-  resolve("shared_ui_type_date", inputs, options);
-export const shared_ui_type_image = (inputs, options) =>
-  resolve("shared_ui_type_image", inputs, options);
-export const shared_ui_type_number = (inputs, options) =>
-  resolve("shared_ui_type_number", inputs, options);
-export const shared_ui_type_string = (inputs, options) =>
-  resolve("shared_ui_type_string", inputs, options);
-export const shared_ui_update_available = (inputs, options) =>
-  resolve("shared_ui_update_available", inputs, options);
-export const shared_ui_update_element = (inputs, options) =>
-  resolve("shared_ui_update_element", inputs, options);
-export const shared_ui_update_multiple_elements = (inputs, options) =>
-  resolve("shared_ui_update_multiple_elements", inputs, options);
-export const shared_ui_update_page_setup = (inputs, options) =>
-  resolve("shared_ui_update_page_setup", inputs, options);
-export const shared_ui_version_conflict_description = (inputs, options) =>
-  resolve("shared_ui_version_conflict_description", inputs, options);
-export const shared_ui_version_conflict_title = (inputs, options) =>
-  resolve("shared_ui_version_conflict_title", inputs, options);
-export const shared_ui_withdraw_student_confirmation = (inputs, options) =>
-  resolve("shared_ui_withdraw_student_confirmation", inputs, options);
-export const shared_ui_withdraw_student_title = (inputs, options) =>
-  resolve("shared_ui_withdraw_student_title", inputs, options);
-export const template_certificate_subject_row = (inputs, options) =>
-  resolve("template_certificate_subject_row", inputs, options);
-export const template_certificate_subject_rows = (inputs, options) =>
-  resolve("template_certificate_subject_rows", inputs, options);
-export const ui_copy_100_synced_085c434f = (inputs, options) =>
-  resolve("ui_copy_100_synced_085c434f", inputs, options);
-export const ui_copy_academic_operations_42dbfc55 = (inputs, options) =>
-  resolve("ui_copy_academic_operations_42dbfc55", inputs, options);
-export const ui_copy_academic_operations_d82a1c76 = (inputs, options) =>
-  resolve("ui_copy_academic_operations_d82a1c76", inputs, options);
-export const ui_copy_academic_standing_04c8e5f1 = (inputs, options) =>
-  resolve("ui_copy_academic_standing_04c8e5f1", inputs, options);
-export const ui_copy_account_activated_ecaf5563 = (inputs, options) =>
-  resolve("ui_copy_account_activated_ecaf5563", inputs, options);
-export const ui_copy_account_deactivated_37ae84cf = (inputs, options) =>
-  resolve("ui_copy_account_deactivated_37ae84cf", inputs, options);
-export const ui_copy_account_persona_target_entity_a82adc96 = (
-  inputs,
-  options,
-) => resolve("ui_copy_account_persona_target_entity_a82adc96", inputs, options);
-export const ui_copy_account_statement_6b810b21 = (inputs, options) =>
-  resolve("ui_copy_account_statement_6b810b21", inputs, options);
-export const ui_copy_action_b6f7953e = (inputs, options) =>
-  resolve("ui_copy_action_b6f7953e", inputs, options);
-export const ui_copy_actions_c48127a5 = (inputs, options) =>
-  resolve("ui_copy_actions_c48127a5", inputs, options);
-export const ui_copy_activate_account_89c1b85d = (inputs, options) =>
-  resolve("ui_copy_activate_account_89c1b85d", inputs, options);
-export const ui_copy_activate_branch_for_academic_operations_b394f284 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_activate_branch_for_academic_operations_b394f284",
-    inputs,
-    options,
-  );
-export const ui_copy_activate_c2b12d71 = (inputs, options) =>
-  resolve("ui_copy_activate_c2b12d71", inputs, options);
-export const ui_copy_activate_period_03ace2fa = (inputs, options) =>
-  resolve("ui_copy_activate_period_03ace2fa", inputs, options);
-export const ui_copy_active_60ced915 = (inputs, options) =>
-  resolve("ui_copy_active_60ced915", inputs, options);
-export const ui_copy_active_858559ba = (inputs, options) =>
-  resolve("ui_copy_active_858559ba", inputs, options);
-export const ui_copy_active_branches_b8974004 = (inputs, options) =>
-  resolve("ui_copy_active_branches_b8974004", inputs, options);
-export const ui_copy_active_database_target_storage_details_e83fa545 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_active_database_target_storage_details_e83fa545",
-    inputs,
-    options,
-  );
-export const ui_copy_active_only_327db595 = (inputs, options) =>
-  resolve("ui_copy_active_only_327db595", inputs, options);
-export const ui_copy_active_perms_750b7318 = (inputs, options) =>
-  resolve("ui_copy_active_perms_750b7318", inputs, options);
-export const ui_copy_add_branch_bbb91ff4 = (inputs, options) =>
-  resolve("ui_copy_add_branch_bbb91ff4", inputs, options);
-export const ui_copy_add_document_requirement_d6a40d4d = (inputs, options) =>
-  resolve("ui_copy_add_document_requirement_d6a40d4d", inputs, options);
-export const ui_copy_add_first_branch_eb4f1ecb = (inputs, options) =>
-  resolve("ui_copy_add_first_branch_eb4f1ecb", inputs, options);
-export const ui_copy_add_role_00aeff97 = (inputs, options) =>
-  resolve("ui_copy_add_role_00aeff97", inputs, options);
-export const ui_copy_add_role_f3782222 = (inputs, options) =>
-  resolve("ui_copy_add_role_f3782222", inputs, options);
-export const ui_copy_add_room_95e7067e = (inputs, options) =>
-  resolve("ui_copy_add_room_95e7067e", inputs, options);
-export const ui_copy_add_sub_unit_9976bb53 = (inputs, options) =>
-  resolve("ui_copy_add_sub_unit_9976bb53", inputs, options);
-export const ui_copy_add_your_first_campus_to_organize_students_d05e68eb = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_add_your_first_campus_to_organize_students_d05e68eb",
-    inputs,
-    options,
-  );
-export const ui_copy_admission_enrollment_governance_rules_71d20dd7 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_admission_enrollment_governance_rules_71d20dd7",
-    inputs,
-    options,
-  );
-export const ui_copy_admission_numbering_eca11847 = (inputs, options) =>
-  resolve("ui_copy_admission_numbering_eca11847", inputs, options);
-export const ui_copy_admissions_6dbbec27 = (inputs, options) =>
-  resolve("ui_copy_admissions_6dbbec27", inputs, options);
-export const ui_copy_all_classes_c890049c = (inputs, options) =>
-  resolve("ui_copy_all_classes_c890049c", inputs, options);
-export const ui_copy_all_classes_grade_levels_cd709249 = (inputs, options) =>
-  resolve("ui_copy_all_classes_grade_levels_cd709249", inputs, options);
-export const ui_copy_all_classes_grades_b92c9849 = (inputs, options) =>
-  resolve("ui_copy_all_classes_grades_b92c9849", inputs, options);
-export const ui_copy_all_connections_and_data_are_strictly_isol_e420944a = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_all_connections_and_data_are_strictly_isol_e420944a",
-    inputs,
-    options,
-  );
-export const ui_copy_all_domains_bf738d98 = (inputs, options) =>
-  resolve("ui_copy_all_domains_bf738d98", inputs, options);
-export const ui_copy_all_isolations_7849dd7e = (inputs, options) =>
-  resolve("ui_copy_all_isolations_7849dd7e", inputs, options);
-export const ui_copy_all_levels_aa3ff22a = (inputs, options) =>
-  resolve("ui_copy_all_levels_aa3ff22a", inputs, options);
-export const ui_copy_all_migrations_are_applied_and_active_3057c243 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_all_migrations_are_applied_and_active_3057c243",
-    inputs,
-    options,
-  );
-export const ui_copy_all_new_students_b14cd3e5 = (inputs, options) =>
-  resolve("ui_copy_all_new_students_b14cd3e5", inputs, options);
-export const ui_copy_all_pending_a89e9229 = (inputs, options) =>
-  resolve("ui_copy_all_pending_a89e9229", inputs, options);
-export const ui_copy_all_statuses_384fd23c = (inputs, options) =>
-  resolve("ui_copy_all_statuses_384fd23c", inputs, options);
-export const ui_copy_all_students_be94120b = (inputs, options) =>
-  resolve("ui_copy_all_students_be94120b", inputs, options);
-export const ui_copy_all_types_f376a2ae = (inputs, options) =>
-  resolve("ui_copy_all_types_f376a2ae", inputs, options);
-export const ui_copy_allow_duplicate_9bdc69d7 = (inputs, options) =>
-  resolve("ui_copy_allow_duplicate_9bdc69d7", inputs, options);
-export const ui_copy_allow_independent_enrollment_no_guardian_7ce5a41b = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_allow_independent_enrollment_no_guardian_7ce5a41b",
-    inputs,
-    options,
-  );
-export const ui_copy_allow_late_enrollment_06114ddb = (inputs, options) =>
-  resolve("ui_copy_allow_late_enrollment_06114ddb", inputs, options);
-export const ui_copy_any_allergies_chronic_conditions_or_specia_f9351b55 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_any_allergies_chronic_conditions_or_specia_f9351b55",
-    inputs,
-    options,
-  );
-export const ui_copy_api_docs_d987cdbd = (inputs, options) =>
-  resolve("ui_copy_api_docs_d987cdbd", inputs, options);
-export const ui_copy_applicability_condition_edba6012 = (inputs, options) =>
-  resolve("ui_copy_applicability_condition_edba6012", inputs, options);
-export const ui_copy_applied_migrations_b57f13d8 = (inputs, options) =>
-  resolve("ui_copy_applied_migrations_b57f13d8", inputs, options);
-export const ui_copy_applied_migrations_c2079a5a = (inputs, options) =>
-  resolve("ui_copy_applied_migrations_c2079a5a", inputs, options);
-export const ui_copy_apply_all_database_schema_migrations_0845832a = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_apply_all_database_schema_migrations_0845832a",
-    inputs,
-    options,
-  );
-export const ui_copy_apply_discount_from_approved_templates_or__043a0d02 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_apply_discount_from_approved_templates_or__043a0d02",
-    inputs,
-    options,
-  );
-export const ui_copy_apply_migrations_now_5f07d44c = (inputs, options) =>
-  resolve("ui_copy_apply_migrations_now_5f07d44c", inputs, options);
-export const ui_copy_approval_notes_or_decision_reason_optional_a41d972b = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_approval_notes_or_decision_reason_optional_a41d972b",
-    inputs,
-    options,
-  );
-export const ui_copy_approve_7da54ae0 = (inputs, options) =>
-  resolve("ui_copy_approve_7da54ae0", inputs, options);
-export const ui_copy_approved_39578cc4 = (inputs, options) =>
-  resolve("ui_copy_approved_39578cc4", inputs, options);
-export const ui_copy_approved_base_tuition_schedule_106c2f8b = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_approved_base_tuition_schedule_106c2f8b", inputs, options);
-export const ui_copy_assign_groups_6067d0c9 = (inputs, options) =>
-  resolve("ui_copy_assign_groups_6067d0c9", inputs, options);
-export const ui_copy_assign_user_groups_to_grant_domain_permiss_a3400c8b = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_assign_user_groups_to_grant_domain_permiss_a3400c8b",
-    inputs,
-    options,
-  );
-export const ui_copy_assigned_classes_346a061f = (inputs, options) =>
-  resolve("ui_copy_assigned_classes_346a061f", inputs, options);
-export const ui_copy_attach_document_c27d0129 = (inputs, options) =>
-  resolve("ui_copy_attach_document_c27d0129", inputs, options);
-export const ui_copy_attached_02e9df63 = (inputs, options) =>
-  resolve("ui_copy_attached_02e9df63", inputs, options);
-export const ui_copy_audit_log_97a36552 = (inputs, options) =>
-  resolve("ui_copy_audit_log_97a36552", inputs, options);
-export const ui_copy_audit_logs_security_trail_64efdffc = (inputs, options) =>
-  resolve("ui_copy_audit_logs_security_trail_64efdffc", inputs, options);
-export const ui_copy_authorized_pickup_5063002f = (inputs, options) =>
-  resolve("ui_copy_authorized_pickup_5063002f", inputs, options);
-export const ui_copy_auto_assign_tuition_fee_template_on_enroll_5ed6c3b1 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_auto_assign_tuition_fee_template_on_enroll_5ed6c3b1",
-    inputs,
-    options,
-  );
-export const ui_copy_auto_generate_password_b761f0fd = (inputs, options) =>
-  resolve("ui_copy_auto_generate_password_b761f0fd", inputs, options);
-export const ui_copy_automatic_operations_on_creation_e325bdb6 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_automatic_operations_on_creation_e325bdb6", inputs, options);
-export const ui_copy_auxiliary_service_9cec34df = (inputs, options) =>
-  resolve("ui_copy_auxiliary_service_9cec34df", inputs, options);
-export const ui_copy_available_eebdcd8c = (inputs, options) =>
-  resolve("ui_copy_available_eebdcd8c", inputs, options);
-export const ui_copy_available_seats_1a55ae77 = (inputs, options) =>
-  resolve("ui_copy_available_seats_1a55ae77", inputs, options);
-export const ui_copy_back_to_branches_e9cb6af9 = (inputs, options) =>
-  resolve("ui_copy_back_to_branches_e9cb6af9", inputs, options);
-export const ui_copy_back_to_groups_f1d6a091 = (inputs, options) =>
-  resolve("ui_copy_back_to_groups_f1d6a091", inputs, options);
-export const ui_copy_backup_destination_path_f84c9ca4 = (inputs, options) =>
-  resolve("ui_copy_backup_destination_path_f84c9ca4", inputs, options);
-export const ui_copy_backup_execution_retention_policies_6d81af81 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_backup_execution_retention_policies_6d81af81",
-    inputs,
-    options,
-  );
-export const ui_copy_backup_file_db_8e8097bf = (inputs, options) =>
-  resolve("ui_copy_backup_file_db_8e8097bf", inputs, options);
-export const ui_copy_backup_now_6ec7f13d = (inputs, options) =>
-  resolve("ui_copy_backup_now_6ec7f13d", inputs, options);
-export const ui_copy_backup_validated_successfully_9d213b23 = (
-  inputs,
-  options,
-) => resolve("ui_copy_backup_validated_successfully_9d213b23", inputs, options);
-export const ui_copy_bank_name_7c740997 = (inputs, options) =>
-  resolve("ui_copy_bank_name_7c740997", inputs, options);
-export const ui_copy_basic_salary_0385806d = (inputs, options) =>
-  resolve("ui_copy_basic_salary_0385806d", inputs, options);
-export const ui_copy_behavioral_standing_968ef046 = (inputs, options) =>
-  resolve("ui_copy_behavioral_standing_968ef046", inputs, options);
-export const ui_copy_block_final_enrollment_08364e7c = (inputs, options) =>
-  resolve("ui_copy_block_final_enrollment_08364e7c", inputs, options);
-export const ui_copy_blocks_1362af09 = (inputs, options) =>
-  resolve("ui_copy_blocks_1362af09", inputs, options);
-export const ui_copy_blocks_d807c44d = (inputs, options) =>
-  resolve("ui_copy_blocks_d807c44d", inputs, options);
-export const ui_copy_blocks_enrollment_9386b834 = (inputs, options) =>
-  resolve("ui_copy_blocks_enrollment_9386b834", inputs, options);
-export const ui_copy_branch_code_4ed70f95 = (inputs, options) =>
-  resolve("ui_copy_branch_code_4ed70f95", inputs, options);
-export const ui_copy_branch_created_successfully_7eab8b34 = (inputs, options) =>
-  resolve("ui_copy_branch_created_successfully_7eab8b34", inputs, options);
-export const ui_copy_branch_deleted_successfully_09d39e40 = (inputs, options) =>
-  resolve("ui_copy_branch_deleted_successfully_09d39e40", inputs, options);
-export const ui_copy_branch_details_187be91b = (inputs, options) =>
-  resolve("ui_copy_branch_details_187be91b", inputs, options);
-export const ui_copy_branch_details_refreshed_28c083b4 = (inputs, options) =>
-  resolve("ui_copy_branch_details_refreshed_28c083b4", inputs, options);
-export const ui_copy_branch_governance_policies_c0f3831a = (inputs, options) =>
-  resolve("ui_copy_branch_governance_policies_c0f3831a", inputs, options);
-export const ui_copy_branch_manager_5e90b291 = (inputs, options) =>
-  resolve("ui_copy_branch_manager_5e90b291", inputs, options);
-export const ui_copy_branch_manager_f6ad9d5a = (inputs, options) =>
-  resolve("ui_copy_branch_manager_f6ad9d5a", inputs, options);
-export const ui_copy_branch_name_954ef523 = (inputs, options) =>
-  resolve("ui_copy_branch_name_954ef523", inputs, options);
-export const ui_copy_branch_name_arabic_008219c2 = (inputs, options) =>
-  resolve("ui_copy_branch_name_arabic_008219c2", inputs, options);
-export const ui_copy_branch_name_english_533d70f3 = (inputs, options) =>
-  resolve("ui_copy_branch_name_english_533d70f3", inputs, options);
-export const ui_copy_branch_name_is_required_6a82e12f = (inputs, options) =>
-  resolve("ui_copy_branch_name_is_required_6a82e12f", inputs, options);
-export const ui_copy_branch_not_found_fc4fef56 = (inputs, options) =>
-  resolve("ui_copy_branch_not_found_fc4fef56", inputs, options);
-export const ui_copy_branch_updated_successfully_b1250bdb = (inputs, options) =>
-  resolve("ui_copy_branch_updated_successfully_b1250bdb", inputs, options);
-export const ui_copy_branches_directory_cf4c7981 = (inputs, options) =>
-  resolve("ui_copy_branches_directory_cf4c7981", inputs, options);
-export const ui_copy_branches_refreshed_50ee51e2 = (inputs, options) =>
-  resolve("ui_copy_branches_refreshed_50ee51e2", inputs, options);
-export const ui_copy_browse_f7b87051 = (inputs, options) =>
-  resolve("ui_copy_browse_f7b87051", inputs, options);
-export const ui_copy_browse_file_6c69bea3 = (inputs, options) =>
-  resolve("ui_copy_browse_file_6c69bea3", inputs, options);
-export const ui_copy_building_d3ad3660 = (inputs, options) =>
-  resolve("ui_copy_building_d3ad3660", inputs, options);
-export const ui_copy_capacity_6432d6d2 = (inputs, options) =>
-  resolve("ui_copy_capacity_6432d6d2", inputs, options);
-export const ui_copy_capacity_980fee3d = (inputs, options) =>
-  resolve("ui_copy_capacity_980fee3d", inputs, options);
-export const ui_copy_capacity_ebf7f7c9 = (inputs, options) =>
-  resolve("ui_copy_capacity_ebf7f7c9", inputs, options);
-export const ui_copy_cash_ec480ad1 = (inputs, options) =>
-  resolve("ui_copy_cash_ec480ad1", inputs, options);
-export const ui_copy_check_integrity_bbcabc81 = (inputs, options) =>
-  resolve("ui_copy_check_integrity_bbcabc81", inputs, options);
-export const ui_copy_checkpoints_wal_and_reclaims_fragmented_st_31ef8a0a = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_checkpoints_wal_and_reclaims_fragmented_st_31ef8a0a",
-    inputs,
-    options,
-  );
-export const ui_copy_cheque_4f37d4c3 = (inputs, options) =>
-  resolve("ui_copy_cheque_4f37d4c3", inputs, options);
-export const ui_copy_choose_location_a03e8da9 = (inputs, options) =>
-  resolve("ui_copy_choose_location_a03e8da9", inputs, options);
-export const ui_copy_choose_the_format_to_export_your_report_112df733 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_choose_the_format_to_export_your_report_112df733",
-    inputs,
-    options,
-  );
-export const ui_copy_city_address_b50863f7 = (inputs, options) =>
-  resolve("ui_copy_city_address_b50863f7", inputs, options);
-export const ui_copy_class_curriculum_8b6731cd = (inputs, options) =>
-  resolve("ui_copy_class_curriculum_8b6731cd", inputs, options);
-export const ui_copy_class_grade_fe0bb7cd = (inputs, options) =>
-  resolve("ui_copy_class_grade_fe0bb7cd", inputs, options);
-export const ui_copy_class_name_d6838016 = (inputs, options) =>
-  resolve("ui_copy_class_name_d6838016", inputs, options);
-export const ui_copy_class_requirements_studio_f2d57d31 = (inputs, options) =>
-  resolve("ui_copy_class_requirements_studio_f2d57d31", inputs, options);
-export const ui_copy_class_roster_students_7c634c5e = (inputs, options) =>
-  resolve("ui_copy_class_roster_students_7c634c5e", inputs, options);
-export const ui_copy_classes_2d1babad = (inputs, options) =>
-  resolve("ui_copy_classes_2d1babad", inputs, options);
-export const ui_copy_classroom_records_grading_8d9c9224 = (inputs, options) =>
-  resolve("ui_copy_classroom_records_grading_8d9c9224", inputs, options);
-export const ui_copy_clear_9bb7e538 = (inputs, options) =>
-  resolve("ui_copy_clear_9bb7e538", inputs, options);
-export const ui_copy_clear_all_47145b72 = (inputs, options) =>
-  resolve("ui_copy_clear_all_47145b72", inputs, options);
-export const ui_copy_code_3119a46b = (inputs, options) =>
-  resolve("ui_copy_code_3119a46b", inputs, options);
-export const ui_copy_compact_db_b5dcdd6c = (inputs, options) =>
-  resolve("ui_copy_compact_db_b5dcdd6c", inputs, options);
-export const ui_copy_compact_db_c94fa31d = (inputs, options) =>
-  resolve("ui_copy_compact_db_c94fa31d", inputs, options);
-export const ui_copy_compact_optimize_63f0fa7f = (inputs, options) =>
-  resolve("ui_copy_compact_optimize_63f0fa7f", inputs, options);
-export const ui_copy_comprehensive_b_tree_check_for_corruption__9f64a6c1 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_comprehensive_b_tree_check_for_corruption__9f64a6c1",
-    inputs,
-    options,
-  );
-export const ui_copy_condition_401a3f12 = (inputs, options) =>
-  resolve("ui_copy_condition_401a3f12", inputs, options);
-export const ui_copy_configuration_9ecff7d2 = (inputs, options) =>
-  resolve("ui_copy_configuration_9ecff7d2", inputs, options);
-export const ui_copy_configure_document_prerequisites_mandatory_c9264d58 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_configure_document_prerequisites_mandatory_c9264d58",
-    inputs,
-    options,
-  );
-export const ui_copy_confirm_0100f51c = (inputs, options) =>
-  resolve("ui_copy_confirm_0100f51c", inputs, options);
-export const ui_copy_confirm_change_6cd511d4 = (inputs, options) =>
-  resolve("ui_copy_confirm_change_6cd511d4", inputs, options);
-export const ui_copy_confirm_execute_restore_8d40c357 = (inputs, options) =>
-  resolve("ui_copy_confirm_execute_restore_8d40c357", inputs, options);
-export const ui_copy_confirm_status_change_7af3a189 = (inputs, options) =>
-  resolve("ui_copy_confirm_status_change_7af3a189", inputs, options);
-export const ui_copy_connection_engine_configuration_c7d4c473 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_connection_engine_configuration_c7d4c473", inputs, options);
-export const ui_copy_connection_settings_saved_successfully_bb97a224 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_connection_settings_saved_successfully_bb97a224",
-    inputs,
-    options,
-  );
-export const ui_copy_connects_to_a_central_orbis_api_server_for_ed966b7f = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_connects_to_a_central_orbis_api_server_for_ed966b7f",
-    inputs,
-    options,
-  );
-export const ui_copy_contact_support_834f3ed7 = (inputs, options) =>
-  resolve("ui_copy_contact_support_834f3ed7", inputs, options);
-export const ui_copy_coverage_33d59781 = (inputs, options) =>
-  resolve("ui_copy_coverage_33d59781", inputs, options);
-export const ui_copy_create_groups_to_organize_staff_4874538a = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_create_groups_to_organize_staff_4874538a", inputs, options);
-export const ui_copy_create_initialize_e16f9b0e = (inputs, options) =>
-  resolve("ui_copy_create_initialize_e16f9b0e", inputs, options);
-export const ui_copy_create_instant_backup_ab00a324 = (inputs, options) =>
-  resolve("ui_copy_create_instant_backup_ab00a324", inputs, options);
-export const ui_copy_create_requirement_d83dc34e = (inputs, options) =>
-  resolve("ui_copy_create_requirement_d83dc34e", inputs, options);
-export const ui_copy_created_at_01f6ea5f = (inputs, options) =>
-  resolve("ui_copy_created_at_01f6ea5f", inputs, options);
-export const ui_copy_creating_initializing_cbf4c4bf = (inputs, options) =>
-  resolve("ui_copy_creating_initializing_cbf4c4bf", inputs, options);
-export const ui_copy_creating_verifying_backup_47acb457 = (inputs, options) =>
-  resolve("ui_copy_creating_verifying_backup_47acb457", inputs, options);
-export const ui_copy_current_7b958d7b = (inputs, options) =>
-  resolve("ui_copy_current_7b958d7b", inputs, options);
-export const ui_copy_curriculum_subjects_70041ea1 = (inputs, options) =>
-  resolve("ui_copy_curriculum_subjects_70041ea1", inputs, options);
-export const ui_copy_custom_absolute_file_path_optional_0c3adc12 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_custom_absolute_file_path_optional_0c3adc12",
-    inputs,
-    options,
-  );
-export const ui_copy_custom_password_c4ade6bf = (inputs, options) =>
-  resolve("ui_copy_custom_password_c4ade6bf", inputs, options);
-export const ui_copy_daily_attendance_cc39a674 = (inputs, options) =>
-  resolve("ui_copy_daily_attendance_cc39a674", inputs, options);
-export const ui_copy_data_isolation_4d35efbe = (inputs, options) =>
-  resolve("ui_copy_data_isolation_4d35efbe", inputs, options);
-export const ui_copy_data_isolation_scope_a497a98b = (inputs, options) =>
-  resolve("ui_copy_data_isolation_scope_a497a98b", inputs, options);
-export const ui_copy_database_created_and_initialized_successfu_6e09e55d = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_database_created_and_initialized_successfu_6e09e55d",
-    inputs,
-    options,
-  );
-export const ui_copy_database_filename_is_required_f6924780 = (
-  inputs,
-  options,
-) => resolve("ui_copy_database_filename_is_required_f6924780", inputs, options);
-export const ui_copy_database_maintenance_migrations_compaction_07f28bbc = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_database_maintenance_migrations_compaction_07f28bbc",
-    inputs,
-    options,
-  );
-export const ui_copy_database_schema_is_completely_up_to_date_ba874d2a = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_database_schema_is_completely_up_to_date_ba874d2a",
-    inputs,
-    options,
-  );
-export const ui_copy_deactivate_account_084a7a7b = (inputs, options) =>
-  resolve("ui_copy_deactivate_account_084a7a7b", inputs, options);
-export const ui_copy_default_application_data_folder_cc5cf159 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_default_application_data_folder_cc5cf159", inputs, options);
-export const ui_copy_default_class_capacity_limit_700d9cac = (
-  inputs,
-  options,
-) => resolve("ui_copy_default_class_capacity_limit_700d9cac", inputs, options);
-export const ui_copy_delete_681d59c5 = (inputs, options) =>
-  resolve("ui_copy_delete_681d59c5", inputs, options);
-export const ui_copy_delete_branch_f22fe5e8 = (inputs, options) =>
-  resolve("ui_copy_delete_branch_f22fe5e8", inputs, options);
-export const ui_copy_delete_employee_ef02f4a9 = (inputs, options) =>
-  resolve("ui_copy_delete_employee_ef02f4a9", inputs, options);
-export const ui_copy_delete_employee_record_0b2d4552 = (inputs, options) =>
-  resolve("ui_copy_delete_employee_record_0b2d4552", inputs, options);
-export const ui_copy_delete_group_d873cd2b = (inputs, options) =>
-  resolve("ui_copy_delete_group_d873cd2b", inputs, options);
-export const ui_copy_delete_role_981a0e24 = (inputs, options) =>
-  resolve("ui_copy_delete_role_981a0e24", inputs, options);
-export const ui_copy_delete_room_b9cc731b = (inputs, options) =>
-  resolve("ui_copy_delete_room_b9cc731b", inputs, options);
-export const ui_copy_delete_user_group_2da27c25 = (inputs, options) =>
-  resolve("ui_copy_delete_user_group_2da27c25", inputs, options);
-export const ui_copy_delivery_channels_connected_gateways_31a74a07 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_delivery_channels_connected_gateways_31a74a07",
-    inputs,
-    options,
-  );
-export const ui_copy_deselect_all_9afdefeb = (inputs, options) =>
-  resolve("ui_copy_deselect_all_9afdefeb", inputs, options);
-export const ui_copy_deselect_ccd71b49 = (inputs, options) =>
-  resolve("ui_copy_deselect_ccd71b49", inputs, options);
-export const ui_copy_details_c4833503 = (inputs, options) =>
-  resolve("ui_copy_details_c4833503", inputs, options);
-export const ui_copy_device_session_revoked_1690099f = (inputs, options) =>
-  resolve("ui_copy_device_session_revoked_1690099f", inputs, options);
-export const ui_copy_digits_2a437f20 = (inputs, options) =>
-  resolve("ui_copy_digits_2a437f20", inputs, options);
-export const ui_copy_disconnect_c584faa5 = (inputs, options) =>
-  resolve("ui_copy_disconnect_c584faa5", inputs, options);
-export const ui_copy_discount_policy_type_1b319712 = (inputs, options) =>
-  resolve("ui_copy_discount_policy_type_1b319712", inputs, options);
-export const ui_copy_discount_template_9e6c5879 = (inputs, options) =>
-  resolve("ui_copy_discount_template_9e6c5879", inputs, options);
-export const ui_copy_dismiss_f18c09a6 = (inputs, options) =>
-  resolve("ui_copy_dismiss_f18c09a6", inputs, options);
-export const ui_copy_division_57edc3a3 = (inputs, options) =>
-  resolve("ui_copy_division_57edc3a3", inputs, options);
-export const ui_copy_document_generated_and_downloaded_successf_456c90b7 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_document_generated_and_downloaded_successf_456c90b7",
-    inputs,
-    options,
-  );
-export const ui_copy_document_name_is_required_933c340a = (inputs, options) =>
-  resolve("ui_copy_document_name_is_required_933c340a", inputs, options);
-export const ui_copy_document_requirement_created_successfully_07533818 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_document_requirement_created_successfully_07533818",
-    inputs,
-    options,
-  );
-export const ui_copy_document_title_12e6b59a = (inputs, options) =>
-  resolve("ui_copy_document_title_12e6b59a", inputs, options);
-export const ui_copy_document_title_arabic_43c58298 = (inputs, options) =>
-  resolve("ui_copy_document_title_arabic_43c58298", inputs, options);
-export const ui_copy_document_title_english_80382f1d = (inputs, options) =>
-  resolve("ui_copy_document_title_english_80382f1d", inputs, options);
-export const ui_copy_documentation_9102cd83 = (inputs, options) =>
-  resolve("ui_copy_documentation_9102cd83", inputs, options);
-export const ui_copy_domain_permissions_faa86b6f = (inputs, options) =>
-  resolve("ui_copy_domain_permissions_faa86b6f", inputs, options);
-export const ui_copy_domains_3ba7f409 = (inputs, options) =>
-  resolve("ui_copy_domains_3ba7f409", inputs, options);
-export const ui_copy_duplicate_role_82f6bf4c = (inputs, options) =>
-  resolve("ui_copy_duplicate_role_82f6bf4c", inputs, options);
-export const ui_copy_e_g_al_rajhi_bank_5c1a77cc = (inputs, options) =>
-  resolve("ui_copy_e_g_al_rajhi_bank_5c1a77cc", inputs, options);
-export const ui_copy_e_g_certified_birth_certificate_22f4f391 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_e_g_certified_birth_certificate_22f4f391", inputs, options);
-export const ui_copy_e_g_main_branch_riyadh_7bbe0d3f = (inputs, options) =>
-  resolve("ui_copy_e_g_main_branch_riyadh_7bbe0d3f", inputs, options);
-export const ui_copy_e_g_must_be_officially_certified_2cb2dcd7 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_e_g_must_be_officially_certified_2cb2dcd7", inputs, options);
-export const ui_copy_edit_branch_8fab4955 = (inputs, options) =>
-  resolve("ui_copy_edit_branch_8fab4955", inputs, options);
-export const ui_copy_edit_branch_a1c270d0 = (inputs, options) =>
-  resolve("ui_copy_edit_branch_a1c270d0", inputs, options);
-export const ui_copy_edit_details_bb482293 = (inputs, options) =>
-  resolve("ui_copy_edit_details_bb482293", inputs, options);
-export const ui_copy_edit_permissions_bc90fdaf = (inputs, options) =>
-  resolve("ui_copy_edit_permissions_bc90fdaf", inputs, options);
-export const ui_copy_edit_role_c8f33d66 = (inputs, options) =>
-  resolve("ui_copy_edit_role_c8f33d66", inputs, options);
-export const ui_copy_educational_venues_f4dc5ba1 = (inputs, options) =>
-  resolve("ui_copy_educational_venues_f4dc5ba1", inputs, options);
-export const ui_copy_embedded_on_workstation_2e5f5f62 = (inputs, options) =>
-  resolve("ui_copy_embedded_on_workstation_2e5f5f62", inputs, options);
-export const ui_copy_emergency_contact_2ff8ef2f = (inputs, options) =>
-  resolve("ui_copy_emergency_contact_2ff8ef2f", inputs, options);
-export const ui_copy_employee_d0311cb2 = (inputs, options) =>
-  resolve("ui_copy_employee_d0311cb2", inputs, options);
-export const ui_copy_employee_da995e19 = (inputs, options) =>
-  resolve("ui_copy_employee_da995e19", inputs, options);
-export const ui_copy_employee_deleted_successfully_d6f925d3 = (
-  inputs,
-  options,
-) => resolve("ui_copy_employee_deleted_successfully_d6f925d3", inputs, options);
-export const ui_copy_employee_f6c1c741 = (inputs, options) =>
-  resolve("ui_copy_employee_f6c1c741", inputs, options);
-export const ui_copy_employer_company_e5ea9ad3 = (inputs, options) =>
-  resolve("ui_copy_employer_company_e5ea9ad3", inputs, options);
-export const ui_copy_enable_registration_portal_dbaf8a8e = (inputs, options) =>
-  resolve("ui_copy_enable_registration_portal_dbaf8a8e", inputs, options);
-export const ui_copy_enable_sqlite_wal_concurrency_mode_9ba69977 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_enable_sqlite_wal_concurrency_mode_9ba69977",
-    inputs,
-    options,
-  );
-export const ui_copy_enable_waitlist_on_capacity_189ed812 = (inputs, options) =>
-  resolve("ui_copy_enable_waitlist_on_capacity_189ed812", inputs, options);
-export const ui_copy_enabled_aceb3f59 = (inputs, options) =>
-  resolve("ui_copy_enabled_aceb3f59", inputs, options);
-export const ui_copy_enables_high_concurrency_for_simultaneous__51ac4597 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_enables_high_concurrency_for_simultaneous__51ac4597",
-    inputs,
-    options,
-  );
-export const ui_copy_engine_mode_7a8fe27f = (inputs, options) =>
-  resolve("ui_copy_engine_mode_7a8fe27f", inputs, options);
-export const ui_copy_enrolled_0d835d63 = (inputs, options) =>
-  resolve("ui_copy_enrolled_0d835d63", inputs, options);
-export const ui_copy_enrollment_capacity_1496075d = (inputs, options) =>
-  resolve("ui_copy_enrollment_capacity_1496075d", inputs, options);
-export const ui_copy_enter_direct_discount_amount_ada748b6 = (
-  inputs,
-  options,
-) => resolve("ui_copy_enter_direct_discount_amount_ada748b6", inputs, options);
-export const ui_copy_error_downloading_form_c76eff53 = (inputs, options) =>
-  resolve("ui_copy_error_downloading_form_c76eff53", inputs, options);
-export const ui_copy_execute_backup_now_5faedbbd = (inputs, options) =>
-  resolve("ui_copy_execute_backup_now_5faedbbd", inputs, options);
-export const ui_copy_expats_only_714a26ad = (inputs, options) =>
-  resolve("ui_copy_expats_only_714a26ad", inputs, options);
-export const ui_copy_failed_to_copy_to_clipboard_99a3869e = (inputs, options) =>
-  resolve("ui_copy_failed_to_copy_to_clipboard_99a3869e", inputs, options);
-export const ui_copy_failed_to_create_document_requirement_081fa272 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_failed_to_create_document_requirement_081fa272",
-    inputs,
-    options,
-  );
-export const ui_copy_failed_to_delete_role_50ad627e = (inputs, options) =>
-  resolve("ui_copy_failed_to_delete_role_50ad627e", inputs, options);
-export const ui_copy_failed_to_generate_pdf_document_b7b11e81 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_failed_to_generate_pdf_document_b7b11e81", inputs, options);
-export const ui_copy_failed_to_provision_user_account_a5de6e16 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_failed_to_provision_user_account_a5de6e16", inputs, options);
-export const ui_copy_failed_to_revoke_device_fa2a67e6 = (inputs, options) =>
-  resolve("ui_copy_failed_to_revoke_device_fa2a67e6", inputs, options);
-export const ui_copy_failed_to_save_institutional_policy_settin_6ea63580 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_failed_to_save_institutional_policy_settin_6ea63580",
-    inputs,
-    options,
-  );
-export const ui_copy_failed_to_save_role_c9f36e45 = (inputs, options) =>
-  resolve("ui_copy_failed_to_save_role_c9f36e45", inputs, options);
-export const ui_copy_failed_to_update_groups_0aac2876 = (inputs, options) =>
-  resolve("ui_copy_failed_to_update_groups_0aac2876", inputs, options);
-export const ui_copy_fee_items_5a58e60b = (inputs, options) =>
-  resolve("ui_copy_fee_items_5a58e60b", inputs, options);
-export const ui_copy_field_name_b04bb75b = (inputs, options) =>
-  resolve("ui_copy_field_name_b04bb75b", inputs, options);
-export const ui_copy_filter_class_grade_a161d4ac = (inputs, options) =>
-  resolve("ui_copy_filter_class_grade_a161d4ac", inputs, options);
-export const ui_copy_financial_operations_c98b7d37 = (inputs, options) =>
-  resolve("ui_copy_financial_operations_c98b7d37", inputs, options);
-export const ui_copy_folder_picker_failed = (inputs, options) =>
-  resolve("ui_copy_folder_picker_failed", inputs, options);
-export const ui_copy_foreign_expatriate_students_only_93492941 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_foreign_expatriate_students_only_93492941", inputs, options);
-export const ui_copy_form_fields_matrix_960721da = (inputs, options) =>
-  resolve("ui_copy_form_fields_matrix_960721da", inputs, options);
-export const ui_copy_full_4_digit_year_2026_3a1eaa6a = (inputs, options) =>
-  resolve("ui_copy_full_4_digit_year_2026_3a1eaa6a", inputs, options);
-export const ui_copy_full_name_ar_9214cac5 = (inputs, options) =>
-  resolve("ui_copy_full_name_ar_9214cac5", inputs, options);
-export const ui_copy_full_name_arabic_4871e6bf = (inputs, options) =>
-  resolve("ui_copy_full_name_arabic_4871e6bf", inputs, options);
-export const ui_copy_full_name_en_84cacaf7 = (inputs, options) =>
-  resolve("ui_copy_full_name_en_84cacaf7", inputs, options);
-export const ui_copy_fully_compatible_a73d9d43 = (inputs, options) =>
-  resolve("ui_copy_fully_compatible_a73d9d43", inputs, options);
-export const ui_copy_give_feedback_bca18e8d = (inputs, options) =>
-  resolve("ui_copy_give_feedback_bca18e8d", inputs, options);
-export const ui_copy_good_standing_97d50066 = (inputs, options) =>
-  resolve("ui_copy_good_standing_97d50066", inputs, options);
-export const ui_copy_gosi_social_insurance_03abbd70 = (inputs, options) =>
-  resolve("ui_copy_gosi_social_insurance_03abbd70", inputs, options);
-export const ui_copy_governance_policies_49350c9f = (inputs, options) =>
-  resolve("ui_copy_governance_policies_49350c9f", inputs, options);
-export const ui_copy_governance_scope_2634f5c1 = (inputs, options) =>
-  resolve("ui_copy_governance_scope_2634f5c1", inputs, options);
-export const ui_copy_grade_level_75f9548e = (inputs, options) =>
-  resolve("ui_copy_grade_level_75f9548e", inputs, options);
-export const ui_copy_graduated_dc58b020 = (inputs, options) =>
-  resolve("ui_copy_graduated_dc58b020", inputs, options);
-export const ui_copy_granted_5ca6208a = (inputs, options) =>
-  resolve("ui_copy_granted_5ca6208a", inputs, options);
-export const ui_copy_granted_to_all_group_members_via_effective_6cabedbb = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_granted_to_all_group_members_via_effective_6cabedbb",
-    inputs,
-    options,
-  );
-export const ui_copy_group_members_558b5bd6 = (inputs, options) =>
-  resolve("ui_copy_group_members_558b5bd6", inputs, options);
-export const ui_copy_group_permissions_matrix_c204dd4c = (inputs, options) =>
-  resolve("ui_copy_group_permissions_matrix_c204dd4c", inputs, options);
-export const ui_copy_groups_selected_dded0212 = (inputs, options) =>
-  resolve("ui_copy_groups_selected_dded0212", inputs, options);
-export const ui_copy_hall_a_394d4980 = (inputs, options) =>
-  resolve("ui_copy_hall_a_394d4980", inputs, options);
-export const ui_copy_has_account_ffd704f7 = (inputs, options) =>
-  resolve("ui_copy_has_account_ffd704f7", inputs, options);
-export const ui_copy_healthy_ok_6c002014 = (inputs, options) =>
-  resolve("ui_copy_healthy_ok_6c002014", inputs, options);
-export const ui_copy_help_center_5494ae10 = (inputs, options) =>
-  resolve("ui_copy_help_center_5494ae10", inputs, options);
-export const ui_copy_hide_5290eebc = (inputs, options) =>
-  resolve("ui_copy_hide_5290eebc", inputs, options);
-export const ui_copy_honor_list_2fbe9f9c = (inputs, options) =>
-  resolve("ui_copy_honor_list_2fbe9f9c", inputs, options);
-export const ui_copy_housing_allowance_5244c34d = (inputs, options) =>
-  resolve("ui_copy_housing_allowance_5244c34d", inputs, options);
-export const ui_copy_iban_account_number_7ea55e25 = (inputs, options) =>
-  resolve("ui_copy_iban_account_number_7ea55e25", inputs, options);
-export const ui_copy_identifier_code_2a0602de = (inputs, options) =>
-  resolve("ui_copy_identifier_code_2a0602de", inputs, options);
-export const ui_copy_identity_account_details_b5154e18 = (inputs, options) =>
-  resolve("ui_copy_identity_account_details_b5154e18", inputs, options);
-export const ui_copy_immediate_integrity_check_connection_switc_bf803157 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_immediate_integrity_check_connection_switc_bf803157",
-    inputs,
-    options,
-  );
-export const ui_copy_immutable_record_of_system_operations_and__1591c0b6 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_immutable_record_of_system_operations_and__1591c0b6",
-    inputs,
-    options,
-  );
-export const ui_copy_inactive_only_acc30677 = (inputs, options) =>
-  resolve("ui_copy_inactive_only_acc30677", inputs, options);
-export const ui_copy_include_year_fa9e283c = (inputs, options) =>
-  resolve("ui_copy_include_year_fa9e283c", inputs, options);
-export const ui_copy_indexed_da85078a = (inputs, options) =>
-  resolve("ui_copy_indexed_da85078a", inputs, options);
-export const ui_copy_initialize_sqlite_database_and_run_schema__58f96b74 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_initialize_sqlite_database_and_run_schema__58f96b74",
-    inputs,
-    options,
-  );
-export const ui_copy_inspecting_and_validating_backup_file_8f710a33 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_inspecting_and_validating_backup_file_8f710a33",
-    inputs,
-    options,
-  );
-export const ui_copy_integrity_check_53c0a8af = (inputs, options) =>
-  resolve("ui_copy_integrity_check_53c0a8af", inputs, options);
-export const ui_copy_integrity_result_100_healthy_41f833b9 = (
-  inputs,
-  options,
-) => resolve("ui_copy_integrity_result_100_healthy_41f833b9", inputs, options);
-export const ui_copy_integrity_verification_ba15d509 = (inputs, options) =>
-  resolve("ui_copy_integrity_verification_ba15d509", inputs, options);
-export const ui_copy_invalid_or_corrupted_backup_file_8aafa626 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_invalid_or_corrupted_backup_file_8aafa626", inputs, options);
-export const ui_copy_ip_address_36eeef84 = (inputs, options) =>
-  resolve("ui_copy_ip_address_36eeef84", inputs, options);
-export const ui_copy_isolated_09d34bff = (inputs, options) =>
-  resolve("ui_copy_isolated_09d34bff", inputs, options);
-export const ui_copy_isolation_5fef6f7f = (inputs, options) =>
-  resolve("ui_copy_isolation_5fef6f7f", inputs, options);
-export const ui_copy_issues_detected_d91351f2 = (inputs, options) =>
-  resolve("ui_copy_issues_detected_d91351f2", inputs, options);
-export const ui_copy_joined_7a91794e = (inputs, options) =>
-  resolve("ui_copy_joined_7a91794e", inputs, options);
-export const ui_copy_key_813ba219 = (inputs, options) =>
-  resolve("ui_copy_key_813ba219", inputs, options);
-export const ui_copy_key_features_ce213b9d = (inputs, options) =>
-  resolve("ui_copy_key_features_ce213b9d", inputs, options);
-export const ui_copy_leave_blank_for_default_appdata_path_a40f6b20 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_leave_blank_for_default_appdata_path_a40f6b20",
-    inputs,
-    options,
-  );
-export const ui_copy_leave_blank_for_default_backups_folder_aa0c2051 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_leave_blank_for_default_backups_folder_aa0c2051",
-    inputs,
-    options,
-  );
-export const ui_copy_legal_4ddb3d47 = (inputs, options) =>
-  resolve("ui_copy_legal_4ddb3d47", inputs, options);
-export const ui_copy_linked_employee_profile_2de2ffb8 = (inputs, options) =>
-  resolve("ui_copy_linked_employee_profile_2de2ffb8", inputs, options);
-export const ui_copy_linked_student_profile_72144e3a = (inputs, options) =>
-  resolve("ui_copy_linked_student_profile_72144e3a", inputs, options);
-export const ui_copy_loading_branches_bf291b7e = (inputs, options) =>
-  resolve("ui_copy_loading_branches_bf291b7e", inputs, options);
-export const ui_copy_loading_group_e09b26dc = (inputs, options) =>
-  resolve("ui_copy_loading_group_e09b26dc", inputs, options);
-export const ui_copy_loading_groups_a0b56ad6 = (inputs, options) =>
-  resolve("ui_copy_loading_groups_a0b56ad6", inputs, options);
-export const ui_copy_loading_members_a59e1afa = (inputs, options) =>
-  resolve("ui_copy_loading_members_a59e1afa", inputs, options);
-export const ui_copy_loading_registered_guardians_16d08b44 = (
-  inputs,
-  options,
-) => resolve("ui_copy_loading_registered_guardians_16d08b44", inputs, options);
-export const ui_copy_loading_user_groups_ff96ce28 = (inputs, options) =>
-  resolve("ui_copy_loading_user_groups_ff96ce28", inputs, options);
-export const ui_copy_loading_users_8a49770d = (inputs, options) =>
-  resolve("ui_copy_loading_users_8a49770d", inputs, options);
-export const ui_copy_local_embedded_36bd9bbd = (inputs, options) =>
-  resolve("ui_copy_local_embedded_36bd9bbd", inputs, options);
-export const ui_copy_local_sqlite_baee2e7a = (inputs, options) =>
-  resolve("ui_copy_local_sqlite_baee2e7a", inputs, options);
-export const ui_copy_location_contact_details_8fa7945d = (inputs, options) =>
-  resolve("ui_copy_location_contact_details_8fa7945d", inputs, options);
-export const ui_copy_lock_close_period_57387762 = (inputs, options) =>
-  resolve("ui_copy_lock_close_period_57387762", inputs, options);
-export const ui_copy_lock_period_54879736 = (inputs, options) =>
-  resolve("ui_copy_lock_period_54879736", inputs, options);
-export const ui_copy_log_details_a2799095 = (inputs, options) =>
-  resolve("ui_copy_log_details_a2799095", inputs, options);
-export const ui_copy_manage_groups_bb35a396 = (inputs, options) =>
-  resolve("ui_copy_manage_groups_bb35a396", inputs, options);
-export const ui_copy_manage_members_and_permissions_18487d56 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_manage_members_and_permissions_18487d56", inputs, options);
-export const ui_copy_manage_user_groups_7fb38ffc = (inputs, options) =>
-  resolve("ui_copy_manage_user_groups_7fb38ffc", inputs, options);
-export const ui_copy_manager_a230935a = (inputs, options) =>
-  resolve("ui_copy_manager_a230935a", inputs, options);
-export const ui_copy_mandatory_087c635b = (inputs, options) =>
-  resolve("ui_copy_mandatory_087c635b", inputs, options);
-export const ui_copy_mandatory_5ceed842 = (inputs, options) =>
-  resolve("ui_copy_mandatory_5ceed842", inputs, options);
-export const ui_copy_mandatory_d1edb458 = (inputs, options) =>
-  resolve("ui_copy_mandatory_d1edb458", inputs, options);
-export const ui_copy_mandatory_requirement_9a00fd7c = (inputs, options) =>
-  resolve("ui_copy_mandatory_requirement_9a00fd7c", inputs, options);
-export const ui_copy_medical_notes_889f381c = (inputs, options) =>
-  resolve("ui_copy_medical_notes_889f381c", inputs, options);
-export const ui_copy_medical_notes_allergies_7ed23c0e = (inputs, options) =>
-  resolve("ui_copy_medical_notes_allergies_7ed23c0e", inputs, options);
-export const ui_copy_medical_special_needs_c30793bd = (inputs, options) =>
-  resolve("ui_copy_medical_special_needs_c30793bd", inputs, options);
-export const ui_copy_member_916bd8ec = (inputs, options) =>
-  resolve("ui_copy_member_916bd8ec", inputs, options);
-export const ui_copy_member_df6cf0b2 = (inputs, options) =>
-  resolve("ui_copy_member_df6cf0b2", inputs, options);
-export const ui_copy_member_removed_from_group_successfully_d752bc90 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_member_removed_from_group_successfully_d752bc90",
-    inputs,
-    options,
-  );
-export const ui_copy_members_permissions_bd07beaa = (inputs, options) =>
-  resolve("ui_copy_members_permissions_bd07beaa", inputs, options);
-export const ui_copy_more_options_2179e961 = (inputs, options) =>
-  resolve("ui_copy_more_options_2179e961", inputs, options);
-export const ui_copy_multi_branch_7bd0b46a = (inputs, options) =>
-  resolve("ui_copy_multi_branch_7bd0b46a", inputs, options);
-export const ui_copy_my_requests_4a1dba46 = (inputs, options) =>
-  resolve("ui_copy_my_requests_4a1dba46", inputs, options);
-export const ui_copy_name_phone_14b9bb22 = (inputs, options) =>
-  resolve("ui_copy_name_phone_14b9bb22", inputs, options);
-export const ui_copy_national_id_c94d5a1a = (inputs, options) =>
-  resolve("ui_copy_national_id_c94d5a1a", inputs, options);
-export const ui_copy_national_id_passport_f63e7620 = (inputs, options) =>
-  resolve("ui_copy_national_id_passport_f63e7620", inputs, options);
-export const ui_copy_net_payable_23b86c48 = (inputs, options) =>
-  resolve("ui_copy_net_payable_23b86c48", inputs, options);
-export const ui_copy_new_admission_document_requirement_5f33626c = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_new_admission_document_requirement_5f33626c",
-    inputs,
-    options,
-  );
-export const ui_copy_no_admission_documents_are_configured_in_i_adc394af = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_no_admission_documents_are_configured_in_i_adc394af",
-    inputs,
-    options,
-  );
-export const ui_copy_no_approval_history_recorded_cd3090ac = (
-  inputs,
-  options,
-) => resolve("ui_copy_no_approval_history_recorded_cd3090ac", inputs, options);
-export const ui_copy_no_attendance_recorded_for_this_student_ye_f2c2d408 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_no_attendance_recorded_for_this_student_ye_f2c2d408",
-    inputs,
-    options,
-  );
-export const ui_copy_no_attendance_records_7b6831c5 = (inputs, options) =>
-  resolve("ui_copy_no_attendance_records_7b6831c5", inputs, options);
-export const ui_copy_no_audit_logs_found_6a299836 = (inputs, options) =>
-  resolve("ui_copy_no_audit_logs_found_6a299836", inputs, options);
-export const ui_copy_no_auxiliary_services_or_optional_fees_con_fbfc0561 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_no_auxiliary_services_or_optional_fees_con_fbfc0561",
-    inputs,
-    options,
-  );
-export const ui_copy_no_block_8cdb8971 = (inputs, options) =>
-  resolve("ui_copy_no_block_8cdb8971", inputs, options);
-export const ui_copy_no_branches_30da1591 = (inputs, options) =>
-  resolve("ui_copy_no_branches_30da1591", inputs, options);
-export const ui_copy_no_branches_added_yet_abb40289 = (inputs, options) =>
-  resolve("ui_copy_no_branches_added_yet_abb40289", inputs, options);
-export const ui_copy_no_description_provided_081f8206 = (inputs, options) =>
-  resolve("ui_copy_no_description_provided_081f8206", inputs, options);
-export const ui_copy_no_document_file_attached_d12fa45c = (inputs, options) =>
-  resolve("ui_copy_no_document_file_attached_d12fa45c", inputs, options);
-export const ui_copy_no_document_requirements_configured_07292a9d = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_no_document_requirements_configured_07292a9d",
-    inputs,
-    options,
-  );
-export const ui_copy_no_employees_found_3814cebc = (inputs, options) =>
-  resolve("ui_copy_no_employees_found_3814cebc", inputs, options);
-export const ui_copy_no_employees_found_967f15bd = (inputs, options) =>
-  resolve("ui_copy_no_employees_found_967f15bd", inputs, options);
-export const ui_copy_no_form_fields_79d7bef7 = (inputs, options) =>
-  resolve("ui_copy_no_form_fields_79d7bef7", inputs, options);
-export const ui_copy_no_groups_currently_assigned_to_this_user_2a949232 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_no_groups_currently_assigned_to_this_user_2a949232",
-    inputs,
-    options,
-  );
-export const ui_copy_no_groups_found_fd77c6df = (inputs, options) =>
-  resolve("ui_copy_no_groups_found_fd77c6df", inputs, options);
-export const ui_copy_no_mandatory_fee_templates_mapped_for_this_e7b59267 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_no_mandatory_fee_templates_mapped_for_this_e7b59267",
-    inputs,
-    options,
-  );
-export const ui_copy_no_matching_branches_found_2924a375 = (inputs, options) =>
-  resolve("ui_copy_no_matching_branches_found_2924a375", inputs, options);
-export const ui_copy_no_matching_employees_found_942bb7ff = (inputs, options) =>
-  resolve("ui_copy_no_matching_employees_found_942bb7ff", inputs, options);
-export const ui_copy_no_matching_nationalities_found_65a71c81 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_no_matching_nationalities_found_65a71c81", inputs, options);
-export const ui_copy_no_matching_permissions_found_44c3e5b1 = (
-  inputs,
-  options,
-) => resolve("ui_copy_no_matching_permissions_found_44c3e5b1", inputs, options);
-export const ui_copy_no_matching_roles_found_f955bb5e = (inputs, options) =>
-  resolve("ui_copy_no_matching_roles_found_f955bb5e", inputs, options);
-export const ui_copy_no_matching_user_groups_found_399e3059 = (
-  inputs,
-  options,
-) => resolve("ui_copy_no_matching_user_groups_found_399e3059", inputs, options);
-export const ui_copy_no_members_in_this_group_9ad47c68 = (inputs, options) =>
-  resolve("ui_copy_no_members_in_this_group_9ad47c68", inputs, options);
-export const ui_copy_no_operations_have_been_recorded_yet_a16f9eb7 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_no_operations_have_been_recorded_yet_a16f9eb7",
-    inputs,
-    options,
-  );
-export const ui_copy_no_pending_approvals_eee02c96 = (inputs, options) =>
-  resolve("ui_copy_no_pending_approvals_eee02c96", inputs, options);
-export const ui_copy_no_registered_guardians_found_you_may_fill_0fe73d2f = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_no_registered_guardians_found_you_may_fill_0fe73d2f",
-    inputs,
-    options,
-  );
-export const ui_copy_no_staff_with_active_accounts_found_9fb1c918 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_no_staff_with_active_accounts_found_9fb1c918",
-    inputs,
-    options,
-  );
-export const ui_copy_no_sub_units_found_1d26b1fd = (inputs, options) =>
-  resolve("ui_copy_no_sub_units_found_1d26b1fd", inputs, options);
-export const ui_copy_no_year_92c0ace0 = (inputs, options) =>
-  resolve("ui_copy_no_year_92c0ace0", inputs, options);
-export const ui_copy_not_linked_798eb72b = (inputs, options) =>
-  resolve("ui_copy_not_linked_798eb72b", inputs, options);
-export const ui_copy_occupancy_4b03a14e = (inputs, options) =>
-  resolve("ui_copy_occupancy_4b03a14e", inputs, options);
-export const ui_copy_office_2a64e5ec = (inputs, options) =>
-  resolve("ui_copy_office_2a64e5ec", inputs, options);
-export const ui_copy_office_915f1781 = (inputs, options) =>
-  resolve("ui_copy_office_915f1781", inputs, options);
-export const ui_copy_ok_217bf3e2 = (inputs, options) =>
-  resolve("ui_copy_ok_217bf3e2", inputs, options);
-export const ui_copy_orbis_databases_db_2636ac20 = (inputs, options) =>
-  resolve("ui_copy_orbis_databases_db_2636ac20", inputs, options);
-export const ui_copy_orbis_server_url_b7cff22f = (inputs, options) =>
-  resolve("ui_copy_orbis_server_url_b7cff22f", inputs, options);
-export const ui_copy_organizational_specifications_b47f1867 = (
-  inputs,
-  options,
-) => resolve("ui_copy_organizational_specifications_b47f1867", inputs, options);
-export const ui_copy_other_allowances_865ee31f = (inputs, options) =>
-  resolve("ui_copy_other_allowances_865ee31f", inputs, options);
-export const ui_copy_other_deductions_8d08c919 = (inputs, options) =>
-  resolve("ui_copy_other_deductions_8d08c919", inputs, options);
-export const ui_copy_overview_31deac42 = (inputs, options) =>
-  resolve("ui_copy_overview_31deac42", inputs, options);
-export const ui_copy_passport_33cc7232 = (inputs, options) =>
-  resolve("ui_copy_passport_33cc7232", inputs, options);
-export const ui_copy_password_must_be_at_least_6_characters_921652ea = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_password_must_be_at_least_6_characters_921652ea",
-    inputs,
-    options,
-  );
-export const ui_copy_password_security_0d1cc84e = (inputs, options) =>
-  resolve("ui_copy_password_security_0d1cc84e", inputs, options);
-export const ui_copy_payment_method_f140647a = (inputs, options) =>
-  resolve("ui_copy_payment_method_f140647a", inputs, options);
-export const ui_copy_payroll_compensation_93b1d7a4 = (inputs, options) =>
-  resolve("ui_copy_payroll_compensation_93b1d7a4", inputs, options);
-export const ui_copy_pending_migrations_00e88713 = (inputs, options) =>
-  resolve("ui_copy_pending_migrations_00e88713", inputs, options);
-export const ui_copy_pending_migrations_51b08493 = (inputs, options) =>
-  resolve("ui_copy_pending_migrations_51b08493", inputs, options);
-export const ui_copy_per_branch_silos_a3ad4f5c = (inputs, options) =>
-  resolve("ui_copy_per_branch_silos_a3ad4f5c", inputs, options);
-export const ui_copy_period_activated_successfully_de714514 = (
-  inputs,
-  options,
-) => resolve("ui_copy_period_activated_successfully_de714514", inputs, options);
-export const ui_copy_period_locked_successfully_c75e6ca2 = (inputs, options) =>
-  resolve("ui_copy_period_locked_successfully_c75e6ca2", inputs, options);
-export const ui_copy_perms_dd19d499 = (inputs, options) =>
-  resolve("ui_copy_perms_dd19d499", inputs, options);
-export const ui_copy_phone_ac913176 = (inputs, options) =>
-  resolve("ui_copy_phone_ac913176", inputs, options);
-export const ui_copy_phone_f2f307cb = (inputs, options) =>
-  resolve("ui_copy_phone_f2f307cb", inputs, options);
-export const ui_copy_phone_number_d163a03d = (inputs, options) =>
-  resolve("ui_copy_phone_number_d163a03d", inputs, options);
-export const ui_copy_please_enter_a_server_url_4a739f83 = (inputs, options) =>
-  resolve("ui_copy_please_enter_a_server_url_4a739f83", inputs, options);
-export const ui_copy_please_enter_a_valid_username_5bef8f34 = (
-  inputs,
-  options,
-) => resolve("ui_copy_please_enter_a_valid_username_5bef8f34", inputs, options);
-export const ui_copy_please_enter_group_name_74edc117 = (inputs, options) =>
-  resolve("ui_copy_please_enter_group_name_74edc117", inputs, options);
-export const ui_copy_please_resolve_duplicate_warnings_before_p_d77b26cb = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_please_resolve_duplicate_warnings_before_p_d77b26cb",
-    inputs,
-    options,
-  );
-export const ui_copy_please_review_the_connection_settings_e94d1183 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_please_review_the_connection_settings_e94d1183",
-    inputs,
-    options,
-  );
-export const ui_copy_please_select_a_backup_file_first_8b8a6c8d = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_please_select_a_backup_file_first_8b8a6c8d",
-    inputs,
-    options,
-  );
-export const ui_copy_please_select_a_print_template_first_42eed155 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_please_select_a_print_template_first_42eed155",
-    inputs,
-    options,
-  );
-export const ui_copy_please_select_a_user_role_e59e6c02 = (inputs, options) =>
-  resolve("ui_copy_please_select_a_user_role_e59e6c02", inputs, options);
-export const ui_copy_policy_overrides_9ec38c4a = (inputs, options) =>
-  resolve("ui_copy_policy_overrides_9ec38c4a", inputs, options);
-export const ui_copy_prefix_9af3f0d2 = (inputs, options) =>
-  resolve("ui_copy_prefix_9af3f0d2", inputs, options);
-export const ui_copy_prevents_final_enrollment_confirmation_unt_f324bf22 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_prevents_final_enrollment_confirmation_unt_f324bf22",
-    inputs,
-    options,
-  );
-export const ui_copy_preview_e0036935 = (inputs, options) =>
-  resolve("ui_copy_preview_e0036935", inputs, options);
-export const ui_copy_primary_13a3febb = (inputs, options) =>
-  resolve("ui_copy_primary_13a3febb", inputs, options);
-export const ui_copy_primary_role_b4890578 = (inputs, options) =>
-  resolve("ui_copy_primary_role_b4890578", inputs, options);
-export const ui_copy_print_enrollment_certificate_d360ef39 = (
-  inputs,
-  options,
-) => resolve("ui_copy_print_enrollment_certificate_d360ef39", inputs, options);
-export const ui_copy_print_form_ce69ef6c = (inputs, options) =>
-  resolve("ui_copy_print_form_ce69ef6c", inputs, options);
-export const ui_copy_probation_fe016d19 = (inputs, options) =>
-  resolve("ui_copy_probation_fe016d19", inputs, options);
-export const ui_copy_profile_saved_successfully_42b4e478 = (inputs, options) =>
-  resolve("ui_copy_profile_saved_successfully_42b4e478", inputs, options);
-export const ui_copy_provision_user_3502e985 = (inputs, options) =>
-  resolve("ui_copy_provision_user_3502e985", inputs, options);
-export const ui_copy_provision_user_7ee34dd9 = (inputs, options) =>
-  resolve("ui_copy_provision_user_7ee34dd9", inputs, options);
-export const ui_copy_provision_user_account_796336f2 = (inputs, options) =>
-  resolve("ui_copy_provision_user_account_796336f2", inputs, options);
-export const ui_copy_quick_operations_5a6750ff = (inputs, options) =>
-  resolve("ui_copy_quick_operations_5a6750ff", inputs, options);
-export const ui_copy_read_only_05cda70d = (inputs, options) =>
-  resolve("ui_copy_read_only_05cda70d", inputs, options);
-export const ui_copy_read_only_23a7a348 = (inputs, options) =>
-  resolve("ui_copy_read_only_23a7a348", inputs, options);
-export const ui_copy_readiness_953368e7 = (inputs, options) =>
-  resolve("ui_copy_readiness_953368e7", inputs, options);
-export const ui_copy_recommended_4917dbf2 = (inputs, options) =>
-  resolve("ui_copy_recommended_4917dbf2", inputs, options);
-export const ui_copy_record_payment_2d05fe8e = (inputs, options) =>
-  resolve("ui_copy_record_payment_2d05fe8e", inputs, options);
-export const ui_copy_refresh_9d82f148 = (inputs, options) =>
-  resolve("ui_copy_refresh_9d82f148", inputs, options);
-export const ui_copy_registered_campuses_d360c39e = (inputs, options) =>
-  resolve("ui_copy_registered_campuses_d360c39e", inputs, options);
-export const ui_copy_registered_venues_in_this_campus_cb721c61 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_registered_venues_in_this_campus_cb721c61", inputs, options);
-export const ui_copy_related_support_bf36e16f = (inputs, options) =>
-  resolve("ui_copy_related_support_bf36e16f", inputs, options);
-export const ui_copy_remote_cloud_51770fc6 = (inputs, options) =>
-  resolve("ui_copy_remote_cloud_51770fc6", inputs, options);
-export const ui_copy_remote_server_efd114c0 = (inputs, options) =>
-  resolve("ui_copy_remote_server_efd114c0", inputs, options);
-export const ui_copy_remove_member_a32249bd = (inputs, options) =>
-  resolve("ui_copy_remove_member_a32249bd", inputs, options);
-export const ui_copy_replace_c8b8c811 = (inputs, options) =>
-  resolve("ui_copy_replace_c8b8c811", inputs, options);
-export const ui_copy_report_exported_successfully_566e1620 = (
-  inputs,
-  options,
-) => resolve("ui_copy_report_exported_successfully_566e1620", inputs, options);
-export const ui_copy_request_approved_successfully_0d97b0bc = (
-  inputs,
-  options,
-) => resolve("ui_copy_request_approved_successfully_0d97b0bc", inputs, options);
-export const ui_copy_request_rejected_789c8c19 = (inputs, options) =>
-  resolve("ui_copy_request_rejected_789c8c19", inputs, options);
-export const ui_copy_require_academic_registrar_admin_approval_b147c1b8 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_require_academic_registrar_admin_approval_b147c1b8",
-    inputs,
-    options,
-  );
-export const ui_copy_required_1c464044 = (inputs, options) =>
-  resolve("ui_copy_required_1c464044", inputs, options);
-export const ui_copy_required_for_admission_completion_016fc0af = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_required_for_admission_completion_016fc0af",
-    inputs,
-    options,
-  );
-export const ui_copy_reset_default_a114b24e = (inputs, options) =>
-  resolve("ui_copy_reset_default_a114b24e", inputs, options);
-export const ui_copy_resolution_371c8da4 = (inputs, options) =>
-  resolve("ui_copy_resolution_371c8da4", inputs, options);
-export const ui_copy_resources_8bacd643 = (inputs, options) =>
-  resolve("ui_copy_resources_8bacd643", inputs, options);
-export const ui_copy_restoration_safety_notice_42d0e578 = (inputs, options) =>
-  resolve("ui_copy_restoration_safety_notice_42d0e578", inputs, options);
-export const ui_copy_restore_database_from_backup_9f021a21 = (
-  inputs,
-  options,
-) => resolve("ui_copy_restore_database_from_backup_9f021a21", inputs, options);
-export const ui_copy_restoring_upgrading_30e27930 = (inputs, options) =>
-  resolve("ui_copy_restoring_upgrading_30e27930", inputs, options);
-export const ui_copy_revoke_device_session_359e4435 = (inputs, options) =>
-  resolve("ui_copy_revoke_device_session_359e4435", inputs, options);
-export const ui_copy_revoke_session_3a121f98 = (inputs, options) =>
-  resolve("ui_copy_revoke_session_3a121f98", inputs, options);
-export const ui_copy_role_code_ca56677e = (inputs, options) =>
-  resolve("ui_copy_role_code_ca56677e", inputs, options);
-export const ui_copy_role_created_successfully_e33128c9 = (inputs, options) =>
-  resolve("ui_copy_role_created_successfully_e33128c9", inputs, options);
-export const ui_copy_role_deleted_successfully_df286726 = (inputs, options) =>
-  resolve("ui_copy_role_deleted_successfully_df286726", inputs, options);
-export const ui_copy_role_id_efa8c46a = (inputs, options) =>
-  resolve("ui_copy_role_id_efa8c46a", inputs, options);
-export const ui_copy_role_id_is_required_98e11b83 = (inputs, options) =>
-  resolve("ui_copy_role_id_is_required_98e11b83", inputs, options);
-export const ui_copy_role_name_is_required_27157b93 = (inputs, options) =>
-  resolve("ui_copy_role_name_is_required_27157b93", inputs, options);
-export const ui_copy_role_updated_successfully_39fa3ad8 = (inputs, options) =>
-  resolve("ui_copy_role_updated_successfully_39fa3ad8", inputs, options);
-export const ui_copy_room_deleted_successfully_6298d43a = (inputs, options) =>
-  resolve("ui_copy_room_deleted_successfully_6298d43a", inputs, options);
-export const ui_copy_room_name_f2cc6a9e = (inputs, options) =>
-  resolve("ui_copy_room_name_f2cc6a9e", inputs, options);
-export const ui_copy_room_type_1a8fbda3 = (inputs, options) =>
-  resolve("ui_copy_room_type_1a8fbda3", inputs, options);
-export const ui_copy_rooms_halls_05e4b3ce = (inputs, options) =>
-  resolve("ui_copy_rooms_halls_05e4b3ce", inputs, options);
-export const ui_copy_save_apply_ff1d269f = (inputs, options) =>
-  resolve("ui_copy_save_apply_ff1d269f", inputs, options);
-export const ui_copy_save_connect_3d45edcd = (inputs, options) =>
-  resolve("ui_copy_save_connect_3d45edcd", inputs, options);
-export const ui_copy_save_direct_enroll_ed9ff0dc = (inputs, options) =>
-  resolve("ui_copy_save_direct_enroll_ed9ff0dc", inputs, options);
-export const ui_copy_save_failed_38ef99fb = (inputs, options) =>
-  resolve("ui_copy_save_failed_38ef99fb", inputs, options);
-export const ui_copy_save_failed_c4740d2a = (inputs, options) =>
-  resolve("ui_copy_save_failed_c4740d2a", inputs, options);
-export const ui_copy_save_groups_f4b6f340 = (inputs, options) =>
-  resolve("ui_copy_save_groups_f4b6f340", inputs, options);
-export const ui_copy_schema_version_4bf60d19 = (inputs, options) =>
-  resolve("ui_copy_schema_version_4bf60d19", inputs, options);
-export const ui_copy_search_branches_24f7a872 = (inputs, options) =>
-  resolve("ui_copy_search_branches_24f7a872", inputs, options);
-export const ui_copy_search_by_name_id_or_department_3f1dc5aa = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_search_by_name_id_or_department_3f1dc5aa", inputs, options);
-export const ui_copy_search_by_name_job_title_or_id_3ca669eb = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_search_by_name_job_title_or_id_3ca669eb", inputs, options);
-export const ui_copy_search_by_name_student_or_class_7958c831 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_search_by_name_student_or_class_7958c831", inputs, options);
-export const ui_copy_search_groups_d05b5ef5 = (inputs, options) =>
-  resolve("ui_copy_search_groups_d05b5ef5", inputs, options);
-export const ui_copy_search_nationality_9c3a6b9d = (inputs, options) =>
-  resolve("ui_copy_search_nationality_9c3a6b9d", inputs, options);
-export const ui_copy_search_permissions_domains_a694396c = (inputs, options) =>
-  resolve("ui_copy_search_permissions_domains_a694396c", inputs, options);
-export const ui_copy_search_requests_a2e9521f = (inputs, options) =>
-  resolve("ui_copy_search_requests_a2e9521f", inputs, options);
-export const ui_copy_search_roles_9a3861a1 = (inputs, options) =>
-  resolve("ui_copy_search_roles_9a3861a1", inputs, options);
-export const ui_copy_search_staff_e19aa622 = (inputs, options) =>
-  resolve("ui_copy_search_staff_e19aa622", inputs, options);
-export const ui_copy_search_student_by_name_or_number_494f6958 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_search_student_by_name_or_number_494f6958", inputs, options);
-export const ui_copy_search_user_groups_6409355a = (inputs, options) =>
-  resolve("ui_copy_search_user_groups_6409355a", inputs, options);
-export const ui_copy_secure_12_char_temp_password_shown_once_on_75af1dae = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_secure_12_char_temp_password_shown_once_on_75af1dae",
-    inputs,
-    options,
-  );
-export const ui_copy_select_all_99dda350 = (inputs, options) =>
-  resolve("ui_copy_select_all_99dda350", inputs, options);
-export const ui_copy_select_an_option_0c7b180c = (inputs, options) =>
-  resolve("ui_copy_select_an_option_0c7b180c", inputs, options);
-export const ui_copy_select_backup_file_db_f97eaf03 = (inputs, options) =>
-  resolve("ui_copy_select_backup_file_db_f97eaf03", inputs, options);
-export const ui_copy_select_branch_manager_from_employees_859e6d36 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_select_branch_manager_from_employees_859e6d36",
-    inputs,
-    options,
-  );
-export const ui_copy_select_class_grade_2d561044 = (inputs, options) =>
-  resolve("ui_copy_select_class_grade_2d561044", inputs, options);
-export const ui_copy_select_employee_manager_a1c8062d = (inputs, options) =>
-  resolve("ui_copy_select_employee_manager_a1c8062d", inputs, options);
-export const ui_copy_select_guardian_to_link_account_700d1ac5 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_select_guardian_to_link_account_700d1ac5", inputs, options);
-export const ui_copy_select_one_of_the_approved_discount_templa_44351fda = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_select_one_of_the_approved_discount_templa_44351fda",
-    inputs,
-    options,
-  );
-export const ui_copy_select_student_to_find_linked_guardians_0f20f702 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_select_student_to_find_linked_guardians_0f20f702",
-    inputs,
-    options,
-  );
-export const ui_copy_select_template_2e406eb0 = (inputs, options) =>
-  resolve("ui_copy_select_template_2e406eb0", inputs, options);
-export const ui_copy_selected_class_f9c503a7 = (inputs, options) =>
-  resolve("ui_copy_selected_class_f9c503a7", inputs, options);
-export const ui_copy_selected_d24fa4a6 = (inputs, options) =>
-  resolve("ui_copy_selected_d24fa4a6", inputs, options);
-export const ui_copy_sequence_digits_8d44beda = (inputs, options) =>
-  resolve("ui_copy_sequence_digits_8d44beda", inputs, options);
-export const ui_copy_set_active_7c3b569e = (inputs, options) =>
-  resolve("ui_copy_set_active_7c3b569e", inputs, options);
-export const ui_copy_set_on_leave_4946e4f1 = (inputs, options) =>
-  resolve("ui_copy_set_on_leave_4946e4f1", inputs, options);
-export const ui_copy_settings_actions_fc61aaf9 = (inputs, options) =>
-  resolve("ui_copy_settings_actions_fc61aaf9", inputs, options);
-export const ui_copy_settings_contain_invalid_values_fae2c24c = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_settings_contain_invalid_values_fae2c24c", inputs, options);
-export const ui_copy_shared_9692d50d = (inputs, options) =>
-  resolve("ui_copy_shared_9692d50d", inputs, options);
-export const ui_copy_shared_cdf39825 = (inputs, options) =>
-  resolve("ui_copy_shared_cdf39825", inputs, options);
-export const ui_copy_shared_domain_398dfdba = (inputs, options) =>
-  resolve("ui_copy_shared_domain_398dfdba", inputs, options);
-export const ui_copy_short_2_digit_year_26_5f63ba6d = (inputs, options) =>
-  resolve("ui_copy_short_2_digit_year_26_5f63ba6d", inputs, options);
-export const ui_copy_sibling_priority_enrollment_b6d49ba5 = (inputs, options) =>
-  resolve("ui_copy_sibling_priority_enrollment_b6d49ba5", inputs, options);
-export const ui_copy_space_reclaimed_e53845f4 = (inputs, options) =>
-  resolve("ui_copy_space_reclaimed_e53845f4", inputs, options);
-export const ui_copy_special_accommodations_or_accessibility_as_701c987f = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_special_accommodations_or_accessibility_as_701c987f",
-    inputs,
-    options,
-  );
-export const ui_copy_special_needs_5315c628 = (inputs, options) =>
-  resolve("ui_copy_special_needs_5315c628", inputs, options);
-export const ui_copy_special_needs_accommodations_4763ae09 = (
-  inputs,
-  options,
-) => resolve("ui_copy_special_needs_accommodations_4763ae09", inputs, options);
-export const ui_copy_special_needs_accommodations_95953f5b = (
-  inputs,
-  options,
-) => resolve("ui_copy_special_needs_accommodations_95953f5b", inputs, options);
-export const ui_copy_specify_a_direct_custom_password_748d3be2 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_specify_a_direct_custom_password_748d3be2", inputs, options);
-export const ui_copy_sqlite_database_db_08cc781c = (inputs, options) =>
-  resolve("ui_copy_sqlite_database_db_08cc781c", inputs, options);
-export const ui_copy_sqlite_wal_mode_e1e34536 = (inputs, options) =>
-  resolve("ui_copy_sqlite_wal_mode_e1e34536", inputs, options);
-export const ui_copy_staff_faculty_23997a15 = (inputs, options) =>
-  resolve("ui_copy_staff_faculty_23997a15", inputs, options);
-export const ui_copy_stages_and_divisions_50004a37 = (inputs, options) =>
-  resolve("ui_copy_stages_and_divisions_50004a37", inputs, options);
-export const ui_copy_stages_departments_and_programs_under_this_650b156b = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_stages_departments_and_programs_under_this_650b156b",
-    inputs,
-    options,
-  );
-export const ui_copy_storage_folder_optional_1f6159bb = (inputs, options) =>
-  resolve("ui_copy_storage_folder_optional_1f6159bb", inputs, options);
-export const ui_copy_storage_path_d44cf816 = (inputs, options) =>
-  resolve("ui_copy_storage_path_d44cf816", inputs, options);
-export const ui_copy_storage_size_8122fef2 = (inputs, options) =>
-  resolve("ui_copy_storage_size_8122fef2", inputs, options);
-export const ui_copy_strict_isolated_05b9e70c = (inputs, options) =>
-  resolve("ui_copy_strict_isolated_05b9e70c", inputs, options);
-export const ui_copy_strict_isolated_85a49f59 = (inputs, options) =>
-  resolve("ui_copy_strict_isolated_85a49f59", inputs, options);
-export const ui_copy_strict_unique_be0bf346 = (inputs, options) =>
-  resolve("ui_copy_strict_unique_be0bf346", inputs, options);
-export const ui_copy_strict_unique_national_id_enforcement_7efa5e55 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_strict_unique_national_id_enforcement_7efa5e55",
-    inputs,
-    options,
-  );
-export const ui_copy_student_id_numbering_format_347fd4b4 = (inputs, options) =>
-  resolve("ui_copy_student_id_numbering_format_347fd4b4", inputs, options);
-export const ui_copy_student_profile_photo_de522661 = (inputs, options) =>
-  resolve("ui_copy_student_profile_photo_de522661", inputs, options);
-export const ui_copy_study_mode_enrollment_track_2468575d = (inputs, options) =>
-  resolve("ui_copy_study_mode_enrollment_track_2468575d", inputs, options);
-export const ui_copy_sub_units_368aef5f = (inputs, options) =>
-  resolve("ui_copy_sub_units_368aef5f", inputs, options);
-export const ui_copy_sub_units_93f58eca = (inputs, options) =>
-  resolve("ui_copy_sub_units_93f58eca", inputs, options);
-export const ui_copy_sub_units_eb5fa3d8 = (inputs, options) =>
-  resolve("ui_copy_sub_units_eb5fa3d8", inputs, options);
-export const ui_copy_submission_guidelines_optional_2fc61745 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_submission_guidelines_optional_2fc61745", inputs, options);
-export const ui_copy_submit_for_approval_4cea7b71 = (inputs, options) =>
-  resolve("ui_copy_submit_for_approval_4cea7b71", inputs, options);
-export const ui_copy_suggest_5645a4c7 = (inputs, options) =>
-  resolve("ui_copy_suggest_5645a4c7", inputs, options);
-export const ui_copy_suspend_50430438 = (inputs, options) =>
-  resolve("ui_copy_suspend_50430438", inputs, options);
-export const ui_copy_system_9f6abbe1 = (inputs, options) =>
-  resolve("ui_copy_system_9f6abbe1", inputs, options);
-export const ui_copy_system_e3980179 = (inputs, options) =>
-  resolve("ui_copy_system_e3980179", inputs, options);
-export const ui_copy_system_role_ae5b071c = (inputs, options) =>
-  resolve("ui_copy_system_role_ae5b071c", inputs, options);
-export const ui_copy_system_roles_cannot_be_deleted_78a2db52 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_system_roles_cannot_be_deleted_78a2db52", inputs, options);
-export const ui_copy_target_class_grade_level_057499df = (inputs, options) =>
-  resolve("ui_copy_target_class_grade_level_057499df", inputs, options);
-export const ui_copy_target_entity_5e64064a = (inputs, options) =>
-  resolve("ui_copy_target_entity_5e64064a", inputs, options);
-export const ui_copy_target_levels_71287d45 = (inputs, options) =>
-  resolve("ui_copy_target_levels_71287d45", inputs, options);
-export const ui_copy_template_saved_successfully_299be978 = (inputs, options) =>
-  resolve("ui_copy_template_saved_successfully_299be978", inputs, options);
-export const ui_copy_test_cd34d3e9 = (inputs, options) =>
-  resolve("ui_copy_test_cd34d3e9", inputs, options);
-export const ui_copy_timestamp_0a682aad = (inputs, options) =>
-  resolve("ui_copy_timestamp_0a682aad", inputs, options);
-export const ui_copy_toggle_active_af75a006 = (inputs, options) =>
-  resolve("ui_copy_toggle_active_af75a006", inputs, options);
-export const ui_copy_toggle_blocks_9f3655f1 = (inputs, options) =>
-  resolve("ui_copy_toggle_blocks_9f3655f1", inputs, options);
-export const ui_copy_toggle_mandatory_5b28c7c2 = (inputs, options) =>
-  resolve("ui_copy_toggle_mandatory_5b28c7c2", inputs, options);
-export const ui_copy_toggle_required_a6afbcac = (inputs, options) =>
-  resolve("ui_copy_toggle_required_a6afbcac", inputs, options);
-export const ui_copy_toggle_unique_aa5c4014 = (inputs, options) =>
-  resolve("ui_copy_toggle_unique_aa5c4014", inputs, options);
-export const ui_copy_total_branches_4da6c8fb = (inputs, options) =>
-  resolve("ui_copy_total_branches_4da6c8fb", inputs, options);
-export const ui_copy_total_capacity_31f26962 = (inputs, options) =>
-  resolve("ui_copy_total_capacity_31f26962", inputs, options);
-export const ui_copy_total_deductions_045a8067 = (inputs, options) =>
-  resolve("ui_copy_total_deductions_045a8067", inputs, options);
-export const ui_copy_total_gross_49972225 = (inputs, options) =>
-  resolve("ui_copy_total_gross_49972225", inputs, options);
-export const ui_copy_tour_the_new_navigation_a187027e = (inputs, options) =>
-  resolve("ui_copy_tour_the_new_navigation_a187027e", inputs, options);
-export const ui_copy_transfer_students_only_bf6acf94 = (inputs, options) =>
-  resolve("ui_copy_transfer_students_only_bf6acf94", inputs, options);
-export const ui_copy_transfers_452455ee = (inputs, options) =>
-  resolve("ui_copy_transfers_452455ee", inputs, options);
-export const ui_copy_transport_allowance_28c7b865 = (inputs, options) =>
-  resolve("ui_copy_transport_allowance_28c7b865", inputs, options);
-export const ui_copy_trusted_1c40faa5 = (inputs, options) =>
-  resolve("ui_copy_trusted_1c40faa5", inputs, options);
-export const ui_copy_try_adjusting_search_terms_or_filters_247cf49a = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_try_adjusting_search_terms_or_filters_247cf49a",
-    inputs,
-    options,
-  );
-export const ui_copy_try_adjusting_your_search_or_filters_2c9b3cb2 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_try_adjusting_your_search_or_filters_2c9b3cb2",
-    inputs,
-    options,
-  );
-export const ui_copy_try_adjusting_your_search_query_or_filter_07bb19e0 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_try_adjusting_your_search_query_or_filter_07bb19e0",
-    inputs,
-    options,
-  );
-export const ui_copy_try_adjusting_your_search_query_or_reset_a_49e3d03a = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_try_adjusting_your_search_query_or_reset_a_49e3d03a",
-    inputs,
-    options,
-  );
-export const ui_copy_type_0d257656 = (inputs, options) =>
-  resolve("ui_copy_type_0d257656", inputs, options);
-export const ui_copy_unable_to_connect_to_server_147a38a8 = (inputs, options) =>
-  resolve("ui_copy_unable_to_connect_to_server_147a38a8", inputs, options);
-export const ui_copy_unassigned_df62ef28 = (inputs, options) =>
-  resolve("ui_copy_unassigned_df62ef28", inputs, options);
-export const ui_copy_uncapped_capacity_169a4e4e = (inputs, options) =>
-  resolve("ui_copy_uncapped_capacity_169a4e4e", inputs, options);
-export const ui_copy_uncapped_eb8a96f3 = (inputs, options) =>
-  resolve("ui_copy_uncapped_eb8a96f3", inputs, options);
-export const ui_copy_under_review_46b36239 = (inputs, options) =>
-  resolve("ui_copy_under_review_46b36239", inputs, options);
-export const ui_copy_ungranted_c882c857 = (inputs, options) =>
-  resolve("ui_copy_ungranted_c882c857", inputs, options);
-export const ui_copy_unique_c4f61bab = (inputs, options) =>
-  resolve("ui_copy_unique_c4f61bab", inputs, options);
-export const ui_copy_up_to_date_ccf363f4 = (inputs, options) =>
-  resolve("ui_copy_up_to_date_ccf363f4", inputs, options);
-export const ui_copy_update_failed_19a589b0 = (inputs, options) =>
-  resolve("ui_copy_update_failed_19a589b0", inputs, options);
-export const ui_copy_updated_at_ba0d0a9f = (inputs, options) =>
-  resolve("ui_copy_updated_at_ba0d0a9f", inputs, options);
-export const ui_copy_uploading_da33f1fa = (inputs, options) =>
-  resolve("ui_copy_uploading_da33f1fa", inputs, options);
-export const ui_copy_user_account_1f9dba18 = (inputs, options) =>
-  resolve("ui_copy_user_account_1f9dba18", inputs, options);
-export const ui_copy_user_audit_logs_55f2f1f7 = (inputs, options) =>
-  resolve("ui_copy_user_audit_logs_55f2f1f7", inputs, options);
-export const ui_copy_user_groups_fa7b35be = (inputs, options) =>
-  resolve("ui_copy_user_groups_fa7b35be", inputs, options);
-export const ui_copy_user_groups_updated_successfully_93007746 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_user_groups_updated_successfully_93007746", inputs, options);
-export const ui_copy_user_roles_saved_successfully_5c90a882 = (
-  inputs,
-  options,
-) => resolve("ui_copy_user_roles_saved_successfully_5c90a882", inputs, options);
-export const ui_copy_username_handle_914729f0 = (inputs, options) =>
-  resolve("ui_copy_username_handle_914729f0", inputs, options);
-export const ui_copy_version_compatibility_c24b4981 = (inputs, options) =>
-  resolve("ui_copy_version_compatibility_c24b4981", inputs, options);
-export const ui_copy_warning_1_d56eb3db = (inputs, options) =>
-  resolve("ui_copy_warning_1_d56eb3db", inputs, options);
-export const ui_copy_warning_2_7d80f6e1 = (inputs, options) =>
-  resolve("ui_copy_warning_2_7d80f6e1", inputs, options);
-export const ui_copy_warning_restoration_will_overwrite_current_786916c2 = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_warning_restoration_will_overwrite_current_786916c2",
-    inputs,
-    options,
-  );
-export const ui_copy_weekly_schedule_e30b8a34 = (inputs, options) =>
-  resolve("ui_copy_weekly_schedule_e30b8a34", inputs, options);
-export const ui_copy_welcome_page_e980d673 = (inputs, options) =>
-  resolve("ui_copy_welcome_page_e980d673", inputs, options);
-export const ui_copy_work_phone_993d8321 = (inputs, options) =>
-  resolve("ui_copy_work_phone_993d8321", inputs, options);
-export const ui_copy_you_can_create_a_new_custom_role_2bcf83d1 = (
-  inputs,
-  options,
-) =>
-  resolve("ui_copy_you_can_create_a_new_custom_role_2bcf83d1", inputs, options);
-export const ui_copy_you_have_not_submitted_any_approval_reques_005f0b0e = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_copy_you_have_not_submitted_any_approval_reques_005f0b0e",
-    inputs,
-    options,
-  );
-export const ui_shell_book_founder = (inputs, options) =>
-  resolve("ui_shell_book_founder", inputs, options);
-export const ui_system_about_changelog = (inputs, options) =>
-  resolve("ui_system_about_changelog", inputs, options);
-export const ui_system_about_close = (inputs, options) =>
-  resolve("ui_system_about_close", inputs, options);
-export const ui_system_about_company_desc = (inputs, options) =>
-  resolve("ui_system_about_company_desc", inputs, options);
-export const ui_system_about_company_name = (inputs, options) =>
-  resolve("ui_system_about_company_name", inputs, options);
-export const ui_system_about_hq_location = (inputs, options) =>
-  resolve("ui_system_about_hq_location", inputs, options);
-export const ui_system_about_website = (inputs, options) =>
-  resolve("ui_system_about_website", inputs, options);
-export const ui_system_support_auto_attached_diagnostic_telemetry = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_system_support_auto_attached_diagnostic_telemetry",
-    inputs,
-    options,
-  );
-export const ui_system_support_category = (inputs, options) =>
-  resolve("ui_system_support_category", inputs, options);
-export const ui_system_support_category_academics = (inputs, options) =>
-  resolve("ui_system_support_category_academics", inputs, options);
-export const ui_system_support_category_feature_request = (inputs, options) =>
-  resolve("ui_system_support_category_feature_request", inputs, options);
-export const ui_system_support_category_finance = (inputs, options) =>
-  resolve("ui_system_support_category_finance", inputs, options);
-export const ui_system_support_category_general = (inputs, options) =>
-  resolve("ui_system_support_category_general", inputs, options);
-export const ui_system_support_category_onboarding = (inputs, options) =>
-  resolve("ui_system_support_category_onboarding", inputs, options);
-export const ui_system_support_category_technical = (inputs, options) =>
-  resolve("ui_system_support_category_technical", inputs, options);
-export const ui_system_support_compose_failed = (inputs, options) =>
-  resolve("ui_system_support_compose_failed", inputs, options);
-export const ui_system_support_compose_instructions = (inputs, options) =>
-  resolve("ui_system_support_compose_instructions", inputs, options);
-export const ui_system_support_compose_ready = (inputs, options) =>
-  resolve("ui_system_support_compose_ready", inputs, options);
-export const ui_system_support_contact_email_optional = (inputs, options) =>
-  resolve("ui_system_support_contact_email_optional", inputs, options);
-export const ui_system_support_copied = (inputs, options) =>
-  resolve("ui_system_support_copied", inputs, options);
-export const ui_system_support_copy_full_report = (inputs, options) =>
-  resolve("ui_system_support_copy_full_report", inputs, options);
-export const ui_system_support_copy_report = (inputs, options) =>
-  resolve("ui_system_support_copy_report", inputs, options);
-export const ui_system_support_describe_the_steps_taken_and_what_you_expected_to_happen =
-  (inputs, options) =>
-    resolve(
-      "ui_system_support_describe_the_steps_taken_and_what_you_expected_to_happen",
-      inputs,
-      options,
-    );
-export const ui_system_support_description = (inputs, options) =>
-  resolve("ui_system_support_description", inputs, options);
-export const ui_system_support_description_details = (inputs, options) =>
-  resolve("ui_system_support_description_details", inputs, options);
-export const ui_system_support_diagnostics_unavailable = (inputs, options) =>
-  resolve("ui_system_support_diagnostics_unavailable", inputs, options);
-export const ui_system_support_done = (inputs, options) =>
-  resolve("ui_system_support_done", inputs, options);
-export const ui_system_support_e_g_issue_with_double_entry_journal_balance = (
-  inputs,
-  options,
-) =>
-  resolve(
-    "ui_system_support_e_g_issue_with_double_entry_journal_balance",
-    inputs,
-    options,
-  );
-export const ui_system_support_open_email_composer = (inputs, options) =>
-  resolve("ui_system_support_open_email_composer", inputs, options);
-export const ui_system_support_report_copied = (inputs, options) =>
-  resolve("ui_system_support_report_copied", inputs, options);
-export const ui_system_support_report_title = (inputs, options) =>
-  resolve("ui_system_support_report_title", inputs, options);
-export const ui_system_support_send_report = (inputs, options) =>
-  resolve("ui_system_support_send_report", inputs, options);
-export const ui_system_support_sending = (inputs, options) =>
-  resolve("ui_system_support_sending", inputs, options);
-export const ui_system_support_subject_title = (inputs, options) =>
-  resolve("ui_system_support_subject_title", inputs, options);
-export const ui_system_support_support_diagnostic_assistance = (
-  inputs,
-  options,
-) =>
-  resolve("ui_system_support_support_diagnostic_assistance", inputs, options);
-export const ui_update_available_title = (inputs, options) =>
-  resolve("ui_update_available_title", inputs, options);
-export const ui_update_current_version = (inputs, options) =>
-  resolve("ui_update_current_version", inputs, options);
-export const ui_update_latest_version = (inputs, options) =>
-  resolve("ui_update_latest_version", inputs, options);
-export const ui_update_released_on = (inputs, options) =>
-  resolve("ui_update_released_on", inputs, options);
+export const accessibility_coming_soon = (inputs, options) => resolve("accessibility_coming_soon", inputs, options);
+export const accessibility_form_guidance_description = (inputs, options) => resolve("accessibility_form_guidance_description", inputs, options);
+export const accessibility_form_guidance_title = (inputs, options) => resolve("accessibility_form_guidance_title", inputs, options);
+export const accessibility_keyboard_description = (inputs, options) => resolve("accessibility_keyboard_description", inputs, options);
+export const accessibility_keyboard_title = (inputs, options) => resolve("accessibility_keyboard_title", inputs, options);
+export const accessibility_screen_reader_description = (inputs, options) => resolve("accessibility_screen_reader_description", inputs, options);
+export const accessibility_screen_reader_title = (inputs, options) => resolve("accessibility_screen_reader_title", inputs, options);
+export const accessibility_speech_detail_full = (inputs, options) => resolve("accessibility_speech_detail_full", inputs, options);
+export const accessibility_speech_detail_label = (inputs, options) => resolve("accessibility_speech_detail_label", inputs, options);
+export const accessibility_speech_detail_value = (inputs, options) => resolve("accessibility_speech_detail_value", inputs, options);
+export const accessibility_speech_enabled_description = (inputs, options) => resolve("accessibility_speech_enabled_description", inputs, options);
+export const accessibility_speech_enabled_label = (inputs, options) => resolve("accessibility_speech_enabled_label", inputs, options);
+export const accessibility_speech_language_ar = (inputs, options) => resolve("accessibility_speech_language_ar", inputs, options);
+export const accessibility_speech_language_auto = (inputs, options) => resolve("accessibility_speech_language_auto", inputs, options);
+export const accessibility_speech_language_en = (inputs, options) => resolve("accessibility_speech_language_en", inputs, options);
+export const accessibility_speech_language_label = (inputs, options) => resolve("accessibility_speech_language_label", inputs, options);
+export const accessibility_speech_no_arabic_voice = (inputs, options) => resolve("accessibility_speech_no_arabic_voice", inputs, options);
+export const accessibility_speech_on_edit_label = (inputs, options) => resolve("accessibility_speech_on_edit_label", inputs, options);
+export const accessibility_speech_on_focus_label = (inputs, options) => resolve("accessibility_speech_on_focus_label", inputs, options);
+export const accessibility_speech_rate_label = (inputs, options) => resolve("accessibility_speech_rate_label", inputs, options);
+export const accessibility_speech_scope_all = (inputs, options) => resolve("accessibility_speech_scope_all", inputs, options);
+export const accessibility_speech_scope_inputs = (inputs, options) => resolve("accessibility_speech_scope_inputs", inputs, options);
+export const accessibility_speech_scope_label = (inputs, options) => resolve("accessibility_speech_scope_label", inputs, options);
+export const accessibility_speech_scope_off = (inputs, options) => resolve("accessibility_speech_scope_off", inputs, options);
+export const accessibility_speech_scope_tables = (inputs, options) => resolve("accessibility_speech_scope_tables", inputs, options);
+export const accessibility_speech_test_btn = (inputs, options) => resolve("accessibility_speech_test_btn", inputs, options);
+export const accessibility_speech_test_sample = (inputs, options) => resolve("accessibility_speech_test_sample", inputs, options);
+export const accessibility_speech_title = (inputs, options) => resolve("accessibility_speech_title", inputs, options);
+export const accessibility_speech_unsupported = (inputs, options) => resolve("accessibility_speech_unsupported", inputs, options);
+export const accessibility_upcoming_title = (inputs, options) => resolve("accessibility_upcoming_title", inputs, options);
+export const accessibility_visual_alerts_description = (inputs, options) => resolve("accessibility_visual_alerts_description", inputs, options);
+export const accessibility_visual_alerts_title = (inputs, options) => resolve("accessibility_visual_alerts_title", inputs, options);
+export const accessibility_zoom_description = (inputs, options) => resolve("accessibility_zoom_description", inputs, options);
+export const accessibility_zoom_title = (inputs, options) => resolve("accessibility_zoom_title", inputs, options);
+export const appearance_accessibility_interaction = (inputs, options) => resolve("appearance_accessibility_interaction", inputs, options);
+export const appearance_accessibility_title = (inputs, options) => resolve("appearance_accessibility_title", inputs, options);
+export const appearance_contrast_enhanced = (inputs, options) => resolve("appearance_contrast_enhanced", inputs, options);
+export const appearance_contrast_normal = (inputs, options) => resolve("appearance_contrast_normal", inputs, options);
+export const appearance_contrast_title = (inputs, options) => resolve("appearance_contrast_title", inputs, options);
+export const appearance_focus_description = (inputs, options) => resolve("appearance_focus_description", inputs, options);
+export const appearance_focus_label = (inputs, options) => resolve("appearance_focus_label", inputs, options);
+export const appearance_font_size_comfortable = (inputs, options) => resolve("appearance_font_size_comfortable", inputs, options);
+export const appearance_font_size_default = (inputs, options) => resolve("appearance_font_size_default", inputs, options);
+export const appearance_font_size_label = (inputs, options) => resolve("appearance_font_size_label", inputs, options);
+export const appearance_font_size_large = (inputs, options) => resolve("appearance_font_size_large", inputs, options);
+export const appearance_font_size_larger = (inputs, options) => resolve("appearance_font_size_larger", inputs, options);
+export const appearance_font_weight_bold = (inputs, options) => resolve("appearance_font_weight_bold", inputs, options);
+export const appearance_font_weight_default = (inputs, options) => resolve("appearance_font_weight_default", inputs, options);
+export const appearance_font_weight_label = (inputs, options) => resolve("appearance_font_weight_label", inputs, options);
+export const appearance_font_weight_medium = (inputs, options) => resolve("appearance_font_weight_medium", inputs, options);
+export const appearance_high_contrast_label = (inputs, options) => resolve("appearance_high_contrast_label", inputs, options);
+export const appearance_live_preview = (inputs, options) => resolve("appearance_live_preview", inputs, options);
+export const appearance_motion_full = (inputs, options) => resolve("appearance_motion_full", inputs, options);
+export const appearance_motion_label = (inputs, options) => resolve("appearance_motion_label", inputs, options);
+export const appearance_motion_reduce = (inputs, options) => resolve("appearance_motion_reduce", inputs, options);
+export const appearance_motion_system = (inputs, options) => resolve("appearance_motion_system", inputs, options);
+export const appearance_preview_student_name = (inputs, options) => resolve("appearance_preview_student_name", inputs, options);
+export const appearance_reading_preset = (inputs, options) => resolve("appearance_reading_preset", inputs, options);
+export const appearance_reset = (inputs, options) => resolve("appearance_reset", inputs, options);
+export const appearance_theme_catppuccin_desc = (inputs, options) => resolve("appearance_theme_catppuccin_desc", inputs, options);
+export const appearance_theme_catppuccin_label = (inputs, options) => resolve("appearance_theme_catppuccin_label", inputs, options);
+export const appearance_theme_emerald_academy_desc = (inputs, options) => resolve("appearance_theme_emerald_academy_desc", inputs, options);
+export const appearance_theme_emerald_academy_label = (inputs, options) => resolve("appearance_theme_emerald_academy_label", inputs, options);
+export const appearance_theme_github_primer_desc = (inputs, options) => resolve("appearance_theme_github_primer_desc", inputs, options);
+export const appearance_theme_github_primer_label = (inputs, options) => resolve("appearance_theme_github_primer_label", inputs, options);
+export const appearance_theme_graphite_mono_desc = (inputs, options) => resolve("appearance_theme_graphite_mono_desc", inputs, options);
+export const appearance_theme_graphite_mono_label = (inputs, options) => resolve("appearance_theme_graphite_mono_label", inputs, options);
+export const appearance_theme_label = (inputs, options) => resolve("appearance_theme_label", inputs, options);
+export const appearance_theme_midnight_slate_desc = (inputs, options) => resolve("appearance_theme_midnight_slate_desc", inputs, options);
+export const appearance_theme_midnight_slate_label = (inputs, options) => resolve("appearance_theme_midnight_slate_label", inputs, options);
+export const appearance_theme_orbis_modern_desc = (inputs, options) => resolve("appearance_theme_orbis_modern_desc", inputs, options);
+export const appearance_theme_orbis_modern_label = (inputs, options) => resolve("appearance_theme_orbis_modern_label", inputs, options);
+export const appearance_theme_packs_aria = (inputs, options) => resolve("appearance_theme_packs_aria", inputs, options);
+export const appearance_theme_tokyo_night_desc = (inputs, options) => resolve("appearance_theme_tokyo_night_desc", inputs, options);
+export const appearance_theme_tokyo_night_label = (inputs, options) => resolve("appearance_theme_tokyo_night_label", inputs, options);
+export const appearance_theme_warm_sand_desc = (inputs, options) => resolve("appearance_theme_warm_sand_desc", inputs, options);
+export const appearance_theme_warm_sand_label = (inputs, options) => resolve("appearance_theme_warm_sand_label", inputs, options);
+export const appearance_toast_position_bottom_center = (inputs, options) => resolve("appearance_toast_position_bottom_center", inputs, options);
+export const appearance_toast_position_bottom_left = (inputs, options) => resolve("appearance_toast_position_bottom_left", inputs, options);
+export const appearance_toast_position_bottom_right = (inputs, options) => resolve("appearance_toast_position_bottom_right", inputs, options);
+export const appearance_toast_position_label = (inputs, options) => resolve("appearance_toast_position_label", inputs, options);
+export const appearance_toast_position_top_center = (inputs, options) => resolve("appearance_toast_position_top_center", inputs, options);
+export const appearance_toast_position_top_left = (inputs, options) => resolve("appearance_toast_position_top_left", inputs, options);
+export const appearance_toast_position_top_right = (inputs, options) => resolve("appearance_toast_position_top_right", inputs, options);
+export const appearance_toast_preview = (inputs, options) => resolve("appearance_toast_preview", inputs, options);
+export const appearance_toast_preview_message = (inputs, options) => resolve("appearance_toast_preview_message", inputs, options);
+export const appearance_visual_title = (inputs, options) => resolve("appearance_visual_title", inputs, options);
+export const bilingual_entry_failure = (inputs, options) => resolve("bilingual_entry_failure", inputs, options);
+export const bilingual_entry_loading = (inputs, options) => resolve("bilingual_entry_loading", inputs, options);
+export const common_account_avatar_gravatar_desc = (inputs, options) => resolve("common_account_avatar_gravatar_desc", inputs, options);
+export const common_account_avatar_section = (inputs, options) => resolve("common_account_avatar_section", inputs, options);
+export const common_account_avatar_use_gravatar = (inputs, options) => resolve("common_account_avatar_use_gravatar", inputs, options);
+export const common_account_details_name_desc = (inputs, options) => resolve("common_account_details_name_desc", inputs, options);
+export const common_account_details_section = (inputs, options) => resolve("common_account_details_section", inputs, options);
+export const common_account_details_userid = (inputs, options) => resolve("common_account_details_userid", inputs, options);
+export const common_account_details_userid_desc = (inputs, options) => resolve("common_account_details_userid_desc", inputs, options);
+export const common_account_identities_configure_in_integrations = (inputs, options) => resolve("common_account_identities_configure_in_integrations", inputs, options);
+export const common_account_identities_connect_google = (inputs, options) => resolve("common_account_identities_connect_google", inputs, options);
+export const common_account_identities_connect_microsoft = (inputs, options) => resolve("common_account_identities_connect_microsoft", inputs, options);
+export const common_account_identities_connected = (inputs, options) => resolve("common_account_identities_connected", inputs, options);
+export const common_account_identities_connecting = (inputs, options) => resolve("common_account_identities_connecting", inputs, options);
+export const common_account_identities_disconnect = (inputs, options) => resolve("common_account_identities_disconnect", inputs, options);
+export const common_account_identities_disconnect_success = (inputs, options) => resolve("common_account_identities_disconnect_success", inputs, options);
+export const common_account_identities_google_desc = (inputs, options) => resolve("common_account_identities_google_desc", inputs, options);
+export const common_account_identities_google_linked_desc = (inputs, options) => resolve("common_account_identities_google_linked_desc", inputs, options);
+export const common_account_identities_google_title = (inputs, options) => resolve("common_account_identities_google_title", inputs, options);
+export const common_account_identities_microsoft_desc = (inputs, options) => resolve("common_account_identities_microsoft_desc", inputs, options);
+export const common_account_identities_microsoft_linked_desc = (inputs, options) => resolve("common_account_identities_microsoft_linked_desc", inputs, options);
+export const common_account_identities_microsoft_title = (inputs, options) => resolve("common_account_identities_microsoft_title", inputs, options);
+export const common_account_identities_org_enabled = (inputs, options) => resolve("common_account_identities_org_enabled", inputs, options);
+export const common_account_identities_section = (inputs, options) => resolve("common_account_identities_section", inputs, options);
+export const common_account_menu_information = (inputs, options) => resolve("common_account_menu_information", inputs, options);
+export const common_account_menu_security = (inputs, options) => resolve("common_account_menu_security", inputs, options);
+export const common_account_mfa_active = (inputs, options) => resolve("common_account_mfa_active", inputs, options);
+export const common_account_mfa_disabled = (inputs, options) => resolve("common_account_mfa_disabled", inputs, options);
+export const common_account_mfa_disabled_desc = (inputs, options) => resolve("common_account_mfa_disabled_desc", inputs, options);
+export const common_account_mfa_enable_btn = (inputs, options) => resolve("common_account_mfa_enable_btn", inputs, options);
+export const common_account_mfa_enabled_desc = (inputs, options) => resolve("common_account_mfa_enabled_desc", inputs, options);
+export const common_account_mfa_reconfigure_btn = (inputs, options) => resolve("common_account_mfa_reconfigure_btn", inputs, options);
+export const common_account_mfa_section = (inputs, options) => resolve("common_account_mfa_section", inputs, options);
+export const common_account_mfa_totp_title = (inputs, options) => resolve("common_account_mfa_totp_title", inputs, options);
+export const common_account_password_confirm_desc = (inputs, options) => resolve("common_account_password_confirm_desc", inputs, options);
+export const common_account_password_confirm_label = (inputs, options) => resolve("common_account_password_confirm_label", inputs, options);
+export const common_account_password_current_desc = (inputs, options) => resolve("common_account_password_current_desc", inputs, options);
+export const common_account_password_current_label = (inputs, options) => resolve("common_account_password_current_label", inputs, options);
+export const common_account_password_match_error = (inputs, options) => resolve("common_account_password_match_error", inputs, options);
+export const common_account_password_new_desc = (inputs, options) => resolve("common_account_password_new_desc", inputs, options);
+export const common_account_password_new_label = (inputs, options) => resolve("common_account_password_new_label", inputs, options);
+export const common_account_password_section = (inputs, options) => resolve("common_account_password_section", inputs, options);
+export const common_account_password_update_btn = (inputs, options) => resolve("common_account_password_update_btn", inputs, options);
+export const common_account_password_update_success = (inputs, options) => resolve("common_account_password_update_success", inputs, options);
+export const common_account_password_updating = (inputs, options) => resolve("common_account_password_updating", inputs, options);
+export const common_account_preferences_lang_desc = (inputs, options) => resolve("common_account_preferences_lang_desc", inputs, options);
+export const common_account_preferences_section = (inputs, options) => resolve("common_account_preferences_section", inputs, options);
+export const common_account_preferences_theme_desc = (inputs, options) => resolve("common_account_preferences_theme_desc", inputs, options);
+export const common_account_save_error = (inputs, options) => resolve("common_account_save_error", inputs, options);
+export const common_account_save_success = (inputs, options) => resolve("common_account_save_success", inputs, options);
+export const common_account_security_title = (inputs, options) => resolve("common_account_security_title", inputs, options);
+export const common_account_sessions_active_now = (inputs, options) => resolve("common_account_sessions_active_now", inputs, options);
+export const common_account_sessions_active_session = (inputs, options) => resolve("common_account_sessions_active_session", inputs, options);
+export const common_account_sessions_current_device = (inputs, options) => resolve("common_account_sessions_current_device", inputs, options);
+export const common_account_sessions_empty = (inputs, options) => resolve("common_account_sessions_empty", inputs, options);
+export const common_account_sessions_last_active = (inputs, options) => resolve("common_account_sessions_last_active", inputs, options);
+export const common_account_sessions_revoke_btn = (inputs, options) => resolve("common_account_sessions_revoke_btn", inputs, options);
+export const common_account_sessions_revoke_success = (inputs, options) => resolve("common_account_sessions_revoke_success", inputs, options);
+export const common_account_sessions_section = (inputs, options) => resolve("common_account_sessions_section", inputs, options);
+export const common_account_sessions_trusted = (inputs, options) => resolve("common_account_sessions_trusted", inputs, options);
+export const common_account_settings_title = (inputs, options) => resolve("common_account_settings_title", inputs, options);
+export const common_action_add = (inputs, options) => resolve("common_action_add", inputs, options);
+export const common_action_back = (inputs, options) => resolve("common_action_back", inputs, options);
+export const common_action_cancel = (inputs, options) => resolve("common_action_cancel", inputs, options);
+export const common_action_close = (inputs, options) => resolve("common_action_close", inputs, options);
+export const common_action_collapse = (inputs, options) => resolve("common_action_collapse", inputs, options);
+export const common_action_connect = (inputs, options) => resolve("common_action_connect", inputs, options);
+export const common_action_copy = (inputs, options) => resolve("common_action_copy", inputs, options);
+export const common_action_create = (inputs, options) => resolve("common_action_create", inputs, options);
+export const common_action_delete = (inputs, options) => resolve("common_action_delete", inputs, options);
+export const common_action_edit = (inputs, options) => resolve("common_action_edit", inputs, options);
+export const common_action_edit_simple = (inputs, options) => resolve("common_action_edit_simple", inputs, options);
+export const common_action_enroll_student = (inputs, options) => resolve("common_action_enroll_student", inputs, options);
+export const common_action_export = (inputs, options) => resolve("common_action_export", inputs, options);
+export const common_action_failed = (inputs, options) => resolve("common_action_failed", inputs, options);
+export const common_action_import = (inputs, options) => resolve("common_action_import", inputs, options);
+export const common_action_manage_classes = (inputs, options) => resolve("common_action_manage_classes", inputs, options);
+export const common_action_preview = (inputs, options) => resolve("common_action_preview", inputs, options);
+export const common_action_record_payment = (inputs, options) => resolve("common_action_record_payment", inputs, options);
+export const common_action_retry = (inputs, options) => resolve("common_action_retry", inputs, options);
+export const common_action_save = (inputs, options) => resolve("common_action_save", inputs, options);
+export const common_action_share = (inputs, options) => resolve("common_action_share", inputs, options);
+export const common_action_unlink = (inputs, options) => resolve("common_action_unlink", inputs, options);
+export const common_action_update = (inputs, options) => resolve("common_action_update", inputs, options);
+export const common_action_view_reports = (inputs, options) => resolve("common_action_view_reports", inputs, options);
+export const common_agent_default_user_name = (inputs, options) => resolve("common_agent_default_user_name", inputs, options);
+export const common_alert_deleted_successfully = (inputs, options) => resolve("common_alert_deleted_successfully", inputs, options);
+export const common_approval_reject = (inputs, options) => resolve("common_approval_reject", inputs, options);
+export const common_assessment_configure_hint = (inputs, options) => resolve("common_assessment_configure_hint", inputs, options);
+export const common_assessment_label_name_ar = (inputs, options) => resolve("common_assessment_label_name_ar", inputs, options);
+export const common_assessment_label_name_en = (inputs, options) => resolve("common_assessment_label_name_en", inputs, options);
+export const common_assessment_label_type = (inputs, options) => resolve("common_assessment_label_type", inputs, options);
+export const common_assessment_label_weight = (inputs, options) => resolve("common_assessment_label_weight", inputs, options);
+export const common_assessment_no_scheme = (inputs, options) => resolve("common_assessment_no_scheme", inputs, options);
+export const common_assessment_option_classwork = (inputs, options) => resolve("common_assessment_option_classwork", inputs, options);
+export const common_assessment_option_exam = (inputs, options) => resolve("common_assessment_option_exam", inputs, options);
+export const common_assessment_option_quiz = (inputs, options) => resolve("common_assessment_option_quiz", inputs, options);
+export const common_assessment_placeholder_name_ar = (inputs, options) => resolve("common_assessment_placeholder_name_ar", inputs, options);
+export const common_assessment_placeholder_name_en = (inputs, options) => resolve("common_assessment_placeholder_name_en", inputs, options);
+export const common_assessment_scheme = (inputs, options) => resolve("common_assessment_scheme", inputs, options);
+export const common_assessment_sheet_title = (inputs, options) => resolve("common_assessment_sheet_title", inputs, options);
+export const common_assessment_toast_error_name = (inputs, options) => resolve("common_assessment_toast_error_name", inputs, options);
+export const common_assessment_toast_success = (inputs, options) => resolve("common_assessment_toast_success", inputs, options);
+export const common_assessments_type_homework = (inputs, options) => resolve("common_assessments_type_homework", inputs, options);
+export const common_attendance_empty_title = (inputs, options) => resolve("common_attendance_empty_title", inputs, options);
+export const common_attendance_status_absent = (inputs, options) => resolve("common_attendance_status_absent", inputs, options);
+export const common_attendance_status_excused = (inputs, options) => resolve("common_attendance_status_excused", inputs, options);
+export const common_attendance_status_late = (inputs, options) => resolve("common_attendance_status_late", inputs, options);
+export const common_attendance_status_present = (inputs, options) => resolve("common_attendance_status_present", inputs, options);
+export const common_audit_details_title = (inputs, options) => resolve("common_audit_details_title", inputs, options);
+export const common_autopilot_channels_label = (inputs, options) => resolve("common_autopilot_channels_label", inputs, options);
+export const common_autopilot_dismiss_task = (inputs, options) => resolve("common_autopilot_dismiss_task", inputs, options);
+export const common_autopilot_execute_now = (inputs, options) => resolve("common_autopilot_execute_now", inputs, options);
+export const common_autopilot_filter_active = (inputs, options) => resolve("common_autopilot_filter_active", inputs, options);
+export const common_autopilot_filter_completed = (inputs, options) => resolve("common_autopilot_filter_completed", inputs, options);
+export const common_autopilot_in_app_only = (inputs, options) => resolve("common_autopilot_in_app_only", inputs, options);
+export const common_autopilot_popover_ai_center = (inputs, options) => resolve("common_autopilot_popover_ai_center", inputs, options);
+export const common_autopilot_popover_attempts_count = (inputs, options) => resolve("common_autopilot_popover_attempts_count", inputs, options);
+export const common_autopilot_popover_config_title = (inputs, options) => resolve("common_autopilot_popover_config_title", inputs, options);
+export const common_autopilot_popover_diagnostics_warning = (inputs, options) => resolve("common_autopilot_popover_diagnostics_warning", inputs, options);
+export const common_autopilot_popover_mode_automatic = (inputs, options) => resolve("common_autopilot_popover_mode_automatic", inputs, options);
+export const common_autopilot_popover_mode_manual = (inputs, options) => resolve("common_autopilot_popover_mode_manual", inputs, options);
+export const common_autopilot_popover_mode_suggested = (inputs, options) => resolve("common_autopilot_popover_mode_suggested", inputs, options);
+export const common_autopilot_popover_no_tasks = (inputs, options) => resolve("common_autopilot_popover_no_tasks", inputs, options);
+export const common_autopilot_popover_run_tick = (inputs, options) => resolve("common_autopilot_popover_run_tick", inputs, options);
+export const common_autopilot_popover_tasks_section = (inputs, options) => resolve("common_autopilot_popover_tasks_section", inputs, options);
+export const common_autopilot_popover_tick_running = (inputs, options) => resolve("common_autopilot_popover_tick_running", inputs, options);
+export const common_autopilot_popover_title = (inputs, options) => resolve("common_autopilot_popover_title", inputs, options);
+export const common_autopilot_task_attendance_warning = (inputs, options) => resolve("common_autopilot_task_attendance_warning", inputs, options);
+export const common_autopilot_task_backup = (inputs, options) => resolve("common_autopilot_task_backup", inputs, options);
+export const common_autopilot_task_enrollment_close = (inputs, options) => resolve("common_autopilot_task_enrollment_close", inputs, options);
+export const common_autopilot_task_enrollment_open = (inputs, options) => resolve("common_autopilot_task_enrollment_open", inputs, options);
+export const common_autopilot_task_fee_due_notice = (inputs, options) => resolve("common_autopilot_task_fee_due_notice", inputs, options);
+export const common_autopilot_task_grade_entry_close = (inputs, options) => resolve("common_autopilot_task_grade_entry_close", inputs, options);
+export const common_autopilot_task_grade_entry_open = (inputs, options) => resolve("common_autopilot_task_grade_entry_open", inputs, options);
+export const common_autopilot_task_health_check = (inputs, options) => resolve("common_autopilot_task_health_check", inputs, options);
+export const common_autopilot_task_period_lock = (inputs, options) => resolve("common_autopilot_task_period_lock", inputs, options);
+export const common_autopilot_task_period_transition = (inputs, options) => resolve("common_autopilot_task_period_transition", inputs, options);
+export const common_autopilot_task_promotion_dry_run = (inputs, options) => resolve("common_autopilot_task_promotion_dry_run", inputs, options);
+export const common_autopilot_task_promotion_execute = (inputs, options) => resolve("common_autopilot_task_promotion_execute", inputs, options);
+export const common_autopilot_task_report_generation = (inputs, options) => resolve("common_autopilot_task_report_generation", inputs, options);
+export const common_autopilot_task_stale_task_cleanup = (inputs, options) => resolve("common_autopilot_task_stale_task_cleanup", inputs, options);
+export const common_autopilot_task_sync_calendar = (inputs, options) => resolve("common_autopilot_task_sync_calendar", inputs, options);
+export const common_autopilot_task_year_close = (inputs, options) => resolve("common_autopilot_task_year_close", inputs, options);
+export const common_banner_description = (inputs, options) => resolve("common_banner_description", inputs, options);
+export const common_banner_title = (inputs, options) => resolve("common_banner_title", inputs, options);
+export const common_breadcrumb_behavior = (inputs, options) => resolve("common_breadcrumb_behavior", inputs, options);
+export const common_breadcrumb_fees = (inputs, options) => resolve("common_breadcrumb_fees", inputs, options);
+export const common_breadcrumb_grades = (inputs, options) => resolve("common_breadcrumb_grades", inputs, options);
+export const common_breadcrumb_student_profile = (inputs, options) => resolve("common_breadcrumb_student_profile", inputs, options);
+export const common_btn_cancel = (inputs, options) => resolve("common_btn_cancel", inputs, options);
+export const common_bulk_col_dob = (inputs, options) => resolve("common_bulk_col_dob", inputs, options);
+export const common_bulk_col_guardian_rel = (inputs, options) => resolve("common_bulk_col_guardian_rel", inputs, options);
+export const common_bulk_col_phone = (inputs, options) => resolve("common_bulk_col_phone", inputs, options);
+export const common_bulk_hub_title = (inputs, options) => resolve("common_bulk_hub_title", inputs, options);
+export const common_calendar_field_mode_suggested = (inputs, options) => resolve("common_calendar_field_mode_suggested", inputs, options);
+export const common_calendar_status_failed = (inputs, options) => resolve("common_calendar_status_failed", inputs, options);
+export const common_calendar_status_pending = (inputs, options) => resolve("common_calendar_status_pending", inputs, options);
+export const common_card_active_classes = (inputs, options) => resolve("common_card_active_classes", inputs, options);
+export const common_card_attendance_rate = (inputs, options) => resolve("common_card_attendance_rate", inputs, options);
+export const common_card_detail_total_enrolled = (inputs, options) => resolve("common_card_detail_total_enrolled", inputs, options);
+export const common_card_enrollment_rate = (inputs, options) => resolve("common_card_enrollment_rate", inputs, options);
+export const common_card_staff_members = (inputs, options) => resolve("common_card_staff_members", inputs, options);
+export const common_cash_account_created = (inputs, options) => resolve("common_cash_account_created", inputs, options);
+export const common_cash_account_name_required = (inputs, options) => resolve("common_cash_account_name_required", inputs, options);
+export const common_cash_account_type_bank = (inputs, options) => resolve("common_cash_account_type_bank", inputs, options);
+export const common_class_label_grade = (inputs, options) => resolve("common_class_label_grade", inputs, options);
+export const common_class_placeholder_name_en = (inputs, options) => resolve("common_class_placeholder_name_en", inputs, options);
+export const common_classes_add_class = (inputs, options) => resolve("common_classes_add_class", inputs, options);
+export const common_classes_attendance = (inputs, options) => resolve("common_classes_attendance", inputs, options);
+export const common_classes_avg_size = (inputs, options) => resolve("common_classes_avg_size", inputs, options);
+export const common_classes_code_unavailable = (inputs, options) => resolve("common_classes_code_unavailable", inputs, options);
+export const common_classes_empty_desc = (inputs, options) => resolve("common_classes_empty_desc", inputs, options);
+export const common_classes_empty_title = (inputs, options) => resolve("common_classes_empty_title", inputs, options);
+export const common_classes_enrolled_students = (inputs, options) => resolve("common_classes_enrolled_students", inputs, options);
+export const common_classes_grade_level_label = (inputs, options) => resolve("common_classes_grade_level_label", inputs, options);
+export const common_classes_load_error = (inputs, options) => resolve("common_classes_load_error", inputs, options);
+export const common_classes_new_class = (inputs, options) => resolve("common_classes_new_class", inputs, options);
+export const common_classes_status_full = (inputs, options) => resolve("common_classes_status_full", inputs, options);
+export const common_classes_subjects_count = (inputs, options) => resolve("common_classes_subjects_count", inputs, options);
+export const common_classes_total_classes = (inputs, options) => resolve("common_classes_total_classes", inputs, options);
+export const common_classes_value_unavailable = (inputs, options) => resolve("common_classes_value_unavailable", inputs, options);
+export const common_code = (inputs, options) => resolve("common_code", inputs, options);
+export const common_col_name = (inputs, options) => resolve("common_col_name", inputs, options);
+export const common_confirm_delete_record = (inputs, options) => resolve("common_confirm_delete_record", inputs, options);
+export const common_control_calculate_ranking = (inputs, options) => resolve("common_control_calculate_ranking", inputs, options);
+export const common_control_col_grade = (inputs, options) => resolve("common_control_col_grade", inputs, options);
+export const common_control_col_percentage = (inputs, options) => resolve("common_control_col_percentage", inputs, options);
+export const common_control_entry_closed_desc = (inputs, options) => resolve("common_control_entry_closed_desc", inputs, options);
+export const common_control_entry_closed_title = (inputs, options) => resolve("common_control_entry_closed_title", inputs, options);
+export const common_control_grade_distribution = (inputs, options) => resolve("common_control_grade_distribution", inputs, options);
+export const common_control_grade_excellent = (inputs, options) => resolve("common_control_grade_excellent", inputs, options);
+export const common_control_label = (inputs, options) => resolve("common_control_label", inputs, options);
+export const common_control_loading = (inputs, options) => resolve("common_control_loading", inputs, options);
+export const common_control_no_data = (inputs, options) => resolve("common_control_no_data", inputs, options);
+export const common_control_no_subjects_for_class = (inputs, options) => resolve("common_control_no_subjects_for_class", inputs, options);
+export const common_control_period_locked_title = (inputs, options) => resolve("common_control_period_locked_title", inputs, options);
+export const common_control_refresh = (inputs, options) => resolve("common_control_refresh", inputs, options);
+export const common_control_save_success = (inputs, options) => resolve("common_control_save_success", inputs, options);
+export const common_control_select_class = (inputs, options) => resolve("common_control_select_class", inputs, options);
+export const common_copied = (inputs, options) => resolve("common_copied", inputs, options);
+export const common_copied_to_clipboard = (inputs, options) => resolve("common_copied_to_clipboard", inputs, options);
+export const common_core_subject = (inputs, options) => resolve("common_core_subject", inputs, options);
+export const common_coursework_gradebook = (inputs, options) => resolve("common_coursework_gradebook", inputs, options);
+export const common_cs_assessment_default = (inputs, options) => resolve("common_cs_assessment_default", inputs, options);
+export const common_cs_assessment_scheme = (inputs, options) => resolve("common_cs_assessment_scheme", inputs, options);
+export const common_cs_col_hours = (inputs, options) => resolve("common_cs_col_hours", inputs, options);
+export const common_cs_col_teacher = (inputs, options) => resolve("common_cs_col_teacher", inputs, options);
+export const common_cs_create_success = (inputs, options) => resolve("common_cs_create_success", inputs, options);
+export const common_cs_form_all_teachers = (inputs, options) => resolve("common_cs_form_all_teachers", inputs, options);
+export const common_cs_form_no_teachers = (inputs, options) => resolve("common_cs_form_no_teachers", inputs, options);
+export const common_cs_form_select_class = (inputs, options) => resolve("common_cs_form_select_class", inputs, options);
+export const common_cs_form_select_subject = (inputs, options) => resolve("common_cs_form_select_subject", inputs, options);
+export const common_cs_form_select_teacher = (inputs, options) => resolve("common_cs_form_select_teacher", inputs, options);
+export const common_cs_sheet_create_title = (inputs, options) => resolve("common_cs_sheet_create_title", inputs, options);
+export const common_cs_update_success = (inputs, options) => resolve("common_cs_update_success", inputs, options);
+export const common_cycle_form_name = (inputs, options) => resolve("common_cycle_form_name", inputs, options);
+export const common_cycle_form_type_year = (inputs, options) => resolve("common_cycle_form_type_year", inputs, options);
+export const common_description = (inputs, options) => resolve("common_description", inputs, options);
+export const common_detail_edit_data = (inputs, options) => resolve("common_detail_edit_data", inputs, options);
+export const common_detail_gpa = (inputs, options) => resolve("common_detail_gpa", inputs, options);
+export const common_detail_tab_behavior = (inputs, options) => resolve("common_detail_tab_behavior", inputs, options);
+export const common_docs_action_show_in_folder = (inputs, options) => resolve("common_docs_action_show_in_folder", inputs, options);
+export const common_docs_add_btn = (inputs, options) => resolve("common_docs_add_btn", inputs, options);
+export const common_docs_btn_upload = (inputs, options) => resolve("common_docs_btn_upload", inputs, options);
+export const common_docs_delete_confirm = (inputs, options) => resolve("common_docs_delete_confirm", inputs, options);
+export const common_docs_delete_success = (inputs, options) => resolve("common_docs_delete_success", inputs, options);
+export const common_docs_empty = (inputs, options) => resolve("common_docs_empty", inputs, options);
+export const common_docs_empty_hint = (inputs, options) => resolve("common_docs_empty_hint", inputs, options);
+export const common_docs_trash_confirm = (inputs, options) => resolve("common_docs_trash_confirm", inputs, options);
+export const common_docs_trash_success = (inputs, options) => resolve("common_docs_trash_success", inputs, options);
+export const common_docs_trash_title = (inputs, options) => resolve("common_docs_trash_title", inputs, options);
+export const common_docs_upload_success = (inputs, options) => resolve("common_docs_upload_success", inputs, options);
+export const common_done = (inputs, options) => resolve("common_done", inputs, options);
+export const common_dt_add = (inputs, options) => resolve("common_dt_add", inputs, options);
+export const common_dt_code_placeholder = (inputs, options) => resolve("common_dt_code_placeholder", inputs, options);
+export const common_dt_col_method = (inputs, options) => resolve("common_dt_col_method", inputs, options);
+export const common_dt_col_value = (inputs, options) => resolve("common_dt_col_value", inputs, options);
+export const common_dt_create_success = (inputs, options) => resolve("common_dt_create_success", inputs, options);
+export const common_dt_empty = (inputs, options) => resolve("common_dt_empty", inputs, options);
+export const common_dt_empty_desc = (inputs, options) => resolve("common_dt_empty_desc", inputs, options);
+export const common_dt_error_name_required = (inputs, options) => resolve("common_dt_error_name_required", inputs, options);
+export const common_dt_form_auto_apply = (inputs, options) => resolve("common_dt_form_auto_apply", inputs, options);
+export const common_dt_form_code = (inputs, options) => resolve("common_dt_form_code", inputs, options);
+export const common_dt_form_name = (inputs, options) => resolve("common_dt_form_name", inputs, options);
+export const common_dt_form_options_title = (inputs, options) => resolve("common_dt_form_options_title", inputs, options);
+export const common_dt_form_priority = (inputs, options) => resolve("common_dt_form_priority", inputs, options);
+export const common_dt_form_priority_placeholder = (inputs, options) => resolve("common_dt_form_priority_placeholder", inputs, options);
+export const common_dt_form_requires_approval = (inputs, options) => resolve("common_dt_form_requires_approval", inputs, options);
+export const common_dt_form_stackable = (inputs, options) => resolve("common_dt_form_stackable", inputs, options);
+export const common_dt_form_type = (inputs, options) => resolve("common_dt_form_type", inputs, options);
+export const common_dt_method_fixed = (inputs, options) => resolve("common_dt_method_fixed", inputs, options);
+export const common_dt_method_percentage = (inputs, options) => resolve("common_dt_method_percentage", inputs, options);
+export const common_dt_name_placeholder = (inputs, options) => resolve("common_dt_name_placeholder", inputs, options);
+export const common_dt_sheet_create_title = (inputs, options) => resolve("common_dt_sheet_create_title", inputs, options);
+export const common_dt_title = (inputs, options) => resolve("common_dt_title", inputs, options);
+export const common_dt_type_manual = (inputs, options) => resolve("common_dt_type_manual", inputs, options);
+export const common_dt_type_scholarship = (inputs, options) => resolve("common_dt_type_scholarship", inputs, options);
+export const common_dt_type_system = (inputs, options) => resolve("common_dt_type_system", inputs, options);
+export const common_dt_update_success = (inputs, options) => resolve("common_dt_update_success", inputs, options);
+export const common_dt_value_fixed_placeholder = (inputs, options) => resolve("common_dt_value_fixed_placeholder", inputs, options);
+export const common_dt_value_percentage_placeholder = (inputs, options) => resolve("common_dt_value_percentage_placeholder", inputs, options);
+export const common_elective_subject = (inputs, options) => resolve("common_elective_subject", inputs, options);
+export const common_empty_classes_desc = (inputs, options) => resolve("common_empty_classes_desc", inputs, options);
+export const common_error_load_overview = (inputs, options) => resolve("common_error_load_overview", inputs, options);
+export const common_error_occurred = (inputs, options) => resolve("common_error_occurred", inputs, options);
+export const common_error_state_message = (inputs, options) => resolve("common_error_state_message", inputs, options);
+export const common_exams_actions_generate_seating = (inputs, options) => resolve("common_exams_actions_generate_seating", inputs, options);
+export const common_exams_create_name = (inputs, options) => resolve("common_exams_create_name", inputs, options);
+export const common_exams_create_name_ar = (inputs, options) => resolve("common_exams_create_name_ar", inputs, options);
+export const common_exams_create_submit = (inputs, options) => resolve("common_exams_create_submit", inputs, options);
+export const common_exams_create_success = (inputs, options) => resolve("common_exams_create_success", inputs, options);
+export const common_exams_create_title = (inputs, options) => resolve("common_exams_create_title", inputs, options);
+export const common_exams_create_type = (inputs, options) => resolve("common_exams_create_type", inputs, options);
+export const common_exams_detail_schedule = (inputs, options) => resolve("common_exams_detail_schedule", inputs, options);
+export const common_exams_detail_seating = (inputs, options) => resolve("common_exams_detail_seating", inputs, options);
+export const common_exams_detail_subjects = (inputs, options) => resolve("common_exams_detail_subjects", inputs, options);
+export const common_exams_sessions_create = (inputs, options) => resolve("common_exams_sessions_create", inputs, options);
+export const common_exams_sessions_empty = (inputs, options) => resolve("common_exams_sessions_empty", inputs, options);
+export const common_exams_sessions_search = (inputs, options) => resolve("common_exams_sessions_search", inputs, options);
+export const common_exams_sessions_title = (inputs, options) => resolve("common_exams_sessions_title", inputs, options);
+export const common_exams_stat_proctors = (inputs, options) => resolve("common_exams_stat_proctors", inputs, options);
+export const common_exams_status_completed = (inputs, options) => resolve("common_exams_status_completed", inputs, options);
+export const common_exams_status_grading = (inputs, options) => resolve("common_exams_status_grading", inputs, options);
+export const common_exams_status_scheduled = (inputs, options) => resolve("common_exams_status_scheduled", inputs, options);
+export const common_exams_subjects_add = (inputs, options) => resolve("common_exams_subjects_add", inputs, options);
+export const common_exams_subjects_score = (inputs, options) => resolve("common_exams_subjects_score", inputs, options);
+export const common_export = (inputs, options) => resolve("common_export", inputs, options);
+export const common_export_saved = (inputs, options) => resolve("common_export_saved", inputs, options);
+export const common_fee_button_assign = (inputs, options) => resolve("common_fee_button_assign", inputs, options);
+export const common_fee_dropdown_loading_ledgers = (inputs, options) => resolve("common_fee_dropdown_loading_ledgers", inputs, options);
+export const common_fee_dropdown_loading_students = (inputs, options) => resolve("common_fee_dropdown_loading_students", inputs, options);
+export const common_fee_label_amount = (inputs, options) => resolve("common_fee_label_amount", inputs, options);
+export const common_fee_label_due = (inputs, options) => resolve("common_fee_label_due", inputs, options);
+export const common_fee_label_ledger = (inputs, options) => resolve("common_fee_label_ledger", inputs, options);
+export const common_fee_label_student = (inputs, options) => resolve("common_fee_label_student", inputs, options);
+export const common_fee_sheet_title = (inputs, options) => resolve("common_fee_sheet_title", inputs, options);
+export const common_fee_toast_assigning = (inputs, options) => resolve("common_fee_toast_assigning", inputs, options);
+export const common_fee_toast_error_amount = (inputs, options) => resolve("common_fee_toast_error_amount", inputs, options);
+export const common_fee_toast_success = (inputs, options) => resolve("common_fee_toast_success", inputs, options);
+export const common_filter = (inputs, options) => resolve("common_filter", inputs, options);
+export const common_filter_academic_status = (inputs, options) => resolve("common_filter_academic_status", inputs, options);
+export const common_filter_active = (inputs, options) => resolve("common_filter_active", inputs, options);
+export const common_filter_add_rule = (inputs, options) => resolve("common_filter_add_rule", inputs, options);
+export const common_filter_add_sub_group = (inputs, options) => resolve("common_filter_add_sub_group", inputs, options);
+export const common_filter_advanced = (inputs, options) => resolve("common_filter_advanced", inputs, options);
+export const common_filter_all = (inputs, options) => resolve("common_filter_all", inputs, options);
+export const common_filter_all_classes = (inputs, options) => resolve("common_filter_all_classes", inputs, options);
+export const common_filter_apply = (inputs, options) => resolve("common_filter_apply", inputs, options);
+export const common_filter_classes = (inputs, options) => resolve("common_filter_classes", inputs, options);
+export const common_filter_clear = (inputs, options) => resolve("common_filter_clear", inputs, options);
+export const common_filter_false = (inputs, options) => resolve("common_filter_false", inputs, options);
+export const common_filter_group = (inputs, options) => resolve("common_filter_group", inputs, options);
+export const common_filter_match_all = (inputs, options) => resolve("common_filter_match_all", inputs, options);
+export const common_filter_match_any = (inputs, options) => resolve("common_filter_match_any", inputs, options);
+export const common_filter_no_rules = (inputs, options) => resolve("common_filter_no_rules", inputs, options);
+export const common_filter_not_applicable = (inputs, options) => resolve("common_filter_not_applicable", inputs, options);
+export const common_filter_operator_between = (inputs, options) => resolve("common_filter_operator_between", inputs, options);
+export const common_filter_operator_contains = (inputs, options) => resolve("common_filter_operator_contains", inputs, options);
+export const common_filter_operator_ends_with = (inputs, options) => resolve("common_filter_operator_ends_with", inputs, options);
+export const common_filter_operator_equal = (inputs, options) => resolve("common_filter_operator_equal", inputs, options);
+export const common_filter_operator_greater_than = (inputs, options) => resolve("common_filter_operator_greater_than", inputs, options);
+export const common_filter_operator_greater_than_or_equal = (inputs, options) => resolve("common_filter_operator_greater_than_or_equal", inputs, options);
+export const common_filter_operator_in = (inputs, options) => resolve("common_filter_operator_in", inputs, options);
+export const common_filter_operator_is = (inputs, options) => resolve("common_filter_operator_is", inputs, options);
+export const common_filter_operator_is_empty = (inputs, options) => resolve("common_filter_operator_is_empty", inputs, options);
+export const common_filter_operator_is_not_empty = (inputs, options) => resolve("common_filter_operator_is_not_empty", inputs, options);
+export const common_filter_operator_less_than = (inputs, options) => resolve("common_filter_operator_less_than", inputs, options);
+export const common_filter_operator_less_than_or_equal = (inputs, options) => resolve("common_filter_operator_less_than_or_equal", inputs, options);
+export const common_filter_operator_not_contains = (inputs, options) => resolve("common_filter_operator_not_contains", inputs, options);
+export const common_filter_operator_not_equal = (inputs, options) => resolve("common_filter_operator_not_equal", inputs, options);
+export const common_filter_operator_not_in = (inputs, options) => resolve("common_filter_operator_not_in", inputs, options);
+export const common_filter_operator_starts_with = (inputs, options) => resolve("common_filter_operator_starts_with", inputs, options);
+export const common_filter_remove_condition = (inputs, options) => resolve("common_filter_remove_condition", inputs, options);
+export const common_filter_remove_group = (inputs, options) => resolve("common_filter_remove_group", inputs, options);
+export const common_filter_rule = (inputs, options) => resolve("common_filter_rule", inputs, options);
+export const common_filter_select_field = (inputs, options) => resolve("common_filter_select_field", inputs, options);
+export const common_filter_select_value = (inputs, options) => resolve("common_filter_select_value", inputs, options);
+export const common_filter_true = (inputs, options) => resolve("common_filter_true", inputs, options);
+export const common_filter_value_placeholder = (inputs, options) => resolve("common_filter_value_placeholder", inputs, options);
+export const common_filter_withdrawn = (inputs, options) => resolve("common_filter_withdrawn", inputs, options);
+export const common_form_address = (inputs, options) => resolve("common_form_address", inputs, options);
+export const common_form_apply_discount = (inputs, options) => resolve("common_form_apply_discount", inputs, options);
+export const common_form_basic_info = (inputs, options) => resolve("common_form_basic_info", inputs, options);
+export const common_form_btn_create = (inputs, options) => resolve("common_form_btn_create", inputs, options);
+export const common_form_day = (inputs, options) => resolve("common_form_day", inputs, options);
+export const common_form_discount_custom_amount = (inputs, options) => resolve("common_form_discount_custom_amount", inputs, options);
+export const common_form_discount_section = (inputs, options) => resolve("common_form_discount_section", inputs, options);
+export const common_form_discount_type_custom = (inputs, options) => resolve("common_form_discount_type_custom", inputs, options);
+export const common_form_discount_type_template = (inputs, options) => resolve("common_form_discount_type_template", inputs, options);
+export const common_form_district = (inputs, options) => resolve("common_form_district", inputs, options);
+export const common_form_doc_national_id = (inputs, options) => resolve("common_form_doc_national_id", inputs, options);
+export const common_form_documents_title = (inputs, options) => resolve("common_form_documents_title", inputs, options);
+export const common_form_error_class_required = (inputs, options) => resolve("common_form_error_class_required", inputs, options);
+export const common_form_error_name_required = (inputs, options) => resolve("common_form_error_name_required", inputs, options);
+export const common_form_error_required_fields = (inputs, options) => resolve("common_form_error_required_fields", inputs, options);
+export const common_form_error_save = (inputs, options) => resolve("common_form_error_save", inputs, options);
+export const common_form_female = (inputs, options) => resolve("common_form_female", inputs, options);
+export const common_form_full_name_ar = (inputs, options) => resolve("common_form_full_name_ar", inputs, options);
+export const common_form_full_name_ar_placeholder = (inputs, options) => resolve("common_form_full_name_ar_placeholder", inputs, options);
+export const common_form_full_name_en = (inputs, options) => resolve("common_form_full_name_en", inputs, options);
+export const common_form_full_name_en_placeholder = (inputs, options) => resolve("common_form_full_name_en_placeholder", inputs, options);
+export const common_form_governorate = (inputs, options) => resolve("common_form_governorate", inputs, options);
+export const common_form_guardian_add = (inputs, options) => resolve("common_form_guardian_add", inputs, options);
+export const common_form_guardian_fullname_desc = (inputs, options) => resolve("common_form_guardian_fullname_desc", inputs, options);
+export const common_form_guardian_job_label = (inputs, options) => resolve("common_form_guardian_job_label", inputs, options);
+export const common_form_guardian_job_placeholder = (inputs, options) => resolve("common_form_guardian_job_placeholder", inputs, options);
+export const common_form_guardian_national_id_label = (inputs, options) => resolve("common_form_guardian_national_id_label", inputs, options);
+export const common_form_guardian_nid_desc = (inputs, options) => resolve("common_form_guardian_nid_desc", inputs, options);
+export const common_form_guardian_no_phone = (inputs, options) => resolve("common_form_guardian_no_phone", inputs, options);
+export const common_form_guardian_number = (inputs, options) => resolve("common_form_guardian_number", inputs, options);
+export const common_form_guardian_payment_share = (inputs, options) => resolve("common_form_guardian_payment_share", inputs, options);
+export const common_form_guardian_perms_label = (inputs, options) => resolve("common_form_guardian_perms_label", inputs, options);
+export const common_form_guardian_phone_desc = (inputs, options) => resolve("common_form_guardian_phone_desc", inputs, options);
+export const common_form_guardian_registered = (inputs, options) => resolve("common_form_guardian_registered", inputs, options);
+export const common_form_guardian_rel_desc = (inputs, options) => resolve("common_form_guardian_rel_desc", inputs, options);
+export const common_form_guardian_remove = (inputs, options) => resolve("common_form_guardian_remove", inputs, options);
+export const common_form_guardian_role_emergency = (inputs, options) => resolve("common_form_guardian_role_emergency", inputs, options);
+export const common_form_guardian_role_payer = (inputs, options) => resolve("common_form_guardian_role_payer", inputs, options);
+export const common_form_guardian_role_primary = (inputs, options) => resolve("common_form_guardian_role_primary", inputs, options);
+export const common_form_guardian_search_label = (inputs, options) => resolve("common_form_guardian_search_label", inputs, options);
+export const common_form_guardian_search_placeholder = (inputs, options) => resolve("common_form_guardian_search_placeholder", inputs, options);
+export const common_form_guardian_search_placeholder_ext = (inputs, options) => resolve("common_form_guardian_search_placeholder_ext", inputs, options);
+export const common_form_initialization_error = (inputs, options) => resolve("common_form_initialization_error", inputs, options);
+export const common_form_location_address_ph = (inputs, options) => resolve("common_form_location_address_ph", inputs, options);
+export const common_form_location_dist_ph = (inputs, options) => resolve("common_form_location_dist_ph", inputs, options);
+export const common_form_location_gov_ph = (inputs, options) => resolve("common_form_location_gov_ph", inputs, options);
+export const common_form_location_school_ph = (inputs, options) => resolve("common_form_location_school_ph", inputs, options);
+export const common_form_location_title = (inputs, options) => resolve("common_form_location_title", inputs, options);
+export const common_form_male = (inputs, options) => resolve("common_form_male", inputs, options);
+export const common_form_month = (inputs, options) => resolve("common_form_month", inputs, options);
+export const common_form_nationality = (inputs, options) => resolve("common_form_nationality", inputs, options);
+export const common_form_optional_fees_section = (inputs, options) => resolve("common_form_optional_fees_section", inputs, options);
+export const common_form_passport_number = (inputs, options) => resolve("common_form_passport_number", inputs, options);
+export const common_form_passport_number_placeholder = (inputs, options) => resolve("common_form_passport_number_placeholder", inputs, options);
+export const common_form_place_of_birth = (inputs, options) => resolve("common_form_place_of_birth", inputs, options);
+export const common_form_previous_school = (inputs, options) => resolve("common_form_previous_school", inputs, options);
+export const common_form_profile_nid_label = (inputs, options) => resolve("common_form_profile_nid_label", inputs, options);
+export const common_form_select_class = (inputs, options) => resolve("common_form_select_class", inputs, options);
+export const common_form_sex = (inputs, options) => resolve("common_form_sex", inputs, options);
+export const common_form_status_graduated = (inputs, options) => resolve("common_form_status_graduated", inputs, options);
+export const common_form_student_email = (inputs, options) => resolve("common_form_student_email", inputs, options);
+export const common_form_student_info = (inputs, options) => resolve("common_form_student_info", inputs, options);
+export const common_form_student_number = (inputs, options) => resolve("common_form_student_number", inputs, options);
+export const common_form_student_phone = (inputs, options) => resolve("common_form_student_phone", inputs, options);
+export const common_form_success_create = (inputs, options) => resolve("common_form_success_create", inputs, options);
+export const common_form_success_update = (inputs, options) => resolve("common_form_success_update", inputs, options);
+export const common_form_summary_discount = (inputs, options) => resolve("common_form_summary_discount", inputs, options);
+export const common_form_target_class = (inputs, options) => resolve("common_form_target_class", inputs, options);
+export const common_form_year = (inputs, options) => resolve("common_form_year", inputs, options);
+export const common_ft_amount_placeholder = (inputs, options) => resolve("common_ft_amount_placeholder", inputs, options);
+export const common_ft_applicability = (inputs, options) => resolve("common_ft_applicability", inputs, options);
+export const common_ft_apply_all = (inputs, options) => resolve("common_ft_apply_all", inputs, options);
+export const common_ft_category_activity = (inputs, options) => resolve("common_ft_category_activity", inputs, options);
+export const common_ft_category_books = (inputs, options) => resolve("common_ft_category_books", inputs, options);
+export const common_ft_category_exam = (inputs, options) => resolve("common_ft_category_exam", inputs, options);
+export const common_ft_category_registration = (inputs, options) => resolve("common_ft_category_registration", inputs, options);
+export const common_ft_category_transport = (inputs, options) => resolve("common_ft_category_transport", inputs, options);
+export const common_ft_category_tuition = (inputs, options) => resolve("common_ft_category_tuition", inputs, options);
+export const common_ft_category_uniform = (inputs, options) => resolve("common_ft_category_uniform", inputs, options);
+export const common_ft_code_placeholder = (inputs, options) => resolve("common_ft_code_placeholder", inputs, options);
+export const common_ft_col_amount = (inputs, options) => resolve("common_ft_col_amount", inputs, options);
+export const common_ft_col_category = (inputs, options) => resolve("common_ft_col_category", inputs, options);
+export const common_ft_col_frequency = (inputs, options) => resolve("common_ft_col_frequency", inputs, options);
+export const common_ft_col_name = (inputs, options) => resolve("common_ft_col_name", inputs, options);
+export const common_ft_create_success = (inputs, options) => resolve("common_ft_create_success", inputs, options);
+export const common_ft_empty = (inputs, options) => resolve("common_ft_empty", inputs, options);
+export const common_ft_empty_desc = (inputs, options) => resolve("common_ft_empty_desc", inputs, options);
+export const common_ft_error_levels_required = (inputs, options) => resolve("common_ft_error_levels_required", inputs, options);
+export const common_ft_error_name_required = (inputs, options) => resolve("common_ft_error_name_required", inputs, options);
+export const common_ft_frequency_monthly = (inputs, options) => resolve("common_ft_frequency_monthly", inputs, options);
+export const common_ft_frequency_once = (inputs, options) => resolve("common_ft_frequency_once", inputs, options);
+export const common_ft_frequency_termly = (inputs, options) => resolve("common_ft_frequency_termly", inputs, options);
+export const common_ft_frequency_yearly = (inputs, options) => resolve("common_ft_frequency_yearly", inputs, options);
+export const common_ft_mandatory = (inputs, options) => resolve("common_ft_mandatory", inputs, options);
+export const common_ft_name_ar_placeholder = (inputs, options) => resolve("common_ft_name_ar_placeholder", inputs, options);
+export const common_ft_name_en_placeholder = (inputs, options) => resolve("common_ft_name_en_placeholder", inputs, options);
+export const common_ft_no_levels = (inputs, options) => resolve("common_ft_no_levels", inputs, options);
+export const common_ft_sheet_create_title = (inputs, options) => resolve("common_ft_sheet_create_title", inputs, options);
+export const common_ft_target_levels = (inputs, options) => resolve("common_ft_target_levels", inputs, options);
+export const common_ft_update_success = (inputs, options) => resolve("common_ft_update_success", inputs, options);
+export const common_gender_dist_title = (inputs, options) => resolve("common_gender_dist_title", inputs, options);
+export const common_general_timezone = (inputs, options) => resolve("common_general_timezone", inputs, options);
+export const common_grade = (inputs, options) => resolve("common_grade", inputs, options);
+export const common_grade_column_student = (inputs, options) => resolve("common_grade_column_student", inputs, options);
+export const common_grades_col_total = (inputs, options) => resolve("common_grades_col_total", inputs, options);
+export const common_grades_save_error = (inputs, options) => resolve("common_grades_save_error", inputs, options);
+export const common_grades_save_success = (inputs, options) => resolve("common_grades_save_success", inputs, options);
+export const common_greeting_afternoon = (inputs, options) => resolve("common_greeting_afternoon", inputs, options);
+export const common_greeting_evening = (inputs, options) => resolve("common_greeting_evening", inputs, options);
+export const common_greeting_morning = (inputs, options) => resolve("common_greeting_morning", inputs, options);
+export const common_guardians_add = (inputs, options) => resolve("common_guardians_add", inputs, options);
+export const common_guardians_col_name = (inputs, options) => resolve("common_guardians_col_name", inputs, options);
+export const common_guardians_create_success = (inputs, options) => resolve("common_guardians_create_success", inputs, options);
+export const common_guardians_delete_confirm = (inputs, options) => resolve("common_guardians_delete_confirm", inputs, options);
+export const common_guardians_delete_failed = (inputs, options) => resolve("common_guardians_delete_failed", inputs, options);
+export const common_guardians_delete_success = (inputs, options) => resolve("common_guardians_delete_success", inputs, options);
+export const common_guardians_desc = (inputs, options) => resolve("common_guardians_desc", inputs, options);
+export const common_guardians_email_desc = (inputs, options) => resolve("common_guardians_email_desc", inputs, options);
+export const common_guardians_empty = (inputs, options) => resolve("common_guardians_empty", inputs, options);
+export const common_guardians_empty_desc = (inputs, options) => resolve("common_guardians_empty_desc", inputs, options);
+export const common_guardians_relation_grandparent = (inputs, options) => resolve("common_guardians_relation_grandparent", inputs, options);
+export const common_guardians_relation_sibling = (inputs, options) => resolve("common_guardians_relation_sibling", inputs, options);
+export const common_guardians_relation_uncle = (inputs, options) => resolve("common_guardians_relation_uncle", inputs, options);
+export const common_guardians_relationship_father = (inputs, options) => resolve("common_guardians_relationship_father", inputs, options);
+export const common_guardians_relationship_mother = (inputs, options) => resolve("common_guardians_relationship_mother", inputs, options);
+export const common_guardians_relationship_other = (inputs, options) => resolve("common_guardians_relationship_other", inputs, options);
+export const common_guardians_roles_desc = (inputs, options) => resolve("common_guardians_roles_desc", inputs, options);
+export const common_guardians_roles_title = (inputs, options) => resolve("common_guardians_roles_title", inputs, options);
+export const common_guardians_tab = (inputs, options) => resolve("common_guardians_tab", inputs, options);
+export const common_guardians_update_success = (inputs, options) => resolve("common_guardians_update_success", inputs, options);
+export const common_header_org_billing = (inputs, options) => resolve("common_header_org_billing", inputs, options);
+export const common_header_org_branch = (inputs, options) => resolve("common_header_org_branch", inputs, options);
+export const common_header_org_branches = (inputs, options) => resolve("common_header_org_branches", inputs, options);
+export const common_header_org_members = (inputs, options) => resolve("common_header_org_members", inputs, options);
+export const common_header_org_settings = (inputs, options) => resolve("common_header_org_settings", inputs, options);
+export const common_header_search = (inputs, options) => resolve("common_header_search", inputs, options);
+export const common_header_search_shortcut = (inputs, options) => resolve("common_header_search_shortcut", inputs, options);
+export const common_header_search_title = (inputs, options) => resolve("common_header_search_title", inputs, options);
+export const common_header_switch_org = (inputs, options) => resolve("common_header_switch_org", inputs, options);
+export const common_hijri_month_1 = (inputs, options) => resolve("common_hijri_month_1", inputs, options);
+export const common_hijri_month_10 = (inputs, options) => resolve("common_hijri_month_10", inputs, options);
+export const common_hijri_month_11 = (inputs, options) => resolve("common_hijri_month_11", inputs, options);
+export const common_hijri_month_12 = (inputs, options) => resolve("common_hijri_month_12", inputs, options);
+export const common_hijri_month_2 = (inputs, options) => resolve("common_hijri_month_2", inputs, options);
+export const common_hijri_month_3 = (inputs, options) => resolve("common_hijri_month_3", inputs, options);
+export const common_hijri_month_4 = (inputs, options) => resolve("common_hijri_month_4", inputs, options);
+export const common_hijri_month_5 = (inputs, options) => resolve("common_hijri_month_5", inputs, options);
+export const common_hijri_month_6 = (inputs, options) => resolve("common_hijri_month_6", inputs, options);
+export const common_hijri_month_7 = (inputs, options) => resolve("common_hijri_month_7", inputs, options);
+export const common_hijri_month_8 = (inputs, options) => resolve("common_hijri_month_8", inputs, options);
+export const common_hijri_month_9 = (inputs, options) => resolve("common_hijri_month_9", inputs, options);
+export const common_hold_to_confirm = (inputs, options) => resolve("common_hold_to_confirm", inputs, options);
+export const common_hours_per_week = (inputs, options) => resolve("common_hours_per_week", inputs, options);
+export const common_insight_classes = (inputs, options) => resolve("common_insight_classes", inputs, options);
+export const common_insight_classes_link = (inputs, options) => resolve("common_insight_classes_link", inputs, options);
+export const common_insight_show_number = (inputs, options) => resolve("common_insight_show_number", inputs, options);
+export const common_insight_staff = (inputs, options) => resolve("common_insight_staff", inputs, options);
+export const common_insight_staff_link = (inputs, options) => resolve("common_insight_staff_link", inputs, options);
+export const common_insight_students = (inputs, options) => resolve("common_insight_students", inputs, options);
+export const common_insight_students_link = (inputs, options) => resolve("common_insight_students_link", inputs, options);
+export const common_inspector_withdraw = (inputs, options) => resolve("common_inspector_withdraw", inputs, options);
+export const common_je_col_actions = (inputs, options) => resolve("common_je_col_actions", inputs, options);
+export const common_je_title = (inputs, options) => resolve("common_je_title", inputs, options);
+export const common_lab_required_subject = (inputs, options) => resolve("common_lab_required_subject", inputs, options);
+export const common_ledger_btn_add_account = (inputs, options) => resolve("common_ledger_btn_add_account", inputs, options);
+export const common_ledger_col_code = (inputs, options) => resolve("common_ledger_col_code", inputs, options);
+export const common_ledger_entity_created = (inputs, options) => resolve("common_ledger_entity_created", inputs, options);
+export const common_ledger_entity_employee = (inputs, options) => resolve("common_ledger_entity_employee", inputs, options);
+export const common_ledger_entity_name_ar_placeholder = (inputs, options) => resolve("common_ledger_entity_name_ar_placeholder", inputs, options);
+export const common_ledger_entity_name_en_placeholder = (inputs, options) => resolve("common_ledger_entity_name_en_placeholder", inputs, options);
+export const common_ledger_entity_partner = (inputs, options) => resolve("common_ledger_entity_partner", inputs, options);
+export const common_ledger_entity_student = (inputs, options) => resolve("common_ledger_entity_student", inputs, options);
+export const common_ledger_entity_vendor = (inputs, options) => resolve("common_ledger_entity_vendor", inputs, options);
+export const common_ledger_error_entity_name = (inputs, options) => resolve("common_ledger_error_entity_name", inputs, options);
+export const common_ledger_error_name = (inputs, options) => resolve("common_ledger_error_name", inputs, options);
+export const common_ledger_error_parent = (inputs, options) => resolve("common_ledger_error_parent", inputs, options);
+export const common_ledger_label_cash_account_type = (inputs, options) => resolve("common_ledger_label_cash_account_type", inputs, options);
+export const common_ledger_label_name_ar = (inputs, options) => resolve("common_ledger_label_name_ar", inputs, options);
+export const common_ledger_label_name_en = (inputs, options) => resolve("common_ledger_label_name_en", inputs, options);
+export const common_ledger_label_parent = (inputs, options) => resolve("common_ledger_label_parent", inputs, options);
+export const common_ledger_label_type = (inputs, options) => resolve("common_ledger_label_type", inputs, options);
+export const common_ledger_name_ar = (inputs, options) => resolve("common_ledger_name_ar", inputs, options);
+export const common_ledger_name_en = (inputs, options) => resolve("common_ledger_name_en", inputs, options);
+export const common_ledger_period_all = (inputs, options) => resolve("common_ledger_period_all", inputs, options);
+export const common_ledger_placeholder_parent = (inputs, options) => resolve("common_ledger_placeholder_parent", inputs, options);
+export const common_ledger_tab_cash_account = (inputs, options) => resolve("common_ledger_tab_cash_account", inputs, options);
+export const common_ledger_tab_entity = (inputs, options) => resolve("common_ledger_tab_entity", inputs, options);
+export const common_ledger_tab_gl = (inputs, options) => resolve("common_ledger_tab_gl", inputs, options);
+export const common_ledger_toast_error_submit = (inputs, options) => resolve("common_ledger_toast_error_submit", inputs, options);
+export const common_ledger_toast_success = (inputs, options) => resolve("common_ledger_toast_success", inputs, options);
+export const common_ledger_type_cash = (inputs, options) => resolve("common_ledger_type_cash", inputs, options);
+export const common_lesson_class = (inputs, options) => resolve("common_lesson_class", inputs, options);
+export const common_lesson_content = (inputs, options) => resolve("common_lesson_content", inputs, options);
+export const common_lesson_edit_success = (inputs, options) => resolve("common_lesson_edit_success", inputs, options);
+export const common_lesson_edit_title = (inputs, options) => resolve("common_lesson_edit_title", inputs, options);
+export const common_lesson_error_subject_link = (inputs, options) => resolve("common_lesson_error_subject_link", inputs, options);
+export const common_lesson_homework = (inputs, options) => resolve("common_lesson_homework", inputs, options);
+export const common_lesson_homework_placeholder = (inputs, options) => resolve("common_lesson_homework_placeholder", inputs, options);
+export const common_lesson_label_day = (inputs, options) => resolve("common_lesson_label_day", inputs, options);
+export const common_lesson_label_period = (inputs, options) => resolve("common_lesson_label_period", inputs, options);
+export const common_lesson_label_room = (inputs, options) => resolve("common_lesson_label_room", inputs, options);
+export const common_lesson_label_teacher = (inputs, options) => resolve("common_lesson_label_teacher", inputs, options);
+export const common_lesson_notes = (inputs, options) => resolve("common_lesson_notes", inputs, options);
+export const common_lesson_notes_placeholder = (inputs, options) => resolve("common_lesson_notes_placeholder", inputs, options);
+export const common_lesson_option_no_room = (inputs, options) => resolve("common_lesson_option_no_room", inputs, options);
+export const common_lesson_option_no_teacher = (inputs, options) => resolve("common_lesson_option_no_teacher", inputs, options);
+export const common_lesson_option_select_room = (inputs, options) => resolve("common_lesson_option_select_room", inputs, options);
+export const common_lesson_placement = (inputs, options) => resolve("common_lesson_placement", inputs, options);
+export const common_lesson_required_fields = (inputs, options) => resolve("common_lesson_required_fields", inputs, options);
+export const common_lesson_save = (inputs, options) => resolve("common_lesson_save", inputs, options);
+export const common_lesson_select_class = (inputs, options) => resolve("common_lesson_select_class", inputs, options);
+export const common_lesson_select_slot = (inputs, options) => resolve("common_lesson_select_slot", inputs, options);
+export const common_lesson_select_subject = (inputs, options) => resolve("common_lesson_select_subject", inputs, options);
+export const common_lesson_sheet_title = (inputs, options) => resolve("common_lesson_sheet_title", inputs, options);
+export const common_lesson_subject = (inputs, options) => resolve("common_lesson_subject", inputs, options);
+export const common_lesson_toast_error = (inputs, options) => resolve("common_lesson_toast_error", inputs, options);
+export const common_lesson_toast_success = (inputs, options) => resolve("common_lesson_toast_success", inputs, options);
+export const common_lesson_topic = (inputs, options) => resolve("common_lesson_topic", inputs, options);
+export const common_lesson_topic_placeholder = (inputs, options) => resolve("common_lesson_topic_placeholder", inputs, options);
+export const common_list_separator = (inputs, options) => resolve("common_list_separator", inputs, options);
+export const common_load_error = (inputs, options) => resolve("common_load_error", inputs, options);
+export const common_loading = (inputs, options) => resolve("common_loading", inputs, options);
+export const common_loading_error = (inputs, options) => resolve("common_loading_error", inputs, options);
+export const common_login_privacy_policy = (inputs, options) => resolve("common_login_privacy_policy", inputs, options);
+export const common_login_title = (inputs, options) => resolve("common_login_title", inputs, options);
+export const common_metrics_period = (inputs, options) => resolve("common_metrics_period", inputs, options);
+export const common_mfa_challenge_dialog_title = (inputs, options) => resolve("common_mfa_challenge_dialog_title", inputs, options);
+export const common_mfa_challenge_invalid_code = (inputs, options) => resolve("common_mfa_challenge_invalid_code", inputs, options);
+export const common_mfa_challenge_recovery_desc = (inputs, options) => resolve("common_mfa_challenge_recovery_desc", inputs, options);
+export const common_mfa_challenge_recovery_hint = (inputs, options) => resolve("common_mfa_challenge_recovery_hint", inputs, options);
+export const common_mfa_challenge_remember_device = (inputs, options) => resolve("common_mfa_challenge_remember_device", inputs, options);
+export const common_mfa_challenge_submit_btn = (inputs, options) => resolve("common_mfa_challenge_submit_btn", inputs, options);
+export const common_mfa_challenge_success = (inputs, options) => resolve("common_mfa_challenge_success", inputs, options);
+export const common_mfa_challenge_totp_desc = (inputs, options) => resolve("common_mfa_challenge_totp_desc", inputs, options);
+export const common_mfa_challenge_use_recovery = (inputs, options) => resolve("common_mfa_challenge_use_recovery", inputs, options);
+export const common_mfa_challenge_use_totp = (inputs, options) => resolve("common_mfa_challenge_use_totp", inputs, options);
+export const common_mfa_enroll_codes_warning_desc = (inputs, options) => resolve("common_mfa_enroll_codes_warning_desc", inputs, options);
+export const common_mfa_enroll_codes_warning_title = (inputs, options) => resolve("common_mfa_enroll_codes_warning_title", inputs, options);
+export const common_mfa_enroll_confirm_btn = (inputs, options) => resolve("common_mfa_enroll_confirm_btn", inputs, options);
+export const common_mfa_enroll_copied = (inputs, options) => resolve("common_mfa_enroll_copied", inputs, options);
+export const common_mfa_enroll_copy = (inputs, options) => resolve("common_mfa_enroll_copy", inputs, options);
+export const common_mfa_enroll_copy_all_codes = (inputs, options) => resolve("common_mfa_enroll_copy_all_codes", inputs, options);
+export const common_mfa_enroll_dialog_desc = (inputs, options) => resolve("common_mfa_enroll_dialog_desc", inputs, options);
+export const common_mfa_enroll_dialog_title = (inputs, options) => resolve("common_mfa_enroll_dialog_title", inputs, options);
+export const common_mfa_enroll_digit_hint = (inputs, options) => resolve("common_mfa_enroll_digit_hint", inputs, options);
+export const common_mfa_enroll_download_txt = (inputs, options) => resolve("common_mfa_enroll_download_txt", inputs, options);
+export const common_mfa_enroll_finish_btn = (inputs, options) => resolve("common_mfa_enroll_finish_btn", inputs, options);
+export const common_mfa_enroll_manual_key = (inputs, options) => resolve("common_mfa_enroll_manual_key", inputs, options);
+export const common_mfa_enroll_qr_step_info = (inputs, options) => resolve("common_mfa_enroll_qr_step_info", inputs, options);
+export const common_mfa_enroll_step_verify_btn = (inputs, options) => resolve("common_mfa_enroll_step_verify_btn", inputs, options);
+export const common_mfa_enroll_success = (inputs, options) => resolve("common_mfa_enroll_success", inputs, options);
+export const common_mfa_enroll_verify_info = (inputs, options) => resolve("common_mfa_enroll_verify_info", inputs, options);
+export const common_nav_academic_policy = (inputs, options) => resolve("common_nav_academic_policy", inputs, options);
+export const common_nav_academics = (inputs, options) => resolve("common_nav_academics", inputs, options);
+export const common_nav_account = (inputs, options) => resolve("common_nav_account", inputs, options);
+export const common_nav_attendance = (inputs, options) => resolve("common_nav_attendance", inputs, options);
+export const common_nav_audit = (inputs, options) => resolve("common_nav_audit", inputs, options);
+export const common_nav_dashboard = (inputs, options) => resolve("common_nav_dashboard", inputs, options);
+export const common_nav_exams = (inputs, options) => resolve("common_nav_exams", inputs, options);
+export const common_nav_finance = (inputs, options) => resolve("common_nav_finance", inputs, options);
+export const common_nav_notifications = (inputs, options) => resolve("common_nav_notifications", inputs, options);
+export const common_nav_ordering = (inputs, options) => resolve("common_nav_ordering", inputs, options);
+export const common_nav_overview = (inputs, options) => resolve("common_nav_overview", inputs, options);
+export const common_nav_reports = (inputs, options) => resolve("common_nav_reports", inputs, options);
+export const common_nav_rooms = (inputs, options) => resolve("common_nav_rooms", inputs, options);
+export const common_nav_security = (inputs, options) => resolve("common_nav_security", inputs, options);
+export const common_new = (inputs, options) => resolve("common_new", inputs, options);
+export const common_no_changes_to_save = (inputs, options) => resolve("common_no_changes_to_save", inputs, options);
+export const common_onboarding_break_custom = (inputs, options) => resolve("common_onboarding_break_custom", inputs, options);
+export const common_onboarding_break_lunch = (inputs, options) => resolve("common_onboarding_break_lunch", inputs, options);
+export const common_onboarding_break_prayer = (inputs, options) => resolve("common_onboarding_break_prayer", inputs, options);
+export const common_onboarding_break_recess = (inputs, options) => resolve("common_onboarding_break_recess", inputs, options);
+export const common_onboarding_popover_tasks_completed = (inputs, options) => resolve("common_onboarding_popover_tasks_completed", inputs, options);
+export const common_onboarding_prev_btn = (inputs, options) => resolve("common_onboarding_prev_btn", inputs, options);
+export const common_org_unit_add_title = (inputs, options) => resolve("common_org_unit_add_title", inputs, options);
+export const common_org_unit_branch = (inputs, options) => resolve("common_org_unit_branch", inputs, options);
+export const common_org_unit_building = (inputs, options) => resolve("common_org_unit_building", inputs, options);
+export const common_org_unit_building_placeholder = (inputs, options) => resolve("common_org_unit_building_placeholder", inputs, options);
+export const common_org_unit_capacity = (inputs, options) => resolve("common_org_unit_capacity", inputs, options);
+export const common_org_unit_capacity_placeholder = (inputs, options) => resolve("common_org_unit_capacity_placeholder", inputs, options);
+export const common_org_unit_code = (inputs, options) => resolve("common_org_unit_code", inputs, options);
+export const common_org_unit_college = (inputs, options) => resolve("common_org_unit_college", inputs, options);
+export const common_org_unit_create = (inputs, options) => resolve("common_org_unit_create", inputs, options);
+export const common_org_unit_create_success = (inputs, options) => resolve("common_org_unit_create_success", inputs, options);
+export const common_org_unit_department = (inputs, options) => resolve("common_org_unit_department", inputs, options);
+export const common_org_unit_edit_title = (inputs, options) => resolve("common_org_unit_edit_title", inputs, options);
+export const common_org_unit_error_name_required = (inputs, options) => resolve("common_org_unit_error_name_required", inputs, options);
+export const common_org_unit_facility = (inputs, options) => resolve("common_org_unit_facility", inputs, options);
+export const common_org_unit_head = (inputs, options) => resolve("common_org_unit_head", inputs, options);
+export const common_org_unit_isolated = (inputs, options) => resolve("common_org_unit_isolated", inputs, options);
+export const common_org_unit_isolation = (inputs, options) => resolve("common_org_unit_isolation", inputs, options);
+export const common_org_unit_location = (inputs, options) => resolve("common_org_unit_location", inputs, options);
+export const common_org_unit_more_details = (inputs, options) => resolve("common_org_unit_more_details", inputs, options);
+export const common_org_unit_name_ar = (inputs, options) => resolve("common_org_unit_name_ar", inputs, options);
+export const common_org_unit_name_ar_placeholder = (inputs, options) => resolve("common_org_unit_name_ar_placeholder", inputs, options);
+export const common_org_unit_name_en = (inputs, options) => resolve("common_org_unit_name_en", inputs, options);
+export const common_org_unit_name_en_placeholder = (inputs, options) => resolve("common_org_unit_name_en_placeholder", inputs, options);
+export const common_org_unit_none = (inputs, options) => resolve("common_org_unit_none", inputs, options);
+export const common_org_unit_parent = (inputs, options) => resolve("common_org_unit_parent", inputs, options);
+export const common_org_unit_program = (inputs, options) => resolve("common_org_unit_program", inputs, options);
+export const common_org_unit_read_only = (inputs, options) => resolve("common_org_unit_read_only", inputs, options);
+export const common_org_unit_room = (inputs, options) => resolve("common_org_unit_room", inputs, options);
+export const common_org_unit_room_placeholder = (inputs, options) => resolve("common_org_unit_room_placeholder", inputs, options);
+export const common_org_unit_root = (inputs, options) => resolve("common_org_unit_root", inputs, options);
+export const common_org_unit_section = (inputs, options) => resolve("common_org_unit_section", inputs, options);
+export const common_org_unit_shared = (inputs, options) => resolve("common_org_unit_shared", inputs, options);
+export const common_org_unit_stage = (inputs, options) => resolve("common_org_unit_stage", inputs, options);
+export const common_org_unit_type = (inputs, options) => resolve("common_org_unit_type", inputs, options);
+export const common_org_unit_update = (inputs, options) => resolve("common_org_unit_update", inputs, options);
+export const common_org_unit_update_success = (inputs, options) => resolve("common_org_unit_update_success", inputs, options);
+export const common_override_draft_preserved = (inputs, options) => resolve("common_override_draft_preserved", inputs, options);
+export const common_override_enrollment_closed = (inputs, options) => resolve("common_override_enrollment_closed", inputs, options);
+export const common_override_grade_closed = (inputs, options) => resolve("common_override_grade_closed", inputs, options);
+export const common_override_pending_badge = (inputs, options) => resolve("common_override_pending_badge", inputs, options);
+export const common_override_reason_placeholder = (inputs, options) => resolve("common_override_reason_placeholder", inputs, options);
+export const common_override_submit = (inputs, options) => resolve("common_override_submit", inputs, options);
+export const common_override_submit_all = (inputs, options) => resolve("common_override_submit_all", inputs, options);
+export const common_override_submitted = (inputs, options) => resolve("common_override_submitted", inputs, options);
+export const common_override_targets_remaining = (inputs, options) => resolve("common_override_targets_remaining", inputs, options);
+export const common_override_type_enrollment = (inputs, options) => resolve("common_override_type_enrollment", inputs, options);
+export const common_override_type_grade = (inputs, options) => resolve("common_override_type_grade", inputs, options);
+export const common_overview_date = (inputs, options) => resolve("common_overview_date", inputs, options);
+export const common_overview_view_all = (inputs, options) => resolve("common_overview_view_all", inputs, options);
+export const common_page_title_dashboard = (inputs, options) => resolve("common_page_title_dashboard", inputs, options);
+export const common_page_title_reports = (inputs, options) => resolve("common_page_title_reports", inputs, options);
+export const common_page_title_students = (inputs, options) => resolve("common_page_title_students", inputs, options);
+export const common_payment_toast_success = (inputs, options) => resolve("common_payment_toast_success", inputs, options);
+export const common_period_form_error_dates_required = (inputs, options) => resolve("common_period_form_error_dates_required", inputs, options);
+export const common_period_form_grading_gpa = (inputs, options) => resolve("common_period_form_grading_gpa", inputs, options);
+export const common_period_form_name_en_placeholder = (inputs, options) => resolve("common_period_form_name_en_placeholder", inputs, options);
+export const common_period_form_name_placeholder = (inputs, options) => resolve("common_period_form_name_placeholder", inputs, options);
+export const common_period_form_parent = (inputs, options) => resolve("common_period_form_parent", inputs, options);
+export const common_period_form_parent_none = (inputs, options) => resolve("common_period_form_parent_none", inputs, options);
+export const common_period_form_saving = (inputs, options) => resolve("common_period_form_saving", inputs, options);
+export const common_period_form_success = (inputs, options) => resolve("common_period_form_success", inputs, options);
+export const common_period_form_title_create = (inputs, options) => resolve("common_period_form_title_create", inputs, options);
+export const common_period_form_type_term = (inputs, options) => resolve("common_period_form_type_term", inputs, options);
+export const common_period_type_annual = (inputs, options) => resolve("common_period_type_annual", inputs, options);
+export const common_personal_info = (inputs, options) => resolve("common_personal_info", inputs, options);
+export const common_phase_active = (inputs, options) => resolve("common_phase_active", inputs, options);
+export const common_phase_locked = (inputs, options) => resolve("common_phase_locked", inputs, options);
+export const common_print_all_sections = (inputs, options) => resolve("common_print_all_sections", inputs, options);
+export const common_print_by_subject = (inputs, options) => resolve("common_print_by_subject", inputs, options);
+export const common_print_by_teacher = (inputs, options) => resolve("common_print_by_teacher", inputs, options);
+export const common_print_certificates_filename = (inputs, options) => resolve("common_print_certificates_filename", inputs, options);
+export const common_print_certificates_zip_by_student = (inputs, options) => resolve("common_print_certificates_zip_by_student", inputs, options);
+export const common_print_choose_sections = (inputs, options) => resolve("common_print_choose_sections", inputs, options);
+export const common_print_layout_1 = (inputs, options) => resolve("common_print_layout_1", inputs, options);
+export const common_print_multi_up_advanced = (inputs, options) => resolve("common_print_multi_up_advanced", inputs, options);
+export const common_print_multi_up_center_on_sheet = (inputs, options) => resolve("common_print_multi_up_center_on_sheet", inputs, options);
+export const common_print_multi_up_columns = (inputs, options) => resolve("common_print_multi_up_columns", inputs, options);
+export const common_print_multi_up_complete = (inputs, options) => resolve("common_print_multi_up_complete", inputs, options);
+export const common_print_multi_up_complete_detail = (inputs, options) => resolve("common_print_multi_up_complete_detail", inputs, options);
+export const common_print_multi_up_cut_lines = (inputs, options) => resolve("common_print_multi_up_cut_lines", inputs, options);
+export const common_print_multi_up_cut_lines_desc = (inputs, options) => resolve("common_print_multi_up_cut_lines_desc", inputs, options);
+export const common_print_multi_up_download = (inputs, options) => resolve("common_print_multi_up_download", inputs, options);
+export const common_print_multi_up_entity_type = (inputs, options) => resolve("common_print_multi_up_entity_type", inputs, options);
+export const common_print_multi_up_fill_ltr = (inputs, options) => resolve("common_print_multi_up_fill_ltr", inputs, options);
+export const common_print_multi_up_fill_order = (inputs, options) => resolve("common_print_multi_up_fill_order", inputs, options);
+export const common_print_multi_up_fill_rtl = (inputs, options) => resolve("common_print_multi_up_fill_rtl", inputs, options);
+export const common_print_multi_up_gap_horizontal = (inputs, options) => resolve("common_print_multi_up_gap_horizontal", inputs, options);
+export const common_print_multi_up_gap_vertical = (inputs, options) => resolve("common_print_multi_up_gap_vertical", inputs, options);
+export const common_print_multi_up_items_per_sheet = (inputs, options) => resolve("common_print_multi_up_items_per_sheet", inputs, options);
+export const common_print_multi_up_landscape = (inputs, options) => resolve("common_print_multi_up_landscape", inputs, options);
+export const common_print_multi_up_layout_10 = (inputs, options) => resolve("common_print_multi_up_layout_10", inputs, options);
+export const common_print_multi_up_layout_2 = (inputs, options) => resolve("common_print_multi_up_layout_2", inputs, options);
+export const common_print_multi_up_layout_4 = (inputs, options) => resolve("common_print_multi_up_layout_4", inputs, options);
+export const common_print_multi_up_layout_6 = (inputs, options) => resolve("common_print_multi_up_layout_6", inputs, options);
+export const common_print_multi_up_layout_auto = (inputs, options) => resolve("common_print_multi_up_layout_auto", inputs, options);
+export const common_print_multi_up_layout_custom = (inputs, options) => resolve("common_print_multi_up_layout_custom", inputs, options);
+export const common_print_multi_up_layout_mode = (inputs, options) => resolve("common_print_multi_up_layout_mode", inputs, options);
+export const common_print_multi_up_layout_preview = (inputs, options) => resolve("common_print_multi_up_layout_preview", inputs, options);
+export const common_print_multi_up_margin_bottom = (inputs, options) => resolve("common_print_multi_up_margin_bottom", inputs, options);
+export const common_print_multi_up_margin_left = (inputs, options) => resolve("common_print_multi_up_margin_left", inputs, options);
+export const common_print_multi_up_margin_right = (inputs, options) => resolve("common_print_multi_up_margin_right", inputs, options);
+export const common_print_multi_up_margin_top = (inputs, options) => resolve("common_print_multi_up_margin_top", inputs, options);
+export const common_print_multi_up_margins = (inputs, options) => resolve("common_print_multi_up_margins", inputs, options);
+export const common_print_multi_up_no_templates = (inputs, options) => resolve("common_print_multi_up_no_templates", inputs, options);
+export const common_print_multi_up_orientation = (inputs, options) => resolve("common_print_multi_up_orientation", inputs, options);
+export const common_print_multi_up_overflow_hint = (inputs, options) => resolve("common_print_multi_up_overflow_hint", inputs, options);
+export const common_print_multi_up_page_of = (inputs, options) => resolve("common_print_multi_up_page_of", inputs, options);
+export const common_print_multi_up_pdf_saved = (inputs, options) => resolve("common_print_multi_up_pdf_saved", inputs, options);
+export const common_print_multi_up_portrait = (inputs, options) => resolve("common_print_multi_up_portrait", inputs, options);
+export const common_print_multi_up_preview_empty = (inputs, options) => resolve("common_print_multi_up_preview_empty", inputs, options);
+export const common_print_multi_up_preview_loading = (inputs, options) => resolve("common_print_multi_up_preview_loading", inputs, options);
+export const common_print_multi_up_preview_sample = (inputs, options) => resolve("common_print_multi_up_preview_sample", inputs, options);
+export const common_print_multi_up_processing = (inputs, options) => resolve("common_print_multi_up_processing", inputs, options);
+export const common_print_multi_up_records_selected = (inputs, options) => resolve("common_print_multi_up_records_selected", inputs, options);
+export const common_print_multi_up_rows = (inputs, options) => resolve("common_print_multi_up_rows", inputs, options);
+export const common_print_multi_up_scale_to_fit = (inputs, options) => resolve("common_print_multi_up_scale_to_fit", inputs, options);
+export const common_print_multi_up_scale_to_fit_desc = (inputs, options) => resolve("common_print_multi_up_scale_to_fit_desc", inputs, options);
+export const common_print_multi_up_sheet_size = (inputs, options) => resolve("common_print_multi_up_sheet_size", inputs, options);
+export const common_print_multi_up_sheets_needed = (inputs, options) => resolve("common_print_multi_up_sheets_needed", inputs, options);
+export const common_print_multi_up_suggested_layouts = (inputs, options) => resolve("common_print_multi_up_suggested_layouts", inputs, options);
+export const common_print_multi_up_template = (inputs, options) => resolve("common_print_multi_up_template", inputs, options);
+export const common_print_multi_up_template_placeholder = (inputs, options) => resolve("common_print_multi_up_template_placeholder", inputs, options);
+export const common_print_multi_up_title = (inputs, options) => resolve("common_print_multi_up_title", inputs, options);
+export const common_print_preprinted_a4_hint = (inputs, options) => resolve("common_print_preprinted_a4_hint", inputs, options);
+export const common_print_reset_layout = (inputs, options) => resolve("common_print_reset_layout", inputs, options);
+export const common_print_scope = (inputs, options) => resolve("common_print_scope", inputs, options);
+export const common_print_search_sections = (inputs, options) => resolve("common_print_search_sections", inputs, options);
+export const common_print_search_subject = (inputs, options) => resolve("common_print_search_subject", inputs, options);
+export const common_print_search_teacher = (inputs, options) => resolve("common_print_search_teacher", inputs, options);
+export const common_print_select_subject = (inputs, options) => resolve("common_print_select_subject", inputs, options);
+export const common_print_select_teacher = (inputs, options) => resolve("common_print_select_teacher", inputs, options);
+export const common_print_selected_sections = (inputs, options) => resolve("common_print_selected_sections", inputs, options);
+export const common_print_sheet_badge = (inputs, options) => resolve("common_print_sheet_badge", inputs, options);
+export const common_print_sheet_custom = (inputs, options) => resolve("common_print_sheet_custom", inputs, options);
+export const common_print_sheet_height_mm = (inputs, options) => resolve("common_print_sheet_height_mm", inputs, options);
+export const common_print_sheet_id_card = (inputs, options) => resolve("common_print_sheet_id_card", inputs, options);
+export const common_print_sheet_width_mm = (inputs, options) => resolve("common_print_sheet_width_mm", inputs, options);
+export const common_print_templates = (inputs, options) => resolve("common_print_templates", inputs, options);
+export const common_promo_already_enrolled = (inputs, options) => resolve("common_promo_already_enrolled", inputs, options);
+export const common_promo_attendance = (inputs, options) => resolve("common_promo_attendance", inputs, options);
+export const common_promo_auto_assess_fees = (inputs, options) => resolve("common_promo_auto_assess_fees", inputs, options);
+export const common_promo_complete = (inputs, options) => resolve("common_promo_complete", inputs, options);
+export const common_promo_decision = (inputs, options) => resolve("common_promo_decision", inputs, options);
+export const common_promo_desc_history_subtitle = (inputs, options) => resolve("common_promo_desc_history_subtitle", inputs, options);
+export const common_promo_excluded = (inputs, options) => resolve("common_promo_excluded", inputs, options);
+export const common_promo_execute = (inputs, options) => resolve("common_promo_execute", inputs, options);
+export const common_promo_execute_confirm = (inputs, options) => resolve("common_promo_execute_confirm", inputs, options);
+export const common_promo_failed_subjects = (inputs, options) => resolve("common_promo_failed_subjects", inputs, options);
+export const common_promo_financial_hold = (inputs, options) => resolve("common_promo_financial_hold", inputs, options);
+export const common_promo_history = (inputs, options) => resolve("common_promo_history", inputs, options);
+export const common_promo_job_status_dry_run = (inputs, options) => resolve("common_promo_job_status_dry_run", inputs, options);
+export const common_promo_job_status_executing = (inputs, options) => resolve("common_promo_job_status_executing", inputs, options);
+export const common_promo_list_separator = (inputs, options) => resolve("common_promo_list_separator", inputs, options);
+export const common_promo_mapping = (inputs, options) => resolve("common_promo_mapping", inputs, options);
+export const common_promo_no_jobs = (inputs, options) => resolve("common_promo_no_jobs", inputs, options);
+export const common_promo_no_jobs_desc = (inputs, options) => resolve("common_promo_no_jobs_desc", inputs, options);
+export const common_promo_override_reason = (inputs, options) => resolve("common_promo_override_reason", inputs, options);
+export const common_promo_promoted = (inputs, options) => resolve("common_promo_promoted", inputs, options);
+export const common_promo_reason = (inputs, options) => resolve("common_promo_reason", inputs, options);
+export const common_promo_resit_pending = (inputs, options) => resolve("common_promo_resit_pending", inputs, options);
+export const common_promo_resit_short = (inputs, options) => resolve("common_promo_resit_short", inputs, options);
+export const common_promo_resit_warning = (inputs, options) => resolve("common_promo_resit_warning", inputs, options);
+export const common_promo_retained = (inputs, options) => resolve("common_promo_retained", inputs, options);
+export const common_promo_rollback = (inputs, options) => resolve("common_promo_rollback", inputs, options);
+export const common_promo_rollback_confirm = (inputs, options) => resolve("common_promo_rollback_confirm", inputs, options);
+export const common_promo_rolled_back = (inputs, options) => resolve("common_promo_rolled_back", inputs, options);
+export const common_promo_running = (inputs, options) => resolve("common_promo_running", inputs, options);
+export const common_promo_title = (inputs, options) => resolve("common_promo_title", inputs, options);
+export const common_promo_total = (inputs, options) => resolve("common_promo_total", inputs, options);
+export const common_promo_view_details = (inputs, options) => resolve("common_promo_view_details", inputs, options);
+export const common_promo_wizard_title = (inputs, options) => resolve("common_promo_wizard_title", inputs, options);
+export const common_refresh = (inputs, options) => resolve("common_refresh", inputs, options);
+export const common_required = (inputs, options) => resolve("common_required", inputs, options);
+export const common_retry = (inputs, options) => resolve("common_retry", inputs, options);
+export const common_rooms_add = (inputs, options) => resolve("common_rooms_add", inputs, options);
+export const common_rooms_bulk_action = (inputs, options) => resolve("common_rooms_bulk_action", inputs, options);
+export const common_rooms_bulk_all_duplicates = (inputs, options) => resolve("common_rooms_bulk_all_duplicates", inputs, options);
+export const common_rooms_bulk_clear_selection = (inputs, options) => resolve("common_rooms_bulk_clear_selection", inputs, options);
+export const common_rooms_bulk_count_label = (inputs, options) => resolve("common_rooms_bulk_count_label", inputs, options);
+export const common_rooms_bulk_creating = (inputs, options) => resolve("common_rooms_bulk_creating", inputs, options);
+export const common_rooms_bulk_delete = (inputs, options) => resolve("common_rooms_bulk_delete", inputs, options);
+export const common_rooms_bulk_delete_confirm_desc = (inputs, options) => resolve("common_rooms_bulk_delete_confirm_desc", inputs, options);
+export const common_rooms_bulk_delete_confirm_title = (inputs, options) => resolve("common_rooms_bulk_delete_confirm_title", inputs, options);
+export const common_rooms_bulk_deleted_success = (inputs, options) => resolve("common_rooms_bulk_deleted_success", inputs, options);
+export const common_rooms_bulk_duplicate_badge = (inputs, options) => resolve("common_rooms_bulk_duplicate_badge", inputs, options);
+export const common_rooms_bulk_duplicates_warning = (inputs, options) => resolve("common_rooms_bulk_duplicates_warning", inputs, options);
+export const common_rooms_bulk_error_count = (inputs, options) => resolve("common_rooms_bulk_error_count", inputs, options);
+export const common_rooms_bulk_error_name = (inputs, options) => resolve("common_rooms_bulk_error_name", inputs, options);
+export const common_rooms_bulk_mode_bulk = (inputs, options) => resolve("common_rooms_bulk_mode_bulk", inputs, options);
+export const common_rooms_bulk_mode_single = (inputs, options) => resolve("common_rooms_bulk_mode_single", inputs, options);
+export const common_rooms_bulk_move_branch = (inputs, options) => resolve("common_rooms_bulk_move_branch", inputs, options);
+export const common_rooms_bulk_moved_success = (inputs, options) => resolve("common_rooms_bulk_moved_success", inputs, options);
+export const common_rooms_bulk_name_ar_label = (inputs, options) => resolve("common_rooms_bulk_name_ar_label", inputs, options);
+export const common_rooms_bulk_name_ar_placeholder = (inputs, options) => resolve("common_rooms_bulk_name_ar_placeholder", inputs, options);
+export const common_rooms_bulk_name_en_label = (inputs, options) => resolve("common_rooms_bulk_name_en_label", inputs, options);
+export const common_rooms_bulk_name_en_placeholder = (inputs, options) => resolve("common_rooms_bulk_name_en_placeholder", inputs, options);
+export const common_rooms_bulk_naming_hint = (inputs, options) => resolve("common_rooms_bulk_naming_hint", inputs, options);
+export const common_rooms_bulk_pad_2 = (inputs, options) => resolve("common_rooms_bulk_pad_2", inputs, options);
+export const common_rooms_bulk_pad_3 = (inputs, options) => resolve("common_rooms_bulk_pad_3", inputs, options);
+export const common_rooms_bulk_pad_label = (inputs, options) => resolve("common_rooms_bulk_pad_label", inputs, options);
+export const common_rooms_bulk_pad_none = (inputs, options) => resolve("common_rooms_bulk_pad_none", inputs, options);
+export const common_rooms_bulk_partial_warning = (inputs, options) => resolve("common_rooms_bulk_partial_warning", inputs, options);
+export const common_rooms_bulk_preset_classroom = (inputs, options) => resolve("common_rooms_bulk_preset_classroom", inputs, options);
+export const common_rooms_bulk_preset_exam = (inputs, options) => resolve("common_rooms_bulk_preset_exam", inputs, options);
+export const common_rooms_bulk_preset_lab = (inputs, options) => resolve("common_rooms_bulk_preset_lab", inputs, options);
+export const common_rooms_bulk_preset_lecture = (inputs, options) => resolve("common_rooms_bulk_preset_lecture", inputs, options);
+export const common_rooms_bulk_presets_label = (inputs, options) => resolve("common_rooms_bulk_presets_label", inputs, options);
+export const common_rooms_bulk_preview_empty = (inputs, options) => resolve("common_rooms_bulk_preview_empty", inputs, options);
+export const common_rooms_bulk_preview_title = (inputs, options) => resolve("common_rooms_bulk_preview_title", inputs, options);
+export const common_rooms_bulk_sep_dash = (inputs, options) => resolve("common_rooms_bulk_sep_dash", inputs, options);
+export const common_rooms_bulk_sep_label = (inputs, options) => resolve("common_rooms_bulk_sep_label", inputs, options);
+export const common_rooms_bulk_sep_none = (inputs, options) => resolve("common_rooms_bulk_sep_none", inputs, options);
+export const common_rooms_bulk_sep_space = (inputs, options) => resolve("common_rooms_bulk_sep_space", inputs, options);
+export const common_rooms_bulk_skip_duplicates = (inputs, options) => resolve("common_rooms_bulk_skip_duplicates", inputs, options);
+export const common_rooms_bulk_start_label = (inputs, options) => resolve("common_rooms_bulk_start_label", inputs, options);
+export const common_rooms_bulk_success = (inputs, options) => resolve("common_rooms_bulk_success", inputs, options);
+export const common_rooms_bulk_title = (inputs, options) => resolve("common_rooms_bulk_title", inputs, options);
+export const common_rooms_col_capacity = (inputs, options) => resolve("common_rooms_col_capacity", inputs, options);
+export const common_rooms_col_location = (inputs, options) => resolve("common_rooms_col_location", inputs, options);
+export const common_rooms_col_name = (inputs, options) => resolve("common_rooms_col_name", inputs, options);
+export const common_rooms_create_success = (inputs, options) => resolve("common_rooms_create_success", inputs, options);
+export const common_rooms_edit_title = (inputs, options) => resolve("common_rooms_edit_title", inputs, options);
+export const common_rooms_empty = (inputs, options) => resolve("common_rooms_empty", inputs, options);
+export const common_rooms_empty_desc = (inputs, options) => resolve("common_rooms_empty_desc", inputs, options);
+export const common_rooms_error_name_required = (inputs, options) => resolve("common_rooms_error_name_required", inputs, options);
+export const common_rooms_exam_committee = (inputs, options) => resolve("common_rooms_exam_committee", inputs, options);
+export const common_rooms_exam_committee_help = (inputs, options) => resolve("common_rooms_exam_committee_help", inputs, options);
+export const common_rooms_general_room = (inputs, options) => resolve("common_rooms_general_room", inputs, options);
+export const common_rooms_label_building = (inputs, options) => resolve("common_rooms_label_building", inputs, options);
+export const common_rooms_label_floor = (inputs, options) => resolve("common_rooms_label_floor", inputs, options);
+export const common_rooms_label_name_ar = (inputs, options) => resolve("common_rooms_label_name_ar", inputs, options);
+export const common_rooms_label_name_en = (inputs, options) => resolve("common_rooms_label_name_en", inputs, options);
+export const common_rooms_location_hint = (inputs, options) => resolve("common_rooms_location_hint", inputs, options);
+export const common_rooms_no_locations = (inputs, options) => resolve("common_rooms_no_locations", inputs, options);
+export const common_rooms_placeholder_capacity = (inputs, options) => resolve("common_rooms_placeholder_capacity", inputs, options);
+export const common_rooms_placeholder_floor = (inputs, options) => resolve("common_rooms_placeholder_floor", inputs, options);
+export const common_rooms_placeholder_name_ar = (inputs, options) => resolve("common_rooms_placeholder_name_ar", inputs, options);
+export const common_rooms_placeholder_name_en = (inputs, options) => resolve("common_rooms_placeholder_name_en", inputs, options);
+export const common_rooms_search_placeholder = (inputs, options) => resolve("common_rooms_search_placeholder", inputs, options);
+export const common_rooms_type_classroom = (inputs, options) => resolve("common_rooms_type_classroom", inputs, options);
+export const common_rooms_type_label = (inputs, options) => resolve("common_rooms_type_label", inputs, options);
+export const common_rooms_type_laboratory = (inputs, options) => resolve("common_rooms_type_laboratory", inputs, options);
+export const common_rooms_type_lecture_hall = (inputs, options) => resolve("common_rooms_type_lecture_hall", inputs, options);
+export const common_rooms_type_office = (inputs, options) => resolve("common_rooms_type_office", inputs, options);
+export const common_rooms_type_other = (inputs, options) => resolve("common_rooms_type_other", inputs, options);
+export const common_rooms_update_success = (inputs, options) => resolve("common_rooms_update_success", inputs, options);
+export const common_save_changes = (inputs, options) => resolve("common_save_changes", inputs, options);
+export const common_saving = (inputs, options) => resolve("common_saving", inputs, options);
+export const common_schedule_ai_status_done = (inputs, options) => resolve("common_schedule_ai_status_done", inputs, options);
+export const common_schedule_free_periods = (inputs, options) => resolve("common_schedule_free_periods", inputs, options);
+export const common_schedule_occupancy_rate = (inputs, options) => resolve("common_schedule_occupancy_rate", inputs, options);
+export const common_schedule_occupied_periods = (inputs, options) => resolve("common_schedule_occupied_periods", inputs, options);
+export const common_schedule_teaching_load = (inputs, options) => resolve("common_schedule_teaching_load", inputs, options);
+export const common_search_add = (inputs, options) => resolve("common_search_add", inputs, options);
+export const common_search_ask_orbis_hint = (inputs, options) => resolve("common_search_ask_orbis_hint", inputs, options);
+export const common_search_footer_navigate = (inputs, options) => resolve("common_search_footer_navigate", inputs, options);
+export const common_search_footer_select = (inputs, options) => resolve("common_search_footer_select", inputs, options);
+export const common_search_group_accounts = (inputs, options) => resolve("common_search_group_accounts", inputs, options);
+export const common_search_group_classes = (inputs, options) => resolve("common_search_group_classes", inputs, options);
+export const common_search_group_currencies = (inputs, options) => resolve("common_search_group_currencies", inputs, options);
+export const common_search_group_discount_templates = (inputs, options) => resolve("common_search_group_discount_templates", inputs, options);
+export const common_search_group_fee_templates = (inputs, options) => resolve("common_search_group_fee_templates", inputs, options);
+export const common_search_group_groups = (inputs, options) => resolve("common_search_group_groups", inputs, options);
+export const common_search_group_org_units = (inputs, options) => resolve("common_search_group_org_units", inputs, options);
+export const common_search_group_periods = (inputs, options) => resolve("common_search_group_periods", inputs, options);
+export const common_search_group_rooms = (inputs, options) => resolve("common_search_group_rooms", inputs, options);
+export const common_search_group_shortcuts = (inputs, options) => resolve("common_search_group_shortcuts", inputs, options);
+export const common_search_group_subjects = (inputs, options) => resolve("common_search_group_subjects", inputs, options);
+export const common_search_group_system_pages = (inputs, options) => resolve("common_search_group_system_pages", inputs, options);
+export const common_search_group_users = (inputs, options) => resolve("common_search_group_users", inputs, options);
+export const common_search_load_failed = (inputs, options) => resolve("common_search_load_failed", inputs, options);
+export const common_search_loading = (inputs, options) => resolve("common_search_loading", inputs, options);
+export const common_search_no_results = (inputs, options) => resolve("common_search_no_results", inputs, options);
+export const common_search_no_results_partial = (inputs, options) => resolve("common_search_no_results_partial", inputs, options);
+export const common_select_nationality = (inputs, options) => resolve("common_select_nationality", inputs, options);
+export const common_select_role = (inputs, options) => resolve("common_select_role", inputs, options);
+export const common_sidebar_fees = (inputs, options) => resolve("common_sidebar_fees", inputs, options);
+export const common_sidebar_help_community = (inputs, options) => resolve("common_sidebar_help_community", inputs, options);
+export const common_sidebar_help_terms = (inputs, options) => resolve("common_sidebar_help_terms", inputs, options);
+export const common_sidebar_ledgers = (inputs, options) => resolve("common_sidebar_ledgers", inputs, options);
+export const common_sidebar_mulverse_configure = (inputs, options) => resolve("common_sidebar_mulverse_configure", inputs, options);
+export const common_sidebar_mulverse_connect_desc = (inputs, options) => resolve("common_sidebar_mulverse_connect_desc", inputs, options);
+export const common_sidebar_mulverse_connect_title = (inputs, options) => resolve("common_sidebar_mulverse_connect_title", inputs, options);
+export const common_sidebar_payments = (inputs, options) => resolve("common_sidebar_payments", inputs, options);
+export const common_sign_out = (inputs, options) => resolve("common_sign_out", inputs, options);
+export const common_sign_out_confirm_desc = (inputs, options) => resolve("common_sign_out_confirm_desc", inputs, options);
+export const common_sign_out_confirm_title = (inputs, options) => resolve("common_sign_out_confirm_title", inputs, options);
+export const common_sort_order = (inputs, options) => resolve("common_sort_order", inputs, options);
+export const common_state_saving = (inputs, options) => resolve("common_state_saving", inputs, options);
+export const common_status = (inputs, options) => resolve("common_status", inputs, options);
+export const common_status_disabled = (inputs, options) => resolve("common_status_disabled", inputs, options);
+export const common_status_draft = (inputs, options) => resolve("common_status_draft", inputs, options);
+export const common_status_not_enrolled = (inputs, options) => resolve("common_status_not_enrolled", inputs, options);
+export const common_status_withdrawn = (inputs, options) => resolve("common_status_withdrawn", inputs, options);
+export const common_student_layout_transfer_class = (inputs, options) => resolve("common_student_layout_transfer_class", inputs, options);
+export const common_students_empty_title = (inputs, options) => resolve("common_students_empty_title", inputs, options);
+export const common_subject_label_code = (inputs, options) => resolve("common_subject_label_code", inputs, options);
+export const common_subject_label_credit_hours = (inputs, options) => resolve("common_subject_label_credit_hours", inputs, options);
+export const common_subject_label_name_ar = (inputs, options) => resolve("common_subject_label_name_ar", inputs, options);
+export const common_subject_label_name_en = (inputs, options) => resolve("common_subject_label_name_en", inputs, options);
+export const common_subject_label_periods = (inputs, options) => resolve("common_subject_label_periods", inputs, options);
+export const common_subject_placeholder_code = (inputs, options) => resolve("common_subject_placeholder_code", inputs, options);
+export const common_subject_placeholder_name_ar = (inputs, options) => resolve("common_subject_placeholder_name_ar", inputs, options);
+export const common_subject_placeholder_name_en = (inputs, options) => resolve("common_subject_placeholder_name_en", inputs, options);
+export const common_subject_sheet_title = (inputs, options) => resolve("common_subject_sheet_title", inputs, options);
+export const common_subject_toast_error_name = (inputs, options) => resolve("common_subject_toast_error_name", inputs, options);
+export const common_subject_toast_success = (inputs, options) => resolve("common_subject_toast_success", inputs, options);
+export const common_subjects_empty_desc_general = (inputs, options) => resolve("common_subjects_empty_desc_general", inputs, options);
+export const common_subjects_empty_title = (inputs, options) => resolve("common_subjects_empty_title", inputs, options);
+export const common_switcher_no_results = (inputs, options) => resolve("common_switcher_no_results", inputs, options);
+export const common_table_class = (inputs, options) => resolve("common_table_class", inputs, options);
+export const common_table_enrolled_at = (inputs, options) => resolve("common_table_enrolled_at", inputs, options);
+export const common_table_no_students = (inputs, options) => resolve("common_table_no_students", inputs, options);
+export const common_table_no_students_hint = (inputs, options) => resolve("common_table_no_students_hint", inputs, options);
+export const common_table_student_number = (inputs, options) => resolve("common_table_student_number", inputs, options);
+export const common_td_back_to_editor = (inputs, options) => resolve("common_td_back_to_editor", inputs, options);
+export const common_td_body = (inputs, options) => resolve("common_td_body", inputs, options);
+export const common_td_body_sample = (inputs, options) => resolve("common_td_body_sample", inputs, options);
+export const common_td_body_small = (inputs, options) => resolve("common_td_body_small", inputs, options);
+export const common_td_body_small_sample = (inputs, options) => resolve("common_td_body_small_sample", inputs, options);
+export const common_td_caption = (inputs, options) => resolve("common_td_caption", inputs, options);
+export const common_td_caption_sample = (inputs, options) => resolve("common_td_caption_sample", inputs, options);
+export const common_td_ctx_lock = (inputs, options) => resolve("common_td_ctx_lock", inputs, options);
+export const common_td_heading1 = (inputs, options) => resolve("common_td_heading1", inputs, options);
+export const common_td_heading1_sample = (inputs, options) => resolve("common_td_heading1_sample", inputs, options);
+export const common_td_heading2 = (inputs, options) => resolve("common_td_heading2", inputs, options);
+export const common_td_heading2_sample = (inputs, options) => resolve("common_td_heading2_sample", inputs, options);
+export const common_td_heading3 = (inputs, options) => resolve("common_td_heading3", inputs, options);
+export const common_td_heading3_sample = (inputs, options) => resolve("common_td_heading3_sample", inputs, options);
+export const common_td_label = (inputs, options) => resolve("common_td_label", inputs, options);
+export const common_td_label_sample = (inputs, options) => resolve("common_td_label_sample", inputs, options);
+export const common_td_number = (inputs, options) => resolve("common_td_number", inputs, options);
+export const common_td_number_sample = (inputs, options) => resolve("common_td_number_sample", inputs, options);
+export const common_td_panel_elements = (inputs, options) => resolve("common_td_panel_elements", inputs, options);
+export const common_td_panel_media = (inputs, options) => resolve("common_td_panel_media", inputs, options);
+export const common_td_panel_pages = (inputs, options) => resolve("common_td_panel_pages", inputs, options);
+export const common_td_panel_settings = (inputs, options) => resolve("common_td_panel_settings", inputs, options);
+export const common_td_panel_text = (inputs, options) => resolve("common_td_panel_text", inputs, options);
+export const common_td_panel_tools = (inputs, options) => resolve("common_td_panel_tools", inputs, options);
+export const common_teacher = (inputs, options) => resolve("common_teacher", inputs, options);
+export const common_titlebar_close = (inputs, options) => resolve("common_titlebar_close", inputs, options);
+export const common_titlebar_focus_mode = (inputs, options) => resolve("common_titlebar_focus_mode", inputs, options);
+export const common_titlebar_focus_mode_tooltip = (inputs, options) => resolve("common_titlebar_focus_mode_tooltip", inputs, options);
+export const common_titlebar_maximize = (inputs, options) => resolve("common_titlebar_maximize", inputs, options);
+export const common_titlebar_minimize = (inputs, options) => resolve("common_titlebar_minimize", inputs, options);
+export const common_titlebar_restore = (inputs, options) => resolve("common_titlebar_restore", inputs, options);
+export const common_titlebar_standalone_window = (inputs, options) => resolve("common_titlebar_standalone_window", inputs, options);
+export const common_titlebar_standalone_window_failed = (inputs, options) => resolve("common_titlebar_standalone_window_failed", inputs, options);
+export const common_titlebar_theme_toggle = (inputs, options) => resolve("common_titlebar_theme_toggle", inputs, options);
+export const common_unassigned = (inputs, options) => resolve("common_unassigned", inputs, options);
+export const common_unexpected_error_message = (inputs, options) => resolve("common_unexpected_error_message", inputs, options);
+export const common_unsaved_changes = (inputs, options) => resolve("common_unsaved_changes", inputs, options);
+export const common_unsaved_changes_desc = (inputs, options) => resolve("common_unsaved_changes_desc", inputs, options);
+export const common_unsaved_discard = (inputs, options) => resolve("common_unsaved_discard", inputs, options);
+export const common_unsaved_save_and_continue = (inputs, options) => resolve("common_unsaved_save_and_continue", inputs, options);
+export const common_unsaved_stay = (inputs, options) => resolve("common_unsaved_stay", inputs, options);
+export const common_upgrade_btn_later = (inputs, options) => resolve("common_upgrade_btn_later", inputs, options);
+export const common_upgrade_btn_now = (inputs, options) => resolve("common_upgrade_btn_now", inputs, options);
+export const common_upgrade_compare_plans = (inputs, options) => resolve("common_upgrade_compare_plans", inputs, options);
+export const common_upgrade_desc_1 = (inputs, options) => resolve("common_upgrade_desc_1", inputs, options);
+export const common_upgrade_desc_2 = (inputs, options) => resolve("common_upgrade_desc_2", inputs, options);
+export const common_upgrade_desc_3 = (inputs, options) => resolve("common_upgrade_desc_3", inputs, options);
+export const common_upgrade_desc_4 = (inputs, options) => resolve("common_upgrade_desc_4", inputs, options);
+export const common_upgrade_feature_1 = (inputs, options) => resolve("common_upgrade_feature_1", inputs, options);
+export const common_upgrade_feature_2 = (inputs, options) => resolve("common_upgrade_feature_2", inputs, options);
+export const common_upgrade_feature_3 = (inputs, options) => resolve("common_upgrade_feature_3", inputs, options);
+export const common_upgrade_feature_4 = (inputs, options) => resolve("common_upgrade_feature_4", inputs, options);
+export const common_upgrade_feature_5 = (inputs, options) => resolve("common_upgrade_feature_5", inputs, options);
+export const common_upgrade_feature_more = (inputs, options) => resolve("common_upgrade_feature_more", inputs, options);
+export const common_upgrade_features_title = (inputs, options) => resolve("common_upgrade_features_title", inputs, options);
+export const common_upgrade_next_stop = (inputs, options) => resolve("common_upgrade_next_stop", inputs, options);
+export const common_upgrade_plan_dev = (inputs, options) => resolve("common_upgrade_plan_dev", inputs, options);
+export const common_upgrade_title = (inputs, options) => resolve("common_upgrade_title", inputs, options);
+export const common_user_form_name_en = (inputs, options) => resolve("common_user_form_name_en", inputs, options);
+export const common_user_form_password = (inputs, options) => resolve("common_user_form_password", inputs, options);
+export const common_user_form_role = (inputs, options) => resolve("common_user_form_role", inputs, options);
+export const common_users_filter_guardian = (inputs, options) => resolve("common_users_filter_guardian", inputs, options);
+export const common_validation_guardian_name_required = (inputs, options) => resolve("common_validation_guardian_name_required", inputs, options);
+export const common_whats_new_header_title = (inputs, options) => resolve("common_whats_new_header_title", inputs, options);
+export const common_whats_new_open_changelog_failed = (inputs, options) => resolve("common_whats_new_open_changelog_failed", inputs, options);
+export const common_whats_new_read_more = (inputs, options) => resolve("common_whats_new_read_more", inputs, options);
+export const common_word_academic_number = (inputs, options) => resolve("common_word_academic_number", inputs, options);
+export const common_word_dob = (inputs, options) => resolve("common_word_dob", inputs, options);
+export const common_word_email = (inputs, options) => resolve("common_word_email", inputs, options);
+export const common_word_fullname = (inputs, options) => resolve("common_word_fullname", inputs, options);
+export const common_word_phone = (inputs, options) => resolve("common_word_phone", inputs, options);
+export const common_word_semester = (inputs, options) => resolve("common_word_semester", inputs, options);
+export const common_word_settings = (inputs, options) => resolve("common_word_settings", inputs, options);
+export const common_word_status = (inputs, options) => resolve("common_word_status", inputs, options);
+export const common_word_student = (inputs, options) => resolve("common_word_student", inputs, options);
+export const common_word_students = (inputs, options) => resolve("common_word_students", inputs, options);
+export const common_word_subject = (inputs, options) => resolve("common_word_subject", inputs, options);
+export const common_word_type = (inputs, options) => resolve("common_word_type", inputs, options);
+export const common_word_unit = (inputs, options) => resolve("common_word_unit", inputs, options);
+export const common_year_archived_banner = (inputs, options) => resolve("common_year_archived_banner", inputs, options);
+export const common_year_current = (inputs, options) => resolve("common_year_current", inputs, options);
+export const common_year_end_date = (inputs, options) => resolve("common_year_end_date", inputs, options);
+export const common_year_start_date = (inputs, options) => resolve("common_year_start_date", inputs, options);
+export const common_year_status_archived = (inputs, options) => resolve("common_year_status_archived", inputs, options);
+export const license_activate_btn = (inputs, options) => resolve("license_activate_btn", inputs, options);
+export const license_activating = (inputs, options) => resolve("license_activating", inputs, options);
+export const license_activation_desc = (inputs, options) => resolve("license_activation_desc", inputs, options);
+export const license_activation_success = (inputs, options) => resolve("license_activation_success", inputs, options);
+export const license_activation_title = (inputs, options) => resolve("license_activation_title", inputs, options);
+export const license_active_change_plan_hint = (inputs, options) => resolve("license_active_change_plan_hint", inputs, options);
+export const license_active_description = (inputs, options) => resolve("license_active_description", inputs, options);
+export const license_active_title = (inputs, options) => resolve("license_active_title", inputs, options);
+export const license_admin_required_hint = (inputs, options) => resolve("license_admin_required_hint", inputs, options);
+export const license_banner_activate = (inputs, options) => resolve("license_banner_activate", inputs, options);
+export const license_banner_expired = (inputs, options) => resolve("license_banner_expired", inputs, options);
+export const license_banner_expiring = (inputs, options) => resolve("license_banner_expiring", inputs, options);
+export const license_banner_suspended = (inputs, options) => resolve("license_banner_suspended", inputs, options);
+export const license_banner_trial_ending = (inputs, options) => resolve("license_banner_trial_ending", inputs, options);
+export const license_billing_financial_records = (inputs, options) => resolve("license_billing_financial_records", inputs, options);
+export const license_billing_financial_records_description = (inputs, options) => resolve("license_billing_financial_records_description", inputs, options);
+export const license_billing_manage_fees = (inputs, options) => resolve("license_billing_manage_fees", inputs, options);
+export const license_billing_view_payments = (inputs, options) => resolve("license_billing_view_payments", inputs, options);
+export const license_billing_view_plans = (inputs, options) => resolve("license_billing_view_plans", inputs, options);
+export const license_change_server_btn = (inputs, options) => resolve("license_change_server_btn", inputs, options);
+export const license_current_plan = (inputs, options) => resolve("license_current_plan", inputs, options);
+export const license_days_remaining = (inputs, options) => resolve("license_days_remaining", inputs, options);
+export const license_deactivate_btn = (inputs, options) => resolve("license_deactivate_btn", inputs, options);
+export const license_deactivate_desc = (inputs, options) => resolve("license_deactivate_desc", inputs, options);
+export const license_deactivate_title = (inputs, options) => resolve("license_deactivate_title", inputs, options);
+export const license_deactivated = (inputs, options) => resolve("license_deactivated", inputs, options);
+export const license_deactivated_success = (inputs, options) => resolve("license_deactivated_success", inputs, options);
+export const license_deactivating = (inputs, options) => resolve("license_deactivating", inputs, options);
+export const license_feature_ai_grading = (inputs, options) => resolve("license_feature_ai_grading", inputs, options);
+export const license_feature_campus_analytics = (inputs, options) => resolve("license_feature_campus_analytics", inputs, options);
+export const license_feature_exam_tools = (inputs, options) => resolve("license_feature_exam_tools", inputs, options);
+export const license_feature_multi_branch = (inputs, options) => resolve("license_feature_multi_branch", inputs, options);
+export const license_feature_offline_sync = (inputs, options) => resolve("license_feature_offline_sync", inputs, options);
+export const license_feature_parent_portal = (inputs, options) => resolve("license_feature_parent_portal", inputs, options);
+export const license_feature_sso = (inputs, options) => resolve("license_feature_sso", inputs, options);
+export const license_feature_students = (inputs, options) => resolve("license_feature_students", inputs, options);
+export const license_features_title = (inputs, options) => resolve("license_features_title", inputs, options);
+export const license_gate_description = (inputs, options) => resolve("license_gate_description", inputs, options);
+export const license_gate_title = (inputs, options) => resolve("license_gate_title", inputs, options);
+export const license_installation_id = (inputs, options) => resolve("license_installation_id", inputs, options);
+export const license_invalid_key_format = (inputs, options) => resolve("license_invalid_key_format", inputs, options);
+export const license_key_label = (inputs, options) => resolve("license_key_label", inputs, options);
+export const license_key_placeholder = (inputs, options) => resolve("license_key_placeholder", inputs, options);
+export const license_last_sync = (inputs, options) => resolve("license_last_sync", inputs, options);
+export const license_limit_branches_max = (inputs, options) => resolve("license_limit_branches_max", inputs, options);
+export const license_limit_classes_max = (inputs, options) => resolve("license_limit_classes_max", inputs, options);
+export const license_limit_devices_max = (inputs, options) => resolve("license_limit_devices_max", inputs, options);
+export const license_limit_staff_max = (inputs, options) => resolve("license_limit_staff_max", inputs, options);
+export const license_limit_storage_gb_max = (inputs, options) => resolve("license_limit_storage_gb_max", inputs, options);
+export const license_limit_students_max = (inputs, options) => resolve("license_limit_students_max", inputs, options);
+export const license_limit_unlimited = (inputs, options) => resolve("license_limit_unlimited", inputs, options);
+export const license_limits_title = (inputs, options) => resolve("license_limits_title", inputs, options);
+export const license_manage_btn = (inputs, options) => resolve("license_manage_btn", inputs, options);
+export const license_nav_title = (inputs, options) => resolve("license_nav_title", inputs, options);
+export const license_never_synced = (inputs, options) => resolve("license_never_synced", inputs, options);
+export const license_plan_label = (inputs, options) => resolve("license_plan_label", inputs, options);
+export const license_refresh_btn = (inputs, options) => resolve("license_refresh_btn", inputs, options);
+export const license_refreshing = (inputs, options) => resolve("license_refreshing", inputs, options);
+export const license_setup_activate_product = (inputs, options) => resolve("license_setup_activate_product", inputs, options);
+export const license_setup_step_description = (inputs, options) => resolve("license_setup_step_description", inputs, options);
+export const license_setup_step_title = (inputs, options) => resolve("license_setup_step_title", inputs, options);
+export const license_start_trial_btn = (inputs, options) => resolve("license_start_trial_btn", inputs, options);
+export const license_status_active = (inputs, options) => resolve("license_status_active", inputs, options);
+export const license_status_expired = (inputs, options) => resolve("license_status_expired", inputs, options);
+export const license_status_expiring = (inputs, options) => resolve("license_status_expiring", inputs, options);
+export const license_status_offline_grace = (inputs, options) => resolve("license_status_offline_grace", inputs, options);
+export const license_status_pending = (inputs, options) => resolve("license_status_pending", inputs, options);
+export const license_status_revoked = (inputs, options) => resolve("license_status_revoked", inputs, options);
+export const license_status_suspended = (inputs, options) => resolve("license_status_suspended", inputs, options);
+export const license_status_title = (inputs, options) => resolve("license_status_title", inputs, options);
+export const license_status_trial = (inputs, options) => resolve("license_status_trial", inputs, options);
+export const license_status_unavailable = (inputs, options) => resolve("license_status_unavailable", inputs, options);
+export const license_trial_days_remaining = (inputs, options) => resolve("license_trial_days_remaining", inputs, options);
+export const license_trial_started = (inputs, options) => resolve("license_trial_started", inputs, options);
+export const license_trial_waiting_description = (inputs, options) => resolve("license_trial_waiting_description", inputs, options);
+export const license_trial_waiting_title = (inputs, options) => resolve("license_trial_waiting_title", inputs, options);
+export const license_unit_branches = (inputs, options) => resolve("license_unit_branches", inputs, options);
+export const license_unit_classes = (inputs, options) => resolve("license_unit_classes", inputs, options);
+export const license_unit_devices = (inputs, options) => resolve("license_unit_devices", inputs, options);
+export const license_unit_gb = (inputs, options) => resolve("license_unit_gb", inputs, options);
+export const license_unit_students = (inputs, options) => resolve("license_unit_students", inputs, options);
+export const license_unit_users = (inputs, options) => resolve("license_unit_users", inputs, options);
+export const license_valid_until = (inputs, options) => resolve("license_valid_until", inputs, options);
+export const license_wrong_organization_context_description = (inputs, options) => resolve("license_wrong_organization_context_description", inputs, options);
+export const license_wrong_organization_context_title = (inputs, options) => resolve("license_wrong_organization_context_title", inputs, options);
+export const safe_app_name = (inputs, options) => resolve("safe_app_name", inputs, options);
+export const safe_auth_and = (inputs, options) => resolve("safe_auth_and", inputs, options);
+export const safe_auth_edit_connection = (inputs, options) => resolve("safe_auth_edit_connection", inputs, options);
+export const safe_auth_email_exists = (inputs, options) => resolve("safe_auth_email_exists", inputs, options);
+export const safe_auth_forgot_password = (inputs, options) => resolve("safe_auth_forgot_password", inputs, options);
+export const safe_auth_guest_mode = (inputs, options) => resolve("safe_auth_guest_mode", inputs, options);
+export const safe_auth_identifier = (inputs, options) => resolve("safe_auth_identifier", inputs, options);
+export const safe_auth_password = (inputs, options) => resolve("safe_auth_password", inputs, options);
+export const safe_auth_privacy = (inputs, options) => resolve("safe_auth_privacy", inputs, options);
+export const safe_auth_sign_in_btn = (inputs, options) => resolve("safe_auth_sign_in_btn", inputs, options);
+export const safe_auth_sign_in_subtitle = (inputs, options) => resolve("safe_auth_sign_in_subtitle", inputs, options);
+export const safe_auth_sign_in_title = (inputs, options) => resolve("safe_auth_sign_in_title", inputs, options);
+export const safe_auth_sign_out = (inputs, options) => resolve("safe_auth_sign_out", inputs, options);
+export const safe_auth_signin_title = (inputs, options) => resolve("safe_auth_signin_title", inputs, options);
+export const safe_auth_terms = (inputs, options) => resolve("safe_auth_terms", inputs, options);
+export const safe_auth_terms_prefix = (inputs, options) => resolve("safe_auth_terms_prefix", inputs, options);
+export const safe_console_a_recommendation_alone_does_not_confirm_ = (inputs, options) => resolve("safe_console_a_recommendation_alone_does_not_confirm_", inputs, options);
+export const safe_console_a_secure_https_connection_is_required = (inputs, options) => resolve("safe_console_a_secure_https_connection_is_required", inputs, options);
+export const safe_console_access_key = (inputs, options) => resolve("safe_console_access_key", inputs, options);
+export const safe_console_activate = (inputs, options) => resolve("safe_console_activate", inputs, options);
+export const safe_console_activate_and_connect = (inputs, options) => resolve("safe_console_activate_and_connect", inputs, options);
+export const safe_console_activating = (inputs, options) => resolve("safe_console_activating", inputs, options);
+export const safe_console_activation_title = (inputs, options) => resolve("safe_console_activation_title", inputs, options);
+export const safe_console_active = (inputs, options) => resolve("safe_console_active", inputs, options);
+export const safe_console_active_ips = (inputs, options) => resolve("safe_console_active_ips", inputs, options);
+export const safe_console_activity_log = (inputs, options) => resolve("safe_console_activity_log", inputs, options);
+export const safe_console_add_project = (inputs, options) => resolve("safe_console_add_project", inputs, options);
+export const safe_console_agent_health = (inputs, options) => resolve("safe_console_agent_health", inputs, options);
+export const safe_console_alert = (inputs, options) => resolve("safe_console_alert", inputs, options);
+export const safe_console_alerts_label = (inputs, options) => resolve("safe_console_alerts_label", inputs, options);
+export const safe_console_all_severities = (inputs, options) => resolve("safe_console_all_severities", inputs, options);
+export const safe_console_all_statuses = (inputs, options) => resolve("safe_console_all_statuses", inputs, options);
+export const safe_console_analyst = (inputs, options) => resolve("safe_console_analyst", inputs, options);
+export const safe_console_analyzing = (inputs, options) => resolve("safe_console_analyzing", inputs, options);
+export const safe_console_app_updates = (inputs, options) => resolve("safe_console_app_updates", inputs, options);
+export const safe_console_appearance = (inputs, options) => resolve("safe_console_appearance", inputs, options);
+export const safe_console_autonomous_soar_decisions = (inputs, options) => resolve("safe_console_autonomous_soar_decisions", inputs, options);
+export const safe_console_avoid_sensitive_information = (inputs, options) => resolve("safe_console_avoid_sensitive_information", inputs, options);
+export const safe_console_awaiting_access_key = (inputs, options) => resolve("safe_console_awaiting_access_key", inputs, options);
+export const safe_console_awaiting_agent_acknowledgement = (inputs, options) => resolve("safe_console_awaiting_agent_acknowledgement", inputs, options);
+export const safe_console_backtest_desc = (inputs, options) => resolve("safe_console_backtest_desc", inputs, options);
+export const safe_console_block_destination = (inputs, options) => resolve("safe_console_block_destination", inputs, options);
+export const safe_console_bytes = (inputs, options) => resolve("safe_console_bytes", inputs, options);
+export const safe_console_cancel = (inputs, options) => resolve("safe_console_cancel", inputs, options);
+export const safe_console_change_saved = (inputs, options) => resolve("safe_console_change_saved", inputs, options);
+export const safe_console_change_status = (inputs, options) => resolve("safe_console_change_status", inputs, options);
+export const safe_console_check_in_overdue = (inputs, options) => resolve("safe_console_check_in_overdue", inputs, options);
+export const safe_console_check_read_permissions_and_scan_limits = (inputs, options) => resolve("safe_console_check_read_permissions_and_scan_limits", inputs, options);
+export const safe_console_check_status = (inputs, options) => resolve("safe_console_check_status", inputs, options);
+export const safe_console_check_updates = (inputs, options) => resolve("safe_console_check_updates", inputs, options);
+export const safe_console_checking = (inputs, options) => resolve("safe_console_checking", inputs, options);
+export const safe_console_checking_device_status = (inputs, options) => resolve("safe_console_checking_device_status", inputs, options);
+export const safe_console_checking_updates = (inputs, options) => resolve("safe_console_checking_updates", inputs, options);
+export const safe_console_clear = (inputs, options) => resolve("safe_console_clear", inputs, options);
+export const safe_console_close = (inputs, options) => resolve("safe_console_close", inputs, options);
+export const safe_console_close_menu = (inputs, options) => resolve("safe_console_close_menu", inputs, options);
+export const safe_console_col_identifier = (inputs, options) => resolve("safe_console_col_identifier", inputs, options);
+export const safe_console_col_package = (inputs, options) => resolve("safe_console_col_package", inputs, options);
+export const safe_console_col_permissions = (inputs, options) => resolve("safe_console_col_permissions", inputs, options);
+export const safe_console_col_publisher_trust = (inputs, options) => resolve("safe_console_col_publisher_trust", inputs, options);
+export const safe_console_compliance_desc = (inputs, options) => resolve("safe_console_compliance_desc", inputs, options);
+export const safe_console_compliance_publishers = (inputs, options) => resolve("safe_console_compliance_publishers", inputs, options);
+export const safe_console_compliance_score = (inputs, options) => resolve("safe_console_compliance_score", inputs, options);
+export const safe_console_confirm_request = (inputs, options) => resolve("safe_console_confirm_request", inputs, options);
+export const safe_console_confirmed_malicious_connection = (inputs, options) => resolve("safe_console_confirmed_malicious_connection", inputs, options);
+export const safe_console_connect = (inputs, options) => resolve("safe_console_connect", inputs, options);
+export const safe_console_connect_to_organization = (inputs, options) => resolve("safe_console_connect_to_organization", inputs, options);
+export const safe_console_connected = (inputs, options) => resolve("safe_console_connected", inputs, options);
+export const safe_console_connected_org = (inputs, options) => resolve("safe_console_connected_org", inputs, options);
+export const safe_console_connected_to_organization = (inputs, options) => resolve("safe_console_connected_to_organization", inputs, options);
+export const safe_console_connecting = (inputs, options) => resolve("safe_console_connecting", inputs, options);
+export const safe_console_connection_unavailable = (inputs, options) => resolve("safe_console_connection_unavailable", inputs, options);
+export const safe_console_connections = (inputs, options) => resolve("safe_console_connections", inputs, options);
+export const safe_console_contained = (inputs, options) => resolve("safe_console_contained", inputs, options);
+export const safe_console_contained_incidents = (inputs, options) => resolve("safe_console_contained_incidents", inputs, options);
+export const safe_console_copied = (inputs, options) => resolve("safe_console_copied", inputs, options);
+export const safe_console_copy = (inputs, options) => resolve("safe_console_copy", inputs, options);
+export const safe_console_could_not_confirm_the_latest_status_refr = (inputs, options) => resolve("safe_console_could_not_confirm_the_latest_status_refr", inputs, options);
+export const safe_console_could_not_load_data_check_your_key_and_s = (inputs, options) => resolve("safe_console_could_not_load_data_check_your_key_and_s", inputs, options);
+export const safe_console_critical = (inputs, options) => resolve("safe_console_critical", inputs, options);
+export const safe_console_dark = (inputs, options) => resolve("safe_console_dark", inputs, options);
+export const safe_console_defense_soc = (inputs, options) => resolve("safe_console_defense_soc", inputs, options);
+export const safe_console_delivery_queue_full_new_event_processing = (inputs, options) => resolve("safe_console_delivery_queue_full_new_event_processing", inputs, options);
+export const safe_console_destination = (inputs, options) => resolve("safe_console_destination", inputs, options);
+export const safe_console_details = (inputs, options) => resolve("safe_console_details", inputs, options);
+export const safe_console_detected = (inputs, options) => resolve("safe_console_detected", inputs, options);
+export const safe_console_device = (inputs, options) => resolve("safe_console_device", inputs, options);
+export const safe_console_device_id = (inputs, options) => resolve("safe_console_device_id", inputs, options);
+export const safe_console_device_name_or_id = (inputs, options) => resolve("safe_console_device_name_or_id", inputs, options);
+export const safe_console_device_response = (inputs, options) => resolve("safe_console_device_response", inputs, options);
+export const safe_console_device_source = (inputs, options) => resolve("safe_console_device_source", inputs, options);
+export const safe_console_devices = (inputs, options) => resolve("safe_console_devices", inputs, options);
+export const safe_console_devices_seen = (inputs, options) => resolve("safe_console_devices_seen", inputs, options);
+export const safe_console_disconnect = (inputs, options) => resolve("safe_console_disconnect", inputs, options);
+export const safe_console_disconnected = (inputs, options) => resolve("safe_console_disconnected", inputs, options);
+export const safe_console_email = (inputs, options) => resolve("safe_console_email", inputs, options);
+export const safe_console_endpoint = (inputs, options) => resolve("safe_console_endpoint", inputs, options);
+export const safe_console_enforcement_mode = (inputs, options) => resolve("safe_console_enforcement_mode", inputs, options);
+export const safe_console_established_tcp = (inputs, options) => resolve("safe_console_established_tcp", inputs, options);
+export const safe_console_evaluated = (inputs, options) => resolve("safe_console_evaluated", inputs, options);
+export const safe_console_evaluating = (inputs, options) => resolve("safe_console_evaluating", inputs, options);
+export const safe_console_event_source_disconnected = (inputs, options) => resolve("safe_console_event_source_disconnected", inputs, options);
+export const safe_console_evidence = (inputs, options) => resolve("safe_console_evidence", inputs, options);
+export const safe_console_expires = (inputs, options) => resolve("safe_console_expires", inputs, options);
+export const safe_console_export_incidents = (inputs, options) => resolve("safe_console_export_incidents", inputs, options);
+export const safe_console_export_report = (inputs, options) => resolve("safe_console_export_report", inputs, options);
+export const safe_console_failed_to_analyze_pcap = (inputs, options) => resolve("safe_console_failed_to_analyze_pcap", inputs, options);
+export const safe_console_files = (inputs, options) => resolve("safe_console_files", inputs, options);
+export const safe_console_find_agent = (inputs, options) => resolve("safe_console_find_agent", inputs, options);
+export const safe_console_gateway = (inputs, options) => resolve("safe_console_gateway", inputs, options);
+export const safe_console_governance = (inputs, options) => resolve("safe_console_governance", inputs, options);
+export const safe_console_greeting_afternoon = (inputs, options) => resolve("safe_console_greeting_afternoon", inputs, options);
+export const safe_console_greeting_evening = (inputs, options) => resolve("safe_console_greeting_evening", inputs, options);
+export const safe_console_greeting_morning = (inputs, options) => resolve("safe_console_greeting_morning", inputs, options);
+export const safe_console_greeting_night = (inputs, options) => resolve("safe_console_greeting_night", inputs, options);
+export const safe_console_guardrail_protected = (inputs, options) => resolve("safe_console_guardrail_protected", inputs, options);
+export const safe_console_high = (inputs, options) => resolve("safe_console_high", inputs, options);
+export const safe_console_high_risk_short = (inputs, options) => resolve("safe_console_high_risk_short", inputs, options);
+export const safe_console_id = (inputs, options) => resolve("safe_console_id", inputs, options);
+export const safe_console_incident = (inputs, options) => resolve("safe_console_incident", inputs, options);
+export const safe_console_incident_severity = (inputs, options) => resolve("safe_console_incident_severity", inputs, options);
+export const safe_console_incident_workflow = (inputs, options) => resolve("safe_console_incident_workflow", inputs, options);
+export const safe_console_incidents = (inputs, options) => resolve("safe_console_incidents", inputs, options);
+export const safe_console_installation_id = (inputs, options) => resolve("safe_console_installation_id", inputs, options);
+export const safe_console_interface = (inputs, options) => resolve("safe_console_interface", inputs, options);
+export const safe_console_investigate_activity = (inputs, options) => resolve("safe_console_investigate_activity", inputs, options);
+export const safe_console_isolate_device = (inputs, options) => resolve("safe_console_isolate_device", inputs, options);
+export const safe_console_lang_code = (inputs, options) => resolve("safe_console_lang_code", inputs, options);
+export const safe_console_language = (inputs, options) => resolve("safe_console_language", inputs, options);
+export const safe_console_last_14_days = (inputs, options) => resolve("safe_console_last_14_days", inputs, options);
+export const safe_console_last_30_days = (inputs, options) => resolve("safe_console_last_30_days", inputs, options);
+export const safe_console_last_7_days = (inputs, options) => resolve("safe_console_last_7_days", inputs, options);
+export const safe_console_last_acknowledgement = (inputs, options) => resolve("safe_console_last_acknowledgement", inputs, options);
+export const safe_console_last_contact = (inputs, options) => resolve("safe_console_last_contact", inputs, options);
+export const safe_console_last_file_alert = (inputs, options) => resolve("safe_console_last_file_alert", inputs, options);
+export const safe_console_last_scan = (inputs, options) => resolve("safe_console_last_scan", inputs, options);
+export const safe_console_last_seen = (inputs, options) => resolve("safe_console_last_seen", inputs, options);
+export const safe_console_last_sync = (inputs, options) => resolve("safe_console_last_sync", inputs, options);
+export const safe_console_last_updated = (inputs, options) => resolve("safe_console_last_updated", inputs, options);
+export const safe_console_legacy_agent = (inputs, options) => resolve("safe_console_legacy_agent", inputs, options);
+export const safe_console_license_activated = (inputs, options) => resolve("safe_console_license_activated", inputs, options);
+export const safe_console_license_and_connection = (inputs, options) => resolve("safe_console_license_and_connection", inputs, options);
+export const safe_console_license_status = (inputs, options) => resolve("safe_console_license_status", inputs, options);
+export const safe_console_light = (inputs, options) => resolve("safe_console_light", inputs, options);
+export const safe_console_live = (inputs, options) => resolve("safe_console_live", inputs, options);
+export const safe_console_live_telemetry = (inputs, options) => resolve("safe_console_live_telemetry", inputs, options);
+export const safe_console_loading = (inputs, options) => resolve("safe_console_loading", inputs, options);
+export const safe_console_loading_activity = (inputs, options) => resolve("safe_console_loading_activity", inputs, options);
+export const safe_console_local = (inputs, options) => resolve("safe_console_local", inputs, options);
+export const safe_console_local_mode = (inputs, options) => resolve("safe_console_local_mode", inputs, options);
+export const safe_console_local_protection_mode = (inputs, options) => resolve("safe_console_local_protection_mode", inputs, options);
+export const safe_console_low = (inputs, options) => resolve("safe_console_low", inputs, options);
+export const safe_console_main_navigation = (inputs, options) => resolve("safe_console_main_navigation", inputs, options);
+export const safe_console_malicious_connection_and_execution = (inputs, options) => resolve("safe_console_malicious_connection_and_execution", inputs, options);
+export const safe_console_malicious_execution = (inputs, options) => resolve("safe_console_malicious_execution", inputs, options);
+export const safe_console_malicious_file_hash_match = (inputs, options) => resolve("safe_console_malicious_file_hash_match", inputs, options);
+export const safe_console_maximize = (inputs, options) => resolve("safe_console_maximize", inputs, options);
+export const safe_console_medium = (inputs, options) => resolve("safe_console_medium", inputs, options);
+export const safe_console_minimize = (inputs, options) => resolve("safe_console_minimize", inputs, options);
+export const safe_console_mismatch = (inputs, options) => resolve("safe_console_mismatch", inputs, options);
+export const safe_console_modules_desc = (inputs, options) => resolve("safe_console_modules_desc", inputs, options);
+export const safe_console_modules_packages = (inputs, options) => resolve("safe_console_modules_packages", inputs, options);
+export const safe_console_monitor_mode = (inputs, options) => resolve("safe_console_monitor_mode", inputs, options);
+export const safe_console_network_alerts = (inputs, options) => resolve("safe_console_network_alerts", inputs, options);
+export const safe_console_new_terminal = (inputs, options) => resolve("safe_console_new_terminal", inputs, options);
+export const safe_console_next = (inputs, options) => resolve("safe_console_next", inputs, options);
+export const safe_console_no_active_security_problems_detected = (inputs, options) => resolve("safe_console_no_active_security_problems_detected", inputs, options);
+export const safe_console_no_agent_check_in_yet = (inputs, options) => resolve("safe_console_no_agent_check_in_yet", inputs, options);
+export const safe_console_no_check_ins_for_matching_devices = (inputs, options) => resolve("safe_console_no_check_ins_for_matching_devices", inputs, options);
+export const safe_console_no_device_action_recorded_for_this_incid = (inputs, options) => resolve("safe_console_no_device_action_recorded_for_this_incid", inputs, options);
+export const safe_console_no_events_received = (inputs, options) => resolve("safe_console_no_events_received", inputs, options);
+export const safe_console_no_local_detection_status_reported = (inputs, options) => resolve("safe_console_no_local_detection_status_reported", inputs, options);
+export const safe_console_no_matching_records_in_this_period = (inputs, options) => resolve("safe_console_no_matching_records_in_this_period", inputs, options);
+export const safe_console_no_monitoring_data_received_yet = (inputs, options) => resolve("safe_console_no_monitoring_data_received_yet", inputs, options);
+export const safe_console_no_status_changes_yet = (inputs, options) => resolve("safe_console_no_status_changes_yet", inputs, options);
+export const safe_console_no_sync_in_30_seconds_enforcement_may_be = (inputs, options) => resolve("safe_console_no_sync_in_30_seconds_enforcement_may_be", inputs, options);
+export const safe_console_only_the_latest_1_000_check_ins_are_show = (inputs, options) => resolve("safe_console_only_the_latest_1_000_check_ins_are_show", inputs, options);
+export const safe_console_only_the_latest_1_000_records_per_catego = (inputs, options) => resolve("safe_console_only_the_latest_1_000_records_per_catego", inputs, options);
+export const safe_console_open_incidents = (inputs, options) => resolve("safe_console_open_incidents", inputs, options);
+export const safe_console_open_or_investigating = (inputs, options) => resolve("safe_console_open_or_investigating", inputs, options);
+export const safe_console_operating_system = (inputs, options) => resolve("safe_console_operating_system", inputs, options);
+export const safe_console_optional_note = (inputs, options) => resolve("safe_console_optional_note", inputs, options);
+export const safe_console_org_connection = (inputs, options) => resolve("safe_console_org_connection", inputs, options);
+export const safe_console_org_server = (inputs, options) => resolve("safe_console_org_server", inputs, options);
+export const safe_console_organization_soc = (inputs, options) => resolve("safe_console_organization_soc", inputs, options);
+export const safe_console_output = (inputs, options) => resolve("safe_console_output", inputs, options);
+export const safe_console_overview = (inputs, options) => resolve("safe_console_overview", inputs, options);
+export const safe_console_packages_updates = (inputs, options) => resolve("safe_console_packages_updates", inputs, options);
+export const safe_console_packet_captures = (inputs, options) => resolve("safe_console_packet_captures", inputs, options);
+export const safe_console_packets = (inputs, options) => resolve("safe_console_packets", inputs, options);
+export const safe_console_partial_coverage = (inputs, options) => resolve("safe_console_partial_coverage", inputs, options);
+export const safe_console_password = (inputs, options) => resolve("safe_console_password", inputs, options);
+export const safe_console_pcap_analysis = (inputs, options) => resolve("safe_console_pcap_analysis", inputs, options);
+export const safe_console_pcap_traffic_inspector = (inputs, options) => resolve("safe_console_pcap_traffic_inspector", inputs, options);
+export const safe_console_pending_delivery = (inputs, options) => resolve("safe_console_pending_delivery", inputs, options);
+export const safe_console_periodic_scan_at_last_sync = (inputs, options) => resolve("safe_console_periodic_scan_at_last_sync", inputs, options);
+export const safe_console_policies_sandbox = (inputs, options) => resolve("safe_console_policies_sandbox", inputs, options);
+export const safe_console_policy_decision = (inputs, options) => resolve("safe_console_policy_decision", inputs, options);
+export const safe_console_policy_version = (inputs, options) => resolve("safe_console_policy_version", inputs, options);
+export const safe_console_ports = (inputs, options) => resolve("safe_console_ports", inputs, options);
+export const safe_console_previous = (inputs, options) => resolve("safe_console_previous", inputs, options);
+export const safe_console_previous_requests = (inputs, options) => resolve("safe_console_previous_requests", inputs, options);
+export const safe_console_problems = (inputs, options) => resolve("safe_console_problems", inputs, options);
+export const safe_console_processes = (inputs, options) => resolve("safe_console_processes", inputs, options);
+export const safe_console_processes_without_sha_256 = (inputs, options) => resolve("safe_console_processes_without_sha_256", inputs, options);
+export const safe_console_project_name = (inputs, options) => resolve("safe_console_project_name", inputs, options);
+export const safe_console_projects_desc = (inputs, options) => resolve("safe_console_projects_desc", inputs, options);
+export const safe_console_projects_workspaces = (inputs, options) => resolve("safe_console_projects_workspaces", inputs, options);
+export const safe_console_protected_file_change = (inputs, options) => resolve("safe_console_protected_file_change", inputs, options);
+export const safe_console_protection_status_cannot_be_verified_yet = (inputs, options) => resolve("safe_console_protection_status_cannot_be_verified_yet", inputs, options);
+export const safe_console_read_or_delivery_errors_since_launch = (inputs, options) => resolve("safe_console_read_or_delivery_errors_since_launch", inputs, options);
+export const safe_console_reason_for_change = (inputs, options) => resolve("safe_console_reason_for_change", inputs, options);
+export const safe_console_recent_incidents = (inputs, options) => resolve("safe_console_recent_incidents", inputs, options);
+export const safe_console_recommendation_at_evaluation = (inputs, options) => resolve("safe_console_recommendation_at_evaluation", inputs, options);
+export const safe_console_records = (inputs, options) => resolve("safe_console_records", inputs, options);
+export const safe_console_refresh = (inputs, options) => resolve("safe_console_refresh", inputs, options);
+export const safe_console_refresh_data = (inputs, options) => resolve("safe_console_refresh_data", inputs, options);
+export const safe_console_reopened_automatically_after_new_evidenc = (inputs, options) => resolve("safe_console_reopened_automatically_after_new_evidenc", inputs, options);
+export const safe_console_request_approval = (inputs, options) => resolve("safe_console_request_approval", inputs, options);
+export const safe_console_request_expired_verify_connectivity_inde = (inputs, options) => resolve("safe_console_request_expired_verify_connectivity_inde", inputs, options);
+export const safe_console_requested_by_responder = (inputs, options) => resolve("safe_console_requested_by_responder", inputs, options);
+export const safe_console_response_is_not_enabled_for_this_device = (inputs, options) => resolve("safe_console_response_is_not_enabled_for_this_device", inputs, options);
+export const safe_console_restore = (inputs, options) => resolve("safe_console_restore", inputs, options);
+export const safe_console_retry = (inputs, options) => resolve("safe_console_retry", inputs, options);
+export const safe_console_risk_score = (inputs, options) => resolve("safe_console_risk_score", inputs, options);
+export const safe_console_run_audit = (inputs, options) => resolve("safe_console_run_audit", inputs, options);
+export const safe_console_run_autonomous_soar = (inputs, options) => resolve("safe_console_run_autonomous_soar", inputs, options);
+export const safe_console_run_backtest = (inputs, options) => resolve("safe_console_run_backtest", inputs, options);
+export const safe_console_save_status = (inputs, options) => resolve("safe_console_save_status", inputs, options);
+export const safe_console_saving = (inputs, options) => resolve("safe_console_saving", inputs, options);
+export const safe_console_search = (inputs, options) => resolve("safe_console_search", inputs, options);
+export const safe_console_search_records = (inputs, options) => resolve("safe_console_search_records", inputs, options);
+export const safe_console_security_center = (inputs, options) => resolve("safe_console_security_center", inputs, options);
+export const safe_console_security_incidents = (inputs, options) => resolve("safe_console_security_incidents", inputs, options);
+export const safe_console_sensors = (inputs, options) => resolve("safe_console_sensors", inputs, options);
+export const safe_console_session = (inputs, options) => resolve("safe_console_session", inputs, options);
+export const safe_console_settings = (inputs, options) => resolve("safe_console_settings", inputs, options);
+export const safe_console_severity = (inputs, options) => resolve("safe_console_severity", inputs, options);
+export const safe_console_show_more = (inputs, options) => resolve("safe_console_show_more", inputs, options);
+export const safe_console_showing_the_latest_100_changes = (inputs, options) => resolve("safe_console_showing_the_latest_100_changes", inputs, options);
+export const safe_console_sidebar = (inputs, options) => resolve("safe_console_sidebar", inputs, options);
+export const safe_console_simulation_mode = (inputs, options) => resolve("safe_console_simulation_mode", inputs, options);
+export const safe_console_source = (inputs, options) => resolve("safe_console_source", inputs, options);
+export const safe_console_started = (inputs, options) => resolve("safe_console_started", inputs, options);
+export const safe_console_status = (inputs, options) => resolve("safe_console_status", inputs, options);
+export const safe_console_status_unconfirmed_check_before_sending_ = (inputs, options) => resolve("safe_console_status_unconfirmed_check_before_sending_", inputs, options);
+export const safe_console_subscribed_at_last_sync = (inputs, options) => resolve("safe_console_subscribed_at_last_sync", inputs, options);
+export const safe_console_suspicious_connection = (inputs, options) => resolve("safe_console_suspicious_connection", inputs, options);
+export const safe_console_switch = (inputs, options) => resolve("safe_console_switch", inputs, options);
+export const safe_console_switch_lang_label = (inputs, options) => resolve("safe_console_switch_lang_label", inputs, options);
+export const safe_console_switch_theme = (inputs, options) => resolve("safe_console_switch_theme", inputs, options);
+export const safe_console_syncing = (inputs, options) => resolve("safe_console_syncing", inputs, options);
+export const safe_console_sysmon_record = (inputs, options) => resolve("safe_console_sysmon_record", inputs, options);
+export const safe_console_system = (inputs, options) => resolve("safe_console_system", inputs, options);
+export const safe_console_system_posture_soc_rules = (inputs, options) => resolve("safe_console_system_posture_soc_rules", inputs, options);
+export const safe_console_terminal = (inputs, options) => resolve("safe_console_terminal", inputs, options);
+export const safe_console_terminal_and_diagnostics_panel = (inputs, options) => resolve("safe_console_terminal_and_diagnostics_panel", inputs, options);
+export const safe_console_the_agent_will_be_asked_to_block_outboun = (inputs, options) => resolve("safe_console_the_agent_will_be_asked_to_block_outboun", inputs, options);
+export const safe_console_the_agent_will_be_asked_to_remove_this_i = (inputs, options) => resolve("safe_console_the_agent_will_be_asked_to_remove_this_i", inputs, options);
+export const safe_console_this_can_interrupt_network_access_for_up = (inputs, options) => resolve("safe_console_this_can_interrupt_network_access_for_up", inputs, options);
+export const safe_console_this_incident_changed_review_the_latest_ = (inputs, options) => resolve("safe_console_this_incident_changed_review_the_latest_", inputs, options);
+export const safe_console_threat_activity = (inputs, options) => resolve("safe_console_threat_activity", inputs, options);
+export const safe_console_toggle_problems_panel = (inputs, options) => resolve("safe_console_toggle_problems_panel", inputs, options);
+export const safe_console_toggle_terminal_ctrl = (inputs, options) => resolve("safe_console_toggle_terminal_ctrl", inputs, options);
+export const safe_console_unable_to_refresh_agent_status = (inputs, options) => resolve("safe_console_unable_to_refresh_agent_status", inputs, options);
+export const safe_console_unknown = (inputs, options) => resolve("safe_console_unknown", inputs, options);
+export const safe_console_up_to_date = (inputs, options) => resolve("safe_console_up_to_date", inputs, options);
+export const safe_console_update_available = (inputs, options) => resolve("safe_console_update_available", inputs, options);
+export const safe_console_updates_desktop_only = (inputs, options) => resolve("safe_console_updates_desktop_only", inputs, options);
+export const safe_console_upload_a_pcap_capture_to_extract_flows_a = (inputs, options) => resolve("safe_console_upload_a_pcap_capture_to_extract_flows_a", inputs, options);
+export const safe_console_upload_pcap = (inputs, options) => resolve("safe_console_upload_pcap", inputs, options);
+export const safe_console_use_the_access_key_for_your_role_it_is_c = (inputs, options) => resolve("safe_console_use_the_access_key_for_your_role_it_is_c", inputs, options);
+export const safe_console_using_your_organization_server = (inputs, options) => resolve("safe_console_using_your_organization_server", inputs, options);
+export const safe_console_verified = (inputs, options) => resolve("safe_console_verified", inputs, options);
+export const safe_console_view_all = (inputs, options) => resolve("safe_console_view_all", inputs, options);
+export const safe_console_workspace = (inputs, options) => resolve("safe_console_workspace", inputs, options);
+export const safe_license_deactivate = (inputs, options) => resolve("safe_license_deactivate", inputs, options);
+export const safe_license_deactivate_confirm = (inputs, options) => resolve("safe_license_deactivate_confirm", inputs, options);
+export const safe_license_gate_desc = (inputs, options) => resolve("safe_license_gate_desc", inputs, options);
+export const safe_license_gate_title = (inputs, options) => resolve("safe_license_gate_title", inputs, options);
+export const safe_license_refresh = (inputs, options) => resolve("safe_license_refresh", inputs, options);
+export const safe_license_trial_days = (inputs, options) => resolve("safe_license_trial_days", inputs, options);
+export const safe_nav_alerts = (inputs, options) => resolve("safe_nav_alerts", inputs, options);
+export const safe_nav_profile = (inputs, options) => resolve("safe_nav_profile", inputs, options);
+export const safe_nav_scanner = (inputs, options) => resolve("safe_nav_scanner", inputs, options);
+export const safe_nav_shield = (inputs, options) => resolve("safe_nav_shield", inputs, options);
+export const safe_nav_vault = (inputs, options) => resolve("safe_nav_vault", inputs, options);
+export const safe_onboarding_admin_name = (inputs, options) => resolve("safe_onboarding_admin_name", inputs, options);
+export const safe_onboarding_admin_phone = (inputs, options) => resolve("safe_onboarding_admin_phone", inputs, options);
+export const safe_onboarding_back = (inputs, options) => resolve("safe_onboarding_back", inputs, options);
+export const safe_onboarding_city = (inputs, options) => resolve("safe_onboarding_city", inputs, options);
+export const safe_onboarding_continue = (inputs, options) => resolve("safe_onboarding_continue", inputs, options);
+export const safe_onboarding_country = (inputs, options) => resolve("safe_onboarding_country", inputs, options);
+export const safe_onboarding_create_org = (inputs, options) => resolve("safe_onboarding_create_org", inputs, options);
+export const safe_onboarding_creating = (inputs, options) => resolve("safe_onboarding_creating", inputs, options);
+export const safe_onboarding_institution_type = (inputs, options) => resolve("safe_onboarding_institution_type", inputs, options);
+export const safe_onboarding_login_tab = (inputs, options) => resolve("safe_onboarding_login_tab", inputs, options);
+export const safe_onboarding_next = (inputs, options) => resolve("safe_onboarding_next", inputs, options);
+export const safe_onboarding_org_name = (inputs, options) => resolve("safe_onboarding_org_name", inputs, options);
+export const safe_onboarding_org_name_ar = (inputs, options) => resolve("safe_onboarding_org_name_ar", inputs, options);
+export const safe_onboarding_org_size = (inputs, options) => resolve("safe_onboarding_org_size", inputs, options);
+export const safe_onboarding_region = (inputs, options) => resolve("safe_onboarding_region", inputs, options);
+export const safe_onboarding_register_tab = (inputs, options) => resolve("safe_onboarding_register_tab", inputs, options);
+export const safe_onboarding_server_url = (inputs, options) => resolve("safe_onboarding_server_url", inputs, options);
+export const safe_onboarding_skip_local = (inputs, options) => resolve("safe_onboarding_skip_local", inputs, options);
+export const safe_onboarding_start_trial = (inputs, options) => resolve("safe_onboarding_start_trial", inputs, options);
+export const safe_onboarding_step_account = (inputs, options) => resolve("safe_onboarding_step_account", inputs, options);
+export const safe_onboarding_step_activation = (inputs, options) => resolve("safe_onboarding_step_activation", inputs, options);
+export const safe_onboarding_step_admin = (inputs, options) => resolve("safe_onboarding_step_admin", inputs, options);
+export const safe_onboarding_step_connection = (inputs, options) => resolve("safe_onboarding_step_connection", inputs, options);
+export const safe_onboarding_step_location = (inputs, options) => resolve("safe_onboarding_step_location", inputs, options);
+export const safe_onboarding_step_org = (inputs, options) => resolve("safe_onboarding_step_org", inputs, options);
+export const safe_onboarding_test_connection = (inputs, options) => resolve("safe_onboarding_test_connection", inputs, options);
+export const safe_onboarding_title = (inputs, options) => resolve("safe_onboarding_title", inputs, options);
+export const safe_onboarding_trial_badge = (inputs, options) => resolve("safe_onboarding_trial_badge", inputs, options);
+export const safe_onboarding_type_education = (inputs, options) => resolve("safe_onboarding_type_education", inputs, options);
+export const safe_onboarding_type_enterprise = (inputs, options) => resolve("safe_onboarding_type_enterprise", inputs, options);
+export const safe_onboarding_type_finance = (inputs, options) => resolve("safe_onboarding_type_finance", inputs, options);
+export const safe_onboarding_type_government = (inputs, options) => resolve("safe_onboarding_type_government", inputs, options);
+export const safe_onboarding_type_healthcare = (inputs, options) => resolve("safe_onboarding_type_healthcare", inputs, options);
+export const safe_tagline = (inputs, options) => resolve("safe_tagline", inputs, options);
+export const settings_academic_allow_grade_edit_after_close = (inputs, options) => resolve("settings_academic_allow_grade_edit_after_close", inputs, options);
+export const settings_academic_enrollment_auto_close = (inputs, options) => resolve("settings_academic_enrollment_auto_close", inputs, options);
+export const settings_academic_exclude_withdrawn = (inputs, options) => resolve("settings_academic_exclude_withdrawn", inputs, options);
+export const settings_academic_gpa_good_standing = (inputs, options) => resolve("settings_academic_gpa_good_standing", inputs, options);
+export const settings_academic_gpa_governance_title = (inputs, options) => resolve("settings_academic_gpa_governance_title", inputs, options);
+export const settings_academic_gpa_honors = (inputs, options) => resolve("settings_academic_gpa_honors", inputs, options);
+export const settings_academic_gpa_warning = (inputs, options) => resolve("settings_academic_gpa_warning", inputs, options);
+export const settings_academic_grade_edit_approval = (inputs, options) => resolve("settings_academic_grade_edit_approval", inputs, options);
+export const settings_academic_grade_entry_auto_close = (inputs, options) => resolve("settings_academic_grade_entry_auto_close", inputs, options);
+export const settings_academic_policy_decimal_places = (inputs, options) => resolve("settings_academic_policy_decimal_places", inputs, options);
+export const settings_academic_policy_honors_threshold = (inputs, options) => resolve("settings_academic_policy_honors_threshold", inputs, options);
+export const settings_academic_policy_max_failed = (inputs, options) => resolve("settings_academic_policy_max_failed", inputs, options);
+export const settings_academic_policy_max_rank = (inputs, options) => resolve("settings_academic_policy_max_rank", inputs, options);
+export const settings_academic_policy_min_attendance = (inputs, options) => resolve("settings_academic_policy_min_attendance", inputs, options);
+export const settings_academic_policy_minimum_exam = (inputs, options) => resolve("settings_academic_policy_minimum_exam", inputs, options);
+export const settings_academic_policy_passing_threshold = (inputs, options) => resolve("settings_academic_policy_passing_threshold", inputs, options);
+export const settings_academic_policy_ranking_enabled = (inputs, options) => resolve("settings_academic_policy_ranking_enabled", inputs, options);
+export const settings_academic_policy_ranking_scope = (inputs, options) => resolve("settings_academic_policy_ranking_scope", inputs, options);
+export const settings_academic_policy_round_down = (inputs, options) => resolve("settings_academic_policy_round_down", inputs, options);
+export const settings_academic_policy_round_half_up = (inputs, options) => resolve("settings_academic_policy_round_half_up", inputs, options);
+export const settings_academic_policy_round_up = (inputs, options) => resolve("settings_academic_policy_round_up", inputs, options);
+export const settings_academic_policy_rounding = (inputs, options) => resolve("settings_academic_policy_rounding", inputs, options);
+export const settings_academic_policy_saved = (inputs, options) => resolve("settings_academic_policy_saved", inputs, options);
+export const settings_academic_policy_scope_class = (inputs, options) => resolve("settings_academic_policy_scope_class", inputs, options);
+export const settings_academic_policy_scope_cohort = (inputs, options) => resolve("settings_academic_policy_scope_cohort", inputs, options);
+export const settings_academic_policy_scope_grade = (inputs, options) => resolve("settings_academic_policy_scope_grade", inputs, options);
+export const settings_academic_policy_scope_org = (inputs, options) => resolve("settings_academic_policy_scope_org", inputs, options);
+export const settings_academic_policy_show_tied_rank = (inputs, options) => resolve("settings_academic_policy_show_tied_rank", inputs, options);
+export const settings_academic_policy_show_tied_rank_desc = (inputs, options) => resolve("settings_academic_policy_show_tied_rank_desc", inputs, options);
+export const settings_academic_policy_tie_dense = (inputs, options) => resolve("settings_academic_policy_tie_dense", inputs, options);
+export const settings_academic_policy_tie_fractional = (inputs, options) => resolve("settings_academic_policy_tie_fractional", inputs, options);
+export const settings_academic_policy_tie_policy = (inputs, options) => resolve("settings_academic_policy_tie_policy", inputs, options);
+export const settings_academic_policy_tie_standard = (inputs, options) => resolve("settings_academic_policy_tie_standard", inputs, options);
+export const settings_academic_policy_truncate = (inputs, options) => resolve("settings_academic_policy_truncate", inputs, options);
+export const settings_action_discard_changes = (inputs, options) => resolve("settings_action_discard_changes", inputs, options);
+export const settings_action_save_changes = (inputs, options) => resolve("settings_action_save_changes", inputs, options);
+export const settings_appearance_language = (inputs, options) => resolve("settings_appearance_language", inputs, options);
+export const settings_appearance_theme = (inputs, options) => resolve("settings_appearance_theme", inputs, options);
+export const settings_archive_action_download = (inputs, options) => resolve("settings_archive_action_download", inputs, options);
+export const settings_assessment_component_passing_error = (inputs, options) => resolve("settings_assessment_component_passing_error", inputs, options);
+export const settings_assessment_component_weight_limit_error = (inputs, options) => resolve("settings_assessment_component_weight_limit_error", inputs, options);
+export const settings_assessment_default_scheme = (inputs, options) => resolve("settings_assessment_default_scheme", inputs, options);
+export const settings_assessment_level_annual = (inputs, options) => resolve("settings_assessment_level_annual", inputs, options);
+export const settings_assessment_level_certificate = (inputs, options) => resolve("settings_assessment_level_certificate", inputs, options);
+export const settings_assessment_level_certificate_cumulative = (inputs, options) => resolve("settings_assessment_level_certificate_cumulative", inputs, options);
+export const settings_assessment_level_coursework = (inputs, options) => resolve("settings_assessment_level_coursework", inputs, options);
+export const settings_assessment_level_final = (inputs, options) => resolve("settings_assessment_level_final", inputs, options);
+export const settings_assessment_level_midterm = (inputs, options) => resolve("settings_assessment_level_midterm", inputs, options);
+export const settings_assessment_level_module = (inputs, options) => resolve("settings_assessment_level_module", inputs, options);
+export const settings_assessment_level_monthly_period = (inputs, options) => resolve("settings_assessment_level_monthly_period", inputs, options);
+export const settings_assessment_level_term = (inputs, options) => resolve("settings_assessment_level_term", inputs, options);
+export const settings_assessment_scope_all = (inputs, options) => resolve("settings_assessment_scope_all", inputs, options);
+export const settings_auth_absolute_title = (inputs, options) => resolve("settings_auth_absolute_title", inputs, options);
+export const settings_auth_access_ttl_title = (inputs, options) => resolve("settings_auth_access_ttl_title", inputs, options);
+export const settings_auth_google_sso_title = (inputs, options) => resolve("settings_auth_google_sso_title", inputs, options);
+export const settings_auth_idle_timeout_title = (inputs, options) => resolve("settings_auth_idle_timeout_title", inputs, options);
+export const settings_auth_lockout_duration_title = (inputs, options) => resolve("settings_auth_lockout_duration_title", inputs, options);
+export const settings_auth_max_failed_title = (inputs, options) => resolve("settings_auth_max_failed_title", inputs, options);
+export const settings_auth_max_sessions_title = (inputs, options) => resolve("settings_auth_max_sessions_title", inputs, options);
+export const settings_auth_mfa_admins_title = (inputs, options) => resolve("settings_auth_mfa_admins_title", inputs, options);
+export const settings_auth_min_one_method_error = (inputs, options) => resolve("settings_auth_min_one_method_error", inputs, options);
+export const settings_auth_overflow_evict = (inputs, options) => resolve("settings_auth_overflow_evict", inputs, options);
+export const settings_auth_overflow_reject = (inputs, options) => resolve("settings_auth_overflow_reject", inputs, options);
+export const settings_auth_overflow_title = (inputs, options) => resolve("settings_auth_overflow_title", inputs, options);
+export const settings_auth_overflow_unlimited = (inputs, options) => resolve("settings_auth_overflow_unlimited", inputs, options);
+export const settings_auth_password_login_title = (inputs, options) => resolve("settings_auth_password_login_title", inputs, options);
+export const settings_auth_platform_card_title = (inputs, options) => resolve("settings_auth_platform_card_title", inputs, options);
+export const settings_auth_platform_desktop_badge = (inputs, options) => resolve("settings_auth_platform_desktop_badge", inputs, options);
+export const settings_auth_platform_desktop_desc = (inputs, options) => resolve("settings_auth_platform_desktop_desc", inputs, options);
+export const settings_auth_platform_desktop_label = (inputs, options) => resolve("settings_auth_platform_desktop_label", inputs, options);
+export const settings_auth_platform_mobile_badge = (inputs, options) => resolve("settings_auth_platform_mobile_badge", inputs, options);
+export const settings_auth_platform_mobile_desc = (inputs, options) => resolve("settings_auth_platform_mobile_desc", inputs, options);
+export const settings_auth_platform_mobile_label = (inputs, options) => resolve("settings_auth_platform_mobile_label", inputs, options);
+export const settings_auth_platform_web_badge = (inputs, options) => resolve("settings_auth_platform_web_badge", inputs, options);
+export const settings_auth_platform_web_desc = (inputs, options) => resolve("settings_auth_platform_web_desc", inputs, options);
+export const settings_auth_platform_web_label = (inputs, options) => resolve("settings_auth_platform_web_label", inputs, options);
+export const settings_auth_restore_recommended = (inputs, options) => resolve("settings_auth_restore_recommended", inputs, options);
+export const settings_auth_saved_success = (inputs, options) => resolve("settings_auth_saved_success", inputs, options);
+export const settings_auth_stay_signed_in_title = (inputs, options) => resolve("settings_auth_stay_signed_in_title", inputs, options);
+export const settings_auth_title = (inputs, options) => resolve("settings_auth_title", inputs, options);
+export const settings_auth_trusted_days_title = (inputs, options) => resolve("settings_auth_trusted_days_title", inputs, options);
+export const settings_auth_unit_attempts = (inputs, options) => resolve("settings_auth_unit_attempts", inputs, options);
+export const settings_auth_unit_days = (inputs, options) => resolve("settings_auth_unit_days", inputs, options);
+export const settings_auth_unit_hours = (inputs, options) => resolve("settings_auth_unit_hours", inputs, options);
+export const settings_auth_unit_minutes = (inputs, options) => resolve("settings_auth_unit_minutes", inputs, options);
+export const settings_auth_unit_seconds = (inputs, options) => resolve("settings_auth_unit_seconds", inputs, options);
+export const settings_auth_unit_sessions = (inputs, options) => resolve("settings_auth_unit_sessions", inputs, options);
+export const settings_auth_warning_title = (inputs, options) => resolve("settings_auth_warning_title", inputs, options);
+export const settings_branch_delete_with_children = (inputs, options) => resolve("settings_branch_delete_with_children", inputs, options);
+export const settings_calc_add_band = (inputs, options) => resolve("settings_calc_add_band", inputs, options);
+export const settings_calc_band_code = (inputs, options) => resolve("settings_calc_band_code", inputs, options);
+export const settings_calc_band_label = (inputs, options) => resolve("settings_calc_band_label", inputs, options);
+export const settings_calc_band_min = (inputs, options) => resolve("settings_calc_band_min", inputs, options);
+export const settings_calc_custom_plan_badge = (inputs, options) => resolve("settings_calc_custom_plan_badge", inputs, options);
+export const settings_calc_grade_bands = (inputs, options) => resolve("settings_calc_grade_bands", inputs, options);
+export const settings_calc_normalize = (inputs, options) => resolve("settings_calc_normalize", inputs, options);
+export const settings_calc_outcome_eval = (inputs, options) => resolve("settings_calc_outcome_eval", inputs, options);
+export const settings_calc_output_name = (inputs, options) => resolve("settings_calc_output_name", inputs, options);
+export const settings_calc_preset_applied = (inputs, options) => resolve("settings_calc_preset_applied", inputs, options);
+export const settings_calc_preview = (inputs, options) => resolve("settings_calc_preview", inputs, options);
+export const settings_calc_preview_result = (inputs, options) => resolve("settings_calc_preview_result", inputs, options);
+export const settings_calc_replace_custom = (inputs, options) => resolve("settings_calc_replace_custom", inputs, options);
+export const settings_calc_saved = (inputs, options) => resolve("settings_calc_saved", inputs, options);
+export const settings_calc_scale = (inputs, options) => resolve("settings_calc_scale", inputs, options);
+export const settings_calc_scale_placeholder = (inputs, options) => resolve("settings_calc_scale_placeholder", inputs, options);
+export const settings_connection_settings = (inputs, options) => resolve("settings_connection_settings", inputs, options);
+export const settings_currencies_add_btn = (inputs, options) => resolve("settings_currencies_add_btn", inputs, options);
+export const settings_currencies_add_dialog_title = (inputs, options) => resolve("settings_currencies_add_dialog_title", inputs, options);
+export const settings_currencies_added_success = (inputs, options) => resolve("settings_currencies_added_success", inputs, options);
+export const settings_currencies_already_exists = (inputs, options) => resolve("settings_currencies_already_exists", inputs, options);
+export const settings_currencies_btn_delete_confirm = (inputs, options) => resolve("settings_currencies_btn_delete_confirm", inputs, options);
+export const settings_currencies_col_rate = (inputs, options) => resolve("settings_currencies_col_rate", inputs, options);
+export const settings_currencies_col_symbol = (inputs, options) => resolve("settings_currencies_col_symbol", inputs, options);
+export const settings_currencies_edit_dialog_title = (inputs, options) => resolve("settings_currencies_edit_dialog_title", inputs, options);
+export const settings_currencies_invalid_code = (inputs, options) => resolve("settings_currencies_invalid_code", inputs, options);
+export const settings_currencies_no_currencies_title = (inputs, options) => resolve("settings_currencies_no_currencies_title", inputs, options);
+export const settings_currencies_seed_hint = (inputs, options) => resolve("settings_currencies_seed_hint", inputs, options);
+export const settings_currencies_symbol_position_after = (inputs, options) => resolve("settings_currencies_symbol_position_after", inputs, options);
+export const settings_currencies_symbol_position_before = (inputs, options) => resolve("settings_currencies_symbol_position_before", inputs, options);
+export const settings_currencies_type_base = (inputs, options) => resolve("settings_currencies_type_base", inputs, options);
+export const settings_currencies_type_sub = (inputs, options) => resolve("settings_currencies_type_sub", inputs, options);
+export const settings_currencies_updated_success = (inputs, options) => resolve("settings_currencies_updated_success", inputs, options);
+export const settings_desktop_policy_read_only = (inputs, options) => resolve("settings_desktop_policy_read_only", inputs, options);
+export const settings_entitlement_current_status = (inputs, options) => resolve("settings_entitlement_current_status", inputs, options);
+export const settings_entitlement_features_title = (inputs, options) => resolve("settings_entitlement_features_title", inputs, options);
+export const settings_entitlement_max_allowed = (inputs, options) => resolve("settings_entitlement_max_allowed", inputs, options);
+export const settings_entitlement_plan = (inputs, options) => resolve("settings_entitlement_plan", inputs, options);
+export const settings_entitlement_plan_unavailable = (inputs, options) => resolve("settings_entitlement_plan_unavailable", inputs, options);
+export const settings_entitlement_students = (inputs, options) => resolve("settings_entitlement_students", inputs, options);
+export const settings_entitlement_title = (inputs, options) => resolve("settings_entitlement_title", inputs, options);
+export const settings_entitlement_unlimited = (inputs, options) => resolve("settings_entitlement_unlimited", inputs, options);
+export const settings_entitlement_users = (inputs, options) => resolve("settings_entitlement_users", inputs, options);
+export const settings_fee_templates_add = (inputs, options) => resolve("settings_fee_templates_add", inputs, options);
+export const settings_finance_allow_partial_payments = (inputs, options) => resolve("settings_finance_allow_partial_payments", inputs, options);
+export const settings_finance_default_tax_rate = (inputs, options) => resolve("settings_finance_default_tax_rate", inputs, options);
+export const settings_finance_invalid_due_days = (inputs, options) => resolve("settings_finance_invalid_due_days", inputs, options);
+export const settings_finance_invalid_late_fee = (inputs, options) => resolve("settings_finance_invalid_late_fee", inputs, options);
+export const settings_finance_invalid_tax_rate = (inputs, options) => resolve("settings_finance_invalid_tax_rate", inputs, options);
+export const settings_finance_invoice_due_days = (inputs, options) => resolve("settings_finance_invoice_due_days", inputs, options);
+export const settings_finance_late_fee_title = (inputs, options) => resolve("settings_finance_late_fee_title", inputs, options);
+export const settings_finance_late_fee_type = (inputs, options) => resolve("settings_finance_late_fee_type", inputs, options);
+export const settings_finance_late_fee_type_fixed = (inputs, options) => resolve("settings_finance_late_fee_type_fixed", inputs, options);
+export const settings_finance_late_fee_type_none = (inputs, options) => resolve("settings_finance_late_fee_type_none", inputs, options);
+export const settings_finance_late_fee_type_percentage = (inputs, options) => resolve("settings_finance_late_fee_type_percentage", inputs, options);
+export const settings_finance_late_fee_value = (inputs, options) => resolve("settings_finance_late_fee_value", inputs, options);
+export const settings_finance_saved = (inputs, options) => resolve("settings_finance_saved", inputs, options);
+export const settings_finance_tax_invoicing_title = (inputs, options) => resolve("settings_finance_tax_invoicing_title", inputs, options);
+export const settings_general_avatar_save = (inputs, options) => resolve("settings_general_avatar_save", inputs, options);
+export const settings_general_city = (inputs, options) => resolve("settings_general_city", inputs, options);
+export const settings_general_code = (inputs, options) => resolve("settings_general_code", inputs, options);
+export const settings_general_code_desc = (inputs, options) => resolve("settings_general_code_desc", inputs, options);
+export const settings_general_color = (inputs, options) => resolve("settings_general_color", inputs, options);
+export const settings_general_color_desc = (inputs, options) => resolve("settings_general_color_desc", inputs, options);
+export const settings_general_country_code = (inputs, options) => resolve("settings_general_country_code", inputs, options);
+export const settings_general_country_name = (inputs, options) => resolve("settings_general_country_name", inputs, options);
+export const settings_general_currency_desc = (inputs, options) => resolve("settings_general_currency_desc", inputs, options);
+export const settings_general_date_format = (inputs, options) => resolve("settings_general_date_format", inputs, options);
+export const settings_general_date_format_desc = (inputs, options) => resolve("settings_general_date_format_desc", inputs, options);
+export const settings_general_date_full_dmy = (inputs, options) => resolve("settings_general_date_full_dmy", inputs, options);
+export const settings_general_date_iso = (inputs, options) => resolve("settings_general_date_iso", inputs, options);
+export const settings_general_date_long_dmy = (inputs, options) => resolve("settings_general_date_long_dmy", inputs, options);
+export const settings_general_date_long_mdy = (inputs, options) => resolve("settings_general_date_long_mdy", inputs, options);
+export const settings_general_date_numeric_dmy = (inputs, options) => resolve("settings_general_date_numeric_dmy", inputs, options);
+export const settings_general_date_numeric_mdy = (inputs, options) => resolve("settings_general_date_numeric_mdy", inputs, options);
+export const settings_general_date_short_dmy = (inputs, options) => resolve("settings_general_date_short_dmy", inputs, options);
+export const settings_general_date_short_mdy = (inputs, options) => resolve("settings_general_date_short_mdy", inputs, options);
+export const settings_general_display_name = (inputs, options) => resolve("settings_general_display_name", inputs, options);
+export const settings_general_educational_track = (inputs, options) => resolve("settings_general_educational_track", inputs, options);
+export const settings_general_favicon = (inputs, options) => resolve("settings_general_favicon", inputs, options);
+export const settings_general_favicon_desc = (inputs, options) => resolve("settings_general_favicon_desc", inputs, options);
+export const settings_general_format_locale = (inputs, options) => resolve("settings_general_format_locale", inputs, options);
+export const settings_general_format_locale_arabic = (inputs, options) => resolve("settings_general_format_locale_arabic", inputs, options);
+export const settings_general_format_locale_arabic_latin_digits = (inputs, options) => resolve("settings_general_format_locale_arabic_latin_digits", inputs, options);
+export const settings_general_format_locale_auto = (inputs, options) => resolve("settings_general_format_locale_auto", inputs, options);
+export const settings_general_format_locale_desc = (inputs, options) => resolve("settings_general_format_locale_desc", inputs, options);
+export const settings_general_format_locale_english_uk = (inputs, options) => resolve("settings_general_format_locale_english_uk", inputs, options);
+export const settings_general_format_locale_english_us = (inputs, options) => resolve("settings_general_format_locale_english_us", inputs, options);
+export const settings_general_hijri = (inputs, options) => resolve("settings_general_hijri", inputs, options);
+export const settings_general_hijri_desc = (inputs, options) => resolve("settings_general_hijri_desc", inputs, options);
+export const settings_general_id = (inputs, options) => resolve("settings_general_id", inputs, options);
+export const settings_general_id_desc = (inputs, options) => resolve("settings_general_id_desc", inputs, options);
+export const settings_general_institution_institute = (inputs, options) => resolve("settings_general_institution_institute", inputs, options);
+export const settings_general_institution_school = (inputs, options) => resolve("settings_general_institution_school", inputs, options);
+export const settings_general_institution_type = (inputs, options) => resolve("settings_general_institution_type", inputs, options);
+export const settings_general_institution_university = (inputs, options) => resolve("settings_general_institution_university", inputs, options);
+export const settings_general_license_number = (inputs, options) => resolve("settings_general_license_number", inputs, options);
+export const settings_general_locale = (inputs, options) => resolve("settings_general_locale", inputs, options);
+export const settings_general_locale_desc = (inputs, options) => resolve("settings_general_locale_desc", inputs, options);
+export const settings_general_ministry_name = (inputs, options) => resolve("settings_general_ministry_name", inputs, options);
+export const settings_general_name_desc = (inputs, options) => resolve("settings_general_name_desc", inputs, options);
+export const settings_general_name_placeholder = (inputs, options) => resolve("settings_general_name_placeholder", inputs, options);
+export const settings_general_organization_size = (inputs, options) => resolve("settings_general_organization_size", inputs, options);
+export const settings_general_phone = (inputs, options) => resolve("settings_general_phone", inputs, options);
+export const settings_general_region_name = (inputs, options) => resolve("settings_general_region_name", inputs, options);
+export const settings_general_remove_btn = (inputs, options) => resolve("settings_general_remove_btn", inputs, options);
+export const settings_general_remove_desc = (inputs, options) => resolve("settings_general_remove_desc", inputs, options);
+export const settings_general_save_success = (inputs, options) => resolve("settings_general_save_success", inputs, options);
+export const settings_general_section_branding = (inputs, options) => resolve("settings_general_section_branding", inputs, options);
+export const settings_general_section_info = (inputs, options) => resolve("settings_general_section_info", inputs, options);
+export const settings_general_section_profile = (inputs, options) => resolve("settings_general_section_profile", inputs, options);
+export const settings_general_section_regional = (inputs, options) => resolve("settings_general_section_regional", inputs, options);
+export const settings_general_slug = (inputs, options) => resolve("settings_general_slug", inputs, options);
+export const settings_general_slug_desc = (inputs, options) => resolve("settings_general_slug_desc", inputs, options);
+export const settings_general_tax_id = (inputs, options) => resolve("settings_general_tax_id", inputs, options);
+export const settings_general_time_format = (inputs, options) => resolve("settings_general_time_format", inputs, options);
+export const settings_general_time_format_12_hour = (inputs, options) => resolve("settings_general_time_format_12_hour", inputs, options);
+export const settings_general_time_format_24_hour = (inputs, options) => resolve("settings_general_time_format_24_hour", inputs, options);
+export const settings_general_time_format_desc = (inputs, options) => resolve("settings_general_time_format_desc", inputs, options);
+export const settings_general_time_format_locale = (inputs, options) => resolve("settings_general_time_format_locale", inputs, options);
+export const settings_general_timezone_desc = (inputs, options) => resolve("settings_general_timezone_desc", inputs, options);
+export const settings_general_website = (inputs, options) => resolve("settings_general_website", inputs, options);
+export const settings_language_packs_activate = (inputs, options) => resolve("settings_language_packs_activate", inputs, options);
+export const settings_language_packs_active = (inputs, options) => resolve("settings_language_packs_active", inputs, options);
+export const settings_language_packs_export = (inputs, options) => resolve("settings_language_packs_export", inputs, options);
+export const settings_language_packs_import = (inputs, options) => resolve("settings_language_packs_import", inputs, options);
+export const settings_language_packs_installed = (inputs, options) => resolve("settings_language_packs_installed", inputs, options);
+export const settings_language_packs_invalid = (inputs, options) => resolve("settings_language_packs_invalid", inputs, options);
+export const settings_language_packs_title = (inputs, options) => resolve("settings_language_packs_title", inputs, options);
+export const settings_modules_cap_auto_alerts_desc = (inputs, options) => resolve("settings_modules_cap_auto_alerts_desc", inputs, options);
+export const settings_modules_cap_auto_alerts_title = (inputs, options) => resolve("settings_modules_cap_auto_alerts_title", inputs, options);
+export const settings_modules_cap_auto_reports_desc = (inputs, options) => resolve("settings_modules_cap_auto_reports_desc", inputs, options);
+export const settings_modules_cap_auto_reports_title = (inputs, options) => resolve("settings_modules_cap_auto_reports_title", inputs, options);
+export const settings_modules_cap_auto_schedule_desc = (inputs, options) => resolve("settings_modules_cap_auto_schedule_desc", inputs, options);
+export const settings_modules_cap_auto_schedule_title = (inputs, options) => resolve("settings_modules_cap_auto_schedule_title", inputs, options);
+export const settings_modules_cap_core_finance_desc = (inputs, options) => resolve("settings_modules_cap_core_finance_desc", inputs, options);
+export const settings_modules_cap_core_finance_title = (inputs, options) => resolve("settings_modules_cap_core_finance_title", inputs, options);
+export const settings_modules_cap_core_hr_desc = (inputs, options) => resolve("settings_modules_cap_core_hr_desc", inputs, options);
+export const settings_modules_cap_core_hr_title = (inputs, options) => resolve("settings_modules_cap_core_hr_title", inputs, options);
+export const settings_modules_cap_core_records_desc = (inputs, options) => resolve("settings_modules_cap_core_records_desc", inputs, options);
+export const settings_modules_cap_core_records_title = (inputs, options) => resolve("settings_modules_cap_core_records_title", inputs, options);
+export const settings_modules_cap_learning_assess_desc = (inputs, options) => resolve("settings_modules_cap_learning_assess_desc", inputs, options);
+export const settings_modules_cap_learning_assess_title = (inputs, options) => resolve("settings_modules_cap_learning_assess_title", inputs, options);
+export const settings_modules_cap_learning_courses_desc = (inputs, options) => resolve("settings_modules_cap_learning_courses_desc", inputs, options);
+export const settings_modules_cap_learning_courses_title = (inputs, options) => resolve("settings_modules_cap_learning_courses_title", inputs, options);
+export const settings_modules_cap_learning_progress_desc = (inputs, options) => resolve("settings_modules_cap_learning_progress_desc", inputs, options);
+export const settings_modules_cap_learning_progress_title = (inputs, options) => resolve("settings_modules_cap_learning_progress_title", inputs, options);
+export const settings_modules_cap_live_attendance_desc = (inputs, options) => resolve("settings_modules_cap_live_attendance_desc", inputs, options);
+export const settings_modules_cap_live_attendance_title = (inputs, options) => resolve("settings_modules_cap_live_attendance_title", inputs, options);
+export const settings_modules_cap_live_recordings_desc = (inputs, options) => resolve("settings_modules_cap_live_recordings_desc", inputs, options);
+export const settings_modules_cap_live_recordings_title = (inputs, options) => resolve("settings_modules_cap_live_recordings_title", inputs, options);
+export const settings_modules_cap_live_rooms_desc = (inputs, options) => resolve("settings_modules_cap_live_rooms_desc", inputs, options);
+export const settings_modules_cap_live_rooms_title = (inputs, options) => resolve("settings_modules_cap_live_rooms_title", inputs, options);
+export const settings_modules_control_subtitle = (inputs, options) => resolve("settings_modules_control_subtitle", inputs, options);
+export const settings_modules_control_title = (inputs, options) => resolve("settings_modules_control_title", inputs, options);
+export const settings_modules_desc_autopilot = (inputs, options) => resolve("settings_modules_desc_autopilot", inputs, options);
+export const settings_modules_desc_core = (inputs, options) => resolve("settings_modules_desc_core", inputs, options);
+export const settings_modules_desc_default = (inputs, options) => resolve("settings_modules_desc_default", inputs, options);
+export const settings_modules_desc_learning = (inputs, options) => resolve("settings_modules_desc_learning", inputs, options);
+export const settings_modules_desc_live = (inputs, options) => resolve("settings_modules_desc_live", inputs, options);
+export const settings_modules_page_subtitle = (inputs, options) => resolve("settings_modules_page_subtitle", inputs, options);
+export const settings_modules_page_title = (inputs, options) => resolve("settings_modules_page_title", inputs, options);
+export const settings_modules_requires_license = (inputs, options) => resolve("settings_modules_requires_license", inputs, options);
+export const settings_modules_status_active = (inputs, options) => resolve("settings_modules_status_active", inputs, options);
+export const settings_modules_status_inactive = (inputs, options) => resolve("settings_modules_status_inactive", inputs, options);
+export const settings_mulverse_backups_description = (inputs, options) => resolve("settings_mulverse_backups_description", inputs, options);
+export const settings_mulverse_backups_title = (inputs, options) => resolve("settings_mulverse_backups_title", inputs, options);
+export const settings_mulverse_browse_integrations = (inputs, options) => resolve("settings_mulverse_browse_integrations", inputs, options);
+export const settings_mulverse_cloud = (inputs, options) => resolve("settings_mulverse_cloud", inputs, options);
+export const settings_mulverse_coming_soon = (inputs, options) => resolve("settings_mulverse_coming_soon", inputs, options);
+export const settings_mulverse_database_description = (inputs, options) => resolve("settings_mulverse_database_description", inputs, options);
+export const settings_mulverse_database_title = (inputs, options) => resolve("settings_mulverse_database_title", inputs, options);
+export const settings_mulverse_description = (inputs, options) => resolve("settings_mulverse_description", inputs, options);
+export const settings_mulverse_enabled = (inputs, options) => resolve("settings_mulverse_enabled", inputs, options);
+export const settings_mulverse_no_products = (inputs, options) => resolve("settings_mulverse_no_products", inputs, options);
+export const settings_mulverse_orbis_ai = (inputs, options) => resolve("settings_mulverse_orbis_ai", inputs, options);
+export const settings_mulverse_orbis_mobile = (inputs, options) => resolve("settings_mulverse_orbis_mobile", inputs, options);
+export const settings_mulverse_products_description = (inputs, options) => resolve("settings_mulverse_products_description", inputs, options);
+export const settings_mulverse_products_title = (inputs, options) => resolve("settings_mulverse_products_title", inputs, options);
+export const settings_mulverse_storage_description = (inputs, options) => resolve("settings_mulverse_storage_description", inputs, options);
+export const settings_mulverse_storage_title = (inputs, options) => resolve("settings_mulverse_storage_title", inputs, options);
+export const settings_mulverse_title = (inputs, options) => resolve("settings_mulverse_title", inputs, options);
+export const settings_mulverse_upcoming_description = (inputs, options) => resolve("settings_mulverse_upcoming_description", inputs, options);
+export const settings_mulverse_upcoming_title = (inputs, options) => resolve("settings_mulverse_upcoming_title", inputs, options);
+export const settings_nav_academic_calendars = (inputs, options) => resolve("settings_nav_academic_calendars", inputs, options);
+export const settings_nav_admission = (inputs, options) => resolve("settings_nav_admission", inputs, options);
+export const settings_nav_approvals = (inputs, options) => resolve("settings_nav_approvals", inputs, options);
+export const settings_nav_archive = (inputs, options) => resolve("settings_nav_archive", inputs, options);
+export const settings_nav_assessment_schemes = (inputs, options) => resolve("settings_nav_assessment_schemes", inputs, options);
+export const settings_nav_calculation_engine = (inputs, options) => resolve("settings_nav_calculation_engine", inputs, options);
+export const settings_nav_currencies = (inputs, options) => resolve("settings_nav_currencies", inputs, options);
+export const settings_nav_cycles = (inputs, options) => resolve("settings_nav_cycles", inputs, options);
+export const settings_nav_database = (inputs, options) => resolve("settings_nav_database", inputs, options);
+export const settings_nav_discount_templates = (inputs, options) => resolve("settings_nav_discount_templates", inputs, options);
+export const settings_nav_fee_templates = (inputs, options) => resolve("settings_nav_fee_templates", inputs, options);
+export const settings_nav_finance_tax = (inputs, options) => resolve("settings_nav_finance_tax", inputs, options);
+export const settings_nav_general = (inputs, options) => resolve("settings_nav_general", inputs, options);
+export const settings_nav_import_export = (inputs, options) => resolve("settings_nav_import_export", inputs, options);
+export const settings_nav_login_rules = (inputs, options) => resolve("settings_nav_login_rules", inputs, options);
+export const settings_nav_modules = (inputs, options) => resolve("settings_nav_modules", inputs, options);
+export const settings_nav_orbis_mobile = (inputs, options) => resolve("settings_nav_orbis_mobile", inputs, options);
+export const settings_nav_periods = (inputs, options) => resolve("settings_nav_periods", inputs, options);
+export const settings_nav_permissions = (inputs, options) => resolve("settings_nav_permissions", inputs, options);
+export const settings_nav_rooms = (inputs, options) => resolve("settings_nav_rooms", inputs, options);
+export const settings_nav_subjects = (inputs, options) => resolve("settings_nav_subjects", inputs, options);
+export const settings_nav_templates = (inputs, options) => resolve("settings_nav_templates", inputs, options);
+export const settings_nav_title = (inputs, options) => resolve("settings_nav_title", inputs, options);
+export const settings_nav_units = (inputs, options) => resolve("settings_nav_units", inputs, options);
+export const settings_nav_users = (inputs, options) => resolve("settings_nav_users", inputs, options);
+export const settings_notifications_email = (inputs, options) => resolve("settings_notifications_email", inputs, options);
+export const settings_notifications_enrollment = (inputs, options) => resolve("settings_notifications_enrollment", inputs, options);
+export const settings_notifications_finance = (inputs, options) => resolve("settings_notifications_finance", inputs, options);
+export const settings_notifications_finance_reminders = (inputs, options) => resolve("settings_notifications_finance_reminders", inputs, options);
+export const settings_notifications_grades = (inputs, options) => resolve("settings_notifications_grades", inputs, options);
+export const settings_notifications_in_app = (inputs, options) => resolve("settings_notifications_in_app", inputs, options);
+export const settings_notifications_notify_absence = (inputs, options) => resolve("settings_notifications_notify_absence", inputs, options);
+export const settings_notifications_notify_grades = (inputs, options) => resolve("settings_notifications_notify_grades", inputs, options);
+export const settings_notifications_org_title = (inputs, options) => resolve("settings_notifications_org_title", inputs, options);
+export const settings_notifications_push = (inputs, options) => resolve("settings_notifications_push", inputs, options);
+export const settings_notifications_system = (inputs, options) => resolve("settings_notifications_system", inputs, options);
+export const settings_notifications_system_desktop = (inputs, options) => resolve("settings_notifications_system_desktop", inputs, options);
+export const settings_notifications_system_desktop_description = (inputs, options) => resolve("settings_notifications_system_desktop_description", inputs, options);
+export const settings_notifications_system_disable = (inputs, options) => resolve("settings_notifications_system_disable", inputs, options);
+export const settings_notifications_system_disabled = (inputs, options) => resolve("settings_notifications_system_disabled", inputs, options);
+export const settings_notifications_system_enable = (inputs, options) => resolve("settings_notifications_system_enable", inputs, options);
+export const settings_notifications_system_enabled = (inputs, options) => resolve("settings_notifications_system_enabled", inputs, options);
+export const settings_notifications_system_permission_denied = (inputs, options) => resolve("settings_notifications_system_permission_denied", inputs, options);
+export const settings_orbis_mobile_activate = (inputs, options) => resolve("settings_orbis_mobile_activate", inputs, options);
+export const settings_orbis_mobile_add_deployment = (inputs, options) => resolve("settings_orbis_mobile_add_deployment", inputs, options);
+export const settings_orbis_mobile_add_endpoint = (inputs, options) => resolve("settings_orbis_mobile_add_endpoint", inputs, options);
+export const settings_orbis_mobile_api_artifact_missing = (inputs, options) => resolve("settings_orbis_mobile_api_artifact_missing", inputs, options);
+export const settings_orbis_mobile_api_browser_open_failed = (inputs, options) => resolve("settings_orbis_mobile_api_browser_open_failed", inputs, options);
+export const settings_orbis_mobile_api_browser_opened = (inputs, options) => resolve("settings_orbis_mobile_api_browser_opened", inputs, options);
+export const settings_orbis_mobile_api_check_releases = (inputs, options) => resolve("settings_orbis_mobile_api_check_releases", inputs, options);
+export const settings_orbis_mobile_api_docker_bundle = (inputs, options) => resolve("settings_orbis_mobile_api_docker_bundle", inputs, options);
+export const settings_orbis_mobile_api_download = (inputs, options) => resolve("settings_orbis_mobile_api_download", inputs, options);
+export const settings_orbis_mobile_api_download_description = (inputs, options) => resolve("settings_orbis_mobile_api_download_description", inputs, options);
+export const settings_orbis_mobile_api_download_title = (inputs, options) => resolve("settings_orbis_mobile_api_download_title", inputs, options);
+export const settings_orbis_mobile_api_key = (inputs, options) => resolve("settings_orbis_mobile_api_key", inputs, options);
+export const settings_orbis_mobile_api_linux_arm64 = (inputs, options) => resolve("settings_orbis_mobile_api_linux_arm64", inputs, options);
+export const settings_orbis_mobile_api_linux_x64 = (inputs, options) => resolve("settings_orbis_mobile_api_linux_x64", inputs, options);
+export const settings_orbis_mobile_api_macos_arm64 = (inputs, options) => resolve("settings_orbis_mobile_api_macos_arm64", inputs, options);
+export const settings_orbis_mobile_api_opening_browser = (inputs, options) => resolve("settings_orbis_mobile_api_opening_browser", inputs, options);
+export const settings_orbis_mobile_api_release_fetch_failed = (inputs, options) => resolve("settings_orbis_mobile_api_release_fetch_failed", inputs, options);
+export const settings_orbis_mobile_api_release_invalid = (inputs, options) => resolve("settings_orbis_mobile_api_release_invalid", inputs, options);
+export const settings_orbis_mobile_api_release_manifest_fetch_failed = (inputs, options) => resolve("settings_orbis_mobile_api_release_manifest_fetch_failed", inputs, options);
+export const settings_orbis_mobile_api_release_manifest_missing = (inputs, options) => resolve("settings_orbis_mobile_api_release_manifest_missing", inputs, options);
+export const settings_orbis_mobile_api_release_tag_mismatch = (inputs, options) => resolve("settings_orbis_mobile_api_release_tag_mismatch", inputs, options);
+export const settings_orbis_mobile_api_release_version = (inputs, options) => resolve("settings_orbis_mobile_api_release_version", inputs, options);
+export const settings_orbis_mobile_api_windows_x64 = (inputs, options) => resolve("settings_orbis_mobile_api_windows_x64", inputs, options);
+export const settings_orbis_mobile_connect = (inputs, options) => resolve("settings_orbis_mobile_connect", inputs, options);
+export const settings_orbis_mobile_connect_description = (inputs, options) => resolve("settings_orbis_mobile_connect_description", inputs, options);
+export const settings_orbis_mobile_deployment_name = (inputs, options) => resolve("settings_orbis_mobile_deployment_name", inputs, options);
+export const settings_orbis_mobile_deployments_description = (inputs, options) => resolve("settings_orbis_mobile_deployments_description", inputs, options);
+export const settings_orbis_mobile_directory_description = (inputs, options) => resolve("settings_orbis_mobile_directory_description", inputs, options);
+export const settings_orbis_mobile_directory_step_one = (inputs, options) => resolve("settings_orbis_mobile_directory_step_one", inputs, options);
+export const settings_orbis_mobile_directory_step_three = (inputs, options) => resolve("settings_orbis_mobile_directory_step_three", inputs, options);
+export const settings_orbis_mobile_directory_step_two = (inputs, options) => resolve("settings_orbis_mobile_directory_step_two", inputs, options);
+export const settings_orbis_mobile_disable = (inputs, options) => resolve("settings_orbis_mobile_disable", inputs, options);
+export const settings_orbis_mobile_disconnect = (inputs, options) => resolve("settings_orbis_mobile_disconnect", inputs, options);
+export const settings_orbis_mobile_edit_endpoint = (inputs, options) => resolve("settings_orbis_mobile_edit_endpoint", inputs, options);
+export const settings_orbis_mobile_empty_deployments = (inputs, options) => resolve("settings_orbis_mobile_empty_deployments", inputs, options);
+export const settings_orbis_mobile_empty_endpoints = (inputs, options) => resolve("settings_orbis_mobile_empty_endpoints", inputs, options);
+export const settings_orbis_mobile_endpoint_url = (inputs, options) => resolve("settings_orbis_mobile_endpoint_url", inputs, options);
+export const settings_orbis_mobile_environment = (inputs, options) => resolve("settings_orbis_mobile_environment", inputs, options);
+export const settings_orbis_mobile_local_endpoint = (inputs, options) => resolve("settings_orbis_mobile_local_endpoint", inputs, options);
+export const settings_orbis_mobile_network_scope = (inputs, options) => resolve("settings_orbis_mobile_network_scope", inputs, options);
+export const settings_orbis_mobile_privacy = (inputs, options) => resolve("settings_orbis_mobile_privacy", inputs, options);
+export const settings_orbis_mobile_public_endpoint = (inputs, options) => resolve("settings_orbis_mobile_public_endpoint", inputs, options);
+export const settings_orbis_mobile_staff_actions = (inputs, options) => resolve("settings_orbis_mobile_staff_actions", inputs, options);
+export const settings_orbis_mobile_status_active = (inputs, options) => resolve("settings_orbis_mobile_status_active", inputs, options);
+export const settings_orbis_mobile_status_disabled = (inputs, options) => resolve("settings_orbis_mobile_status_disabled", inputs, options);
+export const settings_orbis_mobile_status_pending = (inputs, options) => resolve("settings_orbis_mobile_status_pending", inputs, options);
+export const settings_orbis_mobile_status_revoked = (inputs, options) => resolve("settings_orbis_mobile_status_revoked", inputs, options);
+export const settings_orbis_mobile_status_suspended = (inputs, options) => resolve("settings_orbis_mobile_status_suspended", inputs, options);
+export const settings_orbis_mobile_toast_connected = (inputs, options) => resolve("settings_orbis_mobile_toast_connected", inputs, options);
+export const settings_orbis_mobile_toast_deployment_created = (inputs, options) => resolve("settings_orbis_mobile_toast_deployment_created", inputs, options);
+export const settings_orbis_mobile_toast_deployment_updated = (inputs, options) => resolve("settings_orbis_mobile_toast_deployment_updated", inputs, options);
+export const settings_orbis_mobile_toast_disconnected = (inputs, options) => resolve("settings_orbis_mobile_toast_disconnected", inputs, options);
+export const settings_orbis_mobile_toast_endpoint_activated = (inputs, options) => resolve("settings_orbis_mobile_toast_endpoint_activated", inputs, options);
+export const settings_orbis_mobile_toast_endpoint_added = (inputs, options) => resolve("settings_orbis_mobile_toast_endpoint_added", inputs, options);
+export const settings_orbis_mobile_toast_endpoint_disabled = (inputs, options) => resolve("settings_orbis_mobile_toast_endpoint_disabled", inputs, options);
+export const settings_orbis_mobile_toast_endpoint_updated = (inputs, options) => resolve("settings_orbis_mobile_toast_endpoint_updated", inputs, options);
+export const settings_periods_add = (inputs, options) => resolve("settings_periods_add", inputs, options);
+export const settings_permissions_col_permissions = (inputs, options) => resolve("settings_permissions_col_permissions", inputs, options);
+export const settings_policy_agg_direct = (inputs, options) => resolve("settings_policy_agg_direct", inputs, options);
+export const settings_policy_agg_hybrid = (inputs, options) => resolve("settings_policy_agg_hybrid", inputs, options);
+export const settings_policy_agg_sub_periods = (inputs, options) => resolve("settings_policy_agg_sub_periods", inputs, options);
+export const settings_policy_aggregation_strategy = (inputs, options) => resolve("settings_policy_aggregation_strategy", inputs, options);
+export const settings_policy_allow_carryover = (inputs, options) => resolve("settings_policy_allow_carryover", inputs, options);
+export const settings_policy_grace_enabled = (inputs, options) => resolve("settings_policy_grace_enabled", inputs, options);
+export const settings_policy_grace_max_student = (inputs, options) => resolve("settings_policy_grace_max_student", inputs, options);
+export const settings_policy_grace_max_subject = (inputs, options) => resolve("settings_policy_grace_max_subject", inputs, options);
+export const settings_policy_grace_max_subjects = (inputs, options) => resolve("settings_policy_grace_max_subjects", inputs, options);
+export const settings_policy_grace_min_pct = (inputs, options) => resolve("settings_policy_grace_min_pct", inputs, options);
+export const settings_policy_max_carryover = (inputs, options) => resolve("settings_policy_max_carryover", inputs, options);
+export const settings_policy_max_conditional_subjects = (inputs, options) => resolve("settings_policy_max_conditional_subjects", inputs, options);
+export const settings_policy_max_resit_subjects = (inputs, options) => resolve("settings_policy_max_resit_subjects", inputs, options);
+export const settings_policy_resit_cap = (inputs, options) => resolve("settings_policy_resit_cap", inputs, options);
+export const settings_policy_resit_enabled = (inputs, options) => resolve("settings_policy_resit_enabled", inputs, options);
+export const settings_promo_auto_assess_fees = (inputs, options) => resolve("settings_promo_auto_assess_fees", inputs, options);
+export const settings_promo_auto_graduate = (inputs, options) => resolve("settings_promo_auto_graduate", inputs, options);
+export const settings_promo_check_attendance = (inputs, options) => resolve("settings_promo_check_attendance", inputs, options);
+export const settings_promo_clearance_block = (inputs, options) => resolve("settings_promo_clearance_block", inputs, options);
+export const settings_promo_clearance_ignore = (inputs, options) => resolve("settings_promo_clearance_ignore", inputs, options);
+export const settings_promo_clearance_warn = (inputs, options) => resolve("settings_promo_clearance_warn", inputs, options);
+export const settings_promo_financial_clearance = (inputs, options) => resolve("settings_promo_financial_clearance", inputs, options);
+export const settings_promo_level_order = (inputs, options) => resolve("settings_promo_level_order", inputs, options);
+export const settings_promo_level_order_hint = (inputs, options) => resolve("settings_promo_level_order_hint", inputs, options);
+export const settings_promo_policy_desc = (inputs, options) => resolve("settings_promo_policy_desc", inputs, options);
+export const settings_promo_policy_title = (inputs, options) => resolve("settings_promo_policy_title", inputs, options);
+export const settings_registration_save_error = (inputs, options) => resolve("settings_registration_save_error", inputs, options);
+export const settings_registration_save_success = (inputs, options) => resolve("settings_registration_save_success", inputs, options);
+export const settings_role_name_ar_placeholder = (inputs, options) => resolve("settings_role_name_ar_placeholder", inputs, options);
+export const settings_security_confirm_password = (inputs, options) => resolve("settings_security_confirm_password", inputs, options);
+export const settings_security_new_password = (inputs, options) => resolve("settings_security_new_password", inputs, options);
+export const settings_security_sessions = (inputs, options) => resolve("settings_security_sessions", inputs, options);
+export const settings_sidebar_academic_rules = (inputs, options) => resolve("settings_sidebar_academic_rules", inputs, options);
+export const settings_sidebar_assessment_schemes = (inputs, options) => resolve("settings_sidebar_assessment_schemes", inputs, options);
+export const settings_sidebar_branches = (inputs, options) => resolve("settings_sidebar_branches", inputs, options);
+export const settings_sidebar_finance = (inputs, options) => resolve("settings_sidebar_finance", inputs, options);
+export const settings_sidebar_general = (inputs, options) => resolve("settings_sidebar_general", inputs, options);
+export const settings_sidebar_operations = (inputs, options) => resolve("settings_sidebar_operations", inputs, options);
+export const settings_sidebar_organization = (inputs, options) => resolve("settings_sidebar_organization", inputs, options);
+export const settings_sounds_enabled = (inputs, options) => resolve("settings_sounds_enabled", inputs, options);
+export const settings_sounds_notifications = (inputs, options) => resolve("settings_sounds_notifications", inputs, options);
+export const settings_sounds_tasks = (inputs, options) => resolve("settings_sounds_tasks", inputs, options);
+export const settings_sounds_test = (inputs, options) => resolve("settings_sounds_test", inputs, options);
+export const settings_sounds_title = (inputs, options) => resolve("settings_sounds_title", inputs, options);
+export const settings_sounds_toasts = (inputs, options) => resolve("settings_sounds_toasts", inputs, options);
+export const settings_sounds_updates = (inputs, options) => resolve("settings_sounds_updates", inputs, options);
+export const settings_sounds_volume = (inputs, options) => resolve("settings_sounds_volume", inputs, options);
+export const settings_sounds_volume_high = (inputs, options) => resolve("settings_sounds_volume_high", inputs, options);
+export const settings_sounds_volume_low = (inputs, options) => resolve("settings_sounds_volume_low", inputs, options);
+export const settings_sounds_volume_medium = (inputs, options) => resolve("settings_sounds_volume_medium", inputs, options);
+export const settings_static_data_cache_error = (inputs, options) => resolve("settings_static_data_cache_error", inputs, options);
+export const settings_static_data_cache_status = (inputs, options) => resolve("settings_static_data_cache_status", inputs, options);
+export const settings_static_data_description = (inputs, options) => resolve("settings_static_data_description", inputs, options);
+export const settings_static_data_refresh = (inputs, options) => resolve("settings_static_data_refresh", inputs, options);
+export const settings_static_data_refreshing = (inputs, options) => resolve("settings_static_data_refreshing", inputs, options);
+export const settings_static_data_title = (inputs, options) => resolve("settings_static_data_title", inputs, options);
+export const settings_static_data_update_failed = (inputs, options) => resolve("settings_static_data_update_failed", inputs, options);
+export const settings_static_data_updated = (inputs, options) => resolve("settings_static_data_updated", inputs, options);
+export const settings_student_sort_admitted_at = (inputs, options) => resolve("settings_student_sort_admitted_at", inputs, options);
+export const settings_student_sort_ascending = (inputs, options) => resolve("settings_student_sort_ascending", inputs, options);
+export const settings_student_sort_birth_date = (inputs, options) => resolve("settings_student_sort_birth_date", inputs, options);
+export const settings_student_sort_created_at = (inputs, options) => resolve("settings_student_sort_created_at", inputs, options);
+export const settings_student_sort_descending = (inputs, options) => resolve("settings_student_sort_descending", inputs, options);
+export const settings_student_sort_direction = (inputs, options) => resolve("settings_student_sort_direction", inputs, options);
+export const settings_student_sort_field = (inputs, options) => resolve("settings_student_sort_field", inputs, options);
+export const settings_student_sort_gender = (inputs, options) => resolve("settings_student_sort_gender", inputs, options);
+export const settings_student_sort_name = (inputs, options) => resolve("settings_student_sort_name", inputs, options);
+export const settings_student_sort_none = (inputs, options) => resolve("settings_student_sort_none", inputs, options);
+export const settings_student_sort_section = (inputs, options) => resolve("settings_student_sort_section", inputs, options);
+export const settings_student_sort_status = (inputs, options) => resolve("settings_student_sort_status", inputs, options);
+export const settings_student_sort_student_number = (inputs, options) => resolve("settings_student_sort_student_number", inputs, options);
+export const settings_student_sort_tab = (inputs, options) => resolve("settings_student_sort_tab", inputs, options);
+export const settings_student_sort_then_by = (inputs, options) => resolve("settings_student_sort_then_by", inputs, options);
+export const settings_student_sort_then_by_second = (inputs, options) => resolve("settings_student_sort_then_by_second", inputs, options);
+export const settings_student_sort_title = (inputs, options) => resolve("settings_student_sort_title", inputs, options);
+export const settings_students_prevent_duplicate_full_name = (inputs, options) => resolve("settings_students_prevent_duplicate_full_name", inputs, options);
+export const settings_subjects_search_placeholder_custom = (inputs, options) => resolve("settings_subjects_search_placeholder_custom", inputs, options);
+export const settings_template_marketplace_empty = (inputs, options) => resolve("settings_template_marketplace_empty", inputs, options);
+export const settings_template_marketplace_get = (inputs, options) => resolve("settings_template_marketplace_get", inputs, options);
+export const settings_template_marketplace_import_success = (inputs, options) => resolve("settings_template_marketplace_import_success", inputs, options);
+export const settings_template_marketplace_loading = (inputs, options) => resolve("settings_template_marketplace_loading", inputs, options);
+export const settings_template_marketplace_offline = (inputs, options) => resolve("settings_template_marketplace_offline", inputs, options);
+export const settings_template_marketplace_open = (inputs, options) => resolve("settings_template_marketplace_open", inputs, options);
+export const settings_template_marketplace_retry = (inputs, options) => resolve("settings_template_marketplace_retry", inputs, options);
+export const settings_template_marketplace_search = (inputs, options) => resolve("settings_template_marketplace_search", inputs, options);
+export const settings_template_marketplace_title = (inputs, options) => resolve("settings_template_marketplace_title", inputs, options);
+export const settings_templates_action_archive = (inputs, options) => resolve("settings_templates_action_archive", inputs, options);
+export const settings_templates_action_publish = (inputs, options) => resolve("settings_templates_action_publish", inputs, options);
+export const settings_templates_action_set_default = (inputs, options) => resolve("settings_templates_action_set_default", inputs, options);
+export const settings_templates_archive_success = (inputs, options) => resolve("settings_templates_archive_success", inputs, options);
+export const settings_templates_create_btn = (inputs, options) => resolve("settings_templates_create_btn", inputs, options);
+export const settings_templates_default_badge = (inputs, options) => resolve("settings_templates_default_badge", inputs, options);
+export const settings_templates_empty = (inputs, options) => resolve("settings_templates_empty", inputs, options);
+export const settings_templates_empty_desc = (inputs, options) => resolve("settings_templates_empty_desc", inputs, options);
+export const settings_templates_filter_doc_all = (inputs, options) => resolve("settings_templates_filter_doc_all", inputs, options);
+export const settings_templates_filter_entity_all = (inputs, options) => resolve("settings_templates_filter_entity_all", inputs, options);
+export const settings_templates_load_error = (inputs, options) => resolve("settings_templates_load_error", inputs, options);
+export const settings_templates_no_description = (inputs, options) => resolve("settings_templates_no_description", inputs, options);
+export const settings_templates_publish_success = (inputs, options) => resolve("settings_templates_publish_success", inputs, options);
+export const settings_templates_restore_success = (inputs, options) => resolve("settings_templates_restore_success", inputs, options);
+export const settings_templates_search_placeholder = (inputs, options) => resolve("settings_templates_search_placeholder", inputs, options);
+export const settings_templates_set_default_success = (inputs, options) => resolve("settings_templates_set_default_success", inputs, options);
+export const settings_trash_empty_desc = (inputs, options) => resolve("settings_trash_empty_desc", inputs, options);
+export const settings_trash_empty_title = (inputs, options) => resolve("settings_trash_empty_title", inputs, options);
+export const settings_trash_restore_action = (inputs, options) => resolve("settings_trash_restore_action", inputs, options);
+export const settings_trash_restore_error = (inputs, options) => resolve("settings_trash_restore_error", inputs, options);
+export const settings_trash_restore_success = (inputs, options) => resolve("settings_trash_restore_success", inputs, options);
+export const settings_trash_tab_documents = (inputs, options) => resolve("settings_trash_tab_documents", inputs, options);
+export const settings_trash_tab_employees = (inputs, options) => resolve("settings_trash_tab_employees", inputs, options);
+export const settings_trash_tab_sections = (inputs, options) => resolve("settings_trash_tab_sections", inputs, options);
+export const settings_trash_tab_students = (inputs, options) => resolve("settings_trash_tab_students", inputs, options);
+export const settings_ui_add_subunit = (inputs, options) => resolve("settings_ui_add_subunit", inputs, options);
+export const settings_ui_adjust_search_filters = (inputs, options) => resolve("settings_ui_adjust_search_filters", inputs, options);
+export const settings_ui_always_available = (inputs, options) => resolve("settings_ui_always_available", inputs, options);
+export const settings_ui_approval_admission = (inputs, options) => resolve("settings_ui_approval_admission", inputs, options);
+export const settings_ui_approval_capacity_override = (inputs, options) => resolve("settings_ui_approval_capacity_override", inputs, options);
+export const settings_ui_approval_discount_override = (inputs, options) => resolve("settings_ui_approval_discount_override", inputs, options);
+export const settings_ui_approval_late_enrollment = (inputs, options) => resolve("settings_ui_approval_late_enrollment", inputs, options);
+export const settings_ui_approval_locked_grade_change = (inputs, options) => resolve("settings_ui_approval_locked_grade_change", inputs, options);
+export const settings_ui_approval_prerequisite_bypass = (inputs, options) => resolve("settings_ui_approval_prerequisite_bypass", inputs, options);
+export const settings_ui_approval_unknown_type = (inputs, options) => resolve("settings_ui_approval_unknown_type", inputs, options);
+export const settings_ui_archive_actions = (inputs, options) => resolve("settings_ui_archive_actions", inputs, options);
+export const settings_ui_archive_archive_file_error = (inputs, options) => resolve("settings_ui_archive_archive_file_error", inputs, options);
+export const settings_ui_archive_audio_recordings = (inputs, options) => resolve("settings_ui_archive_audio_recordings", inputs, options);
+export const settings_ui_archive_bulk_delete_error = (inputs, options) => resolve("settings_ui_archive_bulk_delete_error", inputs, options);
+export const settings_ui_archive_category = (inputs, options) => resolve("settings_ui_archive_category", inputs, options);
+export const settings_ui_archive_clear_selection = (inputs, options) => resolve("settings_ui_archive_clear_selection", inputs, options);
+export const settings_ui_archive_create_folder = (inputs, options) => resolve("settings_ui_archive_create_folder", inputs, options);
+export const settings_ui_archive_delete_all = (inputs, options) => resolve("settings_ui_archive_delete_all", inputs, options);
+export const settings_ui_archive_delete_file_error = (inputs, options) => resolve("settings_ui_archive_delete_file_error", inputs, options);
+export const settings_ui_archive_delete_files_description = (inputs, options) => resolve("settings_ui_archive_delete_files_description", inputs, options);
+export const settings_ui_archive_delete_files_title = (inputs, options) => resolve("settings_ui_archive_delete_files_title", inputs, options);
+export const settings_ui_archive_delete_folder = (inputs, options) => resolve("settings_ui_archive_delete_folder", inputs, options);
+export const settings_ui_archive_delete_folder_description = (inputs, options) => resolve("settings_ui_archive_delete_folder_description", inputs, options);
+export const settings_ui_archive_delete_folder_error = (inputs, options) => resolve("settings_ui_archive_delete_folder_error", inputs, options);
+export const settings_ui_archive_delete_folder_title = (inputs, options) => resolve("settings_ui_archive_delete_folder_title", inputs, options);
+export const settings_ui_archive_delete_selected = (inputs, options) => resolve("settings_ui_archive_delete_selected", inputs, options);
+export const settings_ui_archive_document_archived = (inputs, options) => resolve("settings_ui_archive_document_archived", inputs, options);
+export const settings_ui_archive_document_trashed = (inputs, options) => resolve("settings_ui_archive_document_trashed", inputs, options);
+export const settings_ui_archive_documents_count = (inputs, options) => resolve("settings_ui_archive_documents_count", inputs, options);
+export const settings_ui_archive_download_error = (inputs, options) => resolve("settings_ui_archive_download_error", inputs, options);
+export const settings_ui_archive_empty_description = (inputs, options) => resolve("settings_ui_archive_empty_description", inputs, options);
+export const settings_ui_archive_explorer = (inputs, options) => resolve("settings_ui_archive_explorer", inputs, options);
+export const settings_ui_archive_file_name = (inputs, options) => resolve("settings_ui_archive_file_name", inputs, options);
+export const settings_ui_archive_files_deleted = (inputs, options) => resolve("settings_ui_archive_files_deleted", inputs, options);
+export const settings_ui_archive_files_uploaded = (inputs, options) => resolve("settings_ui_archive_files_uploaded", inputs, options);
+export const settings_ui_archive_filter_search = (inputs, options) => resolve("settings_ui_archive_filter_search", inputs, options);
+export const settings_ui_archive_filters = (inputs, options) => resolve("settings_ui_archive_filters", inputs, options);
+export const settings_ui_archive_folder_deleted = (inputs, options) => resolve("settings_ui_archive_folder_deleted", inputs, options);
+export const settings_ui_archive_folder_empty = (inputs, options) => resolve("settings_ui_archive_folder_empty", inputs, options);
+export const settings_ui_archive_folders_count = (inputs, options) => resolve("settings_ui_archive_folders_count", inputs, options);
+export const settings_ui_archive_grid_view = (inputs, options) => resolve("settings_ui_archive_grid_view", inputs, options);
+export const settings_ui_archive_images = (inputs, options) => resolve("settings_ui_archive_images", inputs, options);
+export const settings_ui_archive_list_view = (inputs, options) => resolve("settings_ui_archive_list_view", inputs, options);
+export const settings_ui_archive_manual_reason = (inputs, options) => resolve("settings_ui_archive_manual_reason", inputs, options);
+export const settings_ui_archive_move_to_trash = (inputs, options) => resolve("settings_ui_archive_move_to_trash", inputs, options);
+export const settings_ui_archive_new_folder = (inputs, options) => resolve("settings_ui_archive_new_folder", inputs, options);
+export const settings_ui_archive_no_matching_filters = (inputs, options) => resolve("settings_ui_archive_no_matching_filters", inputs, options);
+export const settings_ui_archive_pdf_documents = (inputs, options) => resolve("settings_ui_archive_pdf_documents", inputs, options);
+export const settings_ui_archive_search_placeholder = (inputs, options) => resolve("settings_ui_archive_search_placeholder", inputs, options);
+export const settings_ui_archive_selected_items = (inputs, options) => resolve("settings_ui_archive_selected_items", inputs, options);
+export const settings_ui_archive_size = (inputs, options) => resolve("settings_ui_archive_size", inputs, options);
+export const settings_ui_archive_trash_description = (inputs, options) => resolve("settings_ui_archive_trash_description", inputs, options);
+export const settings_ui_archive_trash_title = (inputs, options) => resolve("settings_ui_archive_trash_title", inputs, options);
+export const settings_ui_archive_upload_date = (inputs, options) => resolve("settings_ui_archive_upload_date", inputs, options);
+export const settings_ui_archive_upload_error = (inputs, options) => resolve("settings_ui_archive_upload_error", inputs, options);
+export const settings_ui_archive_upload_fail_count = (inputs, options) => resolve("settings_ui_archive_upload_fail_count", inputs, options);
+export const settings_ui_archive_upload_files = (inputs, options) => resolve("settings_ui_archive_upload_files", inputs, options);
+export const settings_ui_archive_upload_progress = (inputs, options) => resolve("settings_ui_archive_upload_progress", inputs, options);
+export const settings_ui_archive_videos = (inputs, options) => resolve("settings_ui_archive_videos", inputs, options);
+export const settings_ui_assessment_component = (inputs, options) => resolve("settings_ui_assessment_component", inputs, options);
+export const settings_ui_assessment_component_add = (inputs, options) => resolve("settings_ui_assessment_component_add", inputs, options);
+export const settings_ui_assessment_component_added = (inputs, options) => resolve("settings_ui_assessment_component_added", inputs, options);
+export const settings_ui_assessment_component_deleted = (inputs, options) => resolve("settings_ui_assessment_component_deleted", inputs, options);
+export const settings_ui_assessment_component_example = (inputs, options) => resolve("settings_ui_assessment_component_example", inputs, options);
+export const settings_ui_assessment_component_name_ar = (inputs, options) => resolve("settings_ui_assessment_component_name_ar", inputs, options);
+export const settings_ui_assessment_component_name_en = (inputs, options) => resolve("settings_ui_assessment_component_name_en", inputs, options);
+export const settings_ui_assessment_component_updated = (inputs, options) => resolve("settings_ui_assessment_component_updated", inputs, options);
+export const settings_ui_assessment_components_empty = (inputs, options) => resolve("settings_ui_assessment_components_empty", inputs, options);
+export const settings_ui_assessment_max_score = (inputs, options) => resolve("settings_ui_assessment_max_score", inputs, options);
+export const settings_ui_assessment_passing_score = (inputs, options) => resolve("settings_ui_assessment_passing_score", inputs, options);
+export const settings_ui_assessment_scheme_add = (inputs, options) => resolve("settings_ui_assessment_scheme_add", inputs, options);
+export const settings_ui_assessment_scheme_create_title = (inputs, options) => resolve("settings_ui_assessment_scheme_create_title", inputs, options);
+export const settings_ui_assessment_scheme_created = (inputs, options) => resolve("settings_ui_assessment_scheme_created", inputs, options);
+export const settings_ui_assessment_scheme_delete = (inputs, options) => resolve("settings_ui_assessment_scheme_delete", inputs, options);
+export const settings_ui_assessment_scheme_deleted = (inputs, options) => resolve("settings_ui_assessment_scheme_deleted", inputs, options);
+export const settings_ui_assessment_scheme_description_example = (inputs, options) => resolve("settings_ui_assessment_scheme_description_example", inputs, options);
+export const settings_ui_assessment_scheme_description_optional = (inputs, options) => resolve("settings_ui_assessment_scheme_description_optional", inputs, options);
+export const settings_ui_assessment_scheme_example = (inputs, options) => resolve("settings_ui_assessment_scheme_example", inputs, options);
+export const settings_ui_assessment_scheme_name_ar = (inputs, options) => resolve("settings_ui_assessment_scheme_name_ar", inputs, options);
+export const settings_ui_assessment_scheme_name_en = (inputs, options) => resolve("settings_ui_assessment_scheme_name_en", inputs, options);
+export const settings_ui_assessment_schemes_available = (inputs, options) => resolve("settings_ui_assessment_schemes_available", inputs, options);
+export const settings_ui_assessment_schemes_empty = (inputs, options) => resolve("settings_ui_assessment_schemes_empty", inputs, options);
+export const settings_ui_assessment_schemes_load_error = (inputs, options) => resolve("settings_ui_assessment_schemes_load_error", inputs, options);
+export const settings_ui_assessment_schemes_title = (inputs, options) => resolve("settings_ui_assessment_schemes_title", inputs, options);
+export const settings_ui_assessment_select_scheme = (inputs, options) => resolve("settings_ui_assessment_select_scheme", inputs, options);
+export const settings_ui_assessment_total_weight = (inputs, options) => resolve("settings_ui_assessment_total_weight", inputs, options);
+export const settings_ui_assessment_type = (inputs, options) => resolve("settings_ui_assessment_type", inputs, options);
+export const settings_ui_assessment_type_exam = (inputs, options) => resolve("settings_ui_assessment_type_exam", inputs, options);
+export const settings_ui_assessment_type_homework = (inputs, options) => resolve("settings_ui_assessment_type_homework", inputs, options);
+export const settings_ui_assessment_type_participation = (inputs, options) => resolve("settings_ui_assessment_type_participation", inputs, options);
+export const settings_ui_assessment_type_practical = (inputs, options) => resolve("settings_ui_assessment_type_practical", inputs, options);
+export const settings_ui_assessment_type_project = (inputs, options) => resolve("settings_ui_assessment_type_project", inputs, options);
+export const settings_ui_assessment_type_quiz = (inputs, options) => resolve("settings_ui_assessment_type_quiz", inputs, options);
+export const settings_ui_assessment_weight = (inputs, options) => resolve("settings_ui_assessment_weight", inputs, options);
+export const settings_ui_assessment_weight_percent = (inputs, options) => resolve("settings_ui_assessment_weight_percent", inputs, options);
+export const settings_ui_assessment_weight_remaining = (inputs, options) => resolve("settings_ui_assessment_weight_remaining", inputs, options);
+export const settings_ui_audit_action = (inputs, options) => resolve("settings_ui_audit_action", inputs, options);
+export const settings_ui_audit_entity_id = (inputs, options) => resolve("settings_ui_audit_entity_id", inputs, options);
+export const settings_ui_audit_entity_type = (inputs, options) => resolve("settings_ui_audit_entity_type", inputs, options);
+export const settings_ui_audit_ip_address = (inputs, options) => resolve("settings_ui_audit_ip_address", inputs, options);
+export const settings_ui_audit_metadata = (inputs, options) => resolve("settings_ui_audit_metadata", inputs, options);
+export const settings_ui_audit_target_entity = (inputs, options) => resolve("settings_ui_audit_target_entity", inputs, options);
+export const settings_ui_audit_user = (inputs, options) => resolve("settings_ui_audit_user", inputs, options);
+export const settings_ui_auth_load_error = (inputs, options) => resolve("settings_ui_auth_load_error", inputs, options);
+export const settings_ui_branch_active_count = (inputs, options) => resolve("settings_ui_branch_active_count", inputs, options);
+export const settings_ui_branch_creation_approval = (inputs, options) => resolve("settings_ui_branch_creation_approval", inputs, options);
+export const settings_ui_branch_creation_approval_hint = (inputs, options) => resolve("settings_ui_branch_creation_approval_hint", inputs, options);
+export const settings_ui_branch_data_scope = (inputs, options) => resolve("settings_ui_branch_data_scope", inputs, options);
+export const settings_ui_branch_default = (inputs, options) => resolve("settings_ui_branch_default", inputs, options);
+export const settings_ui_branch_disable_shared_scope_hint = (inputs, options) => resolve("settings_ui_branch_disable_shared_scope_hint", inputs, options);
+export const settings_ui_branch_enable_management = (inputs, options) => resolve("settings_ui_branch_enable_management", inputs, options);
+export const settings_ui_branch_management_description = (inputs, options) => resolve("settings_ui_branch_management_description", inputs, options);
+export const settings_ui_branch_management_title = (inputs, options) => resolve("settings_ui_branch_management_title", inputs, options);
+export const settings_ui_branch_max_count = (inputs, options) => resolve("settings_ui_branch_max_count", inputs, options);
+export const settings_ui_branch_max_count_hint = (inputs, options) => resolve("settings_ui_branch_max_count_hint", inputs, options);
+export const settings_ui_branch_name_example = (inputs, options) => resolve("settings_ui_branch_name_example", inputs, options);
+export const settings_ui_branch_none_default = (inputs, options) => resolve("settings_ui_branch_none_default", inputs, options);
+export const settings_ui_branch_scope_isolated = (inputs, options) => resolve("settings_ui_branch_scope_isolated", inputs, options);
+export const settings_ui_branch_scope_shared = (inputs, options) => resolve("settings_ui_branch_scope_shared", inputs, options);
+export const settings_ui_branch_selection_required = (inputs, options) => resolve("settings_ui_branch_selection_required", inputs, options);
+export const settings_ui_branch_selection_required_hint = (inputs, options) => resolve("settings_ui_branch_selection_required_hint", inputs, options);
+export const settings_ui_copy_suffix = (inputs, options) => resolve("settings_ui_copy_suffix", inputs, options);
+export const settings_ui_currency_arabic_name_example = (inputs, options) => resolve("settings_ui_currency_arabic_name_example", inputs, options);
+export const settings_ui_currency_decimal_places = (inputs, options) => resolve("settings_ui_currency_decimal_places", inputs, options);
+export const settings_ui_currency_english_name = (inputs, options) => resolve("settings_ui_currency_english_name", inputs, options);
+export const settings_ui_currency_english_name_example = (inputs, options) => resolve("settings_ui_currency_english_name_example", inputs, options);
+export const settings_ui_currency_search_by_name_or_code = (inputs, options) => resolve("settings_ui_currency_search_by_name_or_code", inputs, options);
+export const settings_ui_currency_search_placeholder = (inputs, options) => resolve("settings_ui_currency_search_placeholder", inputs, options);
+export const settings_ui_currency_select_placeholder = (inputs, options) => resolve("settings_ui_currency_select_placeholder", inputs, options);
+export const settings_ui_currency_set_as_base_description = (inputs, options) => resolve("settings_ui_currency_set_as_base_description", inputs, options);
+export const settings_ui_currency_symbol_position = (inputs, options) => resolve("settings_ui_currency_symbol_position", inputs, options);
+export const settings_ui_database_sqlite_embedded = (inputs, options) => resolve("settings_ui_database_sqlite_embedded", inputs, options);
+export const settings_ui_date_format_search_placeholder = (inputs, options) => resolve("settings_ui_date_format_search_placeholder", inputs, options);
+export const settings_ui_delete_org_unit_confirm = (inputs, options) => resolve("settings_ui_delete_org_unit_confirm", inputs, options);
+export const settings_ui_delivery_channel_integrations_hint = (inputs, options) => resolve("settings_ui_delivery_channel_integrations_hint", inputs, options);
+export const settings_ui_delivery_channel_not_enabled = (inputs, options) => resolve("settings_ui_delivery_channel_not_enabled", inputs, options);
+export const settings_ui_delivery_email_description = (inputs, options) => resolve("settings_ui_delivery_email_description", inputs, options);
+export const settings_ui_delivery_email_name = (inputs, options) => resolve("settings_ui_delivery_email_name", inputs, options);
+export const settings_ui_delivery_manual_description = (inputs, options) => resolve("settings_ui_delivery_manual_description", inputs, options);
+export const settings_ui_delivery_manual_name = (inputs, options) => resolve("settings_ui_delivery_manual_name", inputs, options);
+export const settings_ui_delivery_send_to = (inputs, options) => resolve("settings_ui_delivery_send_to", inputs, options);
+export const settings_ui_delivery_sms_description = (inputs, options) => resolve("settings_ui_delivery_sms_description", inputs, options);
+export const settings_ui_delivery_sms_name = (inputs, options) => resolve("settings_ui_delivery_sms_name", inputs, options);
+export const settings_ui_delivery_whatsapp_description = (inputs, options) => resolve("settings_ui_delivery_whatsapp_description", inputs, options);
+export const settings_ui_delivery_whatsapp_name = (inputs, options) => resolve("settings_ui_delivery_whatsapp_name", inputs, options);
+export const settings_ui_discount_source_manual = (inputs, options) => resolve("settings_ui_discount_source_manual", inputs, options);
+export const settings_ui_discount_source_scholarship = (inputs, options) => resolve("settings_ui_discount_source_scholarship", inputs, options);
+export const settings_ui_discount_template_delete_error = (inputs, options) => resolve("settings_ui_discount_template_delete_error", inputs, options);
+export const settings_ui_discount_type_fixed = (inputs, options) => resolve("settings_ui_discount_type_fixed", inputs, options);
+export const settings_ui_discount_type_percentage = (inputs, options) => resolve("settings_ui_discount_type_percentage", inputs, options);
+export const settings_ui_document_requirement_example = (inputs, options) => resolve("settings_ui_document_requirement_example", inputs, options);
+export const settings_ui_email_example = (inputs, options) => resolve("settings_ui_email_example", inputs, options);
+export const settings_ui_email_integration_required = (inputs, options) => resolve("settings_ui_email_integration_required", inputs, options);
+export const settings_ui_employee_account_link_description = (inputs, options) => resolve("settings_ui_employee_account_link_description", inputs, options);
+export const settings_ui_employee_already_has_account = (inputs, options) => resolve("settings_ui_employee_already_has_account", inputs, options);
+export const settings_ui_integration_connected = (inputs, options) => resolve("settings_ui_integration_connected", inputs, options);
+export const settings_ui_notification_attendance_description = (inputs, options) => resolve("settings_ui_notification_attendance_description", inputs, options);
+export const settings_ui_notification_behavior_description = (inputs, options) => resolve("settings_ui_notification_behavior_description", inputs, options);
+export const settings_ui_notification_default_providers = (inputs, options) => resolve("settings_ui_notification_default_providers", inputs, options);
+export const settings_ui_notification_enrollment_description = (inputs, options) => resolve("settings_ui_notification_enrollment_description", inputs, options);
+export const settings_ui_notification_finance_description = (inputs, options) => resolve("settings_ui_notification_finance_description", inputs, options);
+export const settings_ui_notification_grades_description = (inputs, options) => resolve("settings_ui_notification_grades_description", inputs, options);
+export const settings_ui_notification_no_default = (inputs, options) => resolve("settings_ui_notification_no_default", inputs, options);
+export const settings_ui_notification_system_description = (inputs, options) => resolve("settings_ui_notification_system_description", inputs, options);
+export const settings_ui_org_unit_delete_success = (inputs, options) => resolve("settings_ui_org_unit_delete_success", inputs, options);
+export const settings_ui_organization_arabic_name = (inputs, options) => resolve("settings_ui_organization_arabic_name", inputs, options);
+export const settings_ui_organization_delete_unavailable = (inputs, options) => resolve("settings_ui_organization_delete_unavailable", inputs, options);
+export const settings_ui_period_close_confirm = (inputs, options) => resolve("settings_ui_period_close_confirm", inputs, options);
+export const settings_ui_period_open_confirm = (inputs, options) => resolve("settings_ui_period_open_confirm", inputs, options);
+export const settings_ui_role_custom_description = (inputs, options) => resolve("settings_ui_role_custom_description", inputs, options);
+export const settings_ui_role_delete_confirm = (inputs, options) => resolve("settings_ui_role_delete_confirm", inputs, options);
+export const settings_ui_role_system_description = (inputs, options) => resolve("settings_ui_role_system_description", inputs, options);
+export const settings_ui_room_floor = (inputs, options) => resolve("settings_ui_room_floor", inputs, options);
+export const settings_ui_session_terminate_confirm = (inputs, options) => resolve("settings_ui_session_terminate_confirm", inputs, options);
+export const settings_ui_sms_gateway_required = (inputs, options) => resolve("settings_ui_sms_gateway_required", inputs, options);
+export const settings_ui_student_account_link_description = (inputs, options) => resolve("settings_ui_student_account_link_description", inputs, options);
+export const settings_ui_student_already_has_account = (inputs, options) => resolve("settings_ui_student_already_has_account", inputs, options);
+export const settings_ui_student_number_digits_example = (inputs, options) => resolve("settings_ui_student_number_digits_example", inputs, options);
+export const settings_ui_student_number_prefix_example = (inputs, options) => resolve("settings_ui_student_number_prefix_example", inputs, options);
+export const settings_ui_system = (inputs, options) => resolve("settings_ui_system", inputs, options);
+export const settings_ui_system_account_email = (inputs, options) => resolve("settings_ui_system_account_email", inputs, options);
+export const settings_ui_unit_type_building = (inputs, options) => resolve("settings_ui_unit_type_building", inputs, options);
+export const settings_ui_unit_type_campus = (inputs, options) => resolve("settings_ui_unit_type_campus", inputs, options);
+export const settings_ui_unit_type_department = (inputs, options) => resolve("settings_ui_unit_type_department", inputs, options);
+export const settings_ui_unit_type_division = (inputs, options) => resolve("settings_ui_unit_type_division", inputs, options);
+export const settings_ui_unit_type_faculty = (inputs, options) => resolve("settings_ui_unit_type_faculty", inputs, options);
+export const settings_ui_unit_type_office = (inputs, options) => resolve("settings_ui_unit_type_office", inputs, options);
+export const settings_ui_unit_type_program = (inputs, options) => resolve("settings_ui_unit_type_program", inputs, options);
+export const settings_ui_unit_type_room = (inputs, options) => resolve("settings_ui_unit_type_room", inputs, options);
+export const settings_ui_unit_type_stage = (inputs, options) => resolve("settings_ui_unit_type_stage", inputs, options);
+export const settings_ui_unit_type_unit = (inputs, options) => resolve("settings_ui_unit_type_unit", inputs, options);
+export const settings_ui_units_empty_description = (inputs, options) => resolve("settings_ui_units_empty_description", inputs, options);
+export const settings_ui_units_empty_title = (inputs, options) => resolve("settings_ui_units_empty_title", inputs, options);
+export const settings_ui_units_load_error = (inputs, options) => resolve("settings_ui_units_load_error", inputs, options);
+export const settings_ui_units_no_search_results = (inputs, options) => resolve("settings_ui_units_no_search_results", inputs, options);
+export const settings_ui_unlimited = (inputs, options) => resolve("settings_ui_unlimited", inputs, options);
+export const settings_ui_user_account_provisioned = (inputs, options) => resolve("settings_ui_user_account_provisioned", inputs, options);
+export const settings_ui_user_delete_confirm = (inputs, options) => resolve("settings_ui_user_delete_confirm", inputs, options);
+export const settings_ui_user_deleted = (inputs, options) => resolve("settings_ui_user_deleted", inputs, options);
+export const settings_ui_user_name_arabic_example = (inputs, options) => resolve("settings_ui_user_name_arabic_example", inputs, options);
+export const settings_ui_user_name_english_example = (inputs, options) => resolve("settings_ui_user_name_english_example", inputs, options);
+export const settings_ui_username_example = (inputs, options) => resolve("settings_ui_username_example", inputs, options);
+export const settings_ui_username_min_length_error = (inputs, options) => resolve("settings_ui_username_min_length_error", inputs, options);
+export const settings_ui_whatsapp_integration_required = (inputs, options) => resolve("settings_ui_whatsapp_integration_required", inputs, options);
+export const settings_units_add = (inputs, options) => resolve("settings_units_add", inputs, options);
+export const settings_units_collapse_all = (inputs, options) => resolve("settings_units_collapse_all", inputs, options);
+export const settings_units_column_actions = (inputs, options) => resolve("settings_units_column_actions", inputs, options);
+export const settings_units_column_capacity = (inputs, options) => resolve("settings_units_column_capacity", inputs, options);
+export const settings_units_column_code = (inputs, options) => resolve("settings_units_column_code", inputs, options);
+export const settings_units_column_location = (inputs, options) => resolve("settings_units_column_location", inputs, options);
+export const settings_units_column_name = (inputs, options) => resolve("settings_units_column_name", inputs, options);
+export const settings_units_column_type = (inputs, options) => resolve("settings_units_column_type", inputs, options);
+export const settings_units_expand_all = (inputs, options) => resolve("settings_units_expand_all", inputs, options);
+export const settings_units_flat_list = (inputs, options) => resolve("settings_units_flat_list", inputs, options);
+export const settings_units_hierarchy = (inputs, options) => resolve("settings_units_hierarchy", inputs, options);
+export const settings_units_primary_campus = (inputs, options) => resolve("settings_units_primary_campus", inputs, options);
+export const settings_units_search_placeholder = (inputs, options) => resolve("settings_units_search_placeholder", inputs, options);
+export const settings_unsaved_changes = (inputs, options) => resolve("settings_unsaved_changes", inputs, options);
+export const settings_user_active_sessions_count = (inputs, options) => resolve("settings_user_active_sessions_count", inputs, options);
+export const settings_user_detail_activate_confirm = (inputs, options) => resolve("settings_user_detail_activate_confirm", inputs, options);
+export const settings_user_detail_activate_success = (inputs, options) => resolve("settings_user_detail_activate_success", inputs, options);
+export const settings_user_detail_btn_delete = (inputs, options) => resolve("settings_user_detail_btn_delete", inputs, options);
+export const settings_user_detail_btn_reset_pass = (inputs, options) => resolve("settings_user_detail_btn_reset_pass", inputs, options);
+export const settings_user_detail_deactivate_confirm = (inputs, options) => resolve("settings_user_detail_deactivate_confirm", inputs, options);
+export const settings_user_detail_deactivate_success = (inputs, options) => resolve("settings_user_detail_deactivate_success", inputs, options);
+export const settings_user_detail_deleted = (inputs, options) => resolve("settings_user_detail_deleted", inputs, options);
+export const settings_user_detail_no_sessions = (inputs, options) => resolve("settings_user_detail_no_sessions", inputs, options);
+export const settings_user_detail_notify_email = (inputs, options) => resolve("settings_user_detail_notify_email", inputs, options);
+export const settings_user_detail_notify_push = (inputs, options) => resolve("settings_user_detail_notify_push", inputs, options);
+export const settings_user_detail_pref_notifications = (inputs, options) => resolve("settings_user_detail_pref_notifications", inputs, options);
+export const settings_user_detail_pref_theme = (inputs, options) => resolve("settings_user_detail_pref_theme", inputs, options);
+export const settings_user_detail_reset_pass_desc = (inputs, options) => resolve("settings_user_detail_reset_pass_desc", inputs, options);
+export const settings_user_detail_reset_pass_title = (inputs, options) => resolve("settings_user_detail_reset_pass_title", inputs, options);
+export const settings_user_detail_saved = (inputs, options) => resolve("settings_user_detail_saved", inputs, options);
+export const settings_user_detail_settings_saved = (inputs, options) => resolve("settings_user_detail_settings_saved", inputs, options);
+export const settings_user_detail_tab_profile = (inputs, options) => resolve("settings_user_detail_tab_profile", inputs, options);
+export const settings_user_detail_tab_settings = (inputs, options) => resolve("settings_user_detail_tab_settings", inputs, options);
+export const settings_user_detail_theme_dark = (inputs, options) => resolve("settings_user_detail_theme_dark", inputs, options);
+export const settings_user_detail_theme_light = (inputs, options) => resolve("settings_user_detail_theme_light", inputs, options);
+export const settings_user_detail_theme_system = (inputs, options) => resolve("settings_user_detail_theme_system", inputs, options);
+export const settings_user_detail_title = (inputs, options) => resolve("settings_user_detail_title", inputs, options);
+export const settings_user_failed_attempts_count = (inputs, options) => resolve("settings_user_failed_attempts_count", inputs, options);
+export const settings_user_failed_attempts_title = (inputs, options) => resolve("settings_user_failed_attempts_title", inputs, options);
+export const settings_user_locked_title = (inputs, options) => resolve("settings_user_locked_title", inputs, options);
+export const settings_user_locked_until_suffix = (inputs, options) => resolve("settings_user_locked_until_suffix", inputs, options);
+export const settings_user_revoke_all_button = (inputs, options) => resolve("settings_user_revoke_all_button", inputs, options);
+export const settings_user_revoke_all_confirm = (inputs, options) => resolve("settings_user_revoke_all_confirm", inputs, options);
+export const settings_user_revoke_all_desc = (inputs, options) => resolve("settings_user_revoke_all_desc", inputs, options);
+export const settings_user_revoke_all_title = (inputs, options) => resolve("settings_user_revoke_all_title", inputs, options);
+export const settings_user_revoked_sessions_count = (inputs, options) => resolve("settings_user_revoked_sessions_count", inputs, options);
+export const settings_user_revoked_sessions_short = (inputs, options) => resolve("settings_user_revoked_sessions_short", inputs, options);
+export const settings_user_unlock_action = (inputs, options) => resolve("settings_user_unlock_action", inputs, options);
+export const settings_user_unlock_success = (inputs, options) => resolve("settings_user_unlock_success", inputs, options);
+export const settings_users_empty = (inputs, options) => resolve("settings_users_empty", inputs, options);
+export const settings_users_empty_desc = (inputs, options) => resolve("settings_users_empty_desc", inputs, options);
+export const settings_users_search_placeholder = (inputs, options) => resolve("settings_users_search_placeholder", inputs, options);
+export const shared_ui_academic_calendar_required_for_period = (inputs, options) => resolve("shared_ui_academic_calendar_required_for_period", inputs, options);
+export const shared_ui_academics = (inputs, options) => resolve("shared_ui_academics", inputs, options);
+export const shared_ui_action_failed = (inputs, options) => resolve("shared_ui_action_failed", inputs, options);
+export const shared_ui_add_academic_period = (inputs, options) => resolve("shared_ui_add_academic_period", inputs, options);
+export const shared_ui_add_asset = (inputs, options) => resolve("shared_ui_add_asset", inputs, options);
+export const shared_ui_add_class = (inputs, options) => resolve("shared_ui_add_class", inputs, options);
+export const shared_ui_add_element = (inputs, options) => resolve("shared_ui_add_element", inputs, options);
+export const shared_ui_add_new = (inputs, options) => resolve("shared_ui_add_new", inputs, options);
+export const shared_ui_add_page = (inputs, options) => resolve("shared_ui_add_page", inputs, options);
+export const shared_ui_add_subject = (inputs, options) => resolve("shared_ui_add_subject", inputs, options);
+export const shared_ui_add_teacher = (inputs, options) => resolve("shared_ui_add_teacher", inputs, options);
+export const shared_ui_add_variable = (inputs, options) => resolve("shared_ui_add_variable", inputs, options);
+export const shared_ui_ai_empty_state = (inputs, options) => resolve("shared_ui_ai_empty_state", inputs, options);
+export const shared_ui_all = (inputs, options) => resolve("shared_ui_all", inputs, options);
+export const shared_ui_all_branches = (inputs, options) => resolve("shared_ui_all_branches", inputs, options);
+export const shared_ui_all_subjects = (inputs, options) => resolve("shared_ui_all_subjects", inputs, options);
+export const shared_ui_ask_orbis = (inputs, options) => resolve("shared_ui_ask_orbis", inputs, options);
+export const shared_ui_attendance_action_required = (inputs, options) => resolve("shared_ui_attendance_action_required", inputs, options);
+export const shared_ui_attendance_healthy = (inputs, options) => resolve("shared_ui_attendance_healthy", inputs, options);
+export const shared_ui_attendance_on_track = (inputs, options) => resolve("shared_ui_attendance_on_track", inputs, options);
+export const shared_ui_audit_attendance_marked = (inputs, options) => resolve("shared_ui_audit_attendance_marked", inputs, options);
+export const shared_ui_audit_employee_created = (inputs, options) => resolve("shared_ui_audit_employee_created", inputs, options);
+export const shared_ui_audit_employee_status_changed = (inputs, options) => resolve("shared_ui_audit_employee_status_changed", inputs, options);
+export const shared_ui_audit_employee_updated = (inputs, options) => resolve("shared_ui_audit_employee_updated", inputs, options);
+export const shared_ui_audit_grade_recorded = (inputs, options) => resolve("shared_ui_audit_grade_recorded", inputs, options);
+export const shared_ui_audit_group_assigned = (inputs, options) => resolve("shared_ui_audit_group_assigned", inputs, options);
+export const shared_ui_audit_group_created = (inputs, options) => resolve("shared_ui_audit_group_created", inputs, options);
+export const shared_ui_audit_group_updated = (inputs, options) => resolve("shared_ui_audit_group_updated", inputs, options);
+export const shared_ui_audit_journal_posted = (inputs, options) => resolve("shared_ui_audit_journal_posted", inputs, options);
+export const shared_ui_audit_load_failed = (inputs, options) => resolve("shared_ui_audit_load_failed", inputs, options);
+export const shared_ui_audit_payment_received = (inputs, options) => resolve("shared_ui_audit_payment_received", inputs, options);
+export const shared_ui_audit_student_created = (inputs, options) => resolve("shared_ui_audit_student_created", inputs, options);
+export const shared_ui_audit_student_status_changed = (inputs, options) => resolve("shared_ui_audit_student_status_changed", inputs, options);
+export const shared_ui_audit_student_updated = (inputs, options) => resolve("shared_ui_audit_student_updated", inputs, options);
+export const shared_ui_audit_trail_title = (inputs, options) => resolve("shared_ui_audit_trail_title", inputs, options);
+export const shared_ui_authenticated = (inputs, options) => resolve("shared_ui_authenticated", inputs, options);
+export const shared_ui_authenticating = (inputs, options) => resolve("shared_ui_authenticating", inputs, options);
+export const shared_ui_authentication_failed = (inputs, options) => resolve("shared_ui_authentication_failed", inputs, options);
+export const shared_ui_avatar = (inputs, options) => resolve("shared_ui_avatar", inputs, options);
+export const shared_ui_average_class_size = (inputs, options) => resolve("shared_ui_average_class_size", inputs, options);
+export const shared_ui_bring_elements_to_front = (inputs, options) => resolve("shared_ui_bring_elements_to_front", inputs, options);
+export const shared_ui_by = (inputs, options) => resolve("shared_ui_by", inputs, options);
+export const shared_ui_change = (inputs, options) => resolve("shared_ui_change", inputs, options);
+export const shared_ui_choose_color = (inputs, options) => resolve("shared_ui_choose_color", inputs, options);
+export const shared_ui_classes_directory_description = (inputs, options) => resolve("shared_ui_classes_directory_description", inputs, options);
+export const shared_ui_clear_search = (inputs, options) => resolve("shared_ui_clear_search", inputs, options);
+export const shared_ui_cli_command = (inputs, options) => resolve("shared_ui_cli_command", inputs, options);
+export const shared_ui_cli_session_not_connected = (inputs, options) => resolve("shared_ui_cli_session_not_connected", inputs, options);
+export const shared_ui_close_window = (inputs, options) => resolve("shared_ui_close_window", inputs, options);
+export const shared_ui_code = (inputs, options) => resolve("shared_ui_code", inputs, options);
+export const shared_ui_confirm_withdrawal = (inputs, options) => resolve("shared_ui_confirm_withdrawal", inputs, options);
+export const shared_ui_credit_hours = (inputs, options) => resolve("shared_ui_credit_hours", inputs, options);
+export const shared_ui_current_active_period = (inputs, options) => resolve("shared_ui_current_active_period", inputs, options);
+export const shared_ui_cut_elements = (inputs, options) => resolve("shared_ui_cut_elements", inputs, options);
+export const shared_ui_delete_multiple_elements = (inputs, options) => resolve("shared_ui_delete_multiple_elements", inputs, options);
+export const shared_ui_delete_template_confirmation_title = (inputs, options) => resolve("shared_ui_delete_template_confirmation_title", inputs, options);
+export const shared_ui_delete_user_confirmation_title = (inputs, options) => resolve("shared_ui_delete_user_confirmation_title", inputs, options);
+export const shared_ui_desktop = (inputs, options) => resolve("shared_ui_desktop", inputs, options);
+export const shared_ui_details = (inputs, options) => resolve("shared_ui_details", inputs, options);
+export const shared_ui_download_pdf = (inputs, options) => resolve("shared_ui_download_pdf", inputs, options);
+export const shared_ui_duplicate_element = (inputs, options) => resolve("shared_ui_duplicate_element", inputs, options);
+export const shared_ui_duplicate_elements = (inputs, options) => resolve("shared_ui_duplicate_elements", inputs, options);
+export const shared_ui_editor_panels = (inputs, options) => resolve("shared_ui_editor_panels", inputs, options);
+export const shared_ui_element_component = (inputs, options) => resolve("shared_ui_element_component", inputs, options);
+export const shared_ui_element_conditional = (inputs, options) => resolve("shared_ui_element_conditional", inputs, options);
+export const shared_ui_element_footer = (inputs, options) => resolve("shared_ui_element_footer", inputs, options);
+export const shared_ui_element_grid = (inputs, options) => resolve("shared_ui_element_grid", inputs, options);
+export const shared_ui_element_header = (inputs, options) => resolve("shared_ui_element_header", inputs, options);
+export const shared_ui_element_page_break = (inputs, options) => resolve("shared_ui_element_page_break", inputs, options);
+export const shared_ui_element_repeater = (inputs, options) => resolve("shared_ui_element_repeater", inputs, options);
+export const shared_ui_element_spacer = (inputs, options) => resolve("shared_ui_element_spacer", inputs, options);
+export const shared_ui_element_watermark = (inputs, options) => resolve("shared_ui_element_watermark", inputs, options);
+export const shared_ui_empty_document_received = (inputs, options) => resolve("shared_ui_empty_document_received", inputs, options);
+export const shared_ui_enrolled_students_total = (inputs, options) => resolve("shared_ui_enrolled_students_total", inputs, options);
+export const shared_ui_enrollment_history = (inputs, options) => resolve("shared_ui_enrollment_history", inputs, options);
+export const shared_ui_enter_password_to_retry = (inputs, options) => resolve("shared_ui_enter_password_to_retry", inputs, options);
+export const shared_ui_enterprise_management_console = (inputs, options) => resolve("shared_ui_enterprise_management_console", inputs, options);
+export const shared_ui_environment_label = (inputs, options) => resolve("shared_ui_environment_label", inputs, options);
+export const shared_ui_error = (inputs, options) => resolve("shared_ui_error", inputs, options);
+export const shared_ui_examinations = (inputs, options) => resolve("shared_ui_examinations", inputs, options);
+export const shared_ui_example_academic_calendar_code = (inputs, options) => resolve("shared_ui_example_academic_calendar_code", inputs, options);
+export const shared_ui_exchange_rate = (inputs, options) => resolve("shared_ui_exchange_rate", inputs, options);
+export const shared_ui_expand_sidebar = (inputs, options) => resolve("shared_ui_expand_sidebar", inputs, options);
+export const shared_ui_fetching_document = (inputs, options) => resolve("shared_ui_fetching_document", inputs, options);
+export const shared_ui_filters = (inputs, options) => resolve("shared_ui_filters", inputs, options);
+export const shared_ui_finance = (inputs, options) => resolve("shared_ui_finance", inputs, options);
+export const shared_ui_fit_contain = (inputs, options) => resolve("shared_ui_fit_contain", inputs, options);
+export const shared_ui_fit_cover = (inputs, options) => resolve("shared_ui_fit_cover", inputs, options);
+export const shared_ui_fit_fill = (inputs, options) => resolve("shared_ui_fit_fill", inputs, options);
+export const shared_ui_font = (inputs, options) => resolve("shared_ui_font", inputs, options);
+export const shared_ui_generate_temp_password_confirmation = (inputs, options) => resolve("shared_ui_generate_temp_password_confirmation", inputs, options);
+export const shared_ui_generating_document = (inputs, options) => resolve("shared_ui_generating_document", inputs, options);
+export const shared_ui_generation_failed = (inputs, options) => resolve("shared_ui_generation_failed", inputs, options);
+export const shared_ui_hide_password = (inputs, options) => resolve("shared_ui_hide_password", inputs, options);
+export const shared_ui_initializing_report_generation = (inputs, options) => resolve("shared_ui_initializing_report_generation", inputs, options);
+export const shared_ui_latest_version_installed = (inputs, options) => resolve("shared_ui_latest_version_installed", inputs, options);
+export const shared_ui_loading_currencies = (inputs, options) => resolve("shared_ui_loading_currencies", inputs, options);
+export const shared_ui_loading_roles = (inputs, options) => resolve("shared_ui_loading_roles", inputs, options);
+export const shared_ui_locked = (inputs, options) => resolve("shared_ui_locked", inputs, options);
+export const shared_ui_logo = (inputs, options) => resolve("shared_ui_logo", inputs, options);
+export const shared_ui_maximize_restore = (inputs, options) => resolve("shared_ui_maximize_restore", inputs, options);
+export const shared_ui_minimize = (inputs, options) => resolve("shared_ui_minimize", inputs, options);
+export const shared_ui_move_element = (inputs, options) => resolve("shared_ui_move_element", inputs, options);
+export const shared_ui_move_elements = (inputs, options) => resolve("shared_ui_move_elements", inputs, options);
+export const shared_ui_multi_up_print_preview = (inputs, options) => resolve("shared_ui_multi_up_print_preview", inputs, options);
+export const shared_ui_multiple_changes = (inputs, options) => resolve("shared_ui_multiple_changes", inputs, options);
+export const shared_ui_no_audit_history = (inputs, options) => resolve("shared_ui_no_audit_history", inputs, options);
+export const shared_ui_no_matching_currencies = (inputs, options) => resolve("shared_ui_no_matching_currencies", inputs, options);
+export const shared_ui_no_matching_locales = (inputs, options) => resolve("shared_ui_no_matching_locales", inputs, options);
+export const shared_ui_no_matching_periods = (inputs, options) => resolve("shared_ui_no_matching_periods", inputs, options);
+export const shared_ui_no_matching_roles = (inputs, options) => resolve("shared_ui_no_matching_roles", inputs, options);
+export const shared_ui_no_matching_subjects = (inputs, options) => resolve("shared_ui_no_matching_subjects", inputs, options);
+export const shared_ui_no_matching_timezones = (inputs, options) => resolve("shared_ui_no_matching_timezones", inputs, options);
+export const shared_ui_no_previous_enrollments = (inputs, options) => resolve("shared_ui_no_previous_enrollments", inputs, options);
+export const shared_ui_no_report_generated = (inputs, options) => resolve("shared_ui_no_report_generated", inputs, options);
+export const shared_ui_none = (inputs, options) => resolve("shared_ui_none", inputs, options);
+export const shared_ui_onboarding_intro = (inputs, options) => resolve("shared_ui_onboarding_intro", inputs, options);
+export const shared_ui_onboarding_tasks_completed = (inputs, options) => resolve("shared_ui_onboarding_tasks_completed", inputs, options);
+export const shared_ui_orbis_search = (inputs, options) => resolve("shared_ui_orbis_search", inputs, options);
+export const shared_ui_organizational_unit_required = (inputs, options) => resolve("shared_ui_organizational_unit_required", inputs, options);
+export const shared_ui_page_x_of_y = (inputs, options) => resolve("shared_ui_page_x_of_y", inputs, options);
+export const shared_ui_password = (inputs, options) => resolve("shared_ui_password", inputs, options);
+export const shared_ui_paste_elements = (inputs, options) => resolve("shared_ui_paste_elements", inputs, options);
+export const shared_ui_pdf_preview = (inputs, options) => resolve("shared_ui_pdf_preview", inputs, options);
+export const shared_ui_print = (inputs, options) => resolve("shared_ui_print", inputs, options);
+export const shared_ui_print_enrollment_certificate = (inputs, options) => resolve("shared_ui_print_enrollment_certificate", inputs, options);
+export const shared_ui_print_natively = (inputs, options) => resolve("shared_ui_print_natively", inputs, options);
+export const shared_ui_print_preview_failed = (inputs, options) => resolve("shared_ui_print_preview_failed", inputs, options);
+export const shared_ui_ready = (inputs, options) => resolve("shared_ui_ready", inputs, options);
+export const shared_ui_ready_to_print = (inputs, options) => resolve("shared_ui_ready_to_print", inputs, options);
+export const shared_ui_record_payment = (inputs, options) => resolve("shared_ui_record_payment", inputs, options);
+export const shared_ui_refreshing = (inputs, options) => resolve("shared_ui_refreshing", inputs, options);
+export const shared_ui_registered_classes = (inputs, options) => resolve("shared_ui_registered_classes", inputs, options);
+export const shared_ui_related_actions = (inputs, options) => resolve("shared_ui_related_actions", inputs, options);
+export const shared_ui_reload_latest_data = (inputs, options) => resolve("shared_ui_reload_latest_data", inputs, options);
+export const shared_ui_remove_element = (inputs, options) => resolve("shared_ui_remove_element", inputs, options);
+export const shared_ui_remove_page = (inputs, options) => resolve("shared_ui_remove_page", inputs, options);
+export const shared_ui_remove_variable = (inputs, options) => resolve("shared_ui_remove_variable", inputs, options);
+export const shared_ui_report_generation_failed = (inputs, options) => resolve("shared_ui_report_generation_failed", inputs, options);
+export const shared_ui_report_generation_server_failed = (inputs, options) => resolve("shared_ui_report_generation_server_failed", inputs, options);
+export const shared_ui_report_generation_timed_out = (inputs, options) => resolve("shared_ui_report_generation_timed_out", inputs, options);
+export const shared_ui_request_override = (inputs, options) => resolve("shared_ui_request_override", inputs, options);
+export const shared_ui_reset_password_confirmation_title = (inputs, options) => resolve("shared_ui_reset_password_confirmation_title", inputs, options);
+export const shared_ui_reset_password_failed = (inputs, options) => resolve("shared_ui_reset_password_failed", inputs, options);
+export const shared_ui_resize_element = (inputs, options) => resolve("shared_ui_resize_element", inputs, options);
+export const shared_ui_resize_elements = (inputs, options) => resolve("shared_ui_resize_elements", inputs, options);
+export const shared_ui_resize_panel = (inputs, options) => resolve("shared_ui_resize_panel", inputs, options);
+export const shared_ui_review_attendance_records = (inputs, options) => resolve("shared_ui_review_attendance_records", inputs, options);
+export const shared_ui_search = (inputs, options) => resolve("shared_ui_search", inputs, options);
+export const shared_ui_search_classes_or_levels_placeholder = (inputs, options) => resolve("shared_ui_search_classes_or_levels_placeholder", inputs, options);
+export const shared_ui_search_currencies_placeholder = (inputs, options) => resolve("shared_ui_search_currencies_placeholder", inputs, options);
+export const shared_ui_search_locales_placeholder = (inputs, options) => resolve("shared_ui_search_locales_placeholder", inputs, options);
+export const shared_ui_search_periods_placeholder = (inputs, options) => resolve("shared_ui_search_periods_placeholder", inputs, options);
+export const shared_ui_search_placeholder = (inputs, options) => resolve("shared_ui_search_placeholder", inputs, options);
+export const shared_ui_search_roles_placeholder = (inputs, options) => resolve("shared_ui_search_roles_placeholder", inputs, options);
+export const shared_ui_search_subjects_placeholder = (inputs, options) => resolve("shared_ui_search_subjects_placeholder", inputs, options);
+export const shared_ui_search_timezones_placeholder = (inputs, options) => resolve("shared_ui_search_timezones_placeholder", inputs, options);
+export const shared_ui_select_new_class = (inputs, options) => resolve("shared_ui_select_new_class", inputs, options);
+export const shared_ui_select_no_results = (inputs, options) => resolve("shared_ui_select_no_results", inputs, options);
+export const shared_ui_select_placeholder = (inputs, options) => resolve("shared_ui_select_placeholder", inputs, options);
+export const shared_ui_selected_branch = (inputs, options) => resolve("shared_ui_selected_branch", inputs, options);
+export const shared_ui_send_elements_to_back = (inputs, options) => resolve("shared_ui_send_elements_to_back", inputs, options);
+export const shared_ui_show_password = (inputs, options) => resolve("shared_ui_show_password", inputs, options);
+export const shared_ui_status_label = (inputs, options) => resolve("shared_ui_status_label", inputs, options);
+export const shared_ui_student_enrollment_certificate_title = (inputs, options) => resolve("shared_ui_student_enrollment_certificate_title", inputs, options);
+export const shared_ui_student_fallback_name = (inputs, options) => resolve("shared_ui_student_fallback_name", inputs, options);
+export const shared_ui_student_status_updated = (inputs, options) => resolve("shared_ui_student_status_updated", inputs, options);
+export const shared_ui_super_admin_password = (inputs, options) => resolve("shared_ui_super_admin_password", inputs, options);
+export const shared_ui_system = (inputs, options) => resolve("shared_ui_system", inputs, options);
+export const shared_ui_system_actor = (inputs, options) => resolve("shared_ui_system_actor", inputs, options);
+export const shared_ui_target_academic_class = (inputs, options) => resolve("shared_ui_target_academic_class", inputs, options);
+export const shared_ui_template_archive_failed = (inputs, options) => resolve("shared_ui_template_archive_failed", inputs, options);
+export const shared_ui_template_create_failed = (inputs, options) => resolve("shared_ui_template_create_failed", inputs, options);
+export const shared_ui_template_created = (inputs, options) => resolve("shared_ui_template_created", inputs, options);
+export const shared_ui_template_delete_failed = (inputs, options) => resolve("shared_ui_template_delete_failed", inputs, options);
+export const shared_ui_template_deleted = (inputs, options) => resolve("shared_ui_template_deleted", inputs, options);
+export const shared_ui_template_editor_initialize_failed = (inputs, options) => resolve("shared_ui_template_editor_initialize_failed", inputs, options);
+export const shared_ui_template_name_required = (inputs, options) => resolve("shared_ui_template_name_required", inputs, options);
+export const shared_ui_template_preview_failed = (inputs, options) => resolve("shared_ui_template_preview_failed", inputs, options);
+export const shared_ui_template_publish_failed = (inputs, options) => resolve("shared_ui_template_publish_failed", inputs, options);
+export const shared_ui_template_restore_failed = (inputs, options) => resolve("shared_ui_template_restore_failed", inputs, options);
+export const shared_ui_template_save_failed = (inputs, options) => resolve("shared_ui_template_save_failed", inputs, options);
+export const shared_ui_transfer_student_description = (inputs, options) => resolve("shared_ui_transfer_student_description", inputs, options);
+export const shared_ui_type_array = (inputs, options) => resolve("shared_ui_type_array", inputs, options);
+export const shared_ui_type_boolean = (inputs, options) => resolve("shared_ui_type_boolean", inputs, options);
+export const shared_ui_type_date = (inputs, options) => resolve("shared_ui_type_date", inputs, options);
+export const shared_ui_type_image = (inputs, options) => resolve("shared_ui_type_image", inputs, options);
+export const shared_ui_type_number = (inputs, options) => resolve("shared_ui_type_number", inputs, options);
+export const shared_ui_type_string = (inputs, options) => resolve("shared_ui_type_string", inputs, options);
+export const shared_ui_update_available = (inputs, options) => resolve("shared_ui_update_available", inputs, options);
+export const shared_ui_update_element = (inputs, options) => resolve("shared_ui_update_element", inputs, options);
+export const shared_ui_update_multiple_elements = (inputs, options) => resolve("shared_ui_update_multiple_elements", inputs, options);
+export const shared_ui_update_page_setup = (inputs, options) => resolve("shared_ui_update_page_setup", inputs, options);
+export const shared_ui_version_conflict_description = (inputs, options) => resolve("shared_ui_version_conflict_description", inputs, options);
+export const shared_ui_version_conflict_title = (inputs, options) => resolve("shared_ui_version_conflict_title", inputs, options);
+export const shared_ui_withdraw_student_confirmation = (inputs, options) => resolve("shared_ui_withdraw_student_confirmation", inputs, options);
+export const shared_ui_withdraw_student_title = (inputs, options) => resolve("shared_ui_withdraw_student_title", inputs, options);
+export const template_certificate_subject_row = (inputs, options) => resolve("template_certificate_subject_row", inputs, options);
+export const template_certificate_subject_rows = (inputs, options) => resolve("template_certificate_subject_rows", inputs, options);
+export const ui_copy_100_synced_085c434f = (inputs, options) => resolve("ui_copy_100_synced_085c434f", inputs, options);
+export const ui_copy_academic_operations_42dbfc55 = (inputs, options) => resolve("ui_copy_academic_operations_42dbfc55", inputs, options);
+export const ui_copy_academic_operations_d82a1c76 = (inputs, options) => resolve("ui_copy_academic_operations_d82a1c76", inputs, options);
+export const ui_copy_academic_standing_04c8e5f1 = (inputs, options) => resolve("ui_copy_academic_standing_04c8e5f1", inputs, options);
+export const ui_copy_account_activated_ecaf5563 = (inputs, options) => resolve("ui_copy_account_activated_ecaf5563", inputs, options);
+export const ui_copy_account_deactivated_37ae84cf = (inputs, options) => resolve("ui_copy_account_deactivated_37ae84cf", inputs, options);
+export const ui_copy_account_persona_target_entity_a82adc96 = (inputs, options) => resolve("ui_copy_account_persona_target_entity_a82adc96", inputs, options);
+export const ui_copy_account_statement_6b810b21 = (inputs, options) => resolve("ui_copy_account_statement_6b810b21", inputs, options);
+export const ui_copy_action_b6f7953e = (inputs, options) => resolve("ui_copy_action_b6f7953e", inputs, options);
+export const ui_copy_actions_c48127a5 = (inputs, options) => resolve("ui_copy_actions_c48127a5", inputs, options);
+export const ui_copy_activate_account_89c1b85d = (inputs, options) => resolve("ui_copy_activate_account_89c1b85d", inputs, options);
+export const ui_copy_activate_branch_for_academic_operations_b394f284 = (inputs, options) => resolve("ui_copy_activate_branch_for_academic_operations_b394f284", inputs, options);
+export const ui_copy_activate_c2b12d71 = (inputs, options) => resolve("ui_copy_activate_c2b12d71", inputs, options);
+export const ui_copy_activate_period_03ace2fa = (inputs, options) => resolve("ui_copy_activate_period_03ace2fa", inputs, options);
+export const ui_copy_active_60ced915 = (inputs, options) => resolve("ui_copy_active_60ced915", inputs, options);
+export const ui_copy_active_858559ba = (inputs, options) => resolve("ui_copy_active_858559ba", inputs, options);
+export const ui_copy_active_branches_b8974004 = (inputs, options) => resolve("ui_copy_active_branches_b8974004", inputs, options);
+export const ui_copy_active_database_target_storage_details_e83fa545 = (inputs, options) => resolve("ui_copy_active_database_target_storage_details_e83fa545", inputs, options);
+export const ui_copy_active_only_327db595 = (inputs, options) => resolve("ui_copy_active_only_327db595", inputs, options);
+export const ui_copy_active_perms_750b7318 = (inputs, options) => resolve("ui_copy_active_perms_750b7318", inputs, options);
+export const ui_copy_add_branch_bbb91ff4 = (inputs, options) => resolve("ui_copy_add_branch_bbb91ff4", inputs, options);
+export const ui_copy_add_document_requirement_d6a40d4d = (inputs, options) => resolve("ui_copy_add_document_requirement_d6a40d4d", inputs, options);
+export const ui_copy_add_first_branch_eb4f1ecb = (inputs, options) => resolve("ui_copy_add_first_branch_eb4f1ecb", inputs, options);
+export const ui_copy_add_role_00aeff97 = (inputs, options) => resolve("ui_copy_add_role_00aeff97", inputs, options);
+export const ui_copy_add_role_f3782222 = (inputs, options) => resolve("ui_copy_add_role_f3782222", inputs, options);
+export const ui_copy_add_room_95e7067e = (inputs, options) => resolve("ui_copy_add_room_95e7067e", inputs, options);
+export const ui_copy_add_sub_unit_9976bb53 = (inputs, options) => resolve("ui_copy_add_sub_unit_9976bb53", inputs, options);
+export const ui_copy_add_your_first_campus_to_organize_students_d05e68eb = (inputs, options) => resolve("ui_copy_add_your_first_campus_to_organize_students_d05e68eb", inputs, options);
+export const ui_copy_admission_enrollment_governance_rules_71d20dd7 = (inputs, options) => resolve("ui_copy_admission_enrollment_governance_rules_71d20dd7", inputs, options);
+export const ui_copy_admission_numbering_eca11847 = (inputs, options) => resolve("ui_copy_admission_numbering_eca11847", inputs, options);
+export const ui_copy_admissions_6dbbec27 = (inputs, options) => resolve("ui_copy_admissions_6dbbec27", inputs, options);
+export const ui_copy_all_classes_c890049c = (inputs, options) => resolve("ui_copy_all_classes_c890049c", inputs, options);
+export const ui_copy_all_classes_grade_levels_cd709249 = (inputs, options) => resolve("ui_copy_all_classes_grade_levels_cd709249", inputs, options);
+export const ui_copy_all_classes_grades_b92c9849 = (inputs, options) => resolve("ui_copy_all_classes_grades_b92c9849", inputs, options);
+export const ui_copy_all_connections_and_data_are_strictly_isol_e420944a = (inputs, options) => resolve("ui_copy_all_connections_and_data_are_strictly_isol_e420944a", inputs, options);
+export const ui_copy_all_domains_bf738d98 = (inputs, options) => resolve("ui_copy_all_domains_bf738d98", inputs, options);
+export const ui_copy_all_isolations_7849dd7e = (inputs, options) => resolve("ui_copy_all_isolations_7849dd7e", inputs, options);
+export const ui_copy_all_levels_aa3ff22a = (inputs, options) => resolve("ui_copy_all_levels_aa3ff22a", inputs, options);
+export const ui_copy_all_migrations_are_applied_and_active_3057c243 = (inputs, options) => resolve("ui_copy_all_migrations_are_applied_and_active_3057c243", inputs, options);
+export const ui_copy_all_new_students_b14cd3e5 = (inputs, options) => resolve("ui_copy_all_new_students_b14cd3e5", inputs, options);
+export const ui_copy_all_pending_a89e9229 = (inputs, options) => resolve("ui_copy_all_pending_a89e9229", inputs, options);
+export const ui_copy_all_statuses_384fd23c = (inputs, options) => resolve("ui_copy_all_statuses_384fd23c", inputs, options);
+export const ui_copy_all_students_be94120b = (inputs, options) => resolve("ui_copy_all_students_be94120b", inputs, options);
+export const ui_copy_all_types_f376a2ae = (inputs, options) => resolve("ui_copy_all_types_f376a2ae", inputs, options);
+export const ui_copy_allow_duplicate_9bdc69d7 = (inputs, options) => resolve("ui_copy_allow_duplicate_9bdc69d7", inputs, options);
+export const ui_copy_allow_independent_enrollment_no_guardian_7ce5a41b = (inputs, options) => resolve("ui_copy_allow_independent_enrollment_no_guardian_7ce5a41b", inputs, options);
+export const ui_copy_allow_late_enrollment_06114ddb = (inputs, options) => resolve("ui_copy_allow_late_enrollment_06114ddb", inputs, options);
+export const ui_copy_any_allergies_chronic_conditions_or_specia_f9351b55 = (inputs, options) => resolve("ui_copy_any_allergies_chronic_conditions_or_specia_f9351b55", inputs, options);
+export const ui_copy_api_docs_d987cdbd = (inputs, options) => resolve("ui_copy_api_docs_d987cdbd", inputs, options);
+export const ui_copy_applicability_condition_edba6012 = (inputs, options) => resolve("ui_copy_applicability_condition_edba6012", inputs, options);
+export const ui_copy_applied_migrations_b57f13d8 = (inputs, options) => resolve("ui_copy_applied_migrations_b57f13d8", inputs, options);
+export const ui_copy_applied_migrations_c2079a5a = (inputs, options) => resolve("ui_copy_applied_migrations_c2079a5a", inputs, options);
+export const ui_copy_apply_all_database_schema_migrations_0845832a = (inputs, options) => resolve("ui_copy_apply_all_database_schema_migrations_0845832a", inputs, options);
+export const ui_copy_apply_discount_from_approved_templates_or__043a0d02 = (inputs, options) => resolve("ui_copy_apply_discount_from_approved_templates_or__043a0d02", inputs, options);
+export const ui_copy_apply_migrations_now_5f07d44c = (inputs, options) => resolve("ui_copy_apply_migrations_now_5f07d44c", inputs, options);
+export const ui_copy_approval_notes_or_decision_reason_optional_a41d972b = (inputs, options) => resolve("ui_copy_approval_notes_or_decision_reason_optional_a41d972b", inputs, options);
+export const ui_copy_approve_7da54ae0 = (inputs, options) => resolve("ui_copy_approve_7da54ae0", inputs, options);
+export const ui_copy_approved_39578cc4 = (inputs, options) => resolve("ui_copy_approved_39578cc4", inputs, options);
+export const ui_copy_approved_base_tuition_schedule_106c2f8b = (inputs, options) => resolve("ui_copy_approved_base_tuition_schedule_106c2f8b", inputs, options);
+export const ui_copy_assign_groups_6067d0c9 = (inputs, options) => resolve("ui_copy_assign_groups_6067d0c9", inputs, options);
+export const ui_copy_assign_user_groups_to_grant_domain_permiss_a3400c8b = (inputs, options) => resolve("ui_copy_assign_user_groups_to_grant_domain_permiss_a3400c8b", inputs, options);
+export const ui_copy_assigned_classes_346a061f = (inputs, options) => resolve("ui_copy_assigned_classes_346a061f", inputs, options);
+export const ui_copy_attach_document_c27d0129 = (inputs, options) => resolve("ui_copy_attach_document_c27d0129", inputs, options);
+export const ui_copy_attached_02e9df63 = (inputs, options) => resolve("ui_copy_attached_02e9df63", inputs, options);
+export const ui_copy_audit_log_97a36552 = (inputs, options) => resolve("ui_copy_audit_log_97a36552", inputs, options);
+export const ui_copy_audit_logs_security_trail_64efdffc = (inputs, options) => resolve("ui_copy_audit_logs_security_trail_64efdffc", inputs, options);
+export const ui_copy_authorized_pickup_5063002f = (inputs, options) => resolve("ui_copy_authorized_pickup_5063002f", inputs, options);
+export const ui_copy_auto_assign_tuition_fee_template_on_enroll_5ed6c3b1 = (inputs, options) => resolve("ui_copy_auto_assign_tuition_fee_template_on_enroll_5ed6c3b1", inputs, options);
+export const ui_copy_auto_generate_password_b761f0fd = (inputs, options) => resolve("ui_copy_auto_generate_password_b761f0fd", inputs, options);
+export const ui_copy_automatic_operations_on_creation_e325bdb6 = (inputs, options) => resolve("ui_copy_automatic_operations_on_creation_e325bdb6", inputs, options);
+export const ui_copy_auxiliary_service_9cec34df = (inputs, options) => resolve("ui_copy_auxiliary_service_9cec34df", inputs, options);
+export const ui_copy_available_eebdcd8c = (inputs, options) => resolve("ui_copy_available_eebdcd8c", inputs, options);
+export const ui_copy_available_seats_1a55ae77 = (inputs, options) => resolve("ui_copy_available_seats_1a55ae77", inputs, options);
+export const ui_copy_back_to_branches_e9cb6af9 = (inputs, options) => resolve("ui_copy_back_to_branches_e9cb6af9", inputs, options);
+export const ui_copy_back_to_groups_f1d6a091 = (inputs, options) => resolve("ui_copy_back_to_groups_f1d6a091", inputs, options);
+export const ui_copy_backup_destination_path_f84c9ca4 = (inputs, options) => resolve("ui_copy_backup_destination_path_f84c9ca4", inputs, options);
+export const ui_copy_backup_execution_retention_policies_6d81af81 = (inputs, options) => resolve("ui_copy_backup_execution_retention_policies_6d81af81", inputs, options);
+export const ui_copy_backup_file_db_8e8097bf = (inputs, options) => resolve("ui_copy_backup_file_db_8e8097bf", inputs, options);
+export const ui_copy_backup_now_6ec7f13d = (inputs, options) => resolve("ui_copy_backup_now_6ec7f13d", inputs, options);
+export const ui_copy_backup_validated_successfully_9d213b23 = (inputs, options) => resolve("ui_copy_backup_validated_successfully_9d213b23", inputs, options);
+export const ui_copy_bank_name_7c740997 = (inputs, options) => resolve("ui_copy_bank_name_7c740997", inputs, options);
+export const ui_copy_basic_salary_0385806d = (inputs, options) => resolve("ui_copy_basic_salary_0385806d", inputs, options);
+export const ui_copy_behavioral_standing_968ef046 = (inputs, options) => resolve("ui_copy_behavioral_standing_968ef046", inputs, options);
+export const ui_copy_block_final_enrollment_08364e7c = (inputs, options) => resolve("ui_copy_block_final_enrollment_08364e7c", inputs, options);
+export const ui_copy_blocks_1362af09 = (inputs, options) => resolve("ui_copy_blocks_1362af09", inputs, options);
+export const ui_copy_blocks_d807c44d = (inputs, options) => resolve("ui_copy_blocks_d807c44d", inputs, options);
+export const ui_copy_blocks_enrollment_9386b834 = (inputs, options) => resolve("ui_copy_blocks_enrollment_9386b834", inputs, options);
+export const ui_copy_branch_code_4ed70f95 = (inputs, options) => resolve("ui_copy_branch_code_4ed70f95", inputs, options);
+export const ui_copy_branch_created_successfully_7eab8b34 = (inputs, options) => resolve("ui_copy_branch_created_successfully_7eab8b34", inputs, options);
+export const ui_copy_branch_deleted_successfully_09d39e40 = (inputs, options) => resolve("ui_copy_branch_deleted_successfully_09d39e40", inputs, options);
+export const ui_copy_branch_details_187be91b = (inputs, options) => resolve("ui_copy_branch_details_187be91b", inputs, options);
+export const ui_copy_branch_details_refreshed_28c083b4 = (inputs, options) => resolve("ui_copy_branch_details_refreshed_28c083b4", inputs, options);
+export const ui_copy_branch_governance_policies_c0f3831a = (inputs, options) => resolve("ui_copy_branch_governance_policies_c0f3831a", inputs, options);
+export const ui_copy_branch_manager_5e90b291 = (inputs, options) => resolve("ui_copy_branch_manager_5e90b291", inputs, options);
+export const ui_copy_branch_manager_f6ad9d5a = (inputs, options) => resolve("ui_copy_branch_manager_f6ad9d5a", inputs, options);
+export const ui_copy_branch_name_954ef523 = (inputs, options) => resolve("ui_copy_branch_name_954ef523", inputs, options);
+export const ui_copy_branch_name_arabic_008219c2 = (inputs, options) => resolve("ui_copy_branch_name_arabic_008219c2", inputs, options);
+export const ui_copy_branch_name_english_533d70f3 = (inputs, options) => resolve("ui_copy_branch_name_english_533d70f3", inputs, options);
+export const ui_copy_branch_name_is_required_6a82e12f = (inputs, options) => resolve("ui_copy_branch_name_is_required_6a82e12f", inputs, options);
+export const ui_copy_branch_not_found_fc4fef56 = (inputs, options) => resolve("ui_copy_branch_not_found_fc4fef56", inputs, options);
+export const ui_copy_branch_updated_successfully_b1250bdb = (inputs, options) => resolve("ui_copy_branch_updated_successfully_b1250bdb", inputs, options);
+export const ui_copy_branches_directory_cf4c7981 = (inputs, options) => resolve("ui_copy_branches_directory_cf4c7981", inputs, options);
+export const ui_copy_branches_refreshed_50ee51e2 = (inputs, options) => resolve("ui_copy_branches_refreshed_50ee51e2", inputs, options);
+export const ui_copy_browse_f7b87051 = (inputs, options) => resolve("ui_copy_browse_f7b87051", inputs, options);
+export const ui_copy_browse_file_6c69bea3 = (inputs, options) => resolve("ui_copy_browse_file_6c69bea3", inputs, options);
+export const ui_copy_building_d3ad3660 = (inputs, options) => resolve("ui_copy_building_d3ad3660", inputs, options);
+export const ui_copy_capacity_6432d6d2 = (inputs, options) => resolve("ui_copy_capacity_6432d6d2", inputs, options);
+export const ui_copy_capacity_980fee3d = (inputs, options) => resolve("ui_copy_capacity_980fee3d", inputs, options);
+export const ui_copy_capacity_ebf7f7c9 = (inputs, options) => resolve("ui_copy_capacity_ebf7f7c9", inputs, options);
+export const ui_copy_cash_ec480ad1 = (inputs, options) => resolve("ui_copy_cash_ec480ad1", inputs, options);
+export const ui_copy_check_integrity_bbcabc81 = (inputs, options) => resolve("ui_copy_check_integrity_bbcabc81", inputs, options);
+export const ui_copy_checkpoints_wal_and_reclaims_fragmented_st_31ef8a0a = (inputs, options) => resolve("ui_copy_checkpoints_wal_and_reclaims_fragmented_st_31ef8a0a", inputs, options);
+export const ui_copy_cheque_4f37d4c3 = (inputs, options) => resolve("ui_copy_cheque_4f37d4c3", inputs, options);
+export const ui_copy_choose_location_a03e8da9 = (inputs, options) => resolve("ui_copy_choose_location_a03e8da9", inputs, options);
+export const ui_copy_choose_the_format_to_export_your_report_112df733 = (inputs, options) => resolve("ui_copy_choose_the_format_to_export_your_report_112df733", inputs, options);
+export const ui_copy_city_address_b50863f7 = (inputs, options) => resolve("ui_copy_city_address_b50863f7", inputs, options);
+export const ui_copy_class_curriculum_8b6731cd = (inputs, options) => resolve("ui_copy_class_curriculum_8b6731cd", inputs, options);
+export const ui_copy_class_grade_fe0bb7cd = (inputs, options) => resolve("ui_copy_class_grade_fe0bb7cd", inputs, options);
+export const ui_copy_class_name_d6838016 = (inputs, options) => resolve("ui_copy_class_name_d6838016", inputs, options);
+export const ui_copy_class_requirements_studio_f2d57d31 = (inputs, options) => resolve("ui_copy_class_requirements_studio_f2d57d31", inputs, options);
+export const ui_copy_class_roster_students_7c634c5e = (inputs, options) => resolve("ui_copy_class_roster_students_7c634c5e", inputs, options);
+export const ui_copy_classes_2d1babad = (inputs, options) => resolve("ui_copy_classes_2d1babad", inputs, options);
+export const ui_copy_classroom_records_grading_8d9c9224 = (inputs, options) => resolve("ui_copy_classroom_records_grading_8d9c9224", inputs, options);
+export const ui_copy_clear_9bb7e538 = (inputs, options) => resolve("ui_copy_clear_9bb7e538", inputs, options);
+export const ui_copy_clear_all_47145b72 = (inputs, options) => resolve("ui_copy_clear_all_47145b72", inputs, options);
+export const ui_copy_code_3119a46b = (inputs, options) => resolve("ui_copy_code_3119a46b", inputs, options);
+export const ui_copy_compact_db_b5dcdd6c = (inputs, options) => resolve("ui_copy_compact_db_b5dcdd6c", inputs, options);
+export const ui_copy_compact_db_c94fa31d = (inputs, options) => resolve("ui_copy_compact_db_c94fa31d", inputs, options);
+export const ui_copy_compact_optimize_63f0fa7f = (inputs, options) => resolve("ui_copy_compact_optimize_63f0fa7f", inputs, options);
+export const ui_copy_comprehensive_b_tree_check_for_corruption__9f64a6c1 = (inputs, options) => resolve("ui_copy_comprehensive_b_tree_check_for_corruption__9f64a6c1", inputs, options);
+export const ui_copy_condition_401a3f12 = (inputs, options) => resolve("ui_copy_condition_401a3f12", inputs, options);
+export const ui_copy_configuration_9ecff7d2 = (inputs, options) => resolve("ui_copy_configuration_9ecff7d2", inputs, options);
+export const ui_copy_configure_document_prerequisites_mandatory_c9264d58 = (inputs, options) => resolve("ui_copy_configure_document_prerequisites_mandatory_c9264d58", inputs, options);
+export const ui_copy_confirm_0100f51c = (inputs, options) => resolve("ui_copy_confirm_0100f51c", inputs, options);
+export const ui_copy_confirm_change_6cd511d4 = (inputs, options) => resolve("ui_copy_confirm_change_6cd511d4", inputs, options);
+export const ui_copy_confirm_execute_restore_8d40c357 = (inputs, options) => resolve("ui_copy_confirm_execute_restore_8d40c357", inputs, options);
+export const ui_copy_confirm_status_change_7af3a189 = (inputs, options) => resolve("ui_copy_confirm_status_change_7af3a189", inputs, options);
+export const ui_copy_connection_engine_configuration_c7d4c473 = (inputs, options) => resolve("ui_copy_connection_engine_configuration_c7d4c473", inputs, options);
+export const ui_copy_connection_settings_saved_successfully_bb97a224 = (inputs, options) => resolve("ui_copy_connection_settings_saved_successfully_bb97a224", inputs, options);
+export const ui_copy_connects_to_a_central_orbis_api_server_for_ed966b7f = (inputs, options) => resolve("ui_copy_connects_to_a_central_orbis_api_server_for_ed966b7f", inputs, options);
+export const ui_copy_contact_support_834f3ed7 = (inputs, options) => resolve("ui_copy_contact_support_834f3ed7", inputs, options);
+export const ui_copy_coverage_33d59781 = (inputs, options) => resolve("ui_copy_coverage_33d59781", inputs, options);
+export const ui_copy_create_groups_to_organize_staff_4874538a = (inputs, options) => resolve("ui_copy_create_groups_to_organize_staff_4874538a", inputs, options);
+export const ui_copy_create_initialize_e16f9b0e = (inputs, options) => resolve("ui_copy_create_initialize_e16f9b0e", inputs, options);
+export const ui_copy_create_instant_backup_ab00a324 = (inputs, options) => resolve("ui_copy_create_instant_backup_ab00a324", inputs, options);
+export const ui_copy_create_requirement_d83dc34e = (inputs, options) => resolve("ui_copy_create_requirement_d83dc34e", inputs, options);
+export const ui_copy_created_at_01f6ea5f = (inputs, options) => resolve("ui_copy_created_at_01f6ea5f", inputs, options);
+export const ui_copy_creating_initializing_cbf4c4bf = (inputs, options) => resolve("ui_copy_creating_initializing_cbf4c4bf", inputs, options);
+export const ui_copy_creating_verifying_backup_47acb457 = (inputs, options) => resolve("ui_copy_creating_verifying_backup_47acb457", inputs, options);
+export const ui_copy_current_7b958d7b = (inputs, options) => resolve("ui_copy_current_7b958d7b", inputs, options);
+export const ui_copy_curriculum_subjects_70041ea1 = (inputs, options) => resolve("ui_copy_curriculum_subjects_70041ea1", inputs, options);
+export const ui_copy_custom_absolute_file_path_optional_0c3adc12 = (inputs, options) => resolve("ui_copy_custom_absolute_file_path_optional_0c3adc12", inputs, options);
+export const ui_copy_custom_password_c4ade6bf = (inputs, options) => resolve("ui_copy_custom_password_c4ade6bf", inputs, options);
+export const ui_copy_daily_attendance_cc39a674 = (inputs, options) => resolve("ui_copy_daily_attendance_cc39a674", inputs, options);
+export const ui_copy_data_isolation_4d35efbe = (inputs, options) => resolve("ui_copy_data_isolation_4d35efbe", inputs, options);
+export const ui_copy_data_isolation_scope_a497a98b = (inputs, options) => resolve("ui_copy_data_isolation_scope_a497a98b", inputs, options);
+export const ui_copy_database_created_and_initialized_successfu_6e09e55d = (inputs, options) => resolve("ui_copy_database_created_and_initialized_successfu_6e09e55d", inputs, options);
+export const ui_copy_database_filename_is_required_f6924780 = (inputs, options) => resolve("ui_copy_database_filename_is_required_f6924780", inputs, options);
+export const ui_copy_database_maintenance_migrations_compaction_07f28bbc = (inputs, options) => resolve("ui_copy_database_maintenance_migrations_compaction_07f28bbc", inputs, options);
+export const ui_copy_database_schema_is_completely_up_to_date_ba874d2a = (inputs, options) => resolve("ui_copy_database_schema_is_completely_up_to_date_ba874d2a", inputs, options);
+export const ui_copy_deactivate_account_084a7a7b = (inputs, options) => resolve("ui_copy_deactivate_account_084a7a7b", inputs, options);
+export const ui_copy_default_application_data_folder_cc5cf159 = (inputs, options) => resolve("ui_copy_default_application_data_folder_cc5cf159", inputs, options);
+export const ui_copy_default_class_capacity_limit_700d9cac = (inputs, options) => resolve("ui_copy_default_class_capacity_limit_700d9cac", inputs, options);
+export const ui_copy_delete_681d59c5 = (inputs, options) => resolve("ui_copy_delete_681d59c5", inputs, options);
+export const ui_copy_delete_branch_f22fe5e8 = (inputs, options) => resolve("ui_copy_delete_branch_f22fe5e8", inputs, options);
+export const ui_copy_delete_employee_ef02f4a9 = (inputs, options) => resolve("ui_copy_delete_employee_ef02f4a9", inputs, options);
+export const ui_copy_delete_employee_record_0b2d4552 = (inputs, options) => resolve("ui_copy_delete_employee_record_0b2d4552", inputs, options);
+export const ui_copy_delete_group_d873cd2b = (inputs, options) => resolve("ui_copy_delete_group_d873cd2b", inputs, options);
+export const ui_copy_delete_role_981a0e24 = (inputs, options) => resolve("ui_copy_delete_role_981a0e24", inputs, options);
+export const ui_copy_delete_room_b9cc731b = (inputs, options) => resolve("ui_copy_delete_room_b9cc731b", inputs, options);
+export const ui_copy_delete_user_group_2da27c25 = (inputs, options) => resolve("ui_copy_delete_user_group_2da27c25", inputs, options);
+export const ui_copy_delivery_channels_connected_gateways_31a74a07 = (inputs, options) => resolve("ui_copy_delivery_channels_connected_gateways_31a74a07", inputs, options);
+export const ui_copy_deselect_all_9afdefeb = (inputs, options) => resolve("ui_copy_deselect_all_9afdefeb", inputs, options);
+export const ui_copy_deselect_ccd71b49 = (inputs, options) => resolve("ui_copy_deselect_ccd71b49", inputs, options);
+export const ui_copy_details_c4833503 = (inputs, options) => resolve("ui_copy_details_c4833503", inputs, options);
+export const ui_copy_device_session_revoked_1690099f = (inputs, options) => resolve("ui_copy_device_session_revoked_1690099f", inputs, options);
+export const ui_copy_digits_2a437f20 = (inputs, options) => resolve("ui_copy_digits_2a437f20", inputs, options);
+export const ui_copy_disconnect_c584faa5 = (inputs, options) => resolve("ui_copy_disconnect_c584faa5", inputs, options);
+export const ui_copy_discount_policy_type_1b319712 = (inputs, options) => resolve("ui_copy_discount_policy_type_1b319712", inputs, options);
+export const ui_copy_discount_template_9e6c5879 = (inputs, options) => resolve("ui_copy_discount_template_9e6c5879", inputs, options);
+export const ui_copy_dismiss_f18c09a6 = (inputs, options) => resolve("ui_copy_dismiss_f18c09a6", inputs, options);
+export const ui_copy_division_57edc3a3 = (inputs, options) => resolve("ui_copy_division_57edc3a3", inputs, options);
+export const ui_copy_document_generated_and_downloaded_successf_456c90b7 = (inputs, options) => resolve("ui_copy_document_generated_and_downloaded_successf_456c90b7", inputs, options);
+export const ui_copy_document_name_is_required_933c340a = (inputs, options) => resolve("ui_copy_document_name_is_required_933c340a", inputs, options);
+export const ui_copy_document_requirement_created_successfully_07533818 = (inputs, options) => resolve("ui_copy_document_requirement_created_successfully_07533818", inputs, options);
+export const ui_copy_document_title_12e6b59a = (inputs, options) => resolve("ui_copy_document_title_12e6b59a", inputs, options);
+export const ui_copy_document_title_arabic_43c58298 = (inputs, options) => resolve("ui_copy_document_title_arabic_43c58298", inputs, options);
+export const ui_copy_document_title_english_80382f1d = (inputs, options) => resolve("ui_copy_document_title_english_80382f1d", inputs, options);
+export const ui_copy_documentation_9102cd83 = (inputs, options) => resolve("ui_copy_documentation_9102cd83", inputs, options);
+export const ui_copy_domain_permissions_faa86b6f = (inputs, options) => resolve("ui_copy_domain_permissions_faa86b6f", inputs, options);
+export const ui_copy_domains_3ba7f409 = (inputs, options) => resolve("ui_copy_domains_3ba7f409", inputs, options);
+export const ui_copy_duplicate_role_82f6bf4c = (inputs, options) => resolve("ui_copy_duplicate_role_82f6bf4c", inputs, options);
+export const ui_copy_e_g_al_rajhi_bank_5c1a77cc = (inputs, options) => resolve("ui_copy_e_g_al_rajhi_bank_5c1a77cc", inputs, options);
+export const ui_copy_e_g_certified_birth_certificate_22f4f391 = (inputs, options) => resolve("ui_copy_e_g_certified_birth_certificate_22f4f391", inputs, options);
+export const ui_copy_e_g_main_branch_riyadh_7bbe0d3f = (inputs, options) => resolve("ui_copy_e_g_main_branch_riyadh_7bbe0d3f", inputs, options);
+export const ui_copy_e_g_must_be_officially_certified_2cb2dcd7 = (inputs, options) => resolve("ui_copy_e_g_must_be_officially_certified_2cb2dcd7", inputs, options);
+export const ui_copy_edit_branch_8fab4955 = (inputs, options) => resolve("ui_copy_edit_branch_8fab4955", inputs, options);
+export const ui_copy_edit_branch_a1c270d0 = (inputs, options) => resolve("ui_copy_edit_branch_a1c270d0", inputs, options);
+export const ui_copy_edit_details_bb482293 = (inputs, options) => resolve("ui_copy_edit_details_bb482293", inputs, options);
+export const ui_copy_edit_permissions_bc90fdaf = (inputs, options) => resolve("ui_copy_edit_permissions_bc90fdaf", inputs, options);
+export const ui_copy_edit_role_c8f33d66 = (inputs, options) => resolve("ui_copy_edit_role_c8f33d66", inputs, options);
+export const ui_copy_educational_venues_f4dc5ba1 = (inputs, options) => resolve("ui_copy_educational_venues_f4dc5ba1", inputs, options);
+export const ui_copy_embedded_on_workstation_2e5f5f62 = (inputs, options) => resolve("ui_copy_embedded_on_workstation_2e5f5f62", inputs, options);
+export const ui_copy_emergency_contact_2ff8ef2f = (inputs, options) => resolve("ui_copy_emergency_contact_2ff8ef2f", inputs, options);
+export const ui_copy_employee_d0311cb2 = (inputs, options) => resolve("ui_copy_employee_d0311cb2", inputs, options);
+export const ui_copy_employee_da995e19 = (inputs, options) => resolve("ui_copy_employee_da995e19", inputs, options);
+export const ui_copy_employee_deleted_successfully_d6f925d3 = (inputs, options) => resolve("ui_copy_employee_deleted_successfully_d6f925d3", inputs, options);
+export const ui_copy_employee_f6c1c741 = (inputs, options) => resolve("ui_copy_employee_f6c1c741", inputs, options);
+export const ui_copy_employer_company_e5ea9ad3 = (inputs, options) => resolve("ui_copy_employer_company_e5ea9ad3", inputs, options);
+export const ui_copy_enable_registration_portal_dbaf8a8e = (inputs, options) => resolve("ui_copy_enable_registration_portal_dbaf8a8e", inputs, options);
+export const ui_copy_enable_sqlite_wal_concurrency_mode_9ba69977 = (inputs, options) => resolve("ui_copy_enable_sqlite_wal_concurrency_mode_9ba69977", inputs, options);
+export const ui_copy_enable_waitlist_on_capacity_189ed812 = (inputs, options) => resolve("ui_copy_enable_waitlist_on_capacity_189ed812", inputs, options);
+export const ui_copy_enabled_aceb3f59 = (inputs, options) => resolve("ui_copy_enabled_aceb3f59", inputs, options);
+export const ui_copy_enables_high_concurrency_for_simultaneous__51ac4597 = (inputs, options) => resolve("ui_copy_enables_high_concurrency_for_simultaneous__51ac4597", inputs, options);
+export const ui_copy_engine_mode_7a8fe27f = (inputs, options) => resolve("ui_copy_engine_mode_7a8fe27f", inputs, options);
+export const ui_copy_enrolled_0d835d63 = (inputs, options) => resolve("ui_copy_enrolled_0d835d63", inputs, options);
+export const ui_copy_enrollment_capacity_1496075d = (inputs, options) => resolve("ui_copy_enrollment_capacity_1496075d", inputs, options);
+export const ui_copy_enter_direct_discount_amount_ada748b6 = (inputs, options) => resolve("ui_copy_enter_direct_discount_amount_ada748b6", inputs, options);
+export const ui_copy_error_downloading_form_c76eff53 = (inputs, options) => resolve("ui_copy_error_downloading_form_c76eff53", inputs, options);
+export const ui_copy_execute_backup_now_5faedbbd = (inputs, options) => resolve("ui_copy_execute_backup_now_5faedbbd", inputs, options);
+export const ui_copy_expats_only_714a26ad = (inputs, options) => resolve("ui_copy_expats_only_714a26ad", inputs, options);
+export const ui_copy_failed_to_copy_to_clipboard_99a3869e = (inputs, options) => resolve("ui_copy_failed_to_copy_to_clipboard_99a3869e", inputs, options);
+export const ui_copy_failed_to_create_document_requirement_081fa272 = (inputs, options) => resolve("ui_copy_failed_to_create_document_requirement_081fa272", inputs, options);
+export const ui_copy_failed_to_delete_role_50ad627e = (inputs, options) => resolve("ui_copy_failed_to_delete_role_50ad627e", inputs, options);
+export const ui_copy_failed_to_generate_pdf_document_b7b11e81 = (inputs, options) => resolve("ui_copy_failed_to_generate_pdf_document_b7b11e81", inputs, options);
+export const ui_copy_failed_to_provision_user_account_a5de6e16 = (inputs, options) => resolve("ui_copy_failed_to_provision_user_account_a5de6e16", inputs, options);
+export const ui_copy_failed_to_revoke_device_fa2a67e6 = (inputs, options) => resolve("ui_copy_failed_to_revoke_device_fa2a67e6", inputs, options);
+export const ui_copy_failed_to_save_institutional_policy_settin_6ea63580 = (inputs, options) => resolve("ui_copy_failed_to_save_institutional_policy_settin_6ea63580", inputs, options);
+export const ui_copy_failed_to_save_role_c9f36e45 = (inputs, options) => resolve("ui_copy_failed_to_save_role_c9f36e45", inputs, options);
+export const ui_copy_failed_to_update_groups_0aac2876 = (inputs, options) => resolve("ui_copy_failed_to_update_groups_0aac2876", inputs, options);
+export const ui_copy_fee_items_5a58e60b = (inputs, options) => resolve("ui_copy_fee_items_5a58e60b", inputs, options);
+export const ui_copy_field_name_b04bb75b = (inputs, options) => resolve("ui_copy_field_name_b04bb75b", inputs, options);
+export const ui_copy_filter_class_grade_a161d4ac = (inputs, options) => resolve("ui_copy_filter_class_grade_a161d4ac", inputs, options);
+export const ui_copy_financial_operations_c98b7d37 = (inputs, options) => resolve("ui_copy_financial_operations_c98b7d37", inputs, options);
+export const ui_copy_folder_picker_failed = (inputs, options) => resolve("ui_copy_folder_picker_failed", inputs, options);
+export const ui_copy_foreign_expatriate_students_only_93492941 = (inputs, options) => resolve("ui_copy_foreign_expatriate_students_only_93492941", inputs, options);
+export const ui_copy_form_fields_matrix_960721da = (inputs, options) => resolve("ui_copy_form_fields_matrix_960721da", inputs, options);
+export const ui_copy_full_4_digit_year_2026_3a1eaa6a = (inputs, options) => resolve("ui_copy_full_4_digit_year_2026_3a1eaa6a", inputs, options);
+export const ui_copy_full_name_ar_9214cac5 = (inputs, options) => resolve("ui_copy_full_name_ar_9214cac5", inputs, options);
+export const ui_copy_full_name_arabic_4871e6bf = (inputs, options) => resolve("ui_copy_full_name_arabic_4871e6bf", inputs, options);
+export const ui_copy_full_name_en_84cacaf7 = (inputs, options) => resolve("ui_copy_full_name_en_84cacaf7", inputs, options);
+export const ui_copy_fully_compatible_a73d9d43 = (inputs, options) => resolve("ui_copy_fully_compatible_a73d9d43", inputs, options);
+export const ui_copy_give_feedback_bca18e8d = (inputs, options) => resolve("ui_copy_give_feedback_bca18e8d", inputs, options);
+export const ui_copy_good_standing_97d50066 = (inputs, options) => resolve("ui_copy_good_standing_97d50066", inputs, options);
+export const ui_copy_gosi_social_insurance_03abbd70 = (inputs, options) => resolve("ui_copy_gosi_social_insurance_03abbd70", inputs, options);
+export const ui_copy_governance_policies_49350c9f = (inputs, options) => resolve("ui_copy_governance_policies_49350c9f", inputs, options);
+export const ui_copy_governance_scope_2634f5c1 = (inputs, options) => resolve("ui_copy_governance_scope_2634f5c1", inputs, options);
+export const ui_copy_grade_level_75f9548e = (inputs, options) => resolve("ui_copy_grade_level_75f9548e", inputs, options);
+export const ui_copy_graduated_dc58b020 = (inputs, options) => resolve("ui_copy_graduated_dc58b020", inputs, options);
+export const ui_copy_granted_5ca6208a = (inputs, options) => resolve("ui_copy_granted_5ca6208a", inputs, options);
+export const ui_copy_granted_to_all_group_members_via_effective_6cabedbb = (inputs, options) => resolve("ui_copy_granted_to_all_group_members_via_effective_6cabedbb", inputs, options);
+export const ui_copy_group_members_558b5bd6 = (inputs, options) => resolve("ui_copy_group_members_558b5bd6", inputs, options);
+export const ui_copy_group_permissions_matrix_c204dd4c = (inputs, options) => resolve("ui_copy_group_permissions_matrix_c204dd4c", inputs, options);
+export const ui_copy_groups_selected_dded0212 = (inputs, options) => resolve("ui_copy_groups_selected_dded0212", inputs, options);
+export const ui_copy_hall_a_394d4980 = (inputs, options) => resolve("ui_copy_hall_a_394d4980", inputs, options);
+export const ui_copy_has_account_ffd704f7 = (inputs, options) => resolve("ui_copy_has_account_ffd704f7", inputs, options);
+export const ui_copy_healthy_ok_6c002014 = (inputs, options) => resolve("ui_copy_healthy_ok_6c002014", inputs, options);
+export const ui_copy_help_center_5494ae10 = (inputs, options) => resolve("ui_copy_help_center_5494ae10", inputs, options);
+export const ui_copy_hide_5290eebc = (inputs, options) => resolve("ui_copy_hide_5290eebc", inputs, options);
+export const ui_copy_honor_list_2fbe9f9c = (inputs, options) => resolve("ui_copy_honor_list_2fbe9f9c", inputs, options);
+export const ui_copy_housing_allowance_5244c34d = (inputs, options) => resolve("ui_copy_housing_allowance_5244c34d", inputs, options);
+export const ui_copy_iban_account_number_7ea55e25 = (inputs, options) => resolve("ui_copy_iban_account_number_7ea55e25", inputs, options);
+export const ui_copy_identifier_code_2a0602de = (inputs, options) => resolve("ui_copy_identifier_code_2a0602de", inputs, options);
+export const ui_copy_identity_account_details_b5154e18 = (inputs, options) => resolve("ui_copy_identity_account_details_b5154e18", inputs, options);
+export const ui_copy_immediate_integrity_check_connection_switc_bf803157 = (inputs, options) => resolve("ui_copy_immediate_integrity_check_connection_switc_bf803157", inputs, options);
+export const ui_copy_immutable_record_of_system_operations_and__1591c0b6 = (inputs, options) => resolve("ui_copy_immutable_record_of_system_operations_and__1591c0b6", inputs, options);
+export const ui_copy_inactive_only_acc30677 = (inputs, options) => resolve("ui_copy_inactive_only_acc30677", inputs, options);
+export const ui_copy_include_year_fa9e283c = (inputs, options) => resolve("ui_copy_include_year_fa9e283c", inputs, options);
+export const ui_copy_indexed_da85078a = (inputs, options) => resolve("ui_copy_indexed_da85078a", inputs, options);
+export const ui_copy_initialize_sqlite_database_and_run_schema__58f96b74 = (inputs, options) => resolve("ui_copy_initialize_sqlite_database_and_run_schema__58f96b74", inputs, options);
+export const ui_copy_inspecting_and_validating_backup_file_8f710a33 = (inputs, options) => resolve("ui_copy_inspecting_and_validating_backup_file_8f710a33", inputs, options);
+export const ui_copy_integrity_check_53c0a8af = (inputs, options) => resolve("ui_copy_integrity_check_53c0a8af", inputs, options);
+export const ui_copy_integrity_result_100_healthy_41f833b9 = (inputs, options) => resolve("ui_copy_integrity_result_100_healthy_41f833b9", inputs, options);
+export const ui_copy_integrity_verification_ba15d509 = (inputs, options) => resolve("ui_copy_integrity_verification_ba15d509", inputs, options);
+export const ui_copy_invalid_or_corrupted_backup_file_8aafa626 = (inputs, options) => resolve("ui_copy_invalid_or_corrupted_backup_file_8aafa626", inputs, options);
+export const ui_copy_ip_address_36eeef84 = (inputs, options) => resolve("ui_copy_ip_address_36eeef84", inputs, options);
+export const ui_copy_isolated_09d34bff = (inputs, options) => resolve("ui_copy_isolated_09d34bff", inputs, options);
+export const ui_copy_isolation_5fef6f7f = (inputs, options) => resolve("ui_copy_isolation_5fef6f7f", inputs, options);
+export const ui_copy_issues_detected_d91351f2 = (inputs, options) => resolve("ui_copy_issues_detected_d91351f2", inputs, options);
+export const ui_copy_joined_7a91794e = (inputs, options) => resolve("ui_copy_joined_7a91794e", inputs, options);
+export const ui_copy_key_813ba219 = (inputs, options) => resolve("ui_copy_key_813ba219", inputs, options);
+export const ui_copy_key_features_ce213b9d = (inputs, options) => resolve("ui_copy_key_features_ce213b9d", inputs, options);
+export const ui_copy_leave_blank_for_default_appdata_path_a40f6b20 = (inputs, options) => resolve("ui_copy_leave_blank_for_default_appdata_path_a40f6b20", inputs, options);
+export const ui_copy_leave_blank_for_default_backups_folder_aa0c2051 = (inputs, options) => resolve("ui_copy_leave_blank_for_default_backups_folder_aa0c2051", inputs, options);
+export const ui_copy_legal_4ddb3d47 = (inputs, options) => resolve("ui_copy_legal_4ddb3d47", inputs, options);
+export const ui_copy_linked_employee_profile_2de2ffb8 = (inputs, options) => resolve("ui_copy_linked_employee_profile_2de2ffb8", inputs, options);
+export const ui_copy_linked_student_profile_72144e3a = (inputs, options) => resolve("ui_copy_linked_student_profile_72144e3a", inputs, options);
+export const ui_copy_loading_branches_bf291b7e = (inputs, options) => resolve("ui_copy_loading_branches_bf291b7e", inputs, options);
+export const ui_copy_loading_group_e09b26dc = (inputs, options) => resolve("ui_copy_loading_group_e09b26dc", inputs, options);
+export const ui_copy_loading_groups_a0b56ad6 = (inputs, options) => resolve("ui_copy_loading_groups_a0b56ad6", inputs, options);
+export const ui_copy_loading_members_a59e1afa = (inputs, options) => resolve("ui_copy_loading_members_a59e1afa", inputs, options);
+export const ui_copy_loading_registered_guardians_16d08b44 = (inputs, options) => resolve("ui_copy_loading_registered_guardians_16d08b44", inputs, options);
+export const ui_copy_loading_user_groups_ff96ce28 = (inputs, options) => resolve("ui_copy_loading_user_groups_ff96ce28", inputs, options);
+export const ui_copy_loading_users_8a49770d = (inputs, options) => resolve("ui_copy_loading_users_8a49770d", inputs, options);
+export const ui_copy_local_embedded_36bd9bbd = (inputs, options) => resolve("ui_copy_local_embedded_36bd9bbd", inputs, options);
+export const ui_copy_local_sqlite_baee2e7a = (inputs, options) => resolve("ui_copy_local_sqlite_baee2e7a", inputs, options);
+export const ui_copy_location_contact_details_8fa7945d = (inputs, options) => resolve("ui_copy_location_contact_details_8fa7945d", inputs, options);
+export const ui_copy_lock_close_period_57387762 = (inputs, options) => resolve("ui_copy_lock_close_period_57387762", inputs, options);
+export const ui_copy_lock_period_54879736 = (inputs, options) => resolve("ui_copy_lock_period_54879736", inputs, options);
+export const ui_copy_log_details_a2799095 = (inputs, options) => resolve("ui_copy_log_details_a2799095", inputs, options);
+export const ui_copy_manage_groups_bb35a396 = (inputs, options) => resolve("ui_copy_manage_groups_bb35a396", inputs, options);
+export const ui_copy_manage_members_and_permissions_18487d56 = (inputs, options) => resolve("ui_copy_manage_members_and_permissions_18487d56", inputs, options);
+export const ui_copy_manage_user_groups_7fb38ffc = (inputs, options) => resolve("ui_copy_manage_user_groups_7fb38ffc", inputs, options);
+export const ui_copy_manager_a230935a = (inputs, options) => resolve("ui_copy_manager_a230935a", inputs, options);
+export const ui_copy_mandatory_087c635b = (inputs, options) => resolve("ui_copy_mandatory_087c635b", inputs, options);
+export const ui_copy_mandatory_5ceed842 = (inputs, options) => resolve("ui_copy_mandatory_5ceed842", inputs, options);
+export const ui_copy_mandatory_d1edb458 = (inputs, options) => resolve("ui_copy_mandatory_d1edb458", inputs, options);
+export const ui_copy_mandatory_requirement_9a00fd7c = (inputs, options) => resolve("ui_copy_mandatory_requirement_9a00fd7c", inputs, options);
+export const ui_copy_medical_notes_889f381c = (inputs, options) => resolve("ui_copy_medical_notes_889f381c", inputs, options);
+export const ui_copy_medical_notes_allergies_7ed23c0e = (inputs, options) => resolve("ui_copy_medical_notes_allergies_7ed23c0e", inputs, options);
+export const ui_copy_medical_special_needs_c30793bd = (inputs, options) => resolve("ui_copy_medical_special_needs_c30793bd", inputs, options);
+export const ui_copy_member_916bd8ec = (inputs, options) => resolve("ui_copy_member_916bd8ec", inputs, options);
+export const ui_copy_member_df6cf0b2 = (inputs, options) => resolve("ui_copy_member_df6cf0b2", inputs, options);
+export const ui_copy_member_removed_from_group_successfully_d752bc90 = (inputs, options) => resolve("ui_copy_member_removed_from_group_successfully_d752bc90", inputs, options);
+export const ui_copy_members_permissions_bd07beaa = (inputs, options) => resolve("ui_copy_members_permissions_bd07beaa", inputs, options);
+export const ui_copy_more_options_2179e961 = (inputs, options) => resolve("ui_copy_more_options_2179e961", inputs, options);
+export const ui_copy_multi_branch_7bd0b46a = (inputs, options) => resolve("ui_copy_multi_branch_7bd0b46a", inputs, options);
+export const ui_copy_my_requests_4a1dba46 = (inputs, options) => resolve("ui_copy_my_requests_4a1dba46", inputs, options);
+export const ui_copy_name_phone_14b9bb22 = (inputs, options) => resolve("ui_copy_name_phone_14b9bb22", inputs, options);
+export const ui_copy_national_id_c94d5a1a = (inputs, options) => resolve("ui_copy_national_id_c94d5a1a", inputs, options);
+export const ui_copy_national_id_passport_f63e7620 = (inputs, options) => resolve("ui_copy_national_id_passport_f63e7620", inputs, options);
+export const ui_copy_net_payable_23b86c48 = (inputs, options) => resolve("ui_copy_net_payable_23b86c48", inputs, options);
+export const ui_copy_new_admission_document_requirement_5f33626c = (inputs, options) => resolve("ui_copy_new_admission_document_requirement_5f33626c", inputs, options);
+export const ui_copy_no_admission_documents_are_configured_in_i_adc394af = (inputs, options) => resolve("ui_copy_no_admission_documents_are_configured_in_i_adc394af", inputs, options);
+export const ui_copy_no_approval_history_recorded_cd3090ac = (inputs, options) => resolve("ui_copy_no_approval_history_recorded_cd3090ac", inputs, options);
+export const ui_copy_no_attendance_recorded_for_this_student_ye_f2c2d408 = (inputs, options) => resolve("ui_copy_no_attendance_recorded_for_this_student_ye_f2c2d408", inputs, options);
+export const ui_copy_no_attendance_records_7b6831c5 = (inputs, options) => resolve("ui_copy_no_attendance_records_7b6831c5", inputs, options);
+export const ui_copy_no_audit_logs_found_6a299836 = (inputs, options) => resolve("ui_copy_no_audit_logs_found_6a299836", inputs, options);
+export const ui_copy_no_auxiliary_services_or_optional_fees_con_fbfc0561 = (inputs, options) => resolve("ui_copy_no_auxiliary_services_or_optional_fees_con_fbfc0561", inputs, options);
+export const ui_copy_no_block_8cdb8971 = (inputs, options) => resolve("ui_copy_no_block_8cdb8971", inputs, options);
+export const ui_copy_no_branches_30da1591 = (inputs, options) => resolve("ui_copy_no_branches_30da1591", inputs, options);
+export const ui_copy_no_branches_added_yet_abb40289 = (inputs, options) => resolve("ui_copy_no_branches_added_yet_abb40289", inputs, options);
+export const ui_copy_no_description_provided_081f8206 = (inputs, options) => resolve("ui_copy_no_description_provided_081f8206", inputs, options);
+export const ui_copy_no_document_file_attached_d12fa45c = (inputs, options) => resolve("ui_copy_no_document_file_attached_d12fa45c", inputs, options);
+export const ui_copy_no_document_requirements_configured_07292a9d = (inputs, options) => resolve("ui_copy_no_document_requirements_configured_07292a9d", inputs, options);
+export const ui_copy_no_employees_found_3814cebc = (inputs, options) => resolve("ui_copy_no_employees_found_3814cebc", inputs, options);
+export const ui_copy_no_employees_found_967f15bd = (inputs, options) => resolve("ui_copy_no_employees_found_967f15bd", inputs, options);
+export const ui_copy_no_form_fields_79d7bef7 = (inputs, options) => resolve("ui_copy_no_form_fields_79d7bef7", inputs, options);
+export const ui_copy_no_groups_currently_assigned_to_this_user_2a949232 = (inputs, options) => resolve("ui_copy_no_groups_currently_assigned_to_this_user_2a949232", inputs, options);
+export const ui_copy_no_groups_found_fd77c6df = (inputs, options) => resolve("ui_copy_no_groups_found_fd77c6df", inputs, options);
+export const ui_copy_no_mandatory_fee_templates_mapped_for_this_e7b59267 = (inputs, options) => resolve("ui_copy_no_mandatory_fee_templates_mapped_for_this_e7b59267", inputs, options);
+export const ui_copy_no_matching_branches_found_2924a375 = (inputs, options) => resolve("ui_copy_no_matching_branches_found_2924a375", inputs, options);
+export const ui_copy_no_matching_employees_found_942bb7ff = (inputs, options) => resolve("ui_copy_no_matching_employees_found_942bb7ff", inputs, options);
+export const ui_copy_no_matching_nationalities_found_65a71c81 = (inputs, options) => resolve("ui_copy_no_matching_nationalities_found_65a71c81", inputs, options);
+export const ui_copy_no_matching_permissions_found_44c3e5b1 = (inputs, options) => resolve("ui_copy_no_matching_permissions_found_44c3e5b1", inputs, options);
+export const ui_copy_no_matching_roles_found_f955bb5e = (inputs, options) => resolve("ui_copy_no_matching_roles_found_f955bb5e", inputs, options);
+export const ui_copy_no_matching_user_groups_found_399e3059 = (inputs, options) => resolve("ui_copy_no_matching_user_groups_found_399e3059", inputs, options);
+export const ui_copy_no_members_in_this_group_9ad47c68 = (inputs, options) => resolve("ui_copy_no_members_in_this_group_9ad47c68", inputs, options);
+export const ui_copy_no_operations_have_been_recorded_yet_a16f9eb7 = (inputs, options) => resolve("ui_copy_no_operations_have_been_recorded_yet_a16f9eb7", inputs, options);
+export const ui_copy_no_pending_approvals_eee02c96 = (inputs, options) => resolve("ui_copy_no_pending_approvals_eee02c96", inputs, options);
+export const ui_copy_no_registered_guardians_found_you_may_fill_0fe73d2f = (inputs, options) => resolve("ui_copy_no_registered_guardians_found_you_may_fill_0fe73d2f", inputs, options);
+export const ui_copy_no_staff_with_active_accounts_found_9fb1c918 = (inputs, options) => resolve("ui_copy_no_staff_with_active_accounts_found_9fb1c918", inputs, options);
+export const ui_copy_no_sub_units_found_1d26b1fd = (inputs, options) => resolve("ui_copy_no_sub_units_found_1d26b1fd", inputs, options);
+export const ui_copy_no_year_92c0ace0 = (inputs, options) => resolve("ui_copy_no_year_92c0ace0", inputs, options);
+export const ui_copy_not_linked_798eb72b = (inputs, options) => resolve("ui_copy_not_linked_798eb72b", inputs, options);
+export const ui_copy_occupancy_4b03a14e = (inputs, options) => resolve("ui_copy_occupancy_4b03a14e", inputs, options);
+export const ui_copy_office_2a64e5ec = (inputs, options) => resolve("ui_copy_office_2a64e5ec", inputs, options);
+export const ui_copy_office_915f1781 = (inputs, options) => resolve("ui_copy_office_915f1781", inputs, options);
+export const ui_copy_ok_217bf3e2 = (inputs, options) => resolve("ui_copy_ok_217bf3e2", inputs, options);
+export const ui_copy_orbis_databases_db_2636ac20 = (inputs, options) => resolve("ui_copy_orbis_databases_db_2636ac20", inputs, options);
+export const ui_copy_orbis_server_url_b7cff22f = (inputs, options) => resolve("ui_copy_orbis_server_url_b7cff22f", inputs, options);
+export const ui_copy_organizational_specifications_b47f1867 = (inputs, options) => resolve("ui_copy_organizational_specifications_b47f1867", inputs, options);
+export const ui_copy_other_allowances_865ee31f = (inputs, options) => resolve("ui_copy_other_allowances_865ee31f", inputs, options);
+export const ui_copy_other_deductions_8d08c919 = (inputs, options) => resolve("ui_copy_other_deductions_8d08c919", inputs, options);
+export const ui_copy_overview_31deac42 = (inputs, options) => resolve("ui_copy_overview_31deac42", inputs, options);
+export const ui_copy_passport_33cc7232 = (inputs, options) => resolve("ui_copy_passport_33cc7232", inputs, options);
+export const ui_copy_password_must_be_at_least_6_characters_921652ea = (inputs, options) => resolve("ui_copy_password_must_be_at_least_6_characters_921652ea", inputs, options);
+export const ui_copy_password_security_0d1cc84e = (inputs, options) => resolve("ui_copy_password_security_0d1cc84e", inputs, options);
+export const ui_copy_payment_method_f140647a = (inputs, options) => resolve("ui_copy_payment_method_f140647a", inputs, options);
+export const ui_copy_payroll_compensation_93b1d7a4 = (inputs, options) => resolve("ui_copy_payroll_compensation_93b1d7a4", inputs, options);
+export const ui_copy_pending_migrations_00e88713 = (inputs, options) => resolve("ui_copy_pending_migrations_00e88713", inputs, options);
+export const ui_copy_pending_migrations_51b08493 = (inputs, options) => resolve("ui_copy_pending_migrations_51b08493", inputs, options);
+export const ui_copy_per_branch_silos_a3ad4f5c = (inputs, options) => resolve("ui_copy_per_branch_silos_a3ad4f5c", inputs, options);
+export const ui_copy_period_activated_successfully_de714514 = (inputs, options) => resolve("ui_copy_period_activated_successfully_de714514", inputs, options);
+export const ui_copy_period_locked_successfully_c75e6ca2 = (inputs, options) => resolve("ui_copy_period_locked_successfully_c75e6ca2", inputs, options);
+export const ui_copy_perms_dd19d499 = (inputs, options) => resolve("ui_copy_perms_dd19d499", inputs, options);
+export const ui_copy_phone_ac913176 = (inputs, options) => resolve("ui_copy_phone_ac913176", inputs, options);
+export const ui_copy_phone_f2f307cb = (inputs, options) => resolve("ui_copy_phone_f2f307cb", inputs, options);
+export const ui_copy_phone_number_d163a03d = (inputs, options) => resolve("ui_copy_phone_number_d163a03d", inputs, options);
+export const ui_copy_please_enter_a_server_url_4a739f83 = (inputs, options) => resolve("ui_copy_please_enter_a_server_url_4a739f83", inputs, options);
+export const ui_copy_please_enter_a_valid_username_5bef8f34 = (inputs, options) => resolve("ui_copy_please_enter_a_valid_username_5bef8f34", inputs, options);
+export const ui_copy_please_enter_group_name_74edc117 = (inputs, options) => resolve("ui_copy_please_enter_group_name_74edc117", inputs, options);
+export const ui_copy_please_resolve_duplicate_warnings_before_p_d77b26cb = (inputs, options) => resolve("ui_copy_please_resolve_duplicate_warnings_before_p_d77b26cb", inputs, options);
+export const ui_copy_please_review_the_connection_settings_e94d1183 = (inputs, options) => resolve("ui_copy_please_review_the_connection_settings_e94d1183", inputs, options);
+export const ui_copy_please_select_a_backup_file_first_8b8a6c8d = (inputs, options) => resolve("ui_copy_please_select_a_backup_file_first_8b8a6c8d", inputs, options);
+export const ui_copy_please_select_a_print_template_first_42eed155 = (inputs, options) => resolve("ui_copy_please_select_a_print_template_first_42eed155", inputs, options);
+export const ui_copy_please_select_a_user_role_e59e6c02 = (inputs, options) => resolve("ui_copy_please_select_a_user_role_e59e6c02", inputs, options);
+export const ui_copy_policy_overrides_9ec38c4a = (inputs, options) => resolve("ui_copy_policy_overrides_9ec38c4a", inputs, options);
+export const ui_copy_prefix_9af3f0d2 = (inputs, options) => resolve("ui_copy_prefix_9af3f0d2", inputs, options);
+export const ui_copy_prevents_final_enrollment_confirmation_unt_f324bf22 = (inputs, options) => resolve("ui_copy_prevents_final_enrollment_confirmation_unt_f324bf22", inputs, options);
+export const ui_copy_preview_e0036935 = (inputs, options) => resolve("ui_copy_preview_e0036935", inputs, options);
+export const ui_copy_primary_13a3febb = (inputs, options) => resolve("ui_copy_primary_13a3febb", inputs, options);
+export const ui_copy_primary_role_b4890578 = (inputs, options) => resolve("ui_copy_primary_role_b4890578", inputs, options);
+export const ui_copy_print_enrollment_certificate_d360ef39 = (inputs, options) => resolve("ui_copy_print_enrollment_certificate_d360ef39", inputs, options);
+export const ui_copy_print_form_ce69ef6c = (inputs, options) => resolve("ui_copy_print_form_ce69ef6c", inputs, options);
+export const ui_copy_probation_fe016d19 = (inputs, options) => resolve("ui_copy_probation_fe016d19", inputs, options);
+export const ui_copy_profile_saved_successfully_42b4e478 = (inputs, options) => resolve("ui_copy_profile_saved_successfully_42b4e478", inputs, options);
+export const ui_copy_provision_user_3502e985 = (inputs, options) => resolve("ui_copy_provision_user_3502e985", inputs, options);
+export const ui_copy_provision_user_7ee34dd9 = (inputs, options) => resolve("ui_copy_provision_user_7ee34dd9", inputs, options);
+export const ui_copy_provision_user_account_796336f2 = (inputs, options) => resolve("ui_copy_provision_user_account_796336f2", inputs, options);
+export const ui_copy_quick_operations_5a6750ff = (inputs, options) => resolve("ui_copy_quick_operations_5a6750ff", inputs, options);
+export const ui_copy_read_only_05cda70d = (inputs, options) => resolve("ui_copy_read_only_05cda70d", inputs, options);
+export const ui_copy_read_only_23a7a348 = (inputs, options) => resolve("ui_copy_read_only_23a7a348", inputs, options);
+export const ui_copy_readiness_953368e7 = (inputs, options) => resolve("ui_copy_readiness_953368e7", inputs, options);
+export const ui_copy_recommended_4917dbf2 = (inputs, options) => resolve("ui_copy_recommended_4917dbf2", inputs, options);
+export const ui_copy_record_payment_2d05fe8e = (inputs, options) => resolve("ui_copy_record_payment_2d05fe8e", inputs, options);
+export const ui_copy_refresh_9d82f148 = (inputs, options) => resolve("ui_copy_refresh_9d82f148", inputs, options);
+export const ui_copy_registered_campuses_d360c39e = (inputs, options) => resolve("ui_copy_registered_campuses_d360c39e", inputs, options);
+export const ui_copy_registered_venues_in_this_campus_cb721c61 = (inputs, options) => resolve("ui_copy_registered_venues_in_this_campus_cb721c61", inputs, options);
+export const ui_copy_related_support_bf36e16f = (inputs, options) => resolve("ui_copy_related_support_bf36e16f", inputs, options);
+export const ui_copy_remote_cloud_51770fc6 = (inputs, options) => resolve("ui_copy_remote_cloud_51770fc6", inputs, options);
+export const ui_copy_remote_server_efd114c0 = (inputs, options) => resolve("ui_copy_remote_server_efd114c0", inputs, options);
+export const ui_copy_remove_member_a32249bd = (inputs, options) => resolve("ui_copy_remove_member_a32249bd", inputs, options);
+export const ui_copy_replace_c8b8c811 = (inputs, options) => resolve("ui_copy_replace_c8b8c811", inputs, options);
+export const ui_copy_report_exported_successfully_566e1620 = (inputs, options) => resolve("ui_copy_report_exported_successfully_566e1620", inputs, options);
+export const ui_copy_request_approved_successfully_0d97b0bc = (inputs, options) => resolve("ui_copy_request_approved_successfully_0d97b0bc", inputs, options);
+export const ui_copy_request_rejected_789c8c19 = (inputs, options) => resolve("ui_copy_request_rejected_789c8c19", inputs, options);
+export const ui_copy_require_academic_registrar_admin_approval_b147c1b8 = (inputs, options) => resolve("ui_copy_require_academic_registrar_admin_approval_b147c1b8", inputs, options);
+export const ui_copy_required_1c464044 = (inputs, options) => resolve("ui_copy_required_1c464044", inputs, options);
+export const ui_copy_required_for_admission_completion_016fc0af = (inputs, options) => resolve("ui_copy_required_for_admission_completion_016fc0af", inputs, options);
+export const ui_copy_reset_default_a114b24e = (inputs, options) => resolve("ui_copy_reset_default_a114b24e", inputs, options);
+export const ui_copy_resolution_371c8da4 = (inputs, options) => resolve("ui_copy_resolution_371c8da4", inputs, options);
+export const ui_copy_resources_8bacd643 = (inputs, options) => resolve("ui_copy_resources_8bacd643", inputs, options);
+export const ui_copy_restoration_safety_notice_42d0e578 = (inputs, options) => resolve("ui_copy_restoration_safety_notice_42d0e578", inputs, options);
+export const ui_copy_restore_database_from_backup_9f021a21 = (inputs, options) => resolve("ui_copy_restore_database_from_backup_9f021a21", inputs, options);
+export const ui_copy_restoring_upgrading_30e27930 = (inputs, options) => resolve("ui_copy_restoring_upgrading_30e27930", inputs, options);
+export const ui_copy_revoke_device_session_359e4435 = (inputs, options) => resolve("ui_copy_revoke_device_session_359e4435", inputs, options);
+export const ui_copy_revoke_session_3a121f98 = (inputs, options) => resolve("ui_copy_revoke_session_3a121f98", inputs, options);
+export const ui_copy_role_code_ca56677e = (inputs, options) => resolve("ui_copy_role_code_ca56677e", inputs, options);
+export const ui_copy_role_created_successfully_e33128c9 = (inputs, options) => resolve("ui_copy_role_created_successfully_e33128c9", inputs, options);
+export const ui_copy_role_deleted_successfully_df286726 = (inputs, options) => resolve("ui_copy_role_deleted_successfully_df286726", inputs, options);
+export const ui_copy_role_id_efa8c46a = (inputs, options) => resolve("ui_copy_role_id_efa8c46a", inputs, options);
+export const ui_copy_role_id_is_required_98e11b83 = (inputs, options) => resolve("ui_copy_role_id_is_required_98e11b83", inputs, options);
+export const ui_copy_role_name_is_required_27157b93 = (inputs, options) => resolve("ui_copy_role_name_is_required_27157b93", inputs, options);
+export const ui_copy_role_updated_successfully_39fa3ad8 = (inputs, options) => resolve("ui_copy_role_updated_successfully_39fa3ad8", inputs, options);
+export const ui_copy_room_deleted_successfully_6298d43a = (inputs, options) => resolve("ui_copy_room_deleted_successfully_6298d43a", inputs, options);
+export const ui_copy_room_name_f2cc6a9e = (inputs, options) => resolve("ui_copy_room_name_f2cc6a9e", inputs, options);
+export const ui_copy_room_type_1a8fbda3 = (inputs, options) => resolve("ui_copy_room_type_1a8fbda3", inputs, options);
+export const ui_copy_rooms_halls_05e4b3ce = (inputs, options) => resolve("ui_copy_rooms_halls_05e4b3ce", inputs, options);
+export const ui_copy_save_apply_ff1d269f = (inputs, options) => resolve("ui_copy_save_apply_ff1d269f", inputs, options);
+export const ui_copy_save_connect_3d45edcd = (inputs, options) => resolve("ui_copy_save_connect_3d45edcd", inputs, options);
+export const ui_copy_save_direct_enroll_ed9ff0dc = (inputs, options) => resolve("ui_copy_save_direct_enroll_ed9ff0dc", inputs, options);
+export const ui_copy_save_failed_38ef99fb = (inputs, options) => resolve("ui_copy_save_failed_38ef99fb", inputs, options);
+export const ui_copy_save_failed_c4740d2a = (inputs, options) => resolve("ui_copy_save_failed_c4740d2a", inputs, options);
+export const ui_copy_save_groups_f4b6f340 = (inputs, options) => resolve("ui_copy_save_groups_f4b6f340", inputs, options);
+export const ui_copy_schema_version_4bf60d19 = (inputs, options) => resolve("ui_copy_schema_version_4bf60d19", inputs, options);
+export const ui_copy_search_branches_24f7a872 = (inputs, options) => resolve("ui_copy_search_branches_24f7a872", inputs, options);
+export const ui_copy_search_by_name_id_or_department_3f1dc5aa = (inputs, options) => resolve("ui_copy_search_by_name_id_or_department_3f1dc5aa", inputs, options);
+export const ui_copy_search_by_name_job_title_or_id_3ca669eb = (inputs, options) => resolve("ui_copy_search_by_name_job_title_or_id_3ca669eb", inputs, options);
+export const ui_copy_search_by_name_student_or_class_7958c831 = (inputs, options) => resolve("ui_copy_search_by_name_student_or_class_7958c831", inputs, options);
+export const ui_copy_search_groups_d05b5ef5 = (inputs, options) => resolve("ui_copy_search_groups_d05b5ef5", inputs, options);
+export const ui_copy_search_nationality_9c3a6b9d = (inputs, options) => resolve("ui_copy_search_nationality_9c3a6b9d", inputs, options);
+export const ui_copy_search_permissions_domains_a694396c = (inputs, options) => resolve("ui_copy_search_permissions_domains_a694396c", inputs, options);
+export const ui_copy_search_requests_a2e9521f = (inputs, options) => resolve("ui_copy_search_requests_a2e9521f", inputs, options);
+export const ui_copy_search_roles_9a3861a1 = (inputs, options) => resolve("ui_copy_search_roles_9a3861a1", inputs, options);
+export const ui_copy_search_staff_e19aa622 = (inputs, options) => resolve("ui_copy_search_staff_e19aa622", inputs, options);
+export const ui_copy_search_student_by_name_or_number_494f6958 = (inputs, options) => resolve("ui_copy_search_student_by_name_or_number_494f6958", inputs, options);
+export const ui_copy_search_user_groups_6409355a = (inputs, options) => resolve("ui_copy_search_user_groups_6409355a", inputs, options);
+export const ui_copy_secure_12_char_temp_password_shown_once_on_75af1dae = (inputs, options) => resolve("ui_copy_secure_12_char_temp_password_shown_once_on_75af1dae", inputs, options);
+export const ui_copy_select_all_99dda350 = (inputs, options) => resolve("ui_copy_select_all_99dda350", inputs, options);
+export const ui_copy_select_an_option_0c7b180c = (inputs, options) => resolve("ui_copy_select_an_option_0c7b180c", inputs, options);
+export const ui_copy_select_backup_file_db_f97eaf03 = (inputs, options) => resolve("ui_copy_select_backup_file_db_f97eaf03", inputs, options);
+export const ui_copy_select_branch_manager_from_employees_859e6d36 = (inputs, options) => resolve("ui_copy_select_branch_manager_from_employees_859e6d36", inputs, options);
+export const ui_copy_select_class_grade_2d561044 = (inputs, options) => resolve("ui_copy_select_class_grade_2d561044", inputs, options);
+export const ui_copy_select_employee_manager_a1c8062d = (inputs, options) => resolve("ui_copy_select_employee_manager_a1c8062d", inputs, options);
+export const ui_copy_select_guardian_to_link_account_700d1ac5 = (inputs, options) => resolve("ui_copy_select_guardian_to_link_account_700d1ac5", inputs, options);
+export const ui_copy_select_one_of_the_approved_discount_templa_44351fda = (inputs, options) => resolve("ui_copy_select_one_of_the_approved_discount_templa_44351fda", inputs, options);
+export const ui_copy_select_student_to_find_linked_guardians_0f20f702 = (inputs, options) => resolve("ui_copy_select_student_to_find_linked_guardians_0f20f702", inputs, options);
+export const ui_copy_select_template_2e406eb0 = (inputs, options) => resolve("ui_copy_select_template_2e406eb0", inputs, options);
+export const ui_copy_selected_class_f9c503a7 = (inputs, options) => resolve("ui_copy_selected_class_f9c503a7", inputs, options);
+export const ui_copy_selected_d24fa4a6 = (inputs, options) => resolve("ui_copy_selected_d24fa4a6", inputs, options);
+export const ui_copy_sequence_digits_8d44beda = (inputs, options) => resolve("ui_copy_sequence_digits_8d44beda", inputs, options);
+export const ui_copy_set_active_7c3b569e = (inputs, options) => resolve("ui_copy_set_active_7c3b569e", inputs, options);
+export const ui_copy_set_on_leave_4946e4f1 = (inputs, options) => resolve("ui_copy_set_on_leave_4946e4f1", inputs, options);
+export const ui_copy_settings_actions_fc61aaf9 = (inputs, options) => resolve("ui_copy_settings_actions_fc61aaf9", inputs, options);
+export const ui_copy_settings_contain_invalid_values_fae2c24c = (inputs, options) => resolve("ui_copy_settings_contain_invalid_values_fae2c24c", inputs, options);
+export const ui_copy_shared_9692d50d = (inputs, options) => resolve("ui_copy_shared_9692d50d", inputs, options);
+export const ui_copy_shared_cdf39825 = (inputs, options) => resolve("ui_copy_shared_cdf39825", inputs, options);
+export const ui_copy_shared_domain_398dfdba = (inputs, options) => resolve("ui_copy_shared_domain_398dfdba", inputs, options);
+export const ui_copy_short_2_digit_year_26_5f63ba6d = (inputs, options) => resolve("ui_copy_short_2_digit_year_26_5f63ba6d", inputs, options);
+export const ui_copy_sibling_priority_enrollment_b6d49ba5 = (inputs, options) => resolve("ui_copy_sibling_priority_enrollment_b6d49ba5", inputs, options);
+export const ui_copy_space_reclaimed_e53845f4 = (inputs, options) => resolve("ui_copy_space_reclaimed_e53845f4", inputs, options);
+export const ui_copy_special_accommodations_or_accessibility_as_701c987f = (inputs, options) => resolve("ui_copy_special_accommodations_or_accessibility_as_701c987f", inputs, options);
+export const ui_copy_special_needs_5315c628 = (inputs, options) => resolve("ui_copy_special_needs_5315c628", inputs, options);
+export const ui_copy_special_needs_accommodations_4763ae09 = (inputs, options) => resolve("ui_copy_special_needs_accommodations_4763ae09", inputs, options);
+export const ui_copy_special_needs_accommodations_95953f5b = (inputs, options) => resolve("ui_copy_special_needs_accommodations_95953f5b", inputs, options);
+export const ui_copy_specify_a_direct_custom_password_748d3be2 = (inputs, options) => resolve("ui_copy_specify_a_direct_custom_password_748d3be2", inputs, options);
+export const ui_copy_sqlite_database_db_08cc781c = (inputs, options) => resolve("ui_copy_sqlite_database_db_08cc781c", inputs, options);
+export const ui_copy_sqlite_wal_mode_e1e34536 = (inputs, options) => resolve("ui_copy_sqlite_wal_mode_e1e34536", inputs, options);
+export const ui_copy_staff_faculty_23997a15 = (inputs, options) => resolve("ui_copy_staff_faculty_23997a15", inputs, options);
+export const ui_copy_stages_and_divisions_50004a37 = (inputs, options) => resolve("ui_copy_stages_and_divisions_50004a37", inputs, options);
+export const ui_copy_stages_departments_and_programs_under_this_650b156b = (inputs, options) => resolve("ui_copy_stages_departments_and_programs_under_this_650b156b", inputs, options);
+export const ui_copy_storage_folder_optional_1f6159bb = (inputs, options) => resolve("ui_copy_storage_folder_optional_1f6159bb", inputs, options);
+export const ui_copy_storage_path_d44cf816 = (inputs, options) => resolve("ui_copy_storage_path_d44cf816", inputs, options);
+export const ui_copy_storage_size_8122fef2 = (inputs, options) => resolve("ui_copy_storage_size_8122fef2", inputs, options);
+export const ui_copy_strict_isolated_05b9e70c = (inputs, options) => resolve("ui_copy_strict_isolated_05b9e70c", inputs, options);
+export const ui_copy_strict_isolated_85a49f59 = (inputs, options) => resolve("ui_copy_strict_isolated_85a49f59", inputs, options);
+export const ui_copy_strict_unique_be0bf346 = (inputs, options) => resolve("ui_copy_strict_unique_be0bf346", inputs, options);
+export const ui_copy_strict_unique_national_id_enforcement_7efa5e55 = (inputs, options) => resolve("ui_copy_strict_unique_national_id_enforcement_7efa5e55", inputs, options);
+export const ui_copy_student_id_numbering_format_347fd4b4 = (inputs, options) => resolve("ui_copy_student_id_numbering_format_347fd4b4", inputs, options);
+export const ui_copy_student_profile_photo_de522661 = (inputs, options) => resolve("ui_copy_student_profile_photo_de522661", inputs, options);
+export const ui_copy_study_mode_enrollment_track_2468575d = (inputs, options) => resolve("ui_copy_study_mode_enrollment_track_2468575d", inputs, options);
+export const ui_copy_sub_units_368aef5f = (inputs, options) => resolve("ui_copy_sub_units_368aef5f", inputs, options);
+export const ui_copy_sub_units_93f58eca = (inputs, options) => resolve("ui_copy_sub_units_93f58eca", inputs, options);
+export const ui_copy_sub_units_eb5fa3d8 = (inputs, options) => resolve("ui_copy_sub_units_eb5fa3d8", inputs, options);
+export const ui_copy_submission_guidelines_optional_2fc61745 = (inputs, options) => resolve("ui_copy_submission_guidelines_optional_2fc61745", inputs, options);
+export const ui_copy_submit_for_approval_4cea7b71 = (inputs, options) => resolve("ui_copy_submit_for_approval_4cea7b71", inputs, options);
+export const ui_copy_suggest_5645a4c7 = (inputs, options) => resolve("ui_copy_suggest_5645a4c7", inputs, options);
+export const ui_copy_suspend_50430438 = (inputs, options) => resolve("ui_copy_suspend_50430438", inputs, options);
+export const ui_copy_system_9f6abbe1 = (inputs, options) => resolve("ui_copy_system_9f6abbe1", inputs, options);
+export const ui_copy_system_e3980179 = (inputs, options) => resolve("ui_copy_system_e3980179", inputs, options);
+export const ui_copy_system_role_ae5b071c = (inputs, options) => resolve("ui_copy_system_role_ae5b071c", inputs, options);
+export const ui_copy_system_roles_cannot_be_deleted_78a2db52 = (inputs, options) => resolve("ui_copy_system_roles_cannot_be_deleted_78a2db52", inputs, options);
+export const ui_copy_target_class_grade_level_057499df = (inputs, options) => resolve("ui_copy_target_class_grade_level_057499df", inputs, options);
+export const ui_copy_target_entity_5e64064a = (inputs, options) => resolve("ui_copy_target_entity_5e64064a", inputs, options);
+export const ui_copy_target_levels_71287d45 = (inputs, options) => resolve("ui_copy_target_levels_71287d45", inputs, options);
+export const ui_copy_template_saved_successfully_299be978 = (inputs, options) => resolve("ui_copy_template_saved_successfully_299be978", inputs, options);
+export const ui_copy_test_cd34d3e9 = (inputs, options) => resolve("ui_copy_test_cd34d3e9", inputs, options);
+export const ui_copy_timestamp_0a682aad = (inputs, options) => resolve("ui_copy_timestamp_0a682aad", inputs, options);
+export const ui_copy_toggle_active_af75a006 = (inputs, options) => resolve("ui_copy_toggle_active_af75a006", inputs, options);
+export const ui_copy_toggle_blocks_9f3655f1 = (inputs, options) => resolve("ui_copy_toggle_blocks_9f3655f1", inputs, options);
+export const ui_copy_toggle_mandatory_5b28c7c2 = (inputs, options) => resolve("ui_copy_toggle_mandatory_5b28c7c2", inputs, options);
+export const ui_copy_toggle_required_a6afbcac = (inputs, options) => resolve("ui_copy_toggle_required_a6afbcac", inputs, options);
+export const ui_copy_toggle_unique_aa5c4014 = (inputs, options) => resolve("ui_copy_toggle_unique_aa5c4014", inputs, options);
+export const ui_copy_total_branches_4da6c8fb = (inputs, options) => resolve("ui_copy_total_branches_4da6c8fb", inputs, options);
+export const ui_copy_total_capacity_31f26962 = (inputs, options) => resolve("ui_copy_total_capacity_31f26962", inputs, options);
+export const ui_copy_total_deductions_045a8067 = (inputs, options) => resolve("ui_copy_total_deductions_045a8067", inputs, options);
+export const ui_copy_total_gross_49972225 = (inputs, options) => resolve("ui_copy_total_gross_49972225", inputs, options);
+export const ui_copy_tour_the_new_navigation_a187027e = (inputs, options) => resolve("ui_copy_tour_the_new_navigation_a187027e", inputs, options);
+export const ui_copy_transfer_students_only_bf6acf94 = (inputs, options) => resolve("ui_copy_transfer_students_only_bf6acf94", inputs, options);
+export const ui_copy_transfers_452455ee = (inputs, options) => resolve("ui_copy_transfers_452455ee", inputs, options);
+export const ui_copy_transport_allowance_28c7b865 = (inputs, options) => resolve("ui_copy_transport_allowance_28c7b865", inputs, options);
+export const ui_copy_trusted_1c40faa5 = (inputs, options) => resolve("ui_copy_trusted_1c40faa5", inputs, options);
+export const ui_copy_try_adjusting_search_terms_or_filters_247cf49a = (inputs, options) => resolve("ui_copy_try_adjusting_search_terms_or_filters_247cf49a", inputs, options);
+export const ui_copy_try_adjusting_your_search_or_filters_2c9b3cb2 = (inputs, options) => resolve("ui_copy_try_adjusting_your_search_or_filters_2c9b3cb2", inputs, options);
+export const ui_copy_try_adjusting_your_search_query_or_filter_07bb19e0 = (inputs, options) => resolve("ui_copy_try_adjusting_your_search_query_or_filter_07bb19e0", inputs, options);
+export const ui_copy_try_adjusting_your_search_query_or_reset_a_49e3d03a = (inputs, options) => resolve("ui_copy_try_adjusting_your_search_query_or_reset_a_49e3d03a", inputs, options);
+export const ui_copy_type_0d257656 = (inputs, options) => resolve("ui_copy_type_0d257656", inputs, options);
+export const ui_copy_unable_to_connect_to_server_147a38a8 = (inputs, options) => resolve("ui_copy_unable_to_connect_to_server_147a38a8", inputs, options);
+export const ui_copy_unassigned_df62ef28 = (inputs, options) => resolve("ui_copy_unassigned_df62ef28", inputs, options);
+export const ui_copy_uncapped_capacity_169a4e4e = (inputs, options) => resolve("ui_copy_uncapped_capacity_169a4e4e", inputs, options);
+export const ui_copy_uncapped_eb8a96f3 = (inputs, options) => resolve("ui_copy_uncapped_eb8a96f3", inputs, options);
+export const ui_copy_under_review_46b36239 = (inputs, options) => resolve("ui_copy_under_review_46b36239", inputs, options);
+export const ui_copy_ungranted_c882c857 = (inputs, options) => resolve("ui_copy_ungranted_c882c857", inputs, options);
+export const ui_copy_unique_c4f61bab = (inputs, options) => resolve("ui_copy_unique_c4f61bab", inputs, options);
+export const ui_copy_up_to_date_ccf363f4 = (inputs, options) => resolve("ui_copy_up_to_date_ccf363f4", inputs, options);
+export const ui_copy_update_failed_19a589b0 = (inputs, options) => resolve("ui_copy_update_failed_19a589b0", inputs, options);
+export const ui_copy_updated_at_ba0d0a9f = (inputs, options) => resolve("ui_copy_updated_at_ba0d0a9f", inputs, options);
+export const ui_copy_uploading_da33f1fa = (inputs, options) => resolve("ui_copy_uploading_da33f1fa", inputs, options);
+export const ui_copy_user_account_1f9dba18 = (inputs, options) => resolve("ui_copy_user_account_1f9dba18", inputs, options);
+export const ui_copy_user_audit_logs_55f2f1f7 = (inputs, options) => resolve("ui_copy_user_audit_logs_55f2f1f7", inputs, options);
+export const ui_copy_user_groups_fa7b35be = (inputs, options) => resolve("ui_copy_user_groups_fa7b35be", inputs, options);
+export const ui_copy_user_groups_updated_successfully_93007746 = (inputs, options) => resolve("ui_copy_user_groups_updated_successfully_93007746", inputs, options);
+export const ui_copy_user_roles_saved_successfully_5c90a882 = (inputs, options) => resolve("ui_copy_user_roles_saved_successfully_5c90a882", inputs, options);
+export const ui_copy_username_handle_914729f0 = (inputs, options) => resolve("ui_copy_username_handle_914729f0", inputs, options);
+export const ui_copy_version_compatibility_c24b4981 = (inputs, options) => resolve("ui_copy_version_compatibility_c24b4981", inputs, options);
+export const ui_copy_warning_1_d56eb3db = (inputs, options) => resolve("ui_copy_warning_1_d56eb3db", inputs, options);
+export const ui_copy_warning_2_7d80f6e1 = (inputs, options) => resolve("ui_copy_warning_2_7d80f6e1", inputs, options);
+export const ui_copy_warning_restoration_will_overwrite_current_786916c2 = (inputs, options) => resolve("ui_copy_warning_restoration_will_overwrite_current_786916c2", inputs, options);
+export const ui_copy_weekly_schedule_e30b8a34 = (inputs, options) => resolve("ui_copy_weekly_schedule_e30b8a34", inputs, options);
+export const ui_copy_welcome_page_e980d673 = (inputs, options) => resolve("ui_copy_welcome_page_e980d673", inputs, options);
+export const ui_copy_work_phone_993d8321 = (inputs, options) => resolve("ui_copy_work_phone_993d8321", inputs, options);
+export const ui_copy_you_can_create_a_new_custom_role_2bcf83d1 = (inputs, options) => resolve("ui_copy_you_can_create_a_new_custom_role_2bcf83d1", inputs, options);
+export const ui_copy_you_have_not_submitted_any_approval_reques_005f0b0e = (inputs, options) => resolve("ui_copy_you_have_not_submitted_any_approval_reques_005f0b0e", inputs, options);
+export const ui_shell_book_founder = (inputs, options) => resolve("ui_shell_book_founder", inputs, options);
+export const ui_system_about_changelog = (inputs, options) => resolve("ui_system_about_changelog", inputs, options);
+export const ui_system_about_close = (inputs, options) => resolve("ui_system_about_close", inputs, options);
+export const ui_system_about_company_desc = (inputs, options) => resolve("ui_system_about_company_desc", inputs, options);
+export const ui_system_about_company_name = (inputs, options) => resolve("ui_system_about_company_name", inputs, options);
+export const ui_system_about_hq_location = (inputs, options) => resolve("ui_system_about_hq_location", inputs, options);
+export const ui_system_about_website = (inputs, options) => resolve("ui_system_about_website", inputs, options);
+export const ui_system_support_auto_attached_diagnostic_telemetry = (inputs, options) => resolve("ui_system_support_auto_attached_diagnostic_telemetry", inputs, options);
+export const ui_system_support_category = (inputs, options) => resolve("ui_system_support_category", inputs, options);
+export const ui_system_support_category_academics = (inputs, options) => resolve("ui_system_support_category_academics", inputs, options);
+export const ui_system_support_category_feature_request = (inputs, options) => resolve("ui_system_support_category_feature_request", inputs, options);
+export const ui_system_support_category_finance = (inputs, options) => resolve("ui_system_support_category_finance", inputs, options);
+export const ui_system_support_category_general = (inputs, options) => resolve("ui_system_support_category_general", inputs, options);
+export const ui_system_support_category_onboarding = (inputs, options) => resolve("ui_system_support_category_onboarding", inputs, options);
+export const ui_system_support_category_technical = (inputs, options) => resolve("ui_system_support_category_technical", inputs, options);
+export const ui_system_support_compose_failed = (inputs, options) => resolve("ui_system_support_compose_failed", inputs, options);
+export const ui_system_support_compose_instructions = (inputs, options) => resolve("ui_system_support_compose_instructions", inputs, options);
+export const ui_system_support_compose_ready = (inputs, options) => resolve("ui_system_support_compose_ready", inputs, options);
+export const ui_system_support_contact_email_optional = (inputs, options) => resolve("ui_system_support_contact_email_optional", inputs, options);
+export const ui_system_support_copied = (inputs, options) => resolve("ui_system_support_copied", inputs, options);
+export const ui_system_support_copy_full_report = (inputs, options) => resolve("ui_system_support_copy_full_report", inputs, options);
+export const ui_system_support_copy_report = (inputs, options) => resolve("ui_system_support_copy_report", inputs, options);
+export const ui_system_support_describe_the_steps_taken_and_what_you_expected_to_happen = (inputs, options) => resolve("ui_system_support_describe_the_steps_taken_and_what_you_expected_to_happen", inputs, options);
+export const ui_system_support_description = (inputs, options) => resolve("ui_system_support_description", inputs, options);
+export const ui_system_support_description_details = (inputs, options) => resolve("ui_system_support_description_details", inputs, options);
+export const ui_system_support_diagnostics_unavailable = (inputs, options) => resolve("ui_system_support_diagnostics_unavailable", inputs, options);
+export const ui_system_support_done = (inputs, options) => resolve("ui_system_support_done", inputs, options);
+export const ui_system_support_e_g_issue_with_double_entry_journal_balance = (inputs, options) => resolve("ui_system_support_e_g_issue_with_double_entry_journal_balance", inputs, options);
+export const ui_system_support_open_email_composer = (inputs, options) => resolve("ui_system_support_open_email_composer", inputs, options);
+export const ui_system_support_report_copied = (inputs, options) => resolve("ui_system_support_report_copied", inputs, options);
+export const ui_system_support_report_title = (inputs, options) => resolve("ui_system_support_report_title", inputs, options);
+export const ui_system_support_send_report = (inputs, options) => resolve("ui_system_support_send_report", inputs, options);
+export const ui_system_support_sending = (inputs, options) => resolve("ui_system_support_sending", inputs, options);
+export const ui_system_support_subject_title = (inputs, options) => resolve("ui_system_support_subject_title", inputs, options);
+export const ui_system_support_support_diagnostic_assistance = (inputs, options) => resolve("ui_system_support_support_diagnostic_assistance", inputs, options);
+export const ui_update_available_title = (inputs, options) => resolve("ui_update_available_title", inputs, options);
+export const ui_update_current_version = (inputs, options) => resolve("ui_update_current_version", inputs, options);
+export const ui_update_latest_version = (inputs, options) => resolve("ui_update_latest_version", inputs, options);
+export const ui_update_released_on = (inputs, options) => resolve("ui_update_released_on", inputs, options);

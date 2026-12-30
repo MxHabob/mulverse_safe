@@ -1,6 +1,10 @@
 <script lang="ts">
 import { createMutation, useQueryClient } from "@tanstack/svelte-query";
+import { toast } from "@safe/ui";
 import {
+  extractApiError,
+  getSessionOrganizationId,
+  getSessionUserName,
   registerOrganizationAndAdmin,
   startLicenseTrial,
 } from "#lib/api/client";
@@ -52,7 +56,7 @@ const registerMutation = createMutation(() => ({
       email: email.trim(),
       password,
     });
-    const orgId = res.organization?.id ?? "";
+    const orgId = getSessionOrganizationId(res);
     const orgName = res.organization?.name ?? trimmedOrg;
     try {
       const next = await startLicenseTrial({
@@ -82,20 +86,28 @@ const registerMutation = createMutation(() => ({
       connectionMode: "api",
       accessKey: res.access_token,
       refreshToken: res.refresh_token,
-      userName: res.user.display_name || res.user.name || res.user.email,
+      userName: getSessionUserName(res),
       organizationId: orgId || undefined,
       organizationName: orgName || undefined,
     });
   },
+  onError: (err) => {
+    const msg = extractApiError(err, "");
+    if (msg.toLowerCase().includes("already") || msg.includes("409")) {
+      toast.info(l("safe_auth_email_exists"));
+      onGoToLogin();
+    }
+  },
 }));
 
-const authError = $derived(
-  registerMutation.error
-    ? registerMutation.error instanceof Error
-      ? registerMutation.error.message
-      : "Registration failed"
-    : "",
-);
+const authError = $derived.by(() => {
+  if (!registerMutation.error) return "";
+  const msg = extractApiError(registerMutation.error, "Registration failed");
+  if (msg.toLowerCase().includes("already") || msg.includes("409")) {
+    return l("safe_auth_email_exists");
+  }
+  return msg;
+});
 </script>
 
 <div class="grid h-full min-h-0 overflow-y-auto bg-background text-foreground lg:grid-cols-[1.38fr_0.82fr]">

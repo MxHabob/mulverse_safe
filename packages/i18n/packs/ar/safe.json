@@ -318,5 +318,6 @@
   "safe_auth_terms_prefix": "بالمتابعة، فإنك توافق على",
   "safe_auth_terms": "شروط الاستخدام",
   "safe_auth_and": "و",
-  "safe_auth_privacy": "سياسة الخصوصية"
+  "safe_auth_privacy": "سياسة الخصوصية",
+  "safe_auth_email_exists": "هذا البريد الإلكتروني مسجل مسبقًا. يمكنك تسجيل الدخول."
 }
