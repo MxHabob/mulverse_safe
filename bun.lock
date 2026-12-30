@@ -16,11 +16,11 @@
     },
     "apps/api-rust": {
       "name": "@safe/api-rust",
-      "version": "0.1.0",
+      "version": "0.1.1",
     },
     "apps/desktop": {
       "name": "@safe/desktop",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "devDependencies": {
         "@safe/web": "workspace:*",
         "@tauri-apps/cli": "latest",
@@ -28,7 +28,7 @@
     },
     "apps/mobile": {
       "name": "@safe/mobile",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@expo-google-fonts/ibm-plex-sans-arabic": "^0.4.2",
         "@expo-google-fonts/jetbrains-mono": "^0.4.1",
@@ -101,7 +101,7 @@
     },
     "apps/web": {
       "name": "@safe/web",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@safe/i18n": "workspace:*",
         "@safe/icons": "workspace:*",

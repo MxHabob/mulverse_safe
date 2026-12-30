@@ -2472,7 +2472,7 @@ dependencies = [
 
 [[package]]
 name = "safe-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -2494,7 +2494,7 @@ dependencies = [
 
 [[package]]
 name = "safe-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "safe-app",
@@ -2569,7 +2569,7 @@ dependencies = [
 
 [[package]]
 name = "safe-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "chrono",
