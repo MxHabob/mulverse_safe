@@ -54,6 +54,10 @@
       "svelte": "./src/components/ui/sheet/index.ts",
       "default": "./src/components/ui/sheet/index.ts"
     },
+    "./resizable": {
+      "svelte": "./src/components/ui/resizable/index.ts",
+      "default": "./src/components/ui/resizable/index.ts"
+    },
     "./skeleton": {
       "svelte": "./src/components/ui/skeleton/index.ts",
       "default": "./src/components/ui/skeleton/index.ts"

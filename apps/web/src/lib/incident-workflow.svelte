@@ -1,5 +1,6 @@
 <script lang="ts">
-import DeviceResponse from "./DeviceResponse.svelte";
+import { L } from "#lib/i18n.svelte";
+import DeviceResponse from "./device-response.svelte";
 import { onMount } from "svelte";
 import type {
   IncidentHistory,
@@ -25,7 +26,6 @@ let {
   refresh: () => void;
 } = $props();
 
-const copy = (arabic: string, english: string) => (ar ? arabic : english);
 const transitions: Record<IncidentStatus, IncidentStatus[]> = {
   open: ["investigating", "false_positive"],
   investigating: ["resolved", "false_positive"],
@@ -108,67 +108,54 @@ onMount(() => {
 });
 </script>
 
-<section aria-label={copy("متابعة الحادثة","Incident workflow")}>
+<section aria-label={L("safe_console_incident_workflow")} class="mt-4 grid gap-2 text-start">
   {#if stale || failed}
-    <p role="alert">
-      {stale ? copy("تغيّرت الحادثة. راجع النسخة الجديدة قبل التعديل.","This incident changed. Review the latest version before editing.")
-        : copy("تعذّر تأكيد آخر حالة. حدّث البيانات قبل المحاولة مجددًا.","Could not confirm the latest status. Refresh before trying again.")}
+    <p role="alert" class="text-warning">
+      {stale ? L("safe_console_this_incident_changed_review_the_latest_")
+        : L("safe_console_could_not_confirm_the_latest_status_refr")}
     </p>
-    <button class="inline-flex min-h-9 items-center justify-center rounded-md bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-45" onclick={refresh}>{copy("تحديث البيانات","Refresh data")}</button>
+    <button class="inline-flex min-h-9 justify-self-start items-center justify-center rounded-md bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-45" onclick={refresh}>{L("safe_console_refresh_data")}</button>
   {:else if history}
     {#key incident.revision}
       <DeviceResponse {incident} {accessKey} {ar}/>
     {/key}
     {#if history.can_manage}
-      <form onsubmit={event => { event.preventDefault(); void request(true); }}>
-        <label>{copy("تغيير الحالة","Change status")}
-          <select bind:value={next} disabled={saving}>
+      <form class="grid gap-3 rounded-md bg-surface p-3.5" onsubmit={event => { event.preventDefault(); void request(true); }}>
+        <label class="grid gap-2">{L("safe_console_change_status")}
+          <select class="w-full min-w-0 rounded-md border border-input bg-background px-3 py-2" bind:value={next} disabled={saving}>
             {#each choices as choice}
               <option value={choice}>{label(choice)}</option>
             {/each}
           </select>
         </label>
-        <label>
-          {next === "investigating" ? copy("ملاحظة اختيارية","Optional note") : copy("سبب التغيير","Reason for change")}
-          <input bind:value={note} disabled={saving} maxlength="500" required={next !== "investigating"}
-            placeholder={copy("تجنّب كتابة بيانات حساسة","Avoid sensitive information")}/>
+        <label class="grid gap-2">
+          {next === "investigating" ? L("safe_console_optional_note") : L("safe_console_reason_for_change")}
+          <input class="w-full min-w-0 rounded-md border border-input bg-background px-3 py-2" bind:value={note} disabled={saving} maxlength="500" required={next !== "investigating"}
+            placeholder={L("safe_console_avoid_sensitive_information")}/>
         </label>
-        <button class="inline-flex min-h-9 items-center justify-center rounded-md bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-45" disabled={saving || !next || (next !== "investigating" && !note.trim())}>
-          {saving ? copy("جارٍ الحفظ…","Saving…") : copy("حفظ الحالة","Save status")}
+        <button class="inline-flex min-h-9 justify-self-start items-center justify-center rounded-md bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-45" disabled={saving || !next || (next !== "investigating" && !note.trim())}>
+          {saving ? L("safe_console_saving") : L("safe_console_save_status")}
         </button>
-        {#if saved}<p role="status">{copy("حُفظ التغيير","Change saved")}</p>{/if}
+        {#if saved}<p role="status" class="text-muted-foreground">{L("safe_console_change_saved")}</p>{/if}
       </form>
     {/if}
-    <h3>{copy("سجل المتابعة","Activity log")}</h3>
+    <h3 class="mt-3 font-semibold">{L("safe_console_activity_log")}</h3>
     {#each history.changes as entry (entry.revision)}
-      <article>
+      <article class="grid gap-1 border-t border-border py-3">
         <strong>{label(entry.previous)} {ar?"←":"→"} {label(entry.status)}</strong>
-        <time datetime={entry.changed_at}>{formatTime(entry.changed_at,ar)}</time>
+        <time class="text-xs text-muted-foreground" datetime={entry.changed_at}>{formatTime(entry.changed_at,ar)}</time>
         {#if entry.analyst_id}
-          <small>{copy("المحلل","Analyst")} · <bdi>{entry.analyst_id}</bdi></small>
+          <small class="text-xs text-muted-foreground">{L("safe_console_analyst")} · <bdi>{entry.analyst_id}</bdi></small>
           {#if entry.note}<p dir="auto">{entry.note}</p>{/if}
         {:else}
-          <p>{copy("أعاد النظام فتح الحادثة لوصول دليل جديد.","Reopened automatically after new evidence.")}</p>
+          <p>{L("safe_console_reopened_automatically_after_new_evidenc")}</p>
         {/if}
       </article>
     {:else}
-      <small>{copy("لم تتغير حالة الحادثة بعد.","No status changes yet.")}</small>
+      <small class="text-xs text-muted-foreground">{L("safe_console_no_status_changes_yet")}</small>
     {/each}
-    {#if history.truncated}<small>{copy("تظهر آخر 100 عملية تغيير.","Showing the latest 100 changes.")}</small>{/if}
+    {#if history.truncated}<small class="text-xs text-muted-foreground">{L("safe_console_showing_the_latest_100_changes")}</small>{/if}
   {:else}
-    <p role="status">{copy("جارٍ تحميل السجل…","Loading activity…")}</p>
+    <p role="status" class="text-muted-foreground">{L("safe_console_loading_activity")}</p>
   {/if}
 </section>
-
-<style>
-  section, form, label, article { display:grid; gap:8px; }
-  section { margin-top:16px; text-align:start; }
-  form { padding:14px; background:var(--surface); border-radius:var(--radius); gap:12px; }
-  input, select { min-width:0; width:100%; padding:8px 12px; border-radius:var(--radius); border:1px solid var(--input); background:var(--background); }
-  button { justify-self:start; }
-  h3 { font-weight:600; margin-top:12px; }
-  article { border-top:1px solid var(--border); padding-block:12px; gap:4px; }
-  small,time { color:var(--muted-foreground); font-size:12px; }
-  [role=alert] { color:var(--warning); }
-  [role=status] { color:var(--muted-foreground); }
-</style>

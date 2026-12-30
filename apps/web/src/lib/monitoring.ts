@@ -31,7 +31,10 @@ export type Section =
   | "devices"
   | "incidents"
   | "alerts"
-  | "sessions";
+  | "sessions"
+  | "policies"
+  | "compliance"
+  | "packages";
 
 export const levels: ThreatSeverity[] = ["critical", "high", "medium", "low"];
 

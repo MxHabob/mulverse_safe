@@ -1,4 +1,5 @@
 <script lang="ts">
+import { L } from "#lib/i18n.svelte";
 import { onMount } from "svelte";
 import {
   Logo,
@@ -35,8 +36,6 @@ let {
   onToggleTheme: () => void;
   onToggleLanguage: () => void;
 } = $props();
-
-const copy = (arabic: string, english: string) => (ar ? arabic : english);
 
 type TauriGlobal = {
   __TAURI_INTERNALS__?: {
@@ -85,7 +84,7 @@ async function winCmd(cmd: string) {
     <Button
       variant="ghost"
       size="icon-sm"
-      aria-label={copy("القائمة الجانبية", "Sidebar")}
+      aria-label={L("safe_console_sidebar")}
       onclick={onToggleSidebar}
     >
       <Sidebar size={18} />
@@ -103,15 +102,15 @@ async function winCmd(cmd: string) {
   <div class="flex items-center gap-1.5">
     <Badge variant={connected ? "default" : "secondary"}>
       {connected
-        ? copy("متصل", "Connected")
-        : copy("غير متصل", "Disconnected")}
+        ? L("safe_console_connected")
+        : L("safe_console_disconnected")}
     </Badge>
 
     <Button
       variant="ghost"
       size="icon-sm"
-      title={copy("تحديث البيانات", "Refresh")}
-      aria-label={copy("تحديث البيانات", "Refresh")}
+      title={L("safe_console_refresh")}
+      aria-label={L("safe_console_refresh")}
       disabled={loading || !connected}
       onclick={onRefresh}
     >
@@ -121,7 +120,7 @@ async function winCmd(cmd: string) {
     <Button
       variant="ghost"
       size="icon-sm"
-      aria-label={copy("تبديل المظهر", "Switch theme")}
+      aria-label={L("safe_console_switch_theme")}
       onclick={onToggleTheme}
     >
       {#if dark}<Sun size={16} />{:else}<Moon size={16} />{/if}
@@ -136,7 +135,7 @@ async function winCmd(cmd: string) {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={copy("تصغير", "Minimize")}
+          aria-label={L("safe_console_minimize")}
           onclick={() => void winCmd("minimize")}
         >
           <Minus size={14} />
@@ -144,7 +143,7 @@ async function winCmd(cmd: string) {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={copy("تكبير", "Maximize")}
+          aria-label={L("safe_console_maximize")}
           onclick={() => void winCmd("toggleMaximize")}
         >
           {#if isMaximized}<Restore size={14} />{:else}<Maximize size={14} />{/if}
@@ -153,7 +152,7 @@ async function winCmd(cmd: string) {
           variant="ghost"
           size="icon-sm"
           class="hover:bg-destructive/15 hover:text-destructive"
-          aria-label={copy("إغلاق", "Close")}
+          aria-label={L("safe_console_close")}
           onclick={() => void winCmd("close")}
         >
           <XMark size={15} />

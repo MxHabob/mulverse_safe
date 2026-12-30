@@ -1,3 +1,6 @@
+mod pty;
+
+use pty::PtyManager;
 use safe_app::correlation::{
     CorrelationRule, PcapUploadSummary, default_soc_rules, inspect_pcap_for_soc,
 };
@@ -12,6 +15,79 @@ struct LocalSocStatus {
     arch: &'static str,
     simulation_mode: bool,
     rules: Vec<CorrelationRule>,
+}
+
+#[derive(Serialize)]
+struct TerminalExecResult {
+    stdout: String,
+    stderr: String,
+    exit_code: i32,
+    cwd: String,
+}
+
+#[tauri::command]
+async fn run_terminal_command(
+    cwd: Option<String>,
+    command: String,
+) -> Result<TerminalExecResult, String> {
+    let base_dir = cwd
+        .map(std::path::PathBuf::from)
+        .filter(|p| p.is_dir())
+        .or_else(|| std::env::current_dir().ok())
+        .unwrap_or_else(|| std::path::PathBuf::from("/"));
+
+    let trimmed = command.trim();
+    if trimmed == "cd" || trimmed.starts_with("cd ") {
+        let target = trimmed.strip_prefix("cd").unwrap_or("").trim();
+        let next = if target.is_empty() || target == "~" {
+            std::env::var_os("HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(|| base_dir.clone())
+        } else {
+            base_dir.join(target)
+        };
+        if next.is_dir() {
+            let resolved = std::fs::canonicalize(&next).unwrap_or(next);
+            return Ok(TerminalExecResult {
+                stdout: String::new(),
+                stderr: String::new(),
+                exit_code: 0,
+                cwd: resolved.display().to_string(),
+            });
+        }
+        return Ok(TerminalExecResult {
+            stdout: String::new(),
+            stderr: format!("cd: no such directory: {target}\n"),
+            exit_code: 1,
+            cwd: base_dir.display().to_string(),
+        });
+    }
+
+    let exec_dir = base_dir.clone();
+    let cmd_str = command.clone();
+    let output = tokio::task::spawn_blocking(move || {
+        #[cfg(target_os = "windows")]
+        let out = std::process::Command::new("cmd")
+            .args(["/C", &cmd_str])
+            .current_dir(&exec_dir)
+            .output();
+        #[cfg(not(target_os = "windows"))]
+        let out = std::process::Command::new("bash")
+            .args(["-c", &cmd_str])
+            .current_dir(&exec_dir)
+            .output();
+        out
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
+
+    Ok(TerminalExecResult {
+        stdout: String::from_utf8_lossy(&output.stdout).to_string(),
+        stderr: String::from_utf8_lossy(&output.stderr).to_string(),
+        exit_code: output.status.code().unwrap_or(-1),
+        cwd: base_dir.display().to_string(),
+    })
 }
 
 #[tauri::command]
@@ -68,19 +144,94 @@ fn list_local_listeners() -> Vec<String> {
     }
 }
 
+#[tauri::command]
+fn pty_spawn(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, PtyManager>,
+    rows: u16,
+    cols: u16,
+) -> Result<u32, String> {
+    state.spawn(app, rows, cols)
+}
+
+#[tauri::command]
+fn pty_write(state: tauri::State<'_, PtyManager>, id: u32, data: String) -> Result<(), String> {
+    state.write(id, &data)
+}
+
+#[tauri::command]
+fn pty_resize(
+    state: tauri::State<'_, PtyManager>,
+    id: u32,
+    rows: u16,
+    cols: u16,
+) -> Result<(), String> {
+    state.resize(id, rows, cols)
+}
+
+#[tauri::command]
+fn pty_close(state: tauri::State<'_, PtyManager>, id: u32) {
+    state.close(id);
+}
+
+#[tauri::command]
+fn list_installed_software() -> Vec<serde_json::Value> {
+    #[cfg(target_os = "linux")]
+    let out = std::process::Command::new("dpkg-query")
+        .args(["-W", "-f=${Package}\t${Version}\n"])
+        .output();
+    #[cfg(target_os = "macos")]
+    let out = std::process::Command::new("ls").args(["-1", "/Applications"]).output();
+    #[cfg(target_os = "windows")]
+    let out = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-Command", "Get-ItemProperty HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* | Select-Object DisplayName, DisplayVersion | ConvertTo-Json"])
+        .output();
+
+    let mut items = Vec::new();
+    if let Ok(res) = out
+        && res.status.success()
+    {
+        for line in String::from_utf8_lossy(&res.stdout).lines().take(100) {
+            let mut parts = line.split('\t');
+            let name = parts.next().unwrap_or("").trim();
+            let version = parts.next().unwrap_or("unknown").trim();
+            if name.is_empty() {
+                continue;
+            }
+            items.push(serde_json::json!({
+                "name": name,
+                "package_id": name,
+                "version": version,
+                "publisher": serde_json::Value::Null,
+                "cert_sha256": serde_json::Value::Null,
+                "permissions": []
+            }));
+        }
+    }
+    items
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(PtyManager::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             get_license_summary,
             get_local_soc_status,
             import_pcap_file,
-            list_local_listeners
+            list_local_listeners,
+            list_installed_software,
+            run_terminal_command,
+            pty_spawn,
+            pty_write,
+            pty_resize,
+            pty_close
         ])
         .run(tauri::generate_context!())
         .expect("error while running Mulverse Safe desktop application");

@@ -1,5 +1,6 @@
 <script lang="ts">
-import LocalDetection from "./LocalDetection.svelte";
+import { L } from "#lib/i18n.svelte";
+import LocalDetection from "./local-detection.svelte";
 import { onMount } from "svelte";
 import type {
   Action,
@@ -16,7 +17,6 @@ let {
   accessKey,
   ar,
 }: { incident: SecurityIncident; accessKey: string; ar: boolean } = $props();
-const copy = (arabic: string, english: string) => (ar ? arabic : english);
 const actions: Record<Action, [string, string]> = {
   isolate: ["عزل الجهاز", "Isolate device"],
   block_ip: ["حظر عنوان IP", "Block IP"],
@@ -47,8 +47,7 @@ const address = $derived(incident.assessment?.destination_ip);
 const actionName = (action: Action) => actions[action][ar ? 0 : 1];
 
 function outcome(record: ActionRecord) {
-  if (!record.outcome)
-    return copy("بانتظار تأكيد الوكيل", "Awaiting agent acknowledgement");
+  if (!record.outcome) return L("safe_console_awaiting_agent_acknowledgement");
   return outcomes[record.outcome][ar ? 0 : 1];
 }
 
@@ -110,53 +109,53 @@ onMount(() => {
 });
 </script>
 
-<section aria-label={copy("استجابة الجهاز","Device response")}>
-  <h3>{copy("استجابة الجهاز","Device response")}</h3>
+<section aria-label={L("safe_console_device_response")}>
+  <h3>{L("safe_console_device_response")}</h3>
   {#if failed}
-    <p role="alert">{copy("تعذّر تأكيد الحالة. تحقّق منها قبل إرسال طلب جديد.","Status unconfirmed. Check before sending another request.")}</p>
-    <button onclick={()=>load()} disabled={busy}>{copy("تحقق من الحالة","Check status")}</button>
+    <p role="alert">{L("safe_console_status_unconfirmed_check_before_sending_")}</p>
+    <button onclick={()=>load()} disabled={busy}>{L("safe_console_check_status")}</button>
   {:else if panel}
     {#if panel.contact}
       <small>
-        {copy("آخر اتصال","Last contact")} · {formatTime(panel.contact.last_seen_at,ar)}
-        {#if panel.contact.mode==="simulate"} · {copy("وضع المحاكاة","Simulation mode")}
-        {:else if panel.contact.mode==="enforce"} · {copy("وضع التنفيذ","Enforcement mode")}{/if}
+        {L("safe_console_last_contact")} · {formatTime(panel.contact.last_seen_at,ar)}
+        {#if panel.contact.mode==="simulate"} · {L("safe_console_simulation_mode")}
+        {:else if panel.contact.mode==="enforce"} · {L("safe_console_enforcement_mode")}{/if}
       </small>
       <LocalDetection sensor={panel.contact.detection} {ar}/>
       {#if now-Date.parse(panel.contact.last_seen_at)>30000}
-        <p role="alert">{copy("لم تصل مزامنة خلال آخر 30 ثانية. قد يتأخر التنفيذ.","No sync in 30 seconds. Enforcement may be delayed.")}</p>
+        <p role="alert">{L("safe_console_no_sync_in_30_seconds_enforcement_may_be")}</p>
       {/if}
     {:else if panel.enabled}
-      <small>{copy("لم يتصل الوكيل بعد.","No agent check-in yet.")}</small>
+      <small>{L("safe_console_no_agent_check_in_yet")}</small>
     {/if}
     {#if !panel.enabled}
-      <p>{copy("الاستجابة غير مفعّلة لهذا الجهاز.","Response is not enabled for this device.")}</p>
+      <p>{L("safe_console_response_is_not_enabled_for_this_device")}</p>
     {/if}
     {#if latest}
       <div class="result" role="status">
         <strong>{actionName(latest.command.action)} · {outcome(latest)}</strong>
         {#if latest.reported_at}
-          <small>{copy("آخر إقرار","Last acknowledgement")} · {formatTime(latest.reported_at,ar)}</small>
+          <small>{L("safe_console_last_acknowledgement")} · {formatTime(latest.reported_at,ar)}</small>
         {/if}
         {#if latest.command.destination_ip}<bdi>{latest.command.destination_ip}</bdi>{/if}
-        <small>{latest.command.requested_by?copy("بطلب من المسؤول","Requested by responder"):copy("حسب السياسة","Policy decision")} · {formatTime(latest.command.issued_at,ar)}</small>
+        <small>{latest.command.requested_by?L("safe_console_requested_by_responder"):L("safe_console_policy_decision")} · {formatTime(latest.command.issued_at,ar)}</small>
         {#if now>=Date.parse(latest.command.expires_at)}
-          <small>{copy("انتهت مهلة الطلب. تحقّق من الاتصال بصورة مستقلة.","Request expired. Verify connectivity independently.")}</small>
+          <small>{L("safe_console_request_expired_verify_connectivity_inde")}</small>
         {:else if latest.command.action!=="release"}
-          <small>{copy("انتهاء المهلة","Expires")} · {formatTime(latest.command.expires_at,ar)}</small>
+          <small>{L("safe_console_expires")} · {formatTime(latest.command.expires_at,ar)}</small>
         {/if}
       </div>
     {:else if panel.enabled}
-      <p>{copy("لم يُسجّل أي إجراء على الجهاز لهذه الحادثة.","No device action recorded for this incident.")}</p>
+      <p>{L("safe_console_no_device_action_recorded_for_this_incid")}</p>
     {/if}
     {#if confirming}
-      <p>{confirming==="release" ? copy("سيُطلب من الوكيل إزالة قيود هذه الحادثة.","The agent will be asked to remove this incident’s restrictions.")
-        : confirming==="isolate" ? copy("قد تتوقف اتصالات الجهاز لمدة تصل إلى خمس دقائق، باستثناء قناة إدارة الوكيل والاتصالات المحلية.","This can interrupt network access for up to five minutes, except the agent management channel and loopback.")
-        : copy("سيُطلب حظر الاتصالات الصادرة إلى هذا العنوان لمدة تصل إلى خمس دقائق.","The agent will be asked to block outbound connections to this IP for up to five minutes.")}</p>
+      <p>{confirming==="release" ? L("safe_console_the_agent_will_be_asked_to_remove_this_i")
+        : confirming==="isolate" ? L("safe_console_this_can_interrupt_network_access_for_up")
+        : L("safe_console_the_agent_will_be_asked_to_block_outboun")}</p>
       {#if confirming==="block_ip"}<bdi>{address}</bdi>{/if}
       <div class="buttons">
-        <button class="inline-flex min-h-9 items-center justify-center rounded-md bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-45" disabled={busy} onclick={()=>load(confirming)}>{copy("تأكيد الطلب","Confirm request")}</button>
-        <button disabled={busy} onclick={()=>confirming=undefined}>{copy("إلغاء","Cancel")}</button>
+        <button class="inline-flex min-h-9 items-center justify-center rounded-md bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-45" disabled={busy} onclick={()=>load(confirming)}>{L("safe_console_confirm_request")}</button>
+        <button disabled={busy} onclick={()=>confirming=undefined}>{L("safe_console_cancel")}</button>
       </div>
     {:else if panel.available.length}
       <div class="buttons">
@@ -167,14 +166,14 @@ onMount(() => {
     {/if}
     {#if panel.records.length>1}
       <details>
-        <summary>{copy("الطلبات السابقة","Previous requests")}</summary>
+        <summary>{L("safe_console_previous_requests")}</summary>
         {#each panel.records.slice(1) as row (row.command.id)}
           <p>{actionName(row.command.action)} · {outcome(row)} · {formatTime(row.command.issued_at,ar)}</p>
         {/each}
       </details>
     {/if}
   {:else}
-    <p>{copy("جارٍ التحقّق من حالة الجهاز…","Checking device status…")}</p>
+    <p>{L("safe_console_checking_device_status")}</p>
   {/if}
 </section>
 

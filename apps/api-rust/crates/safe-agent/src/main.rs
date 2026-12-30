@@ -41,6 +41,8 @@ struct Config {
     allow_isolation: bool,
     #[serde(default)]
     detection: Option<detection::Rules>,
+    #[serde(default)]
+    eve_log_path: Option<String>,
 }
 struct Simulation;
 impl Firewall for Simulation {
@@ -177,6 +179,29 @@ async fn run<F: Firewall>(cfg: Config, firewall: F, once: bool) -> Result<(), ()
     } else {
         None
     };
+    if !once && let Some(ref eve_path) = cfg.eve_log_path {
+        let tail_client = client.clone();
+        let events_url = url.join("/api/v1/desktop/events").map_err(|_| ())?;
+        let key = cfg.endpoint_key.clone();
+        let mut tailer = ingest::live_tail::LiveLogTailer::new(eve_path, true);
+        tokio::spawn(async move {
+            while !STOP.load(Ordering::Acquire) {
+                for alert in tailer.poll_alerts(64) {
+                    let event = safe_domain::entities::telemetry::TelemetryEvent {
+                        event_id: alert.id,
+                        payload: safe_domain::entities::telemetry::Observation::Alert(alert),
+                    };
+                    let _ = tail_client
+                        .post(events_url.clone())
+                        .bearer_auth(&key)
+                        .json(&event)
+                        .send()
+                        .await;
+                }
+                tokio::time::sleep(Duration::from_millis(500)).await;
+            }
+        });
+    }
     let mut reporting = false;
     while !STOP.load(Ordering::Acquire) {
         agent.expire(Utc::now(), Instant::now())?;

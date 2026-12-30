@@ -189,6 +189,7 @@ fn remote_plaintext_mismatched_ip_and_insecure_live_config_fail() {
         enforce: false,
         detection: None,
         allow_isolation: false,
+        eve_log_path: None,
     };
     assert!(cfg.endpoint().is_err());
     cfg.api_url = "https://192.0.2.2".into();

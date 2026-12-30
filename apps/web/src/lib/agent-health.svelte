@@ -1,16 +1,16 @@
 <script lang="ts">
+import { L } from "#lib/i18n.svelte";
 import { onMount } from "svelte";
 import type { AgentContact, NetworkDevice } from "@safe/sdk";
 import { api, canSendKey } from "./api/client";
 import { formatTime } from "./monitoring";
-import LocalDetection from "./LocalDetection.svelte";
+import LocalDetection from "./local-detection.svelte";
 
 let {
   accessKey,
   ar,
   devices,
 }: { accessKey: string; ar: boolean; devices: NetworkDevice[] } = $props();
-const copy = (arabic: string, english: string) => (ar ? arabic : english);
 let contacts = $state<AgentContact[]>([]);
 let failed = $state(false);
 let ready = $state(false);
@@ -69,35 +69,35 @@ onMount(() => {
 });
 </script>
 
-<section class="panel" aria-label={copy("حالة الوكلاء","Agent health")}>
+<section class="panel" aria-label={L("safe_console_agent_health")}>
   <header>
-    <h2>{copy("حالة الوكلاء","Agent health")} · {contacts.length}{truncated ? "+" : ""}</h2>
+    <h2>{L("safe_console_agent_health")} · {contacts.length}{truncated ? "+" : ""}</h2>
     {#if contacts.length > 6}
-      <input type="search" aria-label={copy("بحث عن وكيل","Find agent")} placeholder={copy("اسم الجهاز أو معرّفه","Device name or ID")} bind:value={query} oninput={() => limit=6} />
+      <input type="search" aria-label={L("safe_console_find_agent")} placeholder={L("safe_console_device_name_or_id")} bind:value={query} oninput={() => limit=6} />
     {/if}
   </header>
   {#if failed}
-    <p role="alert">{copy("تعذّر تحديث حالة الوكلاء.","Unable to refresh agent status.")}</p>
+    <p role="alert">{L("safe_console_unable_to_refresh_agent_status")}</p>
   {:else if !ready}
-    <small>{copy("جارٍ التحقق…","Checking…")}</small>
+    <small>{L("safe_console_checking")}</small>
   {:else if !visible.length}
-    <small>{copy("لا توجد مزامنة مسجّلة للأجهزة المطابقة.","No check-ins for matching devices.")}</small>
+    <small>{L("safe_console_no_check_ins_for_matching_devices")}</small>
   {:else}
     {#each visible.slice(0,limit) as row (row.device_id ?? row)}
       <article>
         <div>
-          <strong><bdi>{names.get(row.device_id ?? "") ?? row.device_id ?? copy("وكيل سابق","Legacy agent")}</bdi></strong>
+          <strong><bdi>{names.get(row.device_id ?? "") ?? row.device_id ?? L("safe_console_legacy_agent")}</bdi></strong>
           <small class={{stale: now-Date.parse(row.last_seen_at)>30000}}>
-            {now-Date.parse(row.last_seen_at)>30000 ? copy("تأخرت المزامنة","Check-in overdue") : copy("آخر مزامنة","Last sync")} · {formatTime(row.last_seen_at, ar)}
+            {now-Date.parse(row.last_seen_at)>30000 ? L("safe_console_check_in_overdue") : L("safe_console_last_sync")} · {formatTime(row.last_seen_at, ar)}
           </small>
         </div>
         <LocalDetection sensor={row.detection} {ar} />
       </article>
     {/each}
     {#if visible.length>limit}
-      <button onclick={() => limit+=12}>{copy("عرض المزيد","Show more")}</button>
+      <button onclick={() => limit+=12}>{L("safe_console_show_more")}</button>
     {/if}
-    {#if truncated}<small>{copy("تظهر آخر ١٠٠٠ مزامنة فقط.","Only the latest 1,000 check-ins are shown.")}</small>{/if}
+    {#if truncated}<small>{L("safe_console_only_the_latest_1_000_check_ins_are_show")}</small>{/if}
   {/if}
 </section>
 

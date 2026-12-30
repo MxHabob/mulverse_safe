@@ -122,6 +122,10 @@ pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/desktop/incidents/:id/status", post(update_incident))
         .route("/desktop/rules", get(list_soc_rules))
         .route("/desktop/posture", get(get_soc_posture))
+        .route("/desktop/soc/correlate", post(correlate_soc_events))
+        .route("/desktop/stream", get(stream_soc_telemetry))
+        .route("/desktop/policies/backtest", post(backtest_policy_route))
+        .route("/desktop/compliance/audit", post(audit_compliance_route))
         .layer(DefaultBodyLimit::max(16384));
 
     let pcap_upload = Router::new()
@@ -132,13 +136,33 @@ pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
 }
 
 use axum::extract::Path;
+use axum::response::sse::{Event, KeepAlive, Sse};
 use safe_app::correlation::{
-    CorrelationRule, PcapUploadSummary, default_soc_rules, inspect_pcap_for_soc,
+    AutonomousDecision, CorrelationRule, PcapUploadSummary, correlate_alerts, default_soc_rules,
+    evaluate_autonomous_playbook, inspect_pcap_for_soc,
 };
 use safe_app::defense::Principal;
-use serde::Serialize;
+use safe_app::policy_engine::{BacktestSummary, HistoricalEvent, PolicyDocument, backtest_policy};
+use safe_app::publisher_audit::{
+    ComplianceAuditReport, InstalledSoftware, audit_software_inventory,
+};
+use serde::{Deserialize, Serialize};
+use std::convert::Infallible;
+use std::time::Duration;
 use utoipa::ToSchema;
 use uuid::Uuid;
+
+#[derive(Deserialize, ToSchema)]
+pub struct CorrelateRequest {
+    #[serde(default)]
+    pub safe_ips: Vec<String>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct AutonomousPlaybookReport {
+    pub incidents: Vec<SecurityIncident>,
+    pub decisions: Vec<AutonomousDecision>,
+}
 
 #[derive(Serialize, ToSchema)]
 pub struct SocPostureSummary {
@@ -241,6 +265,104 @@ pub async fn analyze_pcap_upload(
     let summary = inspect_pcap_for_soc(&body, "upload", &rules)
         .map_err(|_| StatusCode::UNPROCESSABLE_ENTITY)?;
     Ok(Json(summary))
+}
+
+#[utoipa::path(post,path="/api/v1/desktop/soc/correlate",security(("monitoring_key"=[])),request_body=CorrelateRequest,responses(
+    (status=200,description="Autonomous SOC correlation and playbook decisions",body=AutonomousPlaybookReport)
+))]
+pub async fn correlate_soc_events(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+    Json(req): Json<CorrelateRequest>,
+) -> Result<Json<AutonomousPlaybookReport>, StatusCode> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let access = service.authorize(&headers, true)?;
+    let alerts = service
+        .store
+        .list::<ZeekAlert>(access.organization, access.policy.retention_days)
+        .await
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let safe_ips: Vec<std::net::IpAddr> =
+        req.safe_ips.iter().filter_map(|s| s.parse().ok()).collect();
+    let rules = default_soc_rules();
+    let incidents = correlate_alerts(&alerts, &rules);
+    let decisions = evaluate_autonomous_playbook(&alerts, &rules, &safe_ips);
+    Ok(Json(AutonomousPlaybookReport {
+        incidents,
+        decisions,
+    }))
+}
+
+#[derive(Deserialize)]
+pub struct BacktestRequest {
+    pub policy: PolicyDocument,
+    pub events: Vec<HistoricalEvent>,
+}
+
+#[derive(Deserialize)]
+pub struct ComplianceAuditRequest {
+    pub software: Vec<InstalledSoftware>,
+    #[serde(default)]
+    pub trusted_certs: std::collections::HashMap<String, String>,
+}
+
+pub async fn backtest_policy_route(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+    Json(req): Json<BacktestRequest>,
+) -> Result<Json<BacktestSummary>, StatusCode> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let _access = service.authorize(&headers, true)?;
+    Ok(Json(backtest_policy(&req.policy, &req.events)))
+}
+
+pub async fn audit_compliance_route(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+    Json(req): Json<ComplianceAuditRequest>,
+) -> Result<Json<ComplianceAuditReport>, StatusCode> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let _access = service.authorize(&headers, true)?;
+    Ok(Json(audit_software_inventory(
+        &req.software,
+        &req.trusted_certs,
+    )))
+}
+
+pub async fn stream_soc_telemetry(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+) -> Result<Sse<impl futures_util::Stream<Item = Result<Event, Infallible>>>, StatusCode> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let access = service.authorize(&headers, true)?;
+    let org = access.organization;
+    let retention = access.policy.retention_days;
+
+    let stream = async_stream::stream! {
+        let mut interval = tokio::time::interval(Duration::from_secs(3));
+        loop {
+            interval.tick().await;
+            let (alerts, incidents) = match tokio::try_join!(
+                service.store.list::<ZeekAlert>(org, retention),
+                service.store.list::<SecurityIncident>(org, retention),
+            ) {
+                Ok(pair) => pair,
+                Err(_) => continue,
+            };
+            let decisions = evaluate_autonomous_playbook(&alerts, &default_soc_rules(), &[]);
+            let payload = serde_json::json!({
+                "alerts_count": alerts.len(),
+                "incidents_count": incidents.len(),
+                "decisions": decisions,
+                "ts": chrono::Utc::now().to_rfc3339(),
+            });
+            if let Ok(json) = serde_json::to_string(&payload) {
+                yield Ok(Event::default().event("telemetry").data(json));
+            }
+        }
+    };
+
+    Ok(Sse::new(stream).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))))
 }
 
 fn store_status(error: StoreError) -> StatusCode {

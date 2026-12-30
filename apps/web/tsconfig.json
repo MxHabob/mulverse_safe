@@ -1,6 +1,12 @@
 {
   "extends": "$app/tsconfig",
-  "exclude": ["build", ".svelte-kit", ".svelte-kit/output", "node_modules", "src/lib/paraglide/**/*.js"],
+  "exclude": [
+    "build",
+    ".svelte-kit",
+    ".svelte-kit/output",
+    "node_modules",
+    "src/lib/paraglide/**/*.js"
+  ],
   "compilerOptions": {
     "paths": {
       "#lib/*": ["./src/lib/*"]

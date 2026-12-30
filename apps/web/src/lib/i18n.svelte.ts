@@ -1,3 +1,4 @@
+import * as m from "#lib/paraglide/messages";
 import {
   getLocale,
   getTextDirection,
@@ -21,3 +22,24 @@ export async function changeAppLocale(locale: AppLocale): Promise<void> {
 export function currentTextDirection(): "rtl" | "ltr" {
   return getTextDirection(localeState.locale);
 }
+
+type MessageKey = {
+  [K in keyof typeof m]: (typeof m)[K] extends (...args: never[]) => string
+    ? K
+    : never;
+}[keyof typeof m];
+
+/**
+ * Shared reactive localization helper backed by @safe/i18n packs.
+ * Reads `localeState.revision` so Svelte 5 templates update automatically on locale switch.
+ */
+export function L<K extends MessageKey>(
+  key: K,
+  inputs?: Record<string, unknown>,
+): string {
+  void localeState.revision;
+  const fn = m[key] as unknown as (args?: Record<string, unknown>) => string;
+  return fn(inputs);
+}
+
+export { m };

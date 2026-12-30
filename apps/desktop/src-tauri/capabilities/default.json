@@ -10,6 +10,7 @@
     "fs:default",
     "process:default",
     "notification:default",
+    "updater:default",
     "core:window:default",
     "core:window:allow-close",
     "core:window:allow-minimize",

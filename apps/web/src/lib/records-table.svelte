@@ -1,4 +1,5 @@
 <script lang="ts">
+import { L } from "#lib/i18n.svelte";
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,7 +23,7 @@ import {
   levels,
   type Snapshot,
 } from "./monitoring";
-import IncidentWorkflow from "./IncidentWorkflow.svelte";
+import IncidentWorkflow from "./incident-workflow.svelte";
 import type {
   SecurityIncident,
   IncidentAssessment,
@@ -63,36 +64,35 @@ const statusText: Record<IncidentStatus, [string, string]> = {
   open: ["مفتوحة", "Open"],
   false_positive: ["إنذار خاطئ", "False positive"],
 };
-const copy = (arabic: string, english: string) => (ar ? arabic : english);
 const headers = $derived(
   {
     incidents: [
-      copy("الحادثة", "Incident"),
-      copy("الخطورة", "Severity"),
-      copy("الجهاز / المصدر", "Device / source"),
-      copy("الحالة", "Status"),
-      copy("وقت الرصد", "Detected"),
+      L("safe_console_incident"),
+      L("safe_console_severity"),
+      L("safe_console_device_source"),
+      L("safe_console_status"),
+      L("safe_console_detected"),
     ],
     devices: [
-      copy("الجهاز", "Device"),
+      L("safe_console_device"),
       "IP",
-      copy("نظام التشغيل", "Operating system"),
-      copy("درجة المخاطر", "Risk score"),
-      copy("آخر ظهور", "Last seen"),
+      L("safe_console_operating_system"),
+      L("safe_console_risk_score"),
+      L("safe_console_last_seen"),
     ],
     alerts: [
-      copy("التنبيه", "Alert"),
-      copy("الخطورة", "Severity"),
-      copy("المصدر", "Source"),
-      copy("الوجهة", "Destination"),
-      copy("وقت الرصد", "Detected"),
+      L("safe_console_alert"),
+      L("safe_console_severity"),
+      L("safe_console_source"),
+      L("safe_console_destination"),
+      L("safe_console_detected"),
     ],
     sessions: [
-      copy("الجلسة", "Session"),
-      copy("الواجهة", "Interface"),
-      copy("الحزم", "Packets"),
-      copy("الحجم بالبايت", "Bytes"),
-      copy("وقت البدء", "Started"),
+      L("safe_console_session"),
+      L("safe_console_interface"),
+      L("safe_console_packets"),
+      L("safe_console_bytes"),
+      L("safe_console_started"),
     ],
   }[section],
 );
@@ -106,30 +106,26 @@ type Row = {
   assessment?: IncidentAssessment | null;
 };
 const recommendations = $derived({
-  investigate: copy("تحقق من النشاط", "Investigate activity"),
-  block_destination: copy("حظر الوجهة", "Block destination"),
-  request_approval: copy("طلب موافقة المسؤول", "Request approval"),
-  isolate_device: copy("عزل الجهاز", "Isolate device"),
+  investigate: L("safe_console_investigate_activity"),
+  block_destination: L("safe_console_block_destination"),
+  request_approval: L("safe_console_request_approval"),
+  isolate_device: L("safe_console_isolate_device"),
 });
 const evidence = $derived({
-  suspicious_connection: copy("اتصال مشبوه", "Suspicious connection"),
-  confirmed_malicious_connection: copy(
-    "اتصال ضار مؤكّد",
-    "Confirmed malicious connection",
+  suspicious_connection: L("safe_console_suspicious_connection"),
+  confirmed_malicious_connection: L(
+    "safe_console_confirmed_malicious_connection",
   ),
-  file_hash_match: copy("تطابق بصمة ملف ضار", "Malicious file hash match"),
-  protected_file_change: copy("تغيير ملف محمي", "Protected file change"),
-  malicious_execution: copy("تشغيل ملف ضار", "Malicious execution"),
+  file_hash_match: L("safe_console_malicious_file_hash_match"),
+  protected_file_change: L("safe_console_protected_file_change"),
+  malicious_execution: L("safe_console_malicious_execution"),
 });
 function incidentTitle(assessment: IncidentAssessment) {
   if (
     assessment.evidence.includes("malicious_execution") &&
     assessment.evidence.includes("confirmed_malicious_connection")
   )
-    return copy(
-      "اتصال ضار وتشغيل ملف مرتبط",
-      "Malicious connection and execution",
-    );
+    return L("safe_console_malicious_connection_and_execution");
   const kind = (
     [
       "malicious_execution",
@@ -249,12 +245,12 @@ export function exportRows() {
 <section class="panel records">
   <header>
     {#if overview}
-      <h2>{copy("أحدث الحوادث","Recent incidents")}</h2>
-      <Button variant="ghost" size="sm" onclick={showAll}>{copy("عرض الكل","View all")}<More size={16}/></Button>
+      <h2>{L("safe_console_recent_incidents")}</h2>
+      <Button variant="ghost" size="sm" onclick={showAll}>{L("safe_console_view_all")}<More size={16}/></Button>
     {:else}
       <div class="search-wrap">
         <Search size={16}/>
-        <Input type="search" placeholder={copy("بحث في السجلات","Search records")} aria-label={copy("بحث","Search")} bind:value={search} oninput={()=>page=0}/>
+        <Input type="search" placeholder={L("safe_console_search_records")} aria-label={L("safe_console_search")} bind:value={search} oninput={()=>page=0}/>
       </div>
       {#if section==="incidents"}
         <Select.Root
@@ -268,16 +264,16 @@ export function exportRows() {
           <Select.Trigger class="w-48">
             <span>
               {status === "open"
-                ? copy("مفتوحة أو قيد التحقيق", "Open or investigating")
+                ? L("safe_console_open_or_investigating")
                 : status === "contained"
-                  ? copy("تم الاحتواء", "Contained")
-                  : copy("جميع الحالات", "All statuses")}
+                  ? L("safe_console_contained")
+                  : L("safe_console_all_statuses")}
             </span>
           </Select.Trigger>
           <Select.Content>
-            <Select.Item value="all">{copy("جميع الحالات", "All statuses")}</Select.Item>
-            <Select.Item value="open">{copy("مفتوحة أو قيد التحقيق", "Open or investigating")}</Select.Item>
-            <Select.Item value="contained">{copy("تم الاحتواء", "Contained")}</Select.Item>
+            <Select.Item value="all">{L("safe_console_all_statuses")}</Select.Item>
+            <Select.Item value="open">{L("safe_console_open_or_investigating")}</Select.Item>
+            <Select.Item value="contained">{L("safe_console_contained")}</Select.Item>
           </Select.Content>
         </Select.Root>
       {/if}
@@ -291,10 +287,10 @@ export function exportRows() {
           }}
         >
           <Select.Trigger class="w-44">
-            <span>{level ? labels[level] : copy("كل مستويات الخطورة", "All severities")}</span>
+            <span>{level ? labels[level] : L("safe_console_all_severities")}</span>
           </Select.Trigger>
           <Select.Content>
-            <Select.Item value="all">{copy("كل مستويات الخطورة", "All severities")}</Select.Item>
+            <Select.Item value="all">{L("safe_console_all_severities")}</Select.Item>
             {#each levels as key}
               <Select.Item value={key}>{labels[key]}</Select.Item>
             {/each}
@@ -310,7 +306,7 @@ export function exportRows() {
           {#each headers as heading}
             <Table.Head>{heading}</Table.Head>
           {/each}
-          <Table.Head aria-label={copy("التفاصيل","Details")} />
+          <Table.Head aria-label={L("safe_console_details")} />
         </Table.Row>
       </Table.Header>
       <Table.Body>
@@ -333,7 +329,7 @@ export function exportRows() {
           </Table.Row>
         {:else}
           <Table.Row>
-            <Table.Cell class="empty" colspan={6}>{copy("لا توجد سجلات مطابقة في هذه الفترة","No matching records in this period")}</Table.Cell>
+            <Table.Cell class="empty" colspan={6}>{L("safe_console_no_matching_records_in_this_period")}</Table.Cell>
           </Table.Row>
         {/each}
       </Table.Body>
@@ -341,10 +337,10 @@ export function exportRows() {
   </div>
   {#if !overview}
     <footer>
-      <span>{filtered.length} {copy("سجل","records")}</span>
-      <Button variant="ghost" size="icon-sm" aria-label={copy("السابق","Previous")} disabled={!current} onclick={()=>page=current-1}><Previous size={18}/></Button>
+      <span>{filtered.length} {L("safe_console_records")}</span>
+      <Button variant="ghost" size="icon-sm" aria-label={L("safe_console_previous")} disabled={!current} onclick={()=>page=current-1}><Previous size={18}/></Button>
       <bdi>{current+1} / {last+1}</bdi>
-      <Button variant="ghost" size="icon-sm" aria-label={copy("التالي","Next")} disabled={current>=last} onclick={()=>page=current+1}><Next size={18}/></Button>
+      <Button variant="ghost" size="icon-sm" aria-label={L("safe_console_next")} disabled={current>=last} onclick={()=>page=current+1}><Next size={18}/></Button>
     </footer>
   {/if}
 </section>
@@ -357,26 +353,26 @@ export function exportRows() {
       </Dialog.Header>
       <div class="details">
         {#if assessment}
-          <p>{copy("توصية وقت التقييم","Recommendation at evaluation")} · <strong>{recommendations[assessment.recommendation]}</strong></p>
-          <small>{copy("التوصية وحدها لا تؤكد احتواء الحادثة.","A recommendation alone does not confirm containment.")}</small>
+          <p>{L("safe_console_recommendation_at_evaluation")} · <strong>{recommendations[assessment.recommendation]}</strong></p>
+          <small>{L("safe_console_a_recommendation_alone_does_not_confirm_")}</small>
           <dl>
-            <div><dt>{copy("معرّف الجهاز","Device ID")}</dt><dd><bdi>{assessment.device_id}</bdi></dd></div>
-            <div><dt>{copy("الأدلة","Evidence")}</dt><dd>{assessment.evidence.map(id=>evidence[id]).join(ar?"، ":", ")}</dd></div>
+            <div><dt>{L("safe_console_device_id")}</dt><dd><bdi>{assessment.device_id}</bdi></dd></div>
+            <div><dt>{L("safe_console_evidence")}</dt><dd>{assessment.evidence.map(id=>evidence[id]).join(ar?"، ":", ")}</dd></div>
             {#each assessment.sysmon_records ?? [] as record}
               <div>
-                <dt>{copy("سجل Sysmon","Sysmon record")} · <bdi>#{record.record_id}</bdi></dt>
+                <dt>{L("safe_console_sysmon_record")} · <bdi>#{record.record_id}</bdi></dt>
                 <dd>{evidence[record.kind]} · {formatTime(record.observed_at,ar)}</dd>
               </div>
             {/each}
-            <div><dt>{copy("المصادر","Sensors")}</dt><dd>{assessment.sensors.map(sensor=>sensor==="gateway"?copy("البوابة","Gateway"):copy("الجهاز","Endpoint")).join(" · ")}</dd></div>
-            <div><dt>{copy("إصدار السياسة","Policy version")}</dt><dd>{assessment.policy_version}</dd></div>
-            <div><dt>{copy("وقت التقييم","Evaluated")}</dt><dd>{formatTime(assessment.evaluated_at,ar)}</dd></div>
+            <div><dt>{L("safe_console_sensors")}</dt><dd>{assessment.sensors.map(sensor=>sensor==="gateway"?L("safe_console_gateway"):L("safe_console_endpoint")).join(" · ")}</dd></div>
+            <div><dt>{L("safe_console_policy_version")}</dt><dd>{assessment.policy_version}</dd></div>
+            <div><dt>{L("safe_console_evaluated")}</dt><dd>{formatTime(assessment.evaluated_at,ar)}</dd></div>
           </dl>
         {:else}
           <p>{selected.note}</p>
         {/if}
         <dl>
-          <div><dt>{copy("المعرّف","ID")}</dt><dd><bdi>{selected.id}</bdi></dd></div>
+          <div><dt>{L("safe_console_id")}</dt><dd><bdi>{selected.id}</bdi></dd></div>
           {#each headers.slice(1) as field,i}
             <div><dt>{field}</dt><dd><bdi>{selected.cells[i+1]}</bdi></dd></div>
           {/each}

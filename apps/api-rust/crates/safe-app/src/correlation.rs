@@ -3,9 +3,17 @@ use safe_domain::entities::security::{
     IncidentStatus, PacketCaptureSession, SecurityIncident, ThreatSeverity, ZeekAlert,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
-use std::net::Ipv4Addr;
+use std::collections::{HashMap, HashSet};
+use std::net::{IpAddr, Ipv4Addr};
 use uuid::Uuid;
+
+fn default_window_seconds() -> i64 {
+    300
+}
+
+fn default_ttl_seconds() -> i64 {
+    900
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CorrelationRule {
@@ -17,6 +25,44 @@ pub struct CorrelationRule {
     pub min_alert_count: usize,
     pub action: String,
     pub description: String,
+    #[serde(default = "default_window_seconds")]
+    pub window_seconds: i64,
+    #[serde(default)]
+    pub auto_respond: bool,
+    #[serde(default = "default_ttl_seconds")]
+    pub ttl_seconds: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AutonomousAction {
+    BlockSource,
+    BlockDestination,
+    IsolateDevice,
+    Investigate,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AutonomousDecision {
+    pub id: Uuid,
+    pub rule_id: String,
+    pub rule_name: String,
+    pub action: AutonomousAction,
+    pub target_ip: String,
+    pub severity: ThreatSeverity,
+    pub risk_score: u8,
+    pub matched_alerts: usize,
+    pub ttl_seconds: i64,
+    pub guardrail_blocked: bool,
+    pub reason: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RuleEffectiveness {
+    pub rule_id: String,
+    pub confirmed_hits: u64,
+    pub false_positives: u64,
+    pub precision: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -37,6 +83,9 @@ pub fn default_soc_rules() -> Vec<CorrelationRule> {
             min_alert_count: 1,
             action: "block_destination".into(),
             description: "Correlates high or critical network alerts into actionable C2 containment incidents.".into(),
+            window_seconds: 300,
+            auto_respond: true,
+            ttl_seconds: 1800,
         },
         CorrelationRule {
             id: "ssh-bruteforce".into(),
@@ -47,6 +96,22 @@ pub fn default_soc_rules() -> Vec<CorrelationRule> {
             min_alert_count: 3,
             action: "block_source".into(),
             description: "Triggers when multiple medium+ TCP alerts originate from or target remote management ports.".into(),
+            window_seconds: 120,
+            auto_respond: true,
+            ttl_seconds: 900,
+        },
+        CorrelationRule {
+            id: "port-scan".into(),
+            name: "Multi-Port Reconnaissance Scan".into(),
+            enabled: true,
+            protocol: Some("tcp".into()),
+            min_severity: ThreatSeverity::Low,
+            min_alert_count: 5,
+            action: "block_source".into(),
+            description: "Detects rapid port-scanning bursts across multiple destination ports within a short window.".into(),
+            window_seconds: 60,
+            auto_respond: true,
+            ttl_seconds: 600,
         },
         CorrelationRule {
             id: "dns-anomaly".into(),
@@ -57,6 +122,22 @@ pub fn default_soc_rules() -> Vec<CorrelationRule> {
             min_alert_count: 2,
             action: "investigate".into(),
             description: "Correlates suspicious DNS queries or high-entropy subdomain bursts.".into(),
+            window_seconds: 300,
+            auto_respond: false,
+            ttl_seconds: 0,
+        },
+        CorrelationRule {
+            id: "lateral-smb".into(),
+            name: "Lateral Movement / SMB Exploitation".into(),
+            enabled: true,
+            protocol: Some("smb".into()),
+            min_severity: ThreatSeverity::High,
+            min_alert_count: 1,
+            action: "isolate".into(),
+            description: "Correlates high-risk SMB/lateral movement signatures for immediate host containment.".into(),
+            window_seconds: 180,
+            auto_respond: true,
+            ttl_seconds: 900,
         },
     ]
 }
@@ -67,6 +148,156 @@ fn severity_rank(sev: ThreatSeverity) -> u8 {
         ThreatSeverity::Medium => 2,
         ThreatSeverity::High => 3,
         ThreatSeverity::Critical => 4,
+    }
+}
+
+pub fn is_protected_ip(raw: &str, safe_ips: &[IpAddr]) -> bool {
+    let Ok(ip) = raw.parse::<IpAddr>() else {
+        return true;
+    };
+    if ip.is_loopback() || ip.is_unspecified() || ip.is_multicast() {
+        return true;
+    }
+    if let IpAddr::V4(v4) = ip
+        && v4.is_link_local()
+    {
+        return true;
+    }
+    safe_ips.contains(&ip)
+}
+
+fn parse_action(action: &str) -> AutonomousAction {
+    match action {
+        "block_source" => AutonomousAction::BlockSource,
+        "block_destination" => AutonomousAction::BlockDestination,
+        "isolate" => AutonomousAction::IsolateDevice,
+        _ => AutonomousAction::Investigate,
+    }
+}
+
+/// Evaluates normalized alerts against autonomous SOAR playbook rules with
+/// time-window filtering and safe-list guardrails (inspired by Radar & Malcolm).
+pub fn evaluate_autonomous_playbook(
+    alerts: &[ZeekAlert],
+    rules: &[CorrelationRule],
+    safe_ips: &[IpAddr],
+) -> Vec<AutonomousDecision> {
+    let now = Utc::now();
+    let mut decisions = Vec::new();
+    let mut seen_targets: HashSet<(String, String)> = HashSet::new();
+
+    for rule in rules.iter().filter(|r| r.enabled) {
+        let min_rank = severity_rank(rule.min_severity);
+        let cutoff = now - chrono::Duration::seconds(rule.window_seconds.max(10));
+        let mut grouped: HashMap<(String, String), Vec<&ZeekAlert>> = HashMap::new();
+
+        for alert in alerts {
+            if alert.detected_at < cutoff {
+                continue;
+            }
+            if severity_rank(alert.severity) < min_rank {
+                continue;
+            }
+            if let Some(ref proto) = rule.protocol
+                && !alert.protocol.eq_ignore_ascii_case(proto)
+            {
+                continue;
+            }
+            grouped
+                .entry((alert.source_ip.clone(), alert.destination_ip.clone()))
+                .or_default()
+                .push(alert);
+        }
+
+        for ((src, dst), matched) in grouped {
+            if matched.len() < rule.min_alert_count.max(1) {
+                continue;
+            }
+            let max_sev = matched
+                .iter()
+                .map(|a| a.severity)
+                .max_by_key(|s| severity_rank(*s))
+                .unwrap_or(rule.min_severity);
+
+            let action = if rule.auto_respond {
+                parse_action(&rule.action)
+            } else {
+                AutonomousAction::Investigate
+            };
+
+            let target_ip = match action {
+                AutonomousAction::BlockSource => src.clone(),
+                AutonomousAction::BlockDestination => dst.clone(),
+                AutonomousAction::IsolateDevice | AutonomousAction::Investigate => src.clone(),
+            };
+
+            if !seen_targets.insert((rule.id.clone(), target_ip.clone())) {
+                continue;
+            }
+
+            let guardrail_blocked = matches!(
+                action,
+                AutonomousAction::BlockSource
+                    | AutonomousAction::BlockDestination
+                    | AutonomousAction::IsolateDevice
+            ) && is_protected_ip(&target_ip, safe_ips);
+
+            let base_risk = match max_sev {
+                ThreatSeverity::Low => 30u8,
+                ThreatSeverity::Medium => 55u8,
+                ThreatSeverity::High => 80u8,
+                ThreatSeverity::Critical => 95u8,
+            };
+            let bonus = ((matched.len().saturating_sub(1)) * 5).min(15) as u8;
+            let risk_score = base_risk.saturating_add(bonus).min(100);
+
+            let reason = if guardrail_blocked {
+                format!(
+                    "Autonomous containment suppressed by safe-list guardrail for protected IP {target_ip}"
+                )
+            } else {
+                format!(
+                    "Matched {} alert(s) within {}s window (risk {risk_score}/100)",
+                    matched.len(),
+                    rule.window_seconds
+                )
+            };
+
+            decisions.push(AutonomousDecision {
+                id: Uuid::new_v4(),
+                rule_id: rule.id.clone(),
+                rule_name: rule.name.clone(),
+                action,
+                target_ip,
+                severity: max_sev,
+                risk_score,
+                matched_alerts: matched.len(),
+                ttl_seconds: rule.ttl_seconds,
+                guardrail_blocked,
+                reason,
+            });
+        }
+    }
+
+    decisions
+}
+
+pub fn compute_rule_effectiveness(
+    rule_id: &str,
+    confirmed_hits: u64,
+    false_positives: u64,
+) -> RuleEffectiveness {
+    let total = confirmed_hits + false_positives;
+    let precision = if total == 0 {
+        1.0
+    } else {
+        confirmed_hits as f64 / total as f64
+    };
+    RuleEffectiveness {
+        rule_id: rule_id.to_string(),
+        confirmed_hits,
+        false_positives,
+        precision,
     }
 }
 
@@ -256,5 +487,57 @@ mod tests {
         let incidents = correlate_alerts(&alerts, &default_soc_rules());
         assert_eq!(incidents.len(), 1);
         assert_eq!(incidents[0].severity, ThreatSeverity::High);
+    }
+
+    #[test]
+    fn autonomous_playbook_respects_guardrails_and_emits_block_decisions() {
+        let now = Utc::now();
+        let safe_ip: IpAddr = "203.0.113.10".parse().unwrap();
+        let alerts = vec![
+            ZeekAlert {
+                id: Uuid::new_v4(),
+                uid: "u1".into(),
+                protocol: "tcp".into(),
+                source_ip: "10.0.0.5".into(),
+                destination_ip: "198.51.100.77".into(),
+                destination_port: 4444,
+                signature: "ET MALWARE C2 Beacon".into(),
+                severity: ThreatSeverity::Critical,
+                detected_at: now,
+            },
+            ZeekAlert {
+                id: Uuid::new_v4(),
+                uid: "u2".into(),
+                protocol: "tcp".into(),
+                source_ip: "10.0.0.5".into(),
+                destination_ip: "203.0.113.10".into(),
+                destination_port: 443,
+                signature: "Protected management IP false alarm".into(),
+                severity: ThreatSeverity::High,
+                detected_at: now,
+            },
+        ];
+
+        let decisions = evaluate_autonomous_playbook(&alerts, &default_soc_rules(), &[safe_ip]);
+        let external = decisions
+            .iter()
+            .find(|d| d.target_ip == "198.51.100.77")
+            .expect("external C2 destination decision");
+        assert_eq!(external.action, AutonomousAction::BlockDestination);
+        assert!(!external.guardrail_blocked);
+        assert!(external.risk_score >= 95);
+
+        let protected = decisions
+            .iter()
+            .find(|d| d.target_ip == "203.0.113.10")
+            .expect("protected IP decision");
+        assert!(protected.guardrail_blocked);
+        assert!(is_protected_ip("127.0.0.1", &[]));
+    }
+
+    #[test]
+    fn rule_effectiveness_computes_precision() {
+        let eff = compute_rule_effectiveness("c2-beacon", 9, 1);
+        assert!((eff.precision - 0.9).abs() < f64::EPSILON);
     }
 }
