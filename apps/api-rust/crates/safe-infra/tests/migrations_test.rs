@@ -13,7 +13,7 @@ async fn migrations_up_idempotent_and_refresh_work() {
     // First up
     Migrator::up(&db, None).await.unwrap();
     let applied = Migrator::get_applied_migrations(&db).await.unwrap();
-    assert_eq!(applied.len(), 5);
+    assert_eq!(applied.len(), 6);
 
     // Idempotent second up
     Migrator::up(&db, None).await.unwrap();
@@ -23,7 +23,7 @@ async fn migrations_up_idempotent_and_refresh_work() {
     // Refresh (down all + up all)
     Migrator::refresh(&db).await.unwrap();
     let applied_after = Migrator::get_applied_migrations(&db).await.unwrap();
-    assert_eq!(applied_after.len(), 5);
+    assert_eq!(applied_after.len(), 6);
 }
 
 #[tokio::test]

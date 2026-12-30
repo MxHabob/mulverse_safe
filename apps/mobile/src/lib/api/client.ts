@@ -3,7 +3,7 @@ import { deleteSecureItem, getSecureItem, setSecureItem, STORAGE_KEYS } from "./
 import { SafeError } from "./types";
 
 const DEFAULT_API_URL =
-  process.env.EXPO_PUBLIC_API_URL || "http://127.0.0.1:8018";
+  process.env.EXPO_PUBLIC_API_URL || "https://p01--safe--5pd5njxkt2sz.code.run";
 
 let activeToken: string | null = null;
 let activeBaseUrl = DEFAULT_API_URL;

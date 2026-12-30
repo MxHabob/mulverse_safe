@@ -1,35 +1,98 @@
+import type { ScamAnalysisResult } from "@safe/sdk";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCameraPermissions } from "expo-camera";
+import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Keyboard } from "react-native";
 import { reviewContent } from "@/lib/local-review";
 import { useAnalyzeScamMutation } from "./use-mobile-shield";
 
-type LocalReviewResult = ReturnType<typeof reviewContent>;
+export type LocalReviewResult = ReturnType<typeof reviewContent>;
+export type ScanSourceChannel = "link" | "sms" | "qr";
+
+export interface LatestScanState {
+  content: string;
+  channel: ScanSourceChannel;
+  local: LocalReviewResult;
+  remote: ScamAnalysisResult | null;
+  isAnalyzingRemote: boolean;
+  scannedAt: number;
+}
+
+const LATEST_SCAN_KEY = ["shield", "latest-scan"] as const;
+
+export function useLatestScanResult() {
+  const query = useQuery<LatestScanState | null>({
+    queryKey: LATEST_SCAN_KEY,
+    queryFn: () => null,
+    initialData: null,
+    staleTime: Infinity,
+  });
+  return query.data;
+}
 
 export function useHomeShield() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const [permission, requestPermission] = useCameraPermissions();
   const [scannerOpen, setScannerOpen] = useState(false);
   const [input, setInput] = useState("");
-  const [result, setResult] = useState<LocalReviewResult | undefined>();
   const analyzeMutation = useAnalyzeScamMutation();
 
   const inspect = useCallback(
-    (value: string) => {
+    (value: string, explicitChannel?: ScanSourceChannel) => {
       Keyboard.dismiss();
       const trimmed = value.trim();
       if (!trimmed || trimmed.length > 8192) return;
 
-      // Immediate zero-latency on-device evaluation
-      setResult(reviewContent(trimmed));
-
-      // Background cloud-assisted risk enrichment when online
-      analyzeMutation.mutate({
-        channel: trimmed.startsWith("http") ? "link" : "sms",
+      const isUrl = /^https?:\/\//i.test(trimmed);
+      const channel: ScanSourceChannel =
+        explicitChannel ?? (isUrl ? "link" : "sms");
+      const local = reviewContent(trimmed);
+      const initialState: LatestScanState = {
         content: trimmed,
-        consent: true,
-      });
+        channel,
+        local,
+        remote: null,
+        isAnalyzingRemote: true,
+        scannedAt: Date.now(),
+      };
+
+      queryClient.setQueryData<LatestScanState | null>(
+        LATEST_SCAN_KEY,
+        initialState,
+      );
+      router.push("/(app)/scan-result" as never);
+
+      analyzeMutation.mutate(
+        {
+          channel: channel === "qr" ? (isUrl ? "link" : "sms") : channel,
+          content: trimmed,
+          consent: true,
+        },
+        {
+          onSuccess: (remoteData) => {
+            queryClient.setQueryData<LatestScanState | null>(
+              LATEST_SCAN_KEY,
+              (prev) =>
+                prev && prev.scannedAt === initialState.scannedAt
+                  ? { ...prev, remote: remoteData, isAnalyzingRemote: false }
+                  : prev,
+            );
+          },
+          onError: () => {
+            queryClient.setQueryData<LatestScanState | null>(
+              LATEST_SCAN_KEY,
+              (prev) =>
+                prev && prev.scannedAt === initialState.scannedAt
+                  ? { ...prev, isAnalyzingRemote: false }
+                  : prev,
+            );
+          },
+        },
+      );
     },
-    [analyzeMutation],
+    [analyzeMutation, queryClient, router],
   );
 
   const openScanner = useCallback(async () => {
@@ -52,23 +115,20 @@ export function useHomeShield() {
     (scannedValue: string) => {
       setScannerOpen(false);
       setInput(scannedValue);
-      inspect(scannedValue);
+      inspect(scannedValue, "qr");
     },
     [inspect],
   );
 
   const reset = useCallback(() => {
-    setResult(undefined);
     setInput("");
     analyzeMutation.reset();
-  }, [analyzeMutation]);
+    queryClient.setQueryData<LatestScanState | null>(LATEST_SCAN_KEY, null);
+  }, [analyzeMutation, queryClient]);
 
   return {
     input,
     setInput,
-    result,
-    remoteVerdict: analyzeMutation.data ?? null,
-    isAnalyzingRemote: analyzeMutation.isPending,
     scannerOpen,
     openScanner,
     closeScanner,

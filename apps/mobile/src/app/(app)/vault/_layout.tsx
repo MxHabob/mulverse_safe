@@ -16,6 +16,7 @@ export default function VaultStackLayout() {
       <Stack.Screen name="totp" />
       <Stack.Screen name="notes" />
       <Stack.Screen name="health" />
+      <Stack.Screen name="legacy" />
     </Stack>
   );
 }

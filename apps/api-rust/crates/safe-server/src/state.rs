@@ -1,7 +1,9 @@
 use safe_app::ports::license::LicenseRuntime;
 use safe_infra::adapters::license_runtime::MulverseLicenseRuntime;
 use safe_infra::db::connect_database;
-use safe_infra::repositories::{AuditRepository, AuthRepository, MobileRepository, VaultRepository};
+use safe_infra::repositories::{
+    AuditRepository, AuthRepository, LegacyRepository, MobileRepository, VaultRepository,
+};
 use sea_orm::DatabaseConnection;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -13,6 +15,7 @@ pub struct AppState {
     pub db: DatabaseConnection,
     pub auth: Arc<AuthRepository>,
     pub vault: Arc<VaultRepository>,
+    pub legacy: Arc<LegacyRepository>,
     pub mobile: Arc<MobileRepository>,
     pub audit: Arc<AuditRepository>,
 }
@@ -50,6 +53,7 @@ impl AppState {
 
         let auth = Arc::new(AuthRepository::new(db.clone(), jwt_secret.clone()));
         let vault = Arc::new(VaultRepository::new(db.clone()));
+        let legacy = Arc::new(LegacyRepository::new(db.clone()));
         let mobile = Arc::new(MobileRepository::new(db.clone(), &jwt_secret));
         mobile
             .ensure_default_rule_bundle()
@@ -63,6 +67,7 @@ impl AppState {
             db,
             auth,
             vault,
+            legacy,
             mobile,
             audit,
         }

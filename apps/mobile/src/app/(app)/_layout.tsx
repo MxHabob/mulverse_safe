@@ -13,6 +13,7 @@ export default function AppStackLayout() {
       }}
     >
       <Stack.Screen name="(drawer)" />
+      <Stack.Screen name="scan-result" />
       <Stack.Screen name="vault" />
       <Stack.Screen name="profile" />
       <Stack.Screen name="create-credential" />

@@ -1,5 +1,6 @@
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { Header } from "@/components/header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import {
 
 export default function ProfileSecurityScreen() {
   const { isArabic, t } = useI18n();
+  const router = useRouter();
   const [biometricLock, setBiometricLock] = useState(true);
   const [screenBlock, setScreenBlock] = useState(true);
   const [dnsBlocking, setDnsBlocking] = useState(true);
@@ -144,6 +146,22 @@ export default function ProfileSecurityScreen() {
             </Text>
           </Button>
         </View>
+
+        {/* Digital Legacy */}
+        <Pressable
+          onPress={() => router.push("/(app)/vault/legacy" as never)}
+          className="rounded-2xl bg-surface p-4 flex-row items-center justify-between active:opacity-80"
+        >
+          <View className="flex-1 gap-1 pe-3">
+            <Text className="text-sm font-semibold text-foreground">
+              {t("safe_legacy_title")}
+            </Text>
+            <Text className="text-xs text-muted-foreground">
+              {t("safe_legacy_manage")}
+            </Text>
+          </View>
+          <Badge variant="secondary">2-of-3</Badge>
+        </Pressable>
       </ScrollView>
     </View>
   );
