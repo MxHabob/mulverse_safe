@@ -1,0 +1,22 @@
+{
+  "name": "@mulverse/ms-pqv",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MS-PQV v1 — Mulverse Safe Post-Quantum Vault Protocol (standalone, product-agnostic Rust + WASM/TS + UniFFI package)",
+  "main": "./ts/index.ts",
+  "types": "./ts/index.ts",
+  "exports": {
+    ".": "./ts/index.ts",
+    "./wasm": "./wasm-pkg/ms_pqv_wasm.js"
+  },
+  "scripts": {
+    "test": "PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -p no:cacheprovider -q reference-py/tests",
+    "test:rust": "cargo test --manifest-path rust/Cargo.toml --workspace && cargo test --manifest-path rust/Cargo.toml --workspace --features ms-pqv-core/testkit",
+    "test:wasm": "bun test ts/conformance.test.ts",
+    "build:wasm": "cargo build --manifest-path rust/Cargo.toml -p ms-pqv-wasm --target wasm32-unknown-unknown --release && wasm-bindgen --target web --out-dir wasm-pkg rust/target/wasm32-unknown-unknown/release/ms_pqv_wasm.wasm",
+    "lint:rust": "cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings",
+    "check:wasm": "cargo check --manifest-path rust/Cargo.toml -p ms-pqv-core --target wasm32-unknown-unknown && cargo check --manifest-path rust/Cargo.toml -p ms-pqv --target wasm32-unknown-unknown && cargo check --manifest-path rust/Cargo.toml -p ms-pqv-wasm --target wasm32-unknown-unknown",
+    "bench:rust": "cargo bench --manifest-path rust/Cargo.toml --bench ms_pqv_bench"
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "environment": {
+    "machine": "x86_64",
+    "processor": "",
+    "cpu_count": 4,
+    "python": "3.14.7",
+    "cryptography": "49.0.0"
+  },
+  "xwing_keygen": {
+    "value": 4123.1071203383035,
+    "unit": "ops/s",
+    "ms_per_op": 0.24253553711162112
+  },
+  "xwing_encaps": {
+    "value": 5854.922822913728,
+    "unit": "ops/s",
+    "ms_per_op": 0.17079644433337648
+  },
+  "xwing_decaps": {
+    "value": 3015.9890598411707,
+    "unit": "ops/s",
+    "ms_per_op": 0.33156618945184846
+  },
+  "composite_max_keygen": {
+    "value": 1694.9577067210896,
+    "unit": "ops/s",
+    "ms_per_op": 0.5899852226605162
+  },
+  "composite_max_encaps": {
+    "value": 4189.507066179947,
+    "unit": "ops/s",
+    "ms_per_op": 0.2386915654284394
+  },
+  "composite_max_decaps": {
+    "value": 7691.88920884877,
+    "unit": "ops/s",
+    "ms_per_op": 0.13000707275523382
+  },
+  "mqg1_mldsa65_sign": {
+    "value": 772.2005905221513,
+    "unit": "ops/s",
+    "ms_per_op": 1.295000304679661
+  },
+  "mqg1_mldsa65_verify": {
+    "value": 2533.013426856499,
+    "unit": "ops/s",
+    "ms_per_op": 0.3947866953240009
+  },
+  "mqg1_mldsa87_sign": {
+    "value": 706.9529064128661,
+    "unit": "ops/s",
+    "ms_per_op": 1.4145213789049649
+  },
+  "mqg1_mldsa87_verify": {
+    "value": 1923.7754911745656,
+    "unit": "ops/s",
+    "ms_per_op": 0.5198111757778179
+  },
+  "mqn1_sym_aes256gcm_seal_200B_padded": {
+    "value": 39764.515239024455,
+    "unit": "ops/s",
+    "ms_per_op": 0.02514804956099681,
+    "wire_bytes": 357
+  },
+  "mqn1_sym_aes256gcm_open_200B_padded": {
+    "value": 33763.166774625715,
+    "unit": "ops/s",
+    "ms_per_op": 0.029618074829151908
+  },
+  "mqn1_sym_xchacha20_seal_200B_padded": {
+    "value": 33333.716095532924,
+    "unit": "ops/s",
+    "ms_per_op": 0.02999965551797601,
+    "wire_bytes": 357
+  },
+  "mqn1_sym_xchacha20_open_200B_padded": {
+    "value": 29156.756249828875,
+    "unit": "ops/s",
+    "ms_per_op": 0.03429736804161365
+  },
+  "mqn1_kem_xwing_aes256gcm_seal_64B": {
+    "value": 4736.376104429159,
+    "unit": "ops/s",
+    "ms_per_op": 0.21113188183363718,
+    "wire_bytes": 1268
+  },
+  "mqn1_kem_xwing_aes256gcm_open_64B": {
+    "value": 2520.4094028311324,
+    "unit": "ops/s",
+    "ms_per_op": 0.39676093847162974
+  },
+  "mqc1_sym_aes256gcm_seal_8MiB_64KiB_chunks": {
+    "value": 36.687677102851836,
+    "unit": "ops/s",
+    "ms_per_op": 27.25710862523556,
+    "MBps": 307.75854164639975
+  },
+  "mqc1_sym_aes256gcm_open_twopass_8MiB_64KiB_chunks": {
+    "value": 18.871065848258723,
+    "unit": "ops/s",
+    "ms_per_op": 52.99117750109872,
+    "MBps": 158.3019739432299
+  },
+  "mqc1_sym_xchacha20_seal_8MiB_64KiB_chunks": {
+    "value": 32.537792442480416,
+    "unit": "ops/s",
+    "ms_per_op": 30.733492500075954,
+    "MBps": 272.94678598533073
+  },
+  "mqc1_sym_xchacha20_open_twopass_8MiB_64KiB_chunks": {
+    "value": 16.147924874089647,
+    "unit": "ops/s",
+    "ms_per_op": 61.92746175111097,
+    "MBps": 135.4586117821874
+  },
+  "mqh1_shamir_ct_split_2of3_32B": {
+    "value": 3180.5483032913876,
+    "unit": "ops/s",
+    "ms_per_op": 0.31441119726594025
+  },
+  "mqh1_shamir_ct_combine_2of3_32B": {
+    "value": 6975.248670695675,
+    "unit": "ops/s",
+    "ms_per_op": 0.14336406445281114
+  },
+  "argon2id_mobile_standard_19MiB_t2_p1": {
+    "value": 33.33996465169314,
+    "unit": "ops/s",
+    "ms_per_op": 29.99403300054837,
+    "params": "m=19456KiB,t=2,p=1"
+  },
+  "argon2id_mobile_high_32MiB_t3_p1": {
+    "value": 12.450399321240296,
+    "unit": "ops/s",
+    "ms_per_op": 80.31870899867499,
+    "params": "m=32768KiB,t=3,p=1"
+  },
+  "argon2id_desktop_standard_64MiB_t3_p1": {
+    "value": 6.05233340105158,
+    "unit": "ops/s",
+    "ms_per_op": 165.22553100367077,
+    "params": "m=65536KiB,t=3,p=1"
+  }
+}

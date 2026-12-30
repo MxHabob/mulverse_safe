@@ -22,6 +22,7 @@ mobile_shield = []
 ai_risk = []
 
 [dependencies]
+safe-crypto.workspace = true
 safe-domain.workspace = true
 safe-app.workspace = true
 safe-infra.workspace = true

@@ -1,0 +1,141 @@
+/**
+ * @mulverse/ms-pqv-mobile — Standalone React Native / Expo bridge for MS-PQV v1 (`ms-pqv-ffi`).
+ *
+ * Bridges directly to the UniFFI-generated native Kotlin (`ms_pqv_ffi.kt`) and
+ * Swift (`ms_pqv_ffi.swift`) bindings compiled from `packages/ms-pqv/rust/crates/ms-pqv-ffi`.
+ *
+ * Zero dependencies on Mulverse Safe application packages.
+ */
+
+export type FfiPolicyProfile = "standard" | "high_assurance" | "mulverse_vault";
+
+export interface NativeMsPqvModule {
+  kemGenerate(family: number): Promise<{
+    publicBlobB64: string;
+    secretBlobB64: string;
+    recipientIdB64: string;
+  }>;
+  sealKem(
+    recipientMqk1B64: string,
+    plaintextB64: string,
+    aadB64: string,
+    suiteId: number,
+    bucketPadding: boolean,
+  ): Promise<string>;
+  openKem(
+    secretMqd1B64: string,
+    envelopeB64: string,
+    aadB64: string,
+    policy: FfiPolicyProfile,
+  ): Promise<string>;
+  sealSym(
+    symKeyB64: string,
+    keyIdB64: string,
+    plaintextB64: string,
+    aadB64: string,
+    suiteId: number,
+    bucketPadding: boolean,
+  ): Promise<string>;
+  openSym(
+    symKeyB64: string,
+    envelopeB64: string,
+    expectedKeyIdB64: string | null,
+    aadB64: string,
+    policy: FfiPolicyProfile,
+  ): Promise<string>;
+  sigGenerate(suiteId: number): Promise<{
+    signingBlobB64: string;
+    verificationBlobB64: string;
+    keyIdB64: string;
+  }>;
+  sigSign(
+    mqs1B64: string,
+    payloadB64: string,
+    domainPurpose: string,
+    notBefore: number | null,
+    expiresAt: number | null,
+    nonceB64: string | null,
+    counter: number | null,
+  ): Promise<string>;
+  sigVerify(
+    mqv1B64: string,
+    signatureB64: string,
+    payloadB64: string,
+    expectedDomain: string,
+    nowUnix: number | null,
+    maxClockSkewSecs: number,
+    requireTimeBounds: boolean,
+    expectedNonceB64: string | null,
+    minCounter: number | null,
+    policy: FfiPolicyProfile,
+  ): Promise<{
+    suiteId: number;
+    keyIdB64: string;
+    domainPurpose: string;
+    counter: number | null;
+  }>;
+  sealPortable(
+    passwordUtf8: string,
+    plaintextB64: string,
+    askB64: string | null,
+    aadB64: string,
+    suiteId: number,
+    memoryKib: number,
+    timeCost: number,
+    parallelism: number,
+    bucketPadding: boolean,
+  ): Promise<string>;
+  openPortable(
+    passwordUtf8: string,
+    blobB64: string,
+    askB64: string | null,
+    aadB64: string,
+    policy: FfiPolicyProfile,
+  ): Promise<string>;
+  sealFileSym(
+    symKeyB64: string,
+    keyIdB64: string,
+    srcPath: string,
+    dstPath: string,
+    aadB64: string,
+    suiteId: number,
+    chunkSize: number,
+  ): Promise<number>;
+  openFileSymTransactional(
+    symKeyB64: string,
+    srcPath: string,
+    destPath: string,
+    expectedKeyIdB64: string | null,
+    aadB64: string,
+    policy: FfiPolicyProfile,
+  ): Promise<number>;
+  shamirSplit(
+    secretB64: string,
+    threshold: number,
+    totalShares: number,
+  ): Promise<
+    Array<{
+      index: number;
+      mqh1BlobB64: string;
+      commitmentB64: string;
+      printableCode: string;
+    }>
+  >;
+  shamirCombineCodes(codes: string[]): Promise<string>;
+  shamirShareCommitment(mqh1BlobB64: string): Promise<string>;
+}
+
+/**
+ * Resolve the registered Expo/React Native native module if linked in the
+ * current dev-client or production native binary; returns `null` in Expo Go / Web.
+ */
+export function getOptionalNativeMsPqvModule(): NativeMsPqvModule | null {
+  try {
+    const g = globalThis as unknown as {
+      expo?: { modules?: Record<string, NativeMsPqvModule | undefined> };
+    };
+    return g.expo?.modules?.MsPqvNative ?? null;
+  } catch {
+    return null;
+  }
+}

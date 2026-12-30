@@ -1,0 +1,22 @@
+[package]
+name = "ms-pqv"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+description = "MS-PQV v1 ergonomic high-level Rust facade and transactional streaming sinks"
+
+[features]
+default = ["std"]
+std = ["ms-pqv-core/std"]
+
+[dependencies]
+ms-pqv-core = { path = "../ms-pqv-core", default-features = false }
+zeroize.workspace = true
+
+[dev-dependencies]
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"

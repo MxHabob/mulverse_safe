@@ -101,9 +101,22 @@ impl LegacyRepository {
         grace_hours: i32,
         heirs: Vec<LegacyHeirInput>,
     ) -> Result<LegacyPlanDto, RepoError> {
+        // Zero-Knowledge 2-of-3 invariant: permanently prohibit `single_digital`
+        // and reject any plaintext Shamir share (`MQH1`, `MSPQV-SH1`, `MVL1`).
+        safe_crypto::legacy::reject_plaintext_share_on_server(
+            &mode,
+            share_c_ciphertext.as_deref(),
+        )
+        .map_err(|e| RepoError::Validation(e.to_string()))?;
+
         if heirs.is_empty() {
             return Err(RepoError::Validation(
                 "At least one heir must be specified".to_string(),
+            ));
+        }
+        if mode == "dual_heir" && heirs.len() < 2 {
+            return Err(RepoError::Validation(
+                "dual_heir 2-of-3 plan requires at least two distinct designated heirs".to_string(),
             ));
         }
 
@@ -509,6 +522,23 @@ impl LegacyRepository {
             .await?
             .ok_or_else(|| RepoError::NotFound("Legacy plan not found".to_string()))?;
 
+        // Security fix: revoked/inactive plans MUST NEVER release wrapped material!
+        if plan.status != "active" {
+            return Err(RepoError::Unauthorized(
+                "Legacy plan is no longer active".to_string(),
+            ));
+        }
+
+        // Verify caller is still a designated heir on this plan
+        let _heir = legacy_heirs::Entity::find()
+            .filter(legacy_heirs::Column::PlanId.eq(plan_id))
+            .filter(legacy_heirs::Column::HeirEmail.eq(&normalized))
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| {
+                RepoError::Unauthorized("Not a designated heir for this plan".to_string())
+            })?;
+
         let req = legacy_unlock_requests::Entity::find()
             .filter(legacy_unlock_requests::Column::PlanId.eq(plan_id))
             .filter(legacy_unlock_requests::Column::HeirEmail.eq(&normalized))
@@ -525,7 +555,25 @@ impl LegacyRepository {
 
         let now = Utc::now();
         let unlock_at = parse_ts(&req.unlock_at)?;
-        let is_ready = req.status == "approved" || now >= unlock_at;
+        let grace_elapsed = req.status == "approved" || now >= unlock_at;
+
+        // Enforce 2-of-3 quorum in dual_heir mode before releasing wrapped material
+        let quorum_met = if plan.mode == "dual_heir" && req.owner_was_active != 0 {
+            let active_reqs = legacy_unlock_requests::Entity::find()
+                .filter(legacy_unlock_requests::Column::PlanId.eq(plan_id))
+                .filter(legacy_unlock_requests::Column::Status.ne("rejected"))
+                .all(&self.db)
+                .await?;
+            let mut distinct_heirs = std::collections::HashSet::new();
+            for r in active_reqs {
+                distinct_heirs.insert(r.heir_email.to_lowercase());
+            }
+            distinct_heirs.len() >= (plan.threshold.max(2) as usize)
+        } else {
+            true
+        };
+
+        let is_ready = grace_elapsed && quorum_met;
 
         if is_ready && req.status != "approved" {
             let mut active_req: legacy_unlock_requests::ActiveModel = req.into();

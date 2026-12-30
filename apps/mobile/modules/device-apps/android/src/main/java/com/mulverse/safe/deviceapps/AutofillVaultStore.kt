@@ -22,9 +22,11 @@ data class AutofillCredentialEntry(
 
 object AutofillVaultStore {
   private const val PREFS_NAME = "mulverse_safe_autofill_store"
-  private const val KEY_PAYLOAD = "encrypted_credentials_v1"
+  private const val KEY_PAYLOAD = "encrypted_credentials_v2"
+  private const val KEY_PAYLOAD_LEGACY_V1 = "encrypted_credentials_v1"
   private const val KEYSTORE_ALIAS = "mulverse_safe_autofill_aes"
   private const val AES_MODE = "AES/GCM/NoPadding"
+  private val STORE_AAD = "mulverse-safe|android-autofill-store|v2".toByteArray(Charsets.UTF_8)
 
   private fun getOrCreateKey(): SecretKey {
     val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -48,18 +50,22 @@ object AutofillVaultStore {
   private fun encrypt(plain: String): String {
     val cipher = Cipher.getInstance(AES_MODE)
     cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+    cipher.updateAAD(STORE_AAD)
     val iv = cipher.iv
     val ciphertext = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
     return "${Base64.encodeToString(iv, Base64.NO_WRAP)}:${Base64.encodeToString(ciphertext, Base64.NO_WRAP)}"
   }
 
-  private fun decrypt(encoded: String): String? {
+  private fun decrypt(encoded: String, withAad: Boolean): String? {
     val parts = encoded.split(":")
     if (parts.size != 2) return null
     val iv = Base64.decode(parts[0], Base64.NO_WRAP)
     val ciphertext = Base64.decode(parts[1], Base64.NO_WRAP)
     val cipher = Cipher.getInstance(AES_MODE)
     cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
+    if (withAad) {
+      cipher.updateAAD(STORE_AAD)
+    }
     return String(cipher.doFinal(ciphertext), Charsets.UTF_8)
   }
 
@@ -69,14 +75,22 @@ object AutofillVaultStore {
     context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       .edit()
       .putString(KEY_PAYLOAD, encrypted)
+      .remove(KEY_PAYLOAD_LEGACY_V1)
       .apply()
   }
 
   @Synchronized
   fun loadAll(context: Context): List<AutofillCredentialEntry> {
-    val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-      .getString(KEY_PAYLOAD, null) ?: return emptyList()
-    val decrypted = runCatching { decrypt(raw) }.getOrNull() ?: return emptyList()
+    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    val rawV2 = prefs.getString(KEY_PAYLOAD, null)
+    val decrypted = if (rawV2 != null) {
+      runCatching { decrypt(rawV2, withAad = true) }.getOrNull()
+    } else {
+      // Read-only upgrade path for pre-v2 store (re-encrypts with AAD on next write)
+      val rawV1 = prefs.getString(KEY_PAYLOAD_LEGACY_V1, null) ?: return emptyList()
+      runCatching { decrypt(rawV1, withAad = false) }.getOrNull()
+    } ?: return emptyList()
+
     val arr = runCatching { JSONArray(decrypted) }.getOrNull() ?: return emptyList()
     val list = ArrayList<AutofillCredentialEntry>(arr.length())
     for (i in 0 until arr.length()) {
@@ -97,6 +111,18 @@ object AutofillVaultStore {
     return list
   }
 
+  private fun normalizeHost(raw: String?): String {
+    val cleaned = raw?.trim()?.lowercase()?.removePrefix("https://")?.removePrefix("http://")
+      ?.substringBefore("/")?.substringBefore(":")?.removePrefix("www.").orEmpty()
+    return cleaned
+  }
+
+  private fun hostMatches(targetHost: String, storedDomain: String): Boolean {
+    if (targetHost.isEmpty() || storedDomain.isEmpty()) return false
+    // Strict registrable-suffix matching only — NEVER substring contains (prevents evil-bank.com matching bank.com)
+    return targetHost == storedDomain || targetHost.endsWith(".$storedDomain")
+  }
+
   fun findMatches(
     context: Context,
     packageName: String?,
@@ -104,16 +130,17 @@ object AutofillVaultStore {
   ): List<AutofillCredentialEntry> {
     val all = loadAll(context)
     if (all.isEmpty()) return emptyList()
-    val pkg = packageName?.lowercase().orEmpty()
-    val host = webDomain?.lowercase()?.removePrefix("www.").orEmpty()
+    val pkg = packageName?.trim()?.lowercase().orEmpty()
+    val host = normalizeHost(webDomain)
+    if (pkg.isEmpty() && host.isEmpty()) return emptyList()
 
-    val exact = all.filter { entry ->
-      val d = entry.domain.lowercase().removePrefix("www.")
-      val s = entry.service.lowercase()
-      (host.isNotEmpty() && d.isNotEmpty() && (host.contains(d) || d.contains(host))) ||
-        (pkg.isNotEmpty() && ((d.isNotEmpty() && pkg == d) || (s.length >= 3 && pkg.contains(s))))
+    // SECURITY FIX: NEVER fall back to `all.take(5)` on no match — leaking unrelated credentials
+    // to unmatched apps or phishing domains is strictly prohibited.
+    return all.filter { entry ->
+      val d = normalizeHost(entry.domain)
+      (host.isNotEmpty() && hostMatches(host, d)) ||
+        (pkg.isNotEmpty() && d.isNotEmpty() && pkg == d)
     }
-    return if (exact.isNotEmpty()) exact else all.take(5)
   }
 
   fun upsert(context: Context, service: String, domain: String, username: String, password: String) {

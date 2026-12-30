@@ -35,7 +35,7 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
     let db = connect_database("sqlite::memory:").await.unwrap();
     let auth = AuthRepository::new(db.clone(), "test-secret-123".to_string());
     let vault = VaultRepository::new(db.clone());
-    let mobile = MobileRepository::new(db.clone(), "test-secret-123");
+    let mobile = MobileRepository::new(db.clone(), None);
     mobile.ensure_default_rule_bundle().await.unwrap();
 
     // Register & login
@@ -79,9 +79,95 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
         .unwrap();
     assert_eq!(synced.len(), 1);
 
-    // Default signed rule bundle
+    // Default signed rule bundle (now mandatory hybrid MQG1, dedicated key, never JWT_SECRET!)
     let bundle = mobile.latest_rule_bundle().await.unwrap();
     assert!(!bundle.signature_ed25519.is_empty());
+    assert!(bundle.signature_mqg1.is_some());
+    assert!(bundle.verification_key_mqv1.is_some());
+    assert_ne!(bundle.public_key_id, "c1208ae1-6d8f-49bf-adb0-5c639c47c3a5");
+
+    // Vault epoch conflict & rollback rejection (HTTP 409)
+    let conflict = vault
+        .sync_vault_checked(
+            session.user_id,
+            session.organization_id,
+            Some(99),
+            vec![],
+        )
+        .await;
+    assert!(matches!(
+        conflict,
+        Err(safe_infra::repositories::RepoError::Conflict(_))
+    ));
+
+    // Digital Legacy zero-plaintext-share & revoked-plan enforcement
+    let legacy = safe_infra::repositories::LegacyRepository::new(db.clone());
+    let heir = safe_infra::repositories::LegacyHeirInput {
+        email: "heir@mulverse.com".to_string(),
+        name: "Heir One".to_string(),
+        share_index: 1,
+        role: "primary".to_string(),
+    };
+    assert!(
+        legacy
+            .setup_plan(
+                session.user_id,
+                session.organization_id,
+                "single_digital".to_string(),
+                "wrapped".to_string(),
+                "nonce".to_string(),
+                Some("MVL1-3-secret".to_string()),
+                60,
+                72,
+                vec![heir.clone()],
+            )
+            .await
+            .is_err()
+    );
+    assert!(
+        legacy
+            .setup_plan(
+                session.user_id,
+                session.organization_id,
+                "single_paper".to_string(),
+                "wrapped".to_string(),
+                "nonce".to_string(),
+                Some("MSPQV-SH1-ABCD".to_string()),
+                60,
+                72,
+                vec![heir.clone()],
+            )
+            .await
+            .is_err()
+    );
+    let plan = legacy
+        .setup_plan(
+            session.user_id,
+            session.organization_id,
+            "single_paper".to_string(),
+            "wrapped".to_string(),
+            "nonce".to_string(),
+            None,
+            60,
+            72,
+            vec![heir],
+        )
+        .await
+        .unwrap();
+    legacy.revoke_plan(session.user_id, &plan.id).await.unwrap();
+    let heir_session = auth
+        .register(
+            "heir@mulverse.com",
+            "HeirPass!2026",
+            "Heir One",
+            "Heir Org",
+        )
+        .await
+        .unwrap();
+    assert!(matches!(
+        legacy.claim_share(heir_session.user_id, &plan.id).await,
+        Err(safe_infra::repositories::RepoError::Unauthorized(_))
+    ));
 
     // Foreign key cascade: deleting organization cascades to memberships, sessions, vault_items
     db.execute(Statement::from_sql_and_values(

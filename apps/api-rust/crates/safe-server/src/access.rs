@@ -47,6 +47,7 @@ pub struct Monitoring {
     grants: Vec<([u8; 32], Access)>,
     response_devices: std::collections::HashMap<Uuid, Vec<Uuid>>,
     pub(crate) signer: Option<ed25519_dalek::SigningKey>,
+    pub(crate) hybrid_signer: Option<safe_crypto::ms_pqv::HybridSigner>,
 }
 
 pub type Monitor = Option<Arc<Monitoring>>;
@@ -119,6 +120,7 @@ impl Monitoring {
             grants,
             response_devices,
             signer: None,
+            hybrid_signer: None,
         })
     }
 
@@ -127,8 +129,13 @@ impl Monitoring {
         self
     }
 
+    pub fn with_hybrid_signer(mut self, signer: safe_crypto::ms_pqv::HybridSigner) -> Self {
+        self.hybrid_signer = Some(signer);
+        self
+    }
+
     pub fn enabled_devices(&self, org: Uuid) -> &[Uuid] {
-        if self.signer.is_none() {
+        if self.signer.is_none() && self.hybrid_signer.is_none() {
             return &[];
         }
         self.response_devices
@@ -148,7 +155,12 @@ impl Monitoring {
         let mut service = Self::load(&json, &format!("sqlite://{}?mode=rwc", database.display()))
             .await
             .expect("monitoring initialization failed");
-        if let Some(path) = std::env::var_os("SAFE_POLICY_KEY_FILE") {
+        if let Some(path) = std::env::var_os("SAFE_POLICY_MQS1_FILE") {
+            let raw = std::fs::read(path).expect("cannot read MQG1 hybrid policy signing key");
+            let signer = safe_crypto::ms_pqv::HybridSigner::from_signing_blob(&raw)
+                .expect("invalid MQS1 hybrid policy signing key");
+            service = service.with_hybrid_signer(signer);
+        } else if let Some(path) = std::env::var_os("SAFE_POLICY_KEY_FILE") {
             let secret = std::fs::read_to_string(path).expect("cannot read policy signing key");
             let mut seed = [0u8; 32];
             hex::decode_to_slice(secret.trim(), &mut seed).expect("invalid policy signing key");

@@ -71,7 +71,7 @@ impl AppState {
         let auth = Arc::new(AuthRepository::new(db.clone(), jwt_secret.clone()));
         let vault = Arc::new(VaultRepository::new(db.clone()));
         let legacy = Arc::new(LegacyRepository::new(db.clone()));
-        let mobile = Arc::new(MobileRepository::new(db.clone(), &jwt_secret));
+        let mobile = Arc::new(MobileRepository::new(db.clone(), Some(&data_dir)));
         mobile
             .ensure_default_rule_bundle()
             .await

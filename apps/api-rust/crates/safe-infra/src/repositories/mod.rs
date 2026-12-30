@@ -14,7 +14,7 @@ pub use legacy_repo::{
     LegacyRepository, LegacyUnlockRequestDto,
 };
 pub use mobile_repo::MobileRepository;
-pub use vault_repo::{VaultItemRecord, VaultRepository};
+pub use vault_repo::{VaultItemRecord, VaultRepository, VaultSyncResult};
 
 #[derive(Debug)]
 pub enum RepoError {

@@ -517,10 +517,9 @@ pub async fn sync_endpoint(
     let Principal::Endpoint(device) = access.principal else {
         return Err(StatusCode::FORBIDDEN);
     };
-    let signer = service
-        .signer
-        .as_ref()
-        .ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    if service.hybrid_signer.is_none() && service.signer.is_none() {
+        return Err(StatusCode::SERVICE_UNAVAILABLE);
+    }
     if request.nonce.is_nil() {
         return Err(StatusCode::UNPROCESSABLE_ENTITY);
     }
@@ -538,6 +537,22 @@ pub async fn sync_endpoint(
         )
         .await
         .map_err(store_status)?;
-    let signature = hex::encode(signer.sign(&policy.signing_bytes()).to_bytes());
+    let signature = if let Some(ref hybrid) = service.hybrid_signer {
+        let issued_unix = policy.issued_at.timestamp().max(0) as u64;
+        let mqg1 = safe_crypto::signing_domains::sign_agent_policy(
+            hybrid,
+            &policy.signing_bytes(),
+            policy.version,
+            *policy.nonce.as_bytes(),
+            issued_unix,
+            60,
+        )
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        hex::encode(mqg1)
+    } else if let Some(ref legacy_signer) = service.signer {
+        hex::encode(legacy_signer.sign(&policy.signing_bytes()).to_bytes())
+    } else {
+        return Err(StatusCode::SERVICE_UNAVAILABLE);
+    };
     private(SignedPolicy { policy, signature })
 }

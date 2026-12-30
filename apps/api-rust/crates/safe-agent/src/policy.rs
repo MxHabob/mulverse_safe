@@ -1,5 +1,9 @@
 use chrono::{DateTime, Utc};
 use ed25519_dalek::{Signature, VerifyingKey};
+use safe_crypto::{
+    ms_pqv::LocalPolicy,
+    signing_domains::{PersistentVersionAnchor, verify_agent_policy},
+};
 use safe_domain::entities::response::*;
 use std::{
     net::IpAddr,
@@ -10,7 +14,13 @@ use uuid::Uuid;
 pub struct Trust {
     pub organization: Uuid,
     pub device: Uuid,
+    /// Legacy transition Ed25519 key (used ONLY when `hybrid_public_key_mqv1` is `None`).
     pub public_key: VerifyingKey,
+    /// Mandatory `MS-PQV v1` `MQV1` hybrid verification key (`Ed25519 + ML-DSA-65/87`).
+    /// When configured, Ed25519-only signatures are unconditionally rejected (no downgrade!).
+    pub hybrid_public_key_mqv1: Option<Vec<u8>>,
+    /// Persistent monotonic `minimum_version` anchor on disk so restarts cannot roll back policy.
+    pub version_anchor: Option<PersistentVersionAnchor>,
     pub management: IpAddr,
     pub allow_isolation: bool,
     pub minimum_version: u32,
@@ -50,23 +60,55 @@ impl<F: Firewall> Agent<F> {
         tick: Instant,
     ) -> Result<(), ()> {
         self.expire(now, tick)?;
+        if nonce.is_nil() {
+            return Err(());
+        }
         let policy = signed.policy;
-        let signature = Signature::from_slice(&hex::decode(signed.signature).map_err(|_| ())?)
+        let sig_bytes = hex::decode(&signed.signature).map_err(|_| ())?;
+        let signing_payload = policy.signing_bytes();
+
+        // Reload persisted minimum_version floor if configured so restarts cannot roll back
+        if let Some(ref anchor) = self.trust.version_anchor {
+            let persisted = anchor.load_or(self.trust.minimum_version).map_err(|_| ())?;
+            self.trust.minimum_version = self.trust.minimum_version.max(persisted);
+        }
+
+        if let Some(ref mqv1) = self.trust.hybrid_public_key_mqv1 {
+            // Mandatory MS-PQV v1 MQG1 hybrid verification — ZERO silent downgrade to Ed25519-only!
+            let now_unix = now.timestamp().max(0) as u64;
+            verify_agent_policy(
+                mqv1,
+                &sig_bytes,
+                &signing_payload,
+                *nonce.as_bytes(),
+                self.trust.minimum_version,
+                now_unix,
+                30,
+                &LocalPolicy::standard(),
+            )
             .map_err(|_| ())?;
-        self.trust
-            .public_key
-            .verify_strict(&policy.signing_bytes(), &signature)
-            .map_err(|_| ())?;
+        } else {
+            let signature = Signature::from_slice(&sig_bytes).map_err(|_| ())?;
+            self.trust
+                .public_key
+                .verify_strict(&signing_payload, &signature)
+                .map_err(|_| ())?;
+        }
+
         if policy.organization_id != self.trust.organization
             || policy.device_id != self.trust.device
             || policy.nonce != nonce
-            || nonce.is_nil()
             || policy.version < self.trust.minimum_version
             || (policy.issued_at - now).num_seconds().unsigned_abs() > 30
         {
             return Err(());
         }
+
         self.trust.minimum_version = policy.version;
+        if let Some(ref anchor) = self.trust.version_anchor {
+            anchor.advance(policy.version).map_err(|_| ())?;
+        }
+
         let Some(cmd) = policy.command else {
             self.firewall.clear()?;
             self.active = None;
