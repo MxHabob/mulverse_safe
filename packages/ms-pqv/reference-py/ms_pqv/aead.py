@@ -1,4 +1,4 @@
-"""Thin AEAD wrappers: AES-256-GCM and XChaCha20-Poly1305 (RFC 8439 / libsodium)."""
+"""Thin AEAD wrappers: AES-256-GCM (SP 800-38D) and XChaCha20-Poly1305."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from nacl.bindings import (
 )
 from nacl.exceptions import CryptoError
 
-AEAD_AES256_GCM = 1
-AEAD_XCHACHA20_POLY1305 = 2
+AEAD_AES256_GCM = 0x01
+AEAD_XCHACHA20_POLY1305 = 0x02
 
 KEY_LEN = 32
 TAG_LEN = 16
@@ -26,7 +26,7 @@ class AEADFailure(Exception):
 
 
 def encrypt(alg: int, key: bytes, nonce: bytes, plaintext: bytes, aad: bytes) -> bytes:
-    """Encrypt and authenticate.  Returns ciphertext || 16-byte tag."""
+    """Encrypt and authenticate. Returns ciphertext || 16-byte tag."""
     if len(key) != KEY_LEN:
         raise ValueError(f"AEAD key must be {KEY_LEN} bytes")
     if alg not in NONCE_LEN:
@@ -41,7 +41,7 @@ def encrypt(alg: int, key: bytes, nonce: bytes, plaintext: bytes, aad: bytes) ->
 
 
 def decrypt(alg: int, key: bytes, nonce: bytes, ciphertext: bytes, aad: bytes) -> bytes:
-    """Verify and decrypt ciphertext || tag.  Raises AEADFailure on any error."""
+    """Verify and decrypt ciphertext || tag. Raises AEADFailure on any error."""
     if len(key) != KEY_LEN:
         raise ValueError(f"AEAD key must be {KEY_LEN} bytes")
     if alg not in NONCE_LEN:

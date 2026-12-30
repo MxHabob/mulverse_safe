@@ -1,14 +1,15 @@
-"""Benchmarks for the ms_pqv reference toolkit and underlying primitives.
+"""Benchmarks for the MS-PQV v1 Python reference oracle (ms_pqv).
 
-Run from packages/ms-pqv/reference-py/:
-    python3 benchmarks/bench.py
+Run from repo root:
+    PYTHONDONTWRITEBYTECODE=1 python3 packages/ms-pqv/reference-py/benchmarks/bench.py
 
-Writes benchmarks/results.json and benchmarks/RESULTS.md.
+Writes benchmarks/results.json and benchmarks/RESULTS.md with real measured numbers.
 """
 
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import platform
@@ -24,15 +25,12 @@ import cryptography  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import ed25519, mldsa, mlkem, x25519  # noqa: E402
 
 import ms_pqv  # noqa: E402
-from ms_pqv import aead, chunked, envelope, xwing  # noqa: E402
-from ms_pqv.kdf import derive_material  # noqa: E402
-from ms_pqv.kem import FAMILY_COMPOSITE_MAX, FAMILY_XWING, HybridKEM  # noqa: E402
+from ms_pqv import aead, envelope, kdf, kem, password, shamir, signing, streaming, suites, xwing  # noqa: E402
 
 RESULTS: dict = {}
 
 
-def measure(fn, *, min_time: float = 0.25, max_iters: int = 1_000_000) -> tuple[float, float]:
-    """Return (ops_per_second, seconds_per_op)."""
+def measure(fn, *, min_time: float = 0.2, max_iters: int = 1_000_000) -> tuple[float, float]:
     fn()  # warmup
     iters = 1
     while True:
@@ -62,209 +60,116 @@ def _human(value: float) -> str:
     return f"{value:.1f}"
 
 
-def bench_primitives() -> None:
-    # --- KEM primitives -------------------------------------------------
+def bench_all() -> None:
+    # KEM & Signatures
     x_seed, x_pk = xwing.generate()
-    x_ss, x_ct = xwing.encapsulate(x_pk)
+    _, x_ct = xwing.encapsulate(x_pk)
+    for name, fn in [
+        ("xwing_keygen", xwing.generate),
+        ("xwing_encaps", lambda: xwing.encapsulate(x_pk)),
+        ("xwing_decaps", lambda: xwing.decapsulate(x_seed, x_ct)),
+    ]:
+        ops, sec = measure(fn)
+        record(name, ops, "ops/s", {"ms_per_op": sec * 1e3})
 
-    ops, sec = measure(lambda: xwing.generate())
-    record("xwing_keygen", ops, "ops/s", {"ms_per_op": sec * 1e3})
-    pk_fixed = x_pk
-    ops, sec = measure(lambda: xwing.encapsulate(pk_fixed))
-    record("xwing_encaps", ops, "ops/s", {"ms_per_op": sec * 1e3})
-    seed_fixed, ct_fixed = x_seed, x_ct
-    ops, sec = measure(lambda: xwing.decapsulate(seed_fixed, ct_fixed))
-    record("xwing_decaps", ops, "ops/s", {"ms_per_op": sec * 1e3})
-
-    comp = HybridKEM.generate(FAMILY_COMPOSITE_MAX)
+    comp = kem.HybridKEM.generate(kem.FAMILY_COMPOSITE_MAX)
     comp_pub = comp.public_blob()
-    comp_ss, comp_ct = ms_pqv.encapsulate_to(comp_pub)[1:]
-    ops, sec = measure(lambda: HybridKEM.generate(FAMILY_COMPOSITE_MAX))
-    record("composite_keygen", ops, "ops/s", {"ms_per_op": sec * 1e3})
-    ops, sec = measure(lambda: ms_pqv.encapsulate_to(comp_pub))
-    record("composite_encaps", ops, "ops/s", {"ms_per_op": sec * 1e3})
-    ops, sec = measure(lambda: comp.decapsulate(comp_ct))
-    record("composite_decaps", ops, "ops/s", {"ms_per_op": sec * 1e3})
+    _, _, comp_ct = kem.encapsulate_to(comp_pub)
+    for name, fn in [
+        ("composite_max_keygen", lambda: kem.HybridKEM.generate(kem.FAMILY_COMPOSITE_MAX)),
+        ("composite_max_encaps", lambda: kem.encapsulate_to(comp_pub)),
+        ("composite_max_decaps", lambda: comp.decapsulate(comp_ct)),
+    ]:
+        ops, sec = measure(fn)
+        record(name, ops, "ops/s", {"ms_per_op": sec * 1e3})
 
-    for name, cls in [("mlkem768", mlkem.MLKEM768PrivateKey), ("mlkem1024", mlkem.MLKEM1024PrivateKey)]:
-        key = cls.generate()
-        pub = key.public_key()
-        ss, ct = pub.encapsulate()
-        ops, sec = measure(lambda cls=cls: cls.generate())
-        record(f"{name}_keygen", ops, "ops/s", {"ms_per_op": sec * 1e3})
-        ops, sec = measure(lambda pub=pub: pub.encapsulate())
-        record(f"{name}_encaps", ops, "ops/s", {"ms_per_op": sec * 1e3})
-        ops, sec = measure(lambda key=key, ct=ct: key.decapsulate(ct))
-        record(f"{name}_decaps", ops, "ops/s", {"ms_per_op": sec * 1e3})
-
-    # --- X25519 / Ed25519 ----------------------------------------------
-    xk = x25519.X25519PrivateKey.generate()
-    xpeer = x25519.X25519PrivateKey.generate()
-    xpeer_pub = xpeer.public_key()
-    ops, sec = measure(lambda: x25519.X25519PrivateKey.generate())
-    record("x25519_keygen", ops, "ops/s", {"ms_per_op": sec * 1e3})
-    ops, sec = measure(lambda: xk.exchange(xpeer_pub))
-    record("x25519_dh", ops, "ops/s", {"ms_per_op": sec * 1e3})
-
-    ed = ed25519.Ed25519PrivateKey.generate()
-    ed_pub = ed.public_key()
-    ed_sig = ed.sign(b"x" * 64)
-    ops, sec = measure(lambda: ed25519.Ed25519PrivateKey.generate())
-    record("ed25519_keygen", ops, "ops/s", {"ms_per_op": sec * 1e3})
-    ops, sec = measure(lambda: ed.sign(b"x" * 64))
-    record("ed25519_sign", ops, "ops/s", {"ms_per_op": sec * 1e3})
-    ops, sec = measure(lambda: ed_pub.verify(ed_sig, b"x" * 64))
-    record("ed25519_verify", ops, "ops/s", {"ms_per_op": sec * 1e3})
-
-    # --- ML-DSA and hybrid signatures ----------------------------------
-    for name, cls in [("mldsa65", mldsa.MLDSA65PrivateKey), ("mldsa87", mldsa.MLDSA87PrivateKey)]:
-        key = cls.generate()
-        pub = key.public_key()
-        sig = key.sign(b"x" * 64)
-        ops, sec = measure(lambda cls=cls: cls.generate())
-        record(f"{name}_keygen", ops, "ops/s", {"ms_per_op": sec * 1e3})
-        ops, sec = measure(lambda key=key: key.sign(b"x" * 64))
-        record(f"{name}_sign", ops, "ops/s", {"ms_per_op": sec * 1e3})
-        ops, sec = measure(lambda pub=pub, sig=sig: pub.verify(sig, b"x" * 64))
-        record(f"{name}_verify", ops, "ops/s", {"ms_per_op": sec * 1e3})
-
-    for name, suite in [("hybridsig65", ms_pqv.SUITE_ED25519_MLDSA65), ("hybridsig87", ms_pqv.SUITE_ED25519_MLDSA87)]:
-        signer = ms_pqv.HybridSigner.generate(suite)
+    for label, sid in [("mqg1_mldsa65", suites.SUITE_MQG1_ED25519_MLDSA65), ("mqg1_mldsa87", suites.SUITE_MQG1_ED25519_MLDSA87)]:
+        signer = signing.HybridSigner.generate(sid)
         vk = signer.verification_blob()
-        sig = signer.sign(b"x" * 64)
-        ops, sec = measure(lambda signer=signer: signer.sign(b"x" * 64))
-        record(f"{name}_sign", ops, "ops/s", {"ms_per_op": sec * 1e3})
-        ops, sec = measure(lambda vk=vk, sig=sig: ms_pqv.verify(vk, sig, b"x" * 64))
-        record(f"{name}_verify", ops, "ops/s", {"ms_per_op": sec * 1e3})
+        sig = signer.sign(b"x" * 64, domain_purpose="agent.device.policy", counter=1)
+        ctx = signing.VerifyContext(expected_domain="agent.device.policy", min_counter=1)
+        ops, sec = measure(lambda s=signer: s.sign(b"x" * 64, domain_purpose="agent.device.policy", counter=1))
+        record(f"{label}_sign", ops, "ops/s", {"ms_per_op": sec * 1e3})
+        ops, sec = measure(lambda v=vk, sg=sig, c=ctx: signing.verify(v, sg, b"x" * 64, ctx=c))
+        record(f"{label}_verify", ops, "ops/s", {"ms_per_op": sec * 1e3})
 
-    # --- HKDF -----------------------------------------------------------
-    secret = b"\x42" * 32
-    header = b"\x24" * 64
-    ops, sec = measure(lambda: derive_material(secret, header, b"bench|", 64))
-    record("hkdf_sha512_64B", ops, "ops/s", {"ms_per_op": sec * 1e3})
+    # MQN1-Sym (Vault items, Bucket Padded)
+    sym_key, sym_kid = os.urandom(32), os.urandom(8)
+    for label, sid in [("mqn1_sym_aes256gcm", suites.SUITE_MQN1_SYM_AES256GCM), ("mqn1_sym_xchacha20", suites.SUITE_MQN1_SYM_XCHACHA20)]:
+        pt = b"x" * 200
+        env = envelope.seal_sym(sym_key, sym_kid, pt, aad=b"vault", suite_id=sid, bucket_padding=True)
+        ops, sec = measure(lambda s=sid: envelope.seal_sym(sym_key, sym_kid, pt, aad=b"vault", suite_id=s, bucket_padding=True))
+        record(f"{label}_seal_200B_padded", ops, "ops/s", {"ms_per_op": sec * 1e3, "wire_bytes": len(env)})
+        ops, sec = measure(lambda e=env: envelope.open_sym(sym_key, e, expected_key_id=sym_kid, aad=b"vault"))
+        record(f"{label}_open_200B_padded", ops, "ops/s", {"ms_per_op": sec * 1e3})
 
+    # MQN1-KEM (64B)
+    kx = kem.HybridKEM.generate(kem.FAMILY_XWING)
+    env_k = envelope.seal_kem(kx.public_blob(), b"x" * 64, aad=b"share")
+    ops, sec = measure(lambda: envelope.seal_kem(kx.public_blob(), b"x" * 64, aad=b"share"))
+    record("mqn1_kem_xwing_aes256gcm_seal_64B", ops, "ops/s", {"ms_per_op": sec * 1e3, "wire_bytes": len(env_k)})
+    ops, sec = measure(lambda: envelope.open_kem(kx, env_k, aad=b"share"))
+    record("mqn1_kem_xwing_aes256gcm_open_64B", ops, "ops/s", {"ms_per_op": sec * 1e3})
 
-def bench_aead() -> None:
-    sizes = {"64B": 64, "1KiB": 1024, "64KiB": 64 * 1024, "1MiB": 1024 * 1024}
-    for alg_name, alg in [("aes256gcm", aead.AEAD_AES256_GCM), ("xchacha20poly1305", aead.AEAD_XCHACHA20_POLY1305)]:
-        key = os.urandom(32)
-        nonce = os.urandom(aead.NONCE_LEN[alg])
-        for size_name, size in sizes.items():
-            data = os.urandom(size)
-            ct = aead.encrypt(alg, key, nonce, data, b"aad")
-            ops, sec = measure(lambda alg=alg, key=key, nonce=nonce, data=data: aead.encrypt(alg, key, nonce, data, b"aad"), min_time=0.15)
-            record(f"aead_{alg_name}_enc_{size_name}", ops, "ops/s", {"ms_per_op": sec * 1e3, "MBps": size * ops / 1e6})
-            ops, sec = measure(lambda alg=alg, key=key, nonce=nonce, ct=ct: aead.decrypt(alg, key, nonce, ct, b"aad"), min_time=0.15)
-            record(f"aead_{alg_name}_dec_{size_name}", ops, "ops/s", {"ms_per_op": sec * 1e3, "MBps": size * ops / 1e6})
+    # MQC1 True Constant-Memory Streaming (8 MiB, 64 KiB chunks)
+    data_8m = os.urandom(8 * 1024 * 1024)
+    for label, sid in [("mqc1_sym_aes256gcm", suites.SUITE_MQC1_SYM_AES256GCM), ("mqc1_sym_xchacha20", suites.SUITE_MQC1_SYM_XCHACHA20)]:
+        out = io.BytesIO()
+        streaming.seal_stream_sym(sym_key, sym_kid, io.BytesIO(data_8m), out, aad=b"stream", suite_id=sid, chunk_size=65_536)
+        ct_8m = out.getvalue()
+        _, sec_s = measure(lambda s=sid: streaming.seal_stream_sym(sym_key, sym_kid, io.BytesIO(data_8m), io.BytesIO(), aad=b"stream", suite_id=s, chunk_size=65_536), min_time=0.2, max_iters=16)
+        _, sec_o = measure(lambda c=ct_8m: streaming.open_stream_two_pass(sym_key, io.BytesIO(c), io.BytesIO(), expected_key_id=sym_kid, aad=b"stream"), min_time=0.2, max_iters=16)
+        record(f"{label}_seal_8MiB_64KiB_chunks", 1 / sec_s, "ops/s", {"ms_per_op": sec_s * 1e3, "MBps": len(data_8m) / sec_s / 1e6})
+        record(f"{label}_open_twopass_8MiB_64KiB_chunks", 1 / sec_o, "ops/s", {"ms_per_op": sec_o * 1e3, "MBps": len(data_8m) / sec_o / 1e6})
 
+    # Constant-Time Shamir GF(256) 2-of-3 (32B secret)
+    sec32 = os.urandom(32)
+    sh = shamir.split_secret(sec32, threshold=2, total_shares=3)
+    ops, sec = measure(lambda: shamir.split_secret(sec32, threshold=2, total_shares=3))
+    record("mqh1_shamir_ct_split_2of3_32B", ops, "ops/s", {"ms_per_op": sec * 1e3})
+    ops, sec = measure(lambda: shamir.combine_shares([sh[0], sh[2]]))
+    record("mqh1_shamir_ct_combine_2of3_32B", ops, "ops/s", {"ms_per_op": sec * 1e3})
 
-def bench_envelopes() -> None:
-    keys = {suite: HybridKEM.generate(envelope.SUITES[suite][0]) for suite in envelope.SUITES}
-    for suite, kem in keys.items():
-        sname = envelope.SUITE_NAMES[suite].replace("+", "_").replace("-", "_")
-        for size_name, size in [("64B", 64), ("64KiB", 64 * 1024), ("1MiB", 1024 * 1024)]:
-            data = os.urandom(size)
-            env = ms_pqv.seal(kem.public_blob(), data, aad=b"bench", suite=suite)
-            ops, sec = measure(lambda kem=kem, data=data, suite=suite: ms_pqv.seal(kem.public_blob(), data, aad=b"bench", suite=suite), min_time=0.2)
-            record(f"envelope_{sname}_seal_{size_name}", ops, "ops/s", {"ms_per_op": sec * 1e3, "MBps": size * ops / 1e6, "overhead": len(env) - size})
-            ops, sec = measure(lambda kem=kem, env=env: ms_pqv.open_envelope(kem, env, aad=b"bench"), min_time=0.2)
-            record(f"envelope_{sname}_open_{size_name}", ops, "ops/s", {"ms_per_op": sec * 1e3, "MBps": size * ops / 1e6})
-
-
-def bench_chunked() -> None:
-    data = os.urandom(16 * 1024 * 1024)
-    for suite in envelope.SUITES:
-        kem = HybridKEM.generate(envelope.SUITES[suite][0])
-        blob = ms_pqv.seal_chunks(kem.public_blob(), data, aad=b"bench", suite=suite)
-        _, sec_seal = measure(lambda kem=kem, suite=suite: ms_pqv.seal_chunks(kem.public_blob(), data, aad=b"bench", suite=suite), min_time=0.2, max_iters=64)
-        _, sec_open = measure(lambda kem=kem, blob=blob: ms_pqv.open_chunks(kem, blob, aad=b"bench"), min_time=0.2, max_iters=64)
-        sname = f"suite{suite}"
-        record(f"chunked_{sname}_seal_16MiB", 1 / sec_seal, "ops/s", {"ms_per_op": sec_seal * 1e3, "MBps": len(data) / sec_seal / 1e6})
-        record(f"chunked_{sname}_open_16MiB", 1 / sec_open, "ops/s", {"ms_per_op": sec_open * 1e3, "MBps": len(data) / sec_open / 1e6})
-
-
-def bench_password() -> None:
+    # Argon2id OWASP Profiles
     from argon2.low_level import Type, hash_secret_raw
 
-    salt = b"\x11" * 16
+    salt = b"\x11" * 32
     secret = b"correct horse battery staple"
-    for label, m, t, p in [
-        ("owasp_19MiB_t2_p1", 19456, 2, 1),
-        ("owasp_46MiB_t1_p1", 47104, 1, 1),
-        ("ms_pqv_64MiB_t3_p1", 65536, 3, 1),
-        ("rfc_64MiB_t3_p4", 65536, 3, 4),
+    for label, prof in [
+        ("mobile_standard_19MiB_t2_p1", password.PROFILE_MOBILE_STANDARD),
+        ("mobile_high_32MiB_t3_p1", password.PROFILE_MOBILE_HIGH),
+        ("desktop_standard_64MiB_t3_p1", password.PROFILE_DESKTOP_STANDARD),
     ]:
         times = []
-        for _ in range(4):
+        for _ in range(3):
             t0 = time.perf_counter()
-            hash_secret_raw(secret=secret, salt=salt, time_cost=t, memory_cost=m, parallelism=p, hash_len=32, type=Type.ID, version=19)
+            hash_secret_raw(secret=secret, salt=salt, time_cost=prof.time_cost, memory_cost=prof.memory_kib, parallelism=prof.parallelism, hash_len=32, type=Type.ID, version=0x13)
             times.append(time.perf_counter() - t0)
-        record(f"argon2id_{label}", 1 / statistics.median(times), "ops/s", {"ms_per_op": statistics.median(times) * 1e3, "params": f"m={m}KiB,t={t},p={p}"})
-
-
-def bench_hashes() -> None:
-    data = b"\xa5" * (1024 * 1024)
-    for name, fn in [
-        ("sha256", lambda: hashlib.sha256(data).digest()),
-        ("sha512", lambda: hashlib.sha512(data).digest()),
-        ("sha3_256", lambda: hashlib.sha3_256(data).digest()),
-        ("blake2b", lambda: hashlib.blake2b(data).digest()),
-        ("shake256_32", lambda: hashlib.shake_256(data).digest(32)),
-    ]:
-        ops, sec = measure(fn, min_time=0.15, max_iters=10000)
-        record(f"hash_{name}_1MiB", ops, "ops/s", {"MBps": 1.0 * ops})
+        med = statistics.median(times)
+        record(f"argon2id_{label}", 1 / med, "ops/s", {"ms_per_op": med * 1e3, "params": f"m={prof.memory_kib}KiB,t={prof.time_cost},p={prof.parallelism}"})
 
 
 def write_markdown() -> None:
-    lines = []
-    lines.append("# MS-PQV v1 (`ms_pqv`) — benchmark results\n")
-    lines.append(f"- CPU: {platform.processor() or platform.machine()}, {os.cpu_count()} logical cores")
-    lines.append(f"- Python {platform.python_version()}, cryptography {cryptography.__version__}, OpenSSL {__import__('ssl').OPENSSL_VERSION}")
-    lines.append("- Single-threaded, in-memory operations; Python call overhead included.\n")
-
-    lines.append("## KEM and signature primitives\n")
-    lines.append("| Operation | ops/s | ms/op |")
-    lines.append("|---|---:|---:|")
-    for key, val in RESULTS.items():
-        if key.startswith(("xwing_", "composite_", "mlkem", "x25519_", "ed25519_", "mldsa", "hybridsig", "hkdf_")):
-            lines.append(f"| `{key}` | {_human(val['value'])} | {val['ms_per_op']:.4f} |")
-
-    lines.append("\n## AEAD throughput\n")
-    lines.append("| Operation | ops/s | ms/op | MB/s |")
-    lines.append("|---|---:|---:|---:|")
-    for key, val in RESULTS.items():
-        if key.startswith("aead_"):
-            lines.append(f"| `{key}` | {_human(val['value'])} | {val['ms_per_op']:.4f} | {val.get('MBps', 0):.1f} |")
-
-    lines.append("\n## Hybrid envelope (end-to-end)\n")
-    lines.append("| Operation | ops/s | ms/op | MB/s | overhead (B) |")
-    lines.append("|---|---:|---:|---:|---:|")
-    for key, val in RESULTS.items():
-        if key.startswith("envelope_"):
-            lines.append(f"| `{key}` | {_human(val['value'])} | {val['ms_per_op']:.4f} | {val.get('MBps', 0):.1f} | {val.get('overhead', '')} |")
-
-    lines.append("\n## Chunked encryption, 16 MiB blob, 1 MiB chunks\n")
-    lines.append("| Operation | ms/op | MB/s |")
-    lines.append("|---|---:|---:|")
-    for key, val in RESULTS.items():
-        if key.startswith("chunked_"):
-            lines.append(f"| `{key}` | {val['ms_per_op']:.2f} | {val['MBps']:.1f} |")
-
-    lines.append("\n## Argon2id\n")
-    lines.append("| Profile | params | ms/hash | hashes/s |")
-    lines.append("|---|---|---:|---:|")
-    for key, val in RESULTS.items():
-        if key.startswith("argon2id_"):
-            lines.append(f"| `{key}` | {val['params']} | {val['ms_per_op']:.1f} | {val['value']:.2f} |")
-
-    lines.append("\n## Hashes (1 MiB input)\n")
-    lines.append("| Hash | MB/s |")
-    lines.append("|---|---:|")
-    for key, val in RESULTS.items():
-        if key.startswith("hash_"):
-            lines.append(f"| `{key}` | {val['MBps']:.0f} |")
-
-    (ROOT / "benchmarks" / "RESULTS.md").write_text("\n".join(lines) + "\n")
+    lines = [
+        "# MS-PQV v1 (`ms_pqv` Python Reference Oracle) — Measured Benchmarks\n",
+        f"- CPU: {platform.processor() or platform.machine()}, {os.cpu_count()} logical cores",
+        f"- Python {platform.python_version()}, cryptography {cryptography.__version__}, OpenSSL {__import__('ssl').OPENSSL_VERSION}",
+        "- Note: Python reference oracle measurements include Python interpreter overhead; native Rust (`ms-pqv-core`) benchmarks will be measured separately in Batch 4.\n",
+        "| Operation | ops/s | ms/op | Notes |",
+        "|---|---:|---:|---|",
+    ]
+    for k, v in RESULTS.items():
+        if k == "environment":
+            continue
+        notes = []
+        if "MBps" in v:
+            notes.append(f"{v['MBps']:.1f} MB/s")
+        if "wire_bytes" in v:
+            notes.append(f"{v['wire_bytes']} B wire")
+        if "params" in v:
+            notes.append(v["params"])
+        lines.append(f"| `{k}` | {_human(v['value'])} | {v['ms_per_op']:.4f} | {', '.join(notes)} |")
+    (ROOT / "benchmarks" / "RESULTS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main() -> None:
@@ -275,13 +180,8 @@ def main() -> None:
         "python": platform.python_version(),
         "cryptography": cryptography.__version__,
     }
-    bench_primitives()
-    bench_aead()
-    bench_envelopes()
-    bench_chunked()
-    bench_password()
-    bench_hashes()
-    (ROOT / "benchmarks" / "results.json").write_text(json.dumps(RESULTS, indent=2))
+    bench_all()
+    (ROOT / "benchmarks" / "results.json").write_text(json.dumps(RESULTS, indent=2) + "\n", encoding="utf-8")
     write_markdown()
     print(f"wrote {ROOT / 'benchmarks' / 'RESULTS.md'}")
 

@@ -1,10 +1,12 @@
-"""Hybrid KEM key management for the two MS-PQV v1 KEM families.
+"""Hybrid KEM key management for MS-PQV v1 (MQK1 / MQD1, Section 3).
 
-Family 1 (``FAMILY_XWING``): X-Wing = X25519 + ML-KEM-768, draft-11.
-Family 2 (``FAMILY_COMPOSITE_MAX``): X25519 + ML-KEM-1024 combined with the
-NIST SP 800-227 (Section 4.6.2) IND-CCA-preserving combiner over SHA3-256:
-    ss = SHA3-256(domain || ss_X || ss_M || ct_X || ct_M || pk_X || pk_M)
-All component lengths are fixed by the family, so the encoding is unambiguous.
+Family 0x01 (FAMILY_XWING):
+    X-Wing = ML-KEM-768 + X25519 (draft-connolly-cfrg-xwing-kem-11)
+
+Family 0x02 (FAMILY_COMPOSITE_MAX):
+    Protocol composition (NOT a standalone published standard):
+    X25519 + ML-KEM-1024 with NIST SP 800-227 Section 4.6.2 combiner:
+        SHA3-256(DOM_COMPOSITE_KEM || ss_X || ss_M || ct_X || ct_M || pk_X || pk_M)
 """
 
 from __future__ import annotations
@@ -16,25 +18,33 @@ from cryptography.hazmat.primitives.asymmetric import mlkem, x25519
 
 from . import xwing
 from .errors import InvalidFormat
+from .kdf import ct_eq, sha256
+from .suites import (
+    DOM_COMPOSITE_KEM,
+    DOM_RID,
+    MAGIC_MQD1,
+    MAGIC_MQK1,
+    PROTOCOL_VERSION,
+)
 
-KEM_PUBLIC_MAGIC = b"MQK1"
-KEM_PRIVATE_MAGIC = b"MQD1"
+KEM_PUBLIC_MAGIC = MAGIC_MQK1
+KEM_PRIVATE_MAGIC = MAGIC_MQD1
 
-FAMILY_XWING = 1
-FAMILY_COMPOSITE_MAX = 2
+FAMILY_XWING = 0x01
+FAMILY_COMPOSITE_MAX = 0x02
 
 X25519_LEN = 32
 MLKEM1024_PUBLIC_LEN = 1568
 MLKEM1024_CIPHERTEXT_LEN = 1568
 MLKEM1024_SEED_LEN = 64
 
-XWING_PUBLIC_LEN = xwing.XWING_PUBLIC_KEY_LEN        # 1216
-XWING_CIPHERTEXT_LEN = xwing.XWING_CIPHERTEXT_LEN    # 1120
-XWING_SEED_LEN = xwing.XWING_SEED_LEN                # 32
+XWING_PUBLIC_LEN = xwing.XWING_PUBLIC_KEY_LEN          # 1216
+XWING_CIPHERTEXT_LEN = xwing.XWING_CIPHERTEXT_LEN      # 1120
+XWING_SEED_LEN = xwing.XWING_SEED_LEN                  # 32
 
-COMPOSITE_PUBLIC_LEN = X25519_LEN + MLKEM1024_PUBLIC_LEN    # 1600
-COMPOSITE_CIPHERTEXT_LEN = X25519_LEN + MLKEM1024_CIPHERTEXT_LEN  # 1600
-COMPOSITE_SECRET_LEN = X25519_LEN + MLKEM1024_SEED_LEN      # 96
+COMPOSITE_PUBLIC_LEN = X25519_LEN + MLKEM1024_PUBLIC_LEN            # 1600
+COMPOSITE_CIPHERTEXT_LEN = X25519_LEN + MLKEM1024_CIPHERTEXT_LEN    # 1600
+COMPOSITE_SECRET_LEN = X25519_LEN + MLKEM1024_SEED_LEN              # 96
 
 PUBLIC_RAW_LEN = {
     FAMILY_XWING: XWING_PUBLIC_LEN,
@@ -49,7 +59,7 @@ CIPHERTEXT_LEN = {
     FAMILY_COMPOSITE_MAX: COMPOSITE_CIPHERTEXT_LEN,
 }
 
-COMPOSITE_DOMAIN = b"MS-PQV-v1|composite-kem|x25519+ml-kem-1024|sha3-256\x00"
+_ZERO_32 = b"\x00" * 32
 
 
 def _composite_combine(
@@ -61,42 +71,46 @@ def _composite_combine(
     pk_m: bytes,
 ) -> bytes:
     return hashlib.sha3_256(
-        COMPOSITE_DOMAIN + ss_x + ss_m + ct_x + ct_m + pk_x + pk_m
+        DOM_COMPOSITE_KEM + ss_x + ss_m + ct_x + ct_m + pk_x + pk_m
     ).digest()
 
 
+def recipient_id_from_public_blob(public_blob: bytes) -> bytes:
+    """Canonical 8-byte domain-separated recipient ID for an MQK1 blob."""
+    parse_public_blob(public_blob)
+    return sha256(DOM_RID + bytes(public_blob))[:8]
+
+
 def parse_public_blob(blob: bytes) -> tuple[int, bytes]:
-    """Validate a KEM public-key blob.  Returns (family, raw_public_key)."""
+    """Strictly validate an MQK1 public-key blob. Returns (family, raw_pk)."""
     blob = bytes(blob)
-    if len(blob) < 5 or blob[:4] != KEM_PUBLIC_MAGIC:
-        raise InvalidFormat("invalid KEM public key magic")
-    family = blob[4]
-    raw = blob[5:]
+    if len(blob) < 6 or blob[:4] != KEM_PUBLIC_MAGIC:
+        raise InvalidFormat("invalid MQK1 public key magic")
+    if blob[4] != PROTOCOL_VERSION:
+        raise InvalidFormat("unsupported MQK1 version")
+    family = blob[5]
+    raw = blob[6:]
     if family not in PUBLIC_RAW_LEN or len(raw) != PUBLIC_RAW_LEN[family]:
-        raise InvalidFormat("invalid KEM public key length or family")
+        raise InvalidFormat("invalid MQK1 public key length or family")
     return family, raw
 
 
 def parse_secret_blob(blob: bytes) -> tuple[int, bytes]:
-    """Validate a KEM secret-key blob.  Returns (family, raw_secret)."""
+    """Strictly validate an MQD1 secret-key blob. Returns (family, raw_secret)."""
     blob = bytes(blob)
-    if len(blob) < 5 or blob[:4] != KEM_PRIVATE_MAGIC:
-        raise InvalidFormat("invalid KEM secret key magic")
-    family = blob[4]
-    raw = blob[5:]
+    if len(blob) < 6 or blob[:4] != KEM_PRIVATE_MAGIC:
+        raise InvalidFormat("invalid MQD1 secret key magic")
+    if blob[4] != PROTOCOL_VERSION:
+        raise InvalidFormat("unsupported MQD1 version")
+    family = blob[5]
+    raw = blob[6:]
     if family not in SECRET_RAW_LEN or len(raw) != SECRET_RAW_LEN[family]:
-        raise InvalidFormat("invalid KEM secret key length or family")
+        raise InvalidFormat("invalid MQD1 secret key length or family")
     return family, raw
 
 
 def encapsulate_to(public_blob: bytes) -> tuple[int, bytes, bytes]:
-    """Encapsulate to a serialized public key.  Returns (family, ss, ct).
-
-    The raw ciphertext format is family-specific: X-Wing is ``ct_M || ct_X``
-    (per draft-11); Composite-Max is ``ct_X || ct_M``.  Wire formats that
-    expose separate ``ct_X`` and ``ct_M`` fields must use
-    :func:`split_ciphertext` / :func:`join_ciphertext`.
-    """
+    """Encapsulate to an MQK1 public-key blob. Returns (family, ss[32], ct_raw)."""
     family, raw = parse_public_blob(public_blob)
     if family == FAMILY_XWING:
         ss, ct = xwing.encapsulate(raw)
@@ -108,28 +122,28 @@ def encapsulate_to(public_blob: bytes) -> tuple[int, bytes, bytes]:
     eph = x25519.X25519PrivateKey.generate()
     ct_x = eph.public_key().public_bytes_raw()
     ss_x = eph.exchange(x25519.X25519PublicKey.from_public_bytes(pk_x))
+    if ct_eq(ss_x, _ZERO_32):
+        raise ValueError("low-order X25519 peer public key rejected")
     ss = _composite_combine(ss_x, ss_m, ct_x, ct_m, pk_x, pk_m)
     return family, ss, ct_x + ct_m
 
 
 def split_ciphertext(family: int, ct: bytes) -> tuple[bytes, bytes]:
-    """Normalize a raw KEM ciphertext to ``(ct_X, ct_M)`` for wire formats."""
+    """Normalize raw KEM ciphertext to wire order (ct_X[32], ct_M)."""
     ct = bytes(ct)
     if family == FAMILY_XWING:
         if len(ct) != XWING_CIPHERTEXT_LEN:
             raise ValueError("invalid X-Wing ciphertext length")
-        # X-Wing: ct = ct_M (1088) || ct_X (32)
         return ct[-X25519_LEN:], ct[:-X25519_LEN]
     if family == FAMILY_COMPOSITE_MAX:
         if len(ct) != COMPOSITE_CIPHERTEXT_LEN:
             raise ValueError("invalid Composite-Max ciphertext length")
-        # Composite-Max: ct = ct_X (32) || ct_M (1568)
         return ct[:X25519_LEN], ct[X25519_LEN:]
     raise ValueError("unknown KEM family")
 
 
 def join_ciphertext(family: int, ct_x: bytes, ct_m: bytes) -> bytes:
-    """Rebuild the raw KEM ciphertext from the wire fields ``(ct_X, ct_M)``."""
+    """Rebuild raw KEM ciphertext from wire order (ct_X[32], ct_M)."""
     ct_x = bytes(ct_x)
     ct_m = bytes(ct_m)
     if len(ct_x) != X25519_LEN:
@@ -146,7 +160,7 @@ def join_ciphertext(family: int, ct_x: bytes, ct_m: bytes) -> bytes:
 
 
 class HybridKEM:
-    """A hybrid KEM key pair (X-Wing or Composite-Max)."""
+    """A hybrid KEM key pair (X-Wing or Composite-Max) serialized as MQK1/MQD1."""
 
     __slots__ = ("family", "_raw", "_pk_raw", "_xwing_seed", "_sk_x", "_sk_m")
 
@@ -176,8 +190,6 @@ class HybridKEM:
                 + sk_m.public_key().public_bytes_raw()
             )
 
-    # -- construction -----------------------------------------------------
-
     @classmethod
     def generate(cls, family: int = FAMILY_XWING) -> "HybridKEM":
         if family == FAMILY_XWING:
@@ -196,40 +208,35 @@ class HybridKEM:
         family, raw = parse_secret_blob(blob)
         return cls(family, raw)
 
-    # -- serialization ----------------------------------------------------
-
     def public_raw(self) -> bytes:
         return self._pk_raw
 
     def public_blob(self) -> bytes:
-        return KEM_PUBLIC_MAGIC + bytes([self.family]) + self._pk_raw
+        return KEM_PUBLIC_MAGIC + bytes((PROTOCOL_VERSION, self.family)) + self._pk_raw
 
     def secret_blob(self) -> bytes:
-        return KEM_PRIVATE_MAGIC + bytes([self.family]) + self._raw
+        return KEM_PRIVATE_MAGIC + bytes((PROTOCOL_VERSION, self.family)) + self._raw
 
     def recipient_id(self) -> bytes:
-        """8-byte key identifier derived from the public-key blob."""
-        return hashlib.sha256(self.public_blob()).digest()[:8]
-
-    # -- KEM operations ---------------------------------------------------
+        return sha256(DOM_RID + self.public_blob())[:8]
 
     def encapsulate(self) -> tuple[bytes, bytes]:
-        """Returns (shared_secret, ciphertext) for this key pair's public key."""
         _, ss, ct = encapsulate_to(self.public_blob())
         return ss, ct
 
     def decapsulate(self, ciphertext: bytes) -> bytes:
-        """Returns the shared secret for ciphertext.  Raises ValueError on bad input."""
         ciphertext = bytes(ciphertext)
         if len(ciphertext) != CIPHERTEXT_LEN[self.family]:
             raise ValueError("invalid KEM ciphertext length")
-
         if self.family == FAMILY_XWING:
+            assert self._xwing_seed is not None
             return xwing.decapsulate(self._xwing_seed, ciphertext)
 
         ct_x = ciphertext[:X25519_LEN]
         ct_m = ciphertext[X25519_LEN:]
         ss_x = self._sk_x.exchange(x25519.X25519PublicKey.from_public_bytes(ct_x))
+        if ct_eq(ss_x, _ZERO_32):
+            raise ValueError("low-order X25519 ciphertext rejected")
         ss_m = self._sk_m.decapsulate(ct_m)
         pk_x = self._pk_raw[:X25519_LEN]
         pk_m = self._pk_raw[X25519_LEN:]

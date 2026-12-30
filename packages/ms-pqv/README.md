@@ -42,7 +42,7 @@ packages can be published or embedded in any project:
 | :--- | :--- | :--- |
 | Protocol Specification & Threat Model | — | [`spec/`](./spec/) |
 | Conformance & KAT Test Vectors | — | [`vectors/`](./vectors/) |
-| Python Reference Oracle (`ms_pqv`) | `ms_pqv` | [`reference-py/`](./reference-py/) *(baseline `ms_pqv` oracle; full `MS-PQV v1` spec conformance & vector generation in Batch 3)* |
+| Python Reference Oracle (`ms_pqv`) | `ms_pqv` | [`reference-py/`](./reference-py/) *(Batch 3 complete: full `MS-PQV v1` oracle + `ms_pqv_v1_vectors.json` + 56 test suites)* |
 | Rust Core + High-Level Facade | `ms-pqv-core`, `ms-pqv` | [`rust/`](./rust/) *(Batch 4)* |
 | Web / Node / Bun / MV3 Extension (WASM) | `@mulverse/ms-pqv` | [`rust/`](./rust/) *(Batch 5)* |
 | Mobile React Native / Expo (UniFFI) | `@mulverse/ms-pqv-mobile` | [`rust/`](./rust/) *(Batch 5)* |
@@ -62,7 +62,8 @@ packages/ms-pqv/
 │   ├── THREAT_MODEL.md       # Threat model, trust tiers, and release acceptance criteria
 │   └── MS_PQV_V1_SPEC.md     # Complete byte-level canonical spec (Core + MQN1 + MQG1 + MQP1 + MQC1 + MQH1)
 ├── vectors/
-│   └── xwing_v1.json         # Official draft-connolly-cfrg-xwing-kem-11 Appendix C KATs
+│   ├── xwing_v1.json         # Official draft-connolly-cfrg-xwing-kem-11 Appendix C KATs
+│   └── ms_pqv_v1_vectors.json# Cross-language deterministic positive & negative conformance vectors
 ├── reference-py/             # Python reference oracle (`ms_pqv`), pytest suite, and benchmarks
 └── rust/                     # Standalone Rust workspace layout (Batch 4+)
 ```
