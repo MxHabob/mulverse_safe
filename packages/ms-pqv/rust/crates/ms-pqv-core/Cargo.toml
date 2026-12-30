@@ -1,0 +1,49 @@
+[package]
+name = "ms-pqv-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+description = "MS-PQV v1 pure-Rust core protocol implementation (#![forbid(unsafe_code)])"
+
+[features]
+default = ["std"]
+std = []
+# NON-PRODUCTION ONLY: deterministic helpers for conformance vector testing.
+# Compile-blocked in production release builds.
+testkit = []
+
+[dependencies]
+aes-gcm.workspace = true
+argon2.workspace = true
+chacha20poly1305.workspace = true
+ed25519-dalek.workspace = true
+getrandom.workspace = true
+hkdf.workspace = true
+hmac.workspace = true
+ml-dsa.workspace = true
+ml-kem.workspace = true
+secrecy.workspace = true
+sha2.workspace = true
+sha3.workspace = true
+shake.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+x25519-dalek.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.4.4", features = ["sys_rng", "wasm_js"] }
+
+[dev-dependencies]
+criterion.workspace = true
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[[bench]]
+name = "ms_pqv_bench"
+harness = false
+
+[lints.rust]
+unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ms_pqv_allow_release_testkit)'] }

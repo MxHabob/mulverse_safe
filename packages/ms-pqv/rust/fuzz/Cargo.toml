@@ -1,0 +1,57 @@
+[package]
+name = "ms-pqv-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+ms-pqv-core = { path = "../crates/ms-pqv-core" }
+
+[[bin]]
+name = "fuzz_mqn1"
+path = "fuzz_targets/fuzz_mqn1.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_mqg1"
+path = "fuzz_targets/fuzz_mqg1.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_mqp1"
+path = "fuzz_targets/fuzz_mqp1.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_mqc1"
+path = "fuzz_targets/fuzz_mqc1.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_shamir"
+path = "fuzz_targets/fuzz_shamir.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_bucket_unpad"
+path = "fuzz_targets/fuzz_bucket_unpad.rs"
+test = false
+doc = false
+bench = false

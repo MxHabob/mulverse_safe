@@ -694,8 +694,8 @@ def _decode_checksummed_b32(prefix: str, domain: bytes, code: str) -> bytes:
         raw = base64.b32decode(padded, casefold=False)
     except Exception as exc:
         raise InvalidFormat(f"invalid Base32 in {prefix} code") from exc
-    if len(raw) != 36:
-        raise InvalidFormat(f"invalid decoded length for {prefix} code")
+    if len(raw) != 36 or base64.b32encode(raw).decode("ascii").rstrip("=") != body:
+        raise InvalidFormat(f"non-canonical Base32 in {prefix} code")
     secret, checksum = raw[:32], raw[32:]
     expected = sha256(domain + secret)[:4]
     if not ct_eq(checksum, expected):

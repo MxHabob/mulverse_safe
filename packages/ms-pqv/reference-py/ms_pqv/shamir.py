@@ -272,6 +272,8 @@ def decode_share_code(code: str) -> bytes:
         raw = base64.b32decode(padded, casefold=False)
     except Exception as exc:
         raise InvalidFormat("invalid Base32 in MSPQV-SH1 code") from exc
+    if base64.b32encode(raw).decode("ascii").rstrip("=") != body:
+        raise InvalidFormat("non-canonical Base32 in MSPQV-SH1 code")
     if len(raw) < _SHARE_HEADER_LEN + MIN_SECRET_LEN + 4:
         raise InvalidFormat("MSPQV-SH1 payload too short")
     mqh1_blob, checksum = raw[:-4], raw[-4:]

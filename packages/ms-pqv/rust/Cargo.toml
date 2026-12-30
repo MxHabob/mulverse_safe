@@ -1,0 +1,42 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/ms-pqv-core",
+    "crates/ms-pqv",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["Mulverse Security Engineering"]
+
+[workspace.dependencies]
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
+chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc", "zeroize"] }
+ed25519-dalek = { version = "3.0.0", default-features = false, features = ["fast", "zeroize"] }
+getrandom = { version = "0.4.4", features = ["sys_rng"] }
+hkdf = { version = "0.13.0", default-features = false }
+hmac = { version = "0.13.0", default-features = false, features = ["zeroize"] }
+ml-dsa = { version = "0.1.3", default-features = false, features = ["alloc", "getrandom", "zeroize"] }
+ml-kem = { version = "0.3.8", default-features = false, features = ["alloc", "getrandom", "zeroize"] }
+secrecy = { version = "0.10.3", default-features = false }
+sha2 = { version = "0.11.3", default-features = false, features = ["zeroize"] }
+sha3 = { version = "0.12.0", default-features = false, features = ["zeroize"] }
+shake = { version = "0.1.0", default-features = false, features = ["zeroize"] }
+subtle = { version = "2.6.1", default-features = false }
+thiserror = { version = "2.0" }
+x25519-dalek = { version = "3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
+zeroize = { version = "1.9.2", default-features = false, features = ["alloc", "zeroize_derive"] }
+
+criterion = { version = "0.8.2" }
+hex = { version = "0.4" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3
+strip = "symbols"
+panic = "abort"

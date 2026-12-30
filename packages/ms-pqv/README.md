@@ -24,13 +24,13 @@ from standardized, widely analyzed primitives:
 
 ## Protocol Modules (Wire Formats)
 
-| Magic | Module | Role | Spec Status |
+| Magic | Module | Role | Status |
 | :--- | :--- | :--- | :--- |
-| `MQN1` | Envelopes (`KEM` & `Sym`) | Small objects: vault items (`<= 65,532 B`), recovery material, legacy share wraps | **Complete Draft (Batch 1)** |
-| `MQG1` | Hybrid Signatures | Mandatory `Ed25519 + ML-DSA-65/87` for commands, rules, licenses, vault heads, legacy manifests | **Complete Draft (Batch 1)** |
-| `MQP1` | Vault & Password Key Hierarchy | `vault_root_key`, `Argon2id` (OWASP floors), `Account Secret Key`, local `OS Pepper`, `Recovery Kit`, Bucket Padding | **Complete Draft (Batch 2)** |
-| `MQC1` | True Streaming Chunked Files | Constant-memory (`~64 KiB`) encryption for large files/PCAPs/attachments (`> 65,532 B`), One-Pass Transactional + Two-Pass | **Complete Draft (Batch 2)** |
-| `MQH1` | Constant-Time Shamir `GF(256)` | Branchless 2-of-3 secret sharing + share commitments (zero plaintext shares on server) | **Complete Draft (Batch 2)** |
+| `MQN1` | Envelopes (`KEM` & `Sym`) | Small objects: vault items (`<= 65,532 B`), recovery material, legacy share wraps | **Spec + Python Oracle + Rust Core (Batch 4)** |
+| `MQG1` | Hybrid Signatures | Mandatory `Ed25519 + ML-DSA-65/87` for commands, rules, licenses, vault heads, legacy manifests | **Spec + Python Oracle + Rust Core (Batch 4)** |
+| `MQP1` | Vault & Password Key Hierarchy | `vault_root_key`, `Argon2id` (OWASP floors), `Account Secret Key`, local `OS Pepper`, `Recovery Kit`, Bucket Padding | **Spec + Python Oracle + Rust Core (Batch 4)** |
+| `MQC1` | True Streaming Chunked Files | Constant-memory (`~64 KiB`) encryption for large files/PCAPs/attachments (`> 65,532 B`), One-Pass Transactional + Two-Pass | **Spec + Python Oracle + Rust Core (Batch 4)** |
+| `MQH1` | Constant-Time Shamir `GF(256)` | Branchless 2-of-3 secret sharing + share commitments (zero plaintext shares on server) | **Spec + Python Oracle + Rust Core (Batch 4)** |
 | `MQR1` | Live Ratchet Channel | **Reserved Capability Only** — rejected in `v1.0`; transport uses Hybrid TLS 1.3 (`X25519MLKEM768`), future E2EE must use MLS or Signal | Reserved (Deferred) |
 
 ## Standalone Package Architecture
@@ -43,7 +43,7 @@ packages can be published or embedded in any project:
 | Protocol Specification & Threat Model | — | [`spec/`](./spec/) |
 | Conformance & KAT Test Vectors | — | [`vectors/`](./vectors/) |
 | Python Reference Oracle (`ms_pqv`) | `ms_pqv` | [`reference-py/`](./reference-py/) *(Batch 3 complete: full `MS-PQV v1` oracle + `ms_pqv_v1_vectors.json` + 56 test suites)* |
-| Rust Core + High-Level Facade | `ms-pqv-core`, `ms-pqv` | [`rust/`](./rust/) *(Batch 4)* |
+| Rust Core + High-Level Facade | `ms-pqv-core`, `ms-pqv` | [`rust/`](./rust/) *(Batch 4 complete: `#![forbid(unsafe_code)]`, 100% KAT + cross-language interop, `wasm32`, fuzz targets, [BENCHMARKS.md](./rust/BENCHMARKS.md))* |
 | Web / Node / Bun / MV3 Extension (WASM) | `@mulverse/ms-pqv` | [`rust/`](./rust/) *(Batch 5)* |
 | Mobile React Native / Expo (UniFFI) | `@mulverse/ms-pqv-mobile` | [`rust/`](./rust/) *(Batch 5)* |
 
@@ -60,12 +60,13 @@ packages/ms-pqv/
 ├── README.md
 ├── spec/
 │   ├── THREAT_MODEL.md       # Threat model, trust tiers, and release acceptance criteria
-│   └── MS_PQV_V1_SPEC.md     # Complete byte-level canonical spec (Core + MQN1 + MQG1 + MQP1 + MQC1 + MQH1)
+│   ├── MS_PQV_V1_SPEC.md     # Complete byte-level canonical spec (Core + MQN1 + MQG1 + MQP1 + MQC1 + MQH1)
+│   └── ADR-001-RUST-CRATES.md# Verified Rust crate ecosystem & target compatibility spike
 ├── vectors/
 │   ├── xwing_v1.json         # Official draft-connolly-cfrg-xwing-kem-11 Appendix C KATs
 │   └── ms_pqv_v1_vectors.json# Cross-language deterministic positive & negative conformance vectors
 ├── reference-py/             # Python reference oracle (`ms_pqv`), pytest suite, and benchmarks
-└── rust/                     # Standalone Rust workspace layout (Batch 4+)
+└── rust/                     # Standalone Rust workspace (`ms-pqv-core`, `ms-pqv`, `fuzz/`, `BENCHMARKS.md`)
 ```
 
 ## License
