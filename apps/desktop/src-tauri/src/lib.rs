@@ -210,7 +210,9 @@ async fn open_license_runtime(
                 rt.current_state_dto().state,
                 safe_domain::entities::license::LicenseState::Unavailable
             ) {
-                let _ = rt.start_trial(build_trial_profile(TrialProfileInput::default())).await;
+                let _ = rt
+                    .start_trial(build_trial_profile(TrialProfileInput::default()))
+                    .await;
             }
             Ok::<_, String>(rt)
         })

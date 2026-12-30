@@ -12,7 +12,10 @@ export const COUNTRIES = [
   { code: "GB", name: "United Kingdom" },
 ] as const;
 
-const TIMEZONE_TO_COUNTRY: Record<string, { code: string; city: string; region: string }> = {
+const TIMEZONE_TO_COUNTRY: Record<
+  string,
+  { code: string; city: string; region: string }
+> = {
   "Asia/Riyadh": { code: "SA", city: "Riyadh", region: "Riyadh" },
   "Asia/Dubai": { code: "AE", city: "Dubai", region: "Dubai" },
   "Asia/Aden": { code: "YE", city: "Aden", region: "Aden" },

@@ -327,12 +327,15 @@ export function createAppContext() {
             const savedMode = localStorage.getItem(STORAGE_KEYS.connectionMode);
             connectionMode = savedMode === "local" ? "local" : "api";
             accessKey = localStorage.getItem(STORAGE_KEYS.accessToken) ?? "";
-            refreshToken = localStorage.getItem(STORAGE_KEYS.refreshToken) ?? "";
+            refreshToken =
+              localStorage.getItem(STORAGE_KEYS.refreshToken) ?? "";
             userName = localStorage.getItem(STORAGE_KEYS.userName) ?? "";
             organizationId = localStorage.getItem(STORAGE_KEYS.orgId) ?? "";
             organizationName = localStorage.getItem(STORAGE_KEYS.orgName) ?? "";
             themeMode = localStorage.getItem(STORAGE_KEYS.theme) ?? "system";
-            const savedPeriod = Number(localStorage.getItem(STORAGE_KEYS.period));
+            const savedPeriod = Number(
+              localStorage.getItem(STORAGE_KEYS.period),
+            );
             if (savedPeriod === 7 || savedPeriod === 14 || savedPeriod === 30) {
               period = savedPeriod;
             }
@@ -402,7 +405,10 @@ export function createAppContext() {
     systemDark = value;
   }
 
-  function setFilters(level: ThreatSeverity | "", status: "open" | "contained" | "") {
+  function setFilters(
+    level: ThreatSeverity | "",
+    status: "open" | "contained" | "",
+  ) {
     filterLevel = level;
     filterStatus = status;
   }

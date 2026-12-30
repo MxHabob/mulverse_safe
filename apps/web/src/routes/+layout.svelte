@@ -158,12 +158,7 @@ onMount(() => {
   <main class="min-h-0 flex-1 overflow-hidden">
     {#if !routeReady}
       <div class="grid h-full place-items-center bg-background" role="status" aria-label={l("safe_console_loading")}>
-        <div class="flex flex-col items-center gap-4">
-          <AnimatedLogo size={76} />
-          <span class="text-xs font-medium tracking-wide text-muted-foreground">
-            {l("safe_console_loading")}
-          </span>
-        </div>
+        <AnimatedLogo size={88} />
       </div>
     {:else}
       {@render children()}

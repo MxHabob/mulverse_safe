@@ -1,6 +1,10 @@
 <script lang="ts">
 import { onMount, type Snippet } from "svelte";
-import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
+import {
+  createMutation,
+  createQuery,
+  useQueryClient,
+} from "@tanstack/svelte-query";
 import { Button } from "@safe/ui/button";
 import { Input } from "@safe/ui/input";
 import {

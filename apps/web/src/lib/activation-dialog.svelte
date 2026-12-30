@@ -9,11 +9,7 @@ import { Button } from "@safe/ui/button";
 import * as Dialog from "@safe/ui/dialog";
 import { Input } from "@safe/ui/input";
 import { Label } from "@safe/ui/label";
-import {
-  activateLicenseKey,
-  apiUrl,
-  loginSaasAccount,
-} from "#lib/api/client";
+import { activateLicenseKey, apiUrl, loginSaasAccount } from "#lib/api/client";
 import { safeQueries, safeQueryKeys } from "#lib/core/queries";
 import { l } from "#lib/i18n.svelte";
 
