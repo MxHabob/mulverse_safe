@@ -41,6 +41,72 @@ const reasonText = {
 };
 type Reason = keyof typeof reasonText;
 
+export type QrPayloadMeta =
+  | { kind: "url"; url: string; host: string }
+  | { kind: "otpauth"; issuer: string; account: string }
+  | { kind: "wifi"; ssid: string; security: string }
+  | { kind: "payment"; scheme: string }
+  | { kind: "device_action"; scheme: string }
+  | { kind: "text" };
+
+export function classifyQrPayload(raw: string): QrPayloadMeta {
+  const trimmed = raw.trim();
+  const lower = trimmed.toLowerCase();
+
+  if (lower.startsWith("otpauth://")) {
+    try {
+      const parsed = new URL(trimmed);
+      const label = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
+      const [labelIssuer, labelAccount] = label.includes(":")
+        ? label.split(":", 2)
+        : ["", label];
+      const issuer = parsed.searchParams.get("issuer") || labelIssuer || "2FA";
+      return { kind: "otpauth", issuer, account: labelAccount || label };
+    } catch {
+      return { kind: "otpauth", issuer: "2FA", account: "" };
+    }
+  }
+
+  if (lower.startsWith("wifi:")) {
+    const ssidMatch = /(?:^|;)S:([^;]*)/i.exec(trimmed);
+    const secMatch = /(?:^|;)T:([^;]*)/i.exec(trimmed);
+    return {
+      kind: "wifi",
+      ssid: ssidMatch?.[1] || "Wi-Fi",
+      security: secMatch?.[1] || "WPA",
+    };
+  }
+
+  if (/^(?:upi|bitcoin):/i.test(trimmed)) {
+    const scheme = trimmed.split(":")[0]?.toLowerCase() || "payment";
+    return { kind: "payment", scheme };
+  }
+
+  if (
+    /^(?:tel|sms|smsto|intent|javascript|data|file|mailto|geo|market|facetime|whatsapp|tg):/i.test(
+      trimmed,
+    )
+  ) {
+    const scheme = trimmed.split(":")[0]?.toLowerCase() || "action";
+    return { kind: "device_action", scheme };
+  }
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const url = new URL(trimmed);
+      return { kind: "url", url: url.href, host: url.hostname.toLowerCase() };
+    } catch {
+      return { kind: "text" };
+    }
+  }
+
+  return { kind: "text" };
+}
+
+function hasMixedScript(host: string): boolean {
+  return /[a-z]/i.test(host) && /[\u0370-\u04FF]/.test(host);
+}
+
 export function reviewContent(input: string) {
   if (!input.trim() || input.length > 8192)
     throw new RangeError("Unsupported input length");
@@ -70,7 +136,8 @@ export function reviewContent(input: string) {
       if (
         url.username ||
         url.password ||
-        /(^|\.)xn--|^\d+\.\d+\.\d+\.\d+$|^\[/.test(host)
+        /(^|\.)xn--|^\d+\.\d+\.\d+\.\d+$|^\[/.test(host) ||
+        hasMixedScript(host)
       )
         reasons.add("identity");
       if (match(patterns.redirect, host)) reasons.add("redirect");

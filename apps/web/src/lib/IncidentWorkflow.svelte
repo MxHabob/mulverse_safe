@@ -114,7 +114,7 @@ onMount(() => {
       {stale ? copy("تغيّرت الحادثة. راجع النسخة الجديدة قبل التعديل.","This incident changed. Review the latest version before editing.")
         : copy("تعذّر تأكيد آخر حالة. حدّث البيانات قبل المحاولة مجددًا.","Could not confirm the latest status. Refresh before trying again.")}
     </p>
-    <button class="primary-btn" onclick={refresh}>{copy("تحديث البيانات","Refresh data")}</button>
+    <button class="inline-flex min-h-9 items-center justify-center rounded-md bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-45" onclick={refresh}>{copy("تحديث البيانات","Refresh data")}</button>
   {:else if history}
     {#key incident.revision}
       <DeviceResponse {incident} {accessKey} {ar}/>
@@ -133,7 +133,7 @@ onMount(() => {
           <input bind:value={note} disabled={saving} maxlength="500" required={next !== "investigating"}
             placeholder={copy("تجنّب كتابة بيانات حساسة","Avoid sensitive information")}/>
         </label>
-        <button class="primary-btn" disabled={saving || !next || (next !== "investigating" && !note.trim())}>
+        <button class="inline-flex min-h-9 items-center justify-center rounded-md bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-45" disabled={saving || !next || (next !== "investigating" && !note.trim())}>
           {saving ? copy("جارٍ الحفظ…","Saving…") : copy("حفظ الحالة","Save status")}
         </button>
         {#if saved}<p role="status">{copy("حُفظ التغيير","Change saved")}</p>{/if}

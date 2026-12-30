@@ -38,16 +38,10 @@ export default function ScanResultScreen() {
         ? "suspicious"
         : "safe";
 
-  const localScore =
-    scan.local.verdict === "high_risk"
-      ? 85
-      : scan.local.verdict === "suspicious"
-        ? 55
-        : 12;
   const riskScore =
     typeof scan.remote?.risk_score === "number"
-      ? Math.max(scan.remote.risk_score, localScore)
-      : localScore;
+      ? Math.max(scan.remote.risk_score, scan.local.risk_score)
+      : scan.local.risk_score;
 
   const badgeVariant =
     effectiveVerdict === "high_risk"
@@ -132,6 +126,21 @@ export default function ScanResultScreen() {
           <Text selectable className="text-sm text-foreground leading-6">
             {scan.content}
           </Text>
+          {scan.qrMeta?.kind === "wifi" ? (
+            <Text className="text-xs text-muted-foreground">
+              Wi-Fi: {scan.qrMeta.ssid} ({scan.qrMeta.security})
+            </Text>
+          ) : scan.qrMeta?.kind === "otpauth" ? (
+            <Text className="text-xs text-muted-foreground">
+              2FA: {scan.qrMeta.issuer}
+              {scan.qrMeta.account ? ` · ${scan.qrMeta.account}` : ""}
+            </Text>
+          ) : scan.qrMeta?.kind === "device_action" ||
+            scan.qrMeta?.kind === "payment" ? (
+            <Text className="text-xs text-muted-foreground">
+              {scan.qrMeta.scheme}:
+            </Text>
+          ) : null}
         </View>
 
         {/* Detected Signals */}

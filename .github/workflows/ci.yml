@@ -42,6 +42,7 @@ jobs:
               - 'apps/web/**'
               - 'apps/mobile/**'
               - 'packages/**'
+              - 'scripts/**'
               - 'turbo.json'
               - 'bun.lock'
               - '.github/workflows/ci.yml'

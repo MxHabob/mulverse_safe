@@ -1,4 +1,6 @@
 mod detection;
+#[allow(dead_code)]
+mod ingest;
 mod policy;
 #[cfg(test)]
 mod tests;

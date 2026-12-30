@@ -113,6 +113,7 @@ pub fn analyze(channel: &str, content: &str) -> Option<ScamAnalysisResult> {
             || host.split('.').any(|s| s.starts_with("xn--"))
             || host.parse::<std::net::IpAddr>().is_ok()
             || host.starts_with('[')
+            || has_mixed_script(host)
         {
             add("identity");
         }
@@ -158,4 +159,10 @@ pub fn analyze(channel: &str, content: &str) -> Option<ScamAnalysisResult> {
         analyzed_at: Utc::now(),
         limitations: vec!["heuristics_only".into(), "no_live_reputation".into()],
     })
+}
+
+fn has_mixed_script(host: &str) -> bool {
+    let has_latin = host.chars().any(|c| c.is_ascii_alphabetic());
+    let has_confusable_script = host.chars().any(|c| matches!(c, '\u{0370}'..='\u{04ff}'));
+    has_latin && has_confusable_script
 }

@@ -198,175 +198,99 @@
    ============================================================ */
 
 @utility btn-tactile {
-  @apply inline-flex items-center justify-center gap-2 rounded-md font-medium text-sm transition-[background-color,border-color,box-shadow,color,transform] duration-100 ease-out;
-  box-shadow:
-    0 2px 0 0 var(--btn-shadow, #b8b8b8),
-    0 1px 2px 0 rgba(0, 0, 0, 0.08);
-
-  &:hover {
-    box-shadow:
-      0 2px 0 0 var(--btn-shadow-hover, #a3a3a3),
-      0 4px 10px -2px rgba(0, 0, 0, 0.12);
-  }
-  &:active {
-    transform: translateY(1px);
-    box-shadow: 0 0 0 0 var(--btn-shadow, #b8b8b8);
+  @apply inline-flex items-center justify-center gap-2 rounded-md font-medium text-sm transition-[background-color,border-color,color,opacity] duration-150 ease-out;
+  &:active:not(:disabled) {
+    opacity: 0.9;
   }
 }
 
 .btn-tactile-primary,
 .btn-tactile-lime {
-  @apply btn-tactile bg-primary text-primary-foreground;
-  box-shadow:
-    0 2px 0 0 var(--primary-shadow),
-    0 1px 3px 0 rgba(0, 0, 0, 0.18);
-  &:hover {
+  @apply btn-tactile bg-primary text-primary-foreground border border-transparent;
+  &:hover:not(:disabled) {
     background-color: var(--primary-hover);
-    box-shadow:
-      0 2px 0 0 var(--primary-shadow),
-      0 4px 12px -2px rgba(0, 0, 0, 0.22);
   }
-  &:active {
+  &:active:not(:disabled) {
     background-color: var(--primary-active);
-    box-shadow: 0 0 0 0 var(--primary-shadow);
   }
 }
 
 .btn-tactile-destructive {
-  @apply btn-tactile bg-destructive text-destructive-foreground font-semibold;
-  box-shadow:
-    0 2px 0 0 var(--destructive-shadow),
-    0 1px 3px 0 rgba(0, 0, 0, 0.18);
-  &:hover {
+  @apply btn-tactile bg-destructive text-destructive-foreground font-semibold border border-transparent;
+  &:hover:not(:disabled) {
     background-color: var(--destructive-hover);
-    box-shadow:
-      0 2px 0 0 var(--destructive-shadow),
-      0 4px 12px -2px rgba(0, 0, 0, 0.22);
   }
-  &:active {
+  &:active:not(:disabled) {
     background-color: var(--destructive-active);
-    box-shadow: 0 0 0 0 var(--destructive-shadow);
   }
 }
 
 .btn-tactile-ghost {
   @apply btn-tactile bg-transparent text-foreground hover:bg-accent;
-  box-shadow: none;
-  &:hover,
-  &:active {
-    transform: none;
-    box-shadow: none;
-  }
 }
 
 .dark .btn-tactile {
-  box-shadow:
-    0 2px 0 0 var(--btn-shadow, #3d3d3d),
-    0 1px 3px 0 rgba(0, 0, 0, 0.35);
-  &:hover {
-    box-shadow:
-      0 2px 0 0 var(--btn-shadow-hover, #4a4a4a),
-      0 4px 12px -2px rgba(0, 0, 0, 0.45);
-  }
-  &:active {
-    box-shadow: 0 0 0 0 var(--btn-shadow, #3d3d3d);
-  }
+  box-shadow: none;
 }
 
 .dark .btn-tactile-destructive {
-  box-shadow:
-    0 2px 0 0 var(--destructive-shadow),
-    0 1px 4px 0 rgba(0, 0, 0, 0.45);
-  &:hover {
+  box-shadow: none;
+  &:hover:not(:disabled) {
     background-color: var(--destructive-hover);
-    box-shadow:
-      0 2px 0 0 var(--destructive-shadow),
-      0 4px 14px -2px rgba(0, 0, 0, 0.55);
   }
-  &:active {
+  &:active:not(:disabled) {
     background-color: var(--destructive-active);
-    box-shadow: 0 0 0 0 var(--destructive-shadow);
   }
 }
 
 @utility input-sunken {
-  @apply w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow] duration-100;
-  box-shadow:
-    inset 0 2px 4px 0 rgba(0, 0, 0, 0.05),
-    inset 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+  @apply w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow] duration-150;
   &:focus {
-    @apply border-ring ring-1 ring-ring;
-    box-shadow:
-      inset 0 2px 4px 0 rgba(0, 0, 0, 0.05),
-      inset 0 1px 2px 0 rgba(0, 0, 0, 0.03),
-      0 0 0 2px color-mix(in srgb, var(--ring) 18%, transparent);
+    @apply border-ring ring-1 ring-ring outline-none;
   }
 }
 
 .dark .input-sunken {
-  box-shadow:
-    inset 0 2px 5px 0 rgba(0, 0, 0, 0.35),
-    inset 0 1px 2px 0 rgba(0, 0, 0, 0.2);
   &:focus {
-    box-shadow:
-      inset 0 2px 5px 0 rgba(0, 0, 0, 0.35),
-      inset 0 1px 2px 0 rgba(0, 0, 0, 0.2),
-      0 0 0 2px color-mix(in srgb, var(--ring) 25%, transparent);
+    @apply border-ring ring-1 ring-ring outline-none;
   }
 }
 
 @utility kbd-keycap {
-  box-shadow:
-    0 1px 0 0 rgba(0, 0, 0, 0.14),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.65);
+  @apply border border-border bg-muted/60;
 }
 
 .dark .kbd-keycap {
-  box-shadow:
-    0 1px 0 0 rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  @apply border border-border bg-muted/60;
 }
 
 @utility card-tactile {
   @apply rounded-lg border border-border bg-card;
-  box-shadow:
-    0 1px 3px 0 rgba(0, 0, 0, 0.06),
-    0 2px 6px -1px rgba(0, 0, 0, 0.04);
 }
 
 .dark .card-tactile {
-  box-shadow:
-    0 1px 3px 0 rgba(0, 0, 0, 0.35),
-    0 2px 8px -2px rgba(0, 0, 0, 0.25);
+  @apply border border-border bg-card;
 }
 
 @utility card-tactile-interactive {
   @apply card-tactile;
   transition:
-    box-shadow var(--duration-fast) var(--ease-out-expo),
-    border-color var(--duration-fast) var(--ease-out-expo);
+    border-color var(--duration-fast) var(--ease-out-expo),
+    background-color var(--duration-fast) var(--ease-out-expo);
 
   &:hover {
     border-color: var(--border-hover);
-    box-shadow:
-      0 4px 10px -1px rgba(0, 0, 0, 0.09),
-      0 6px 16px -4px rgba(0, 0, 0, 0.06);
   }
 }
 
 .dark .card-tactile-interactive {
   &:hover {
     border-color: var(--border-hover);
-    box-shadow:
-      0 4px 10px -1px rgba(0, 0, 0, 0.45),
-      0 8px 20px -4px rgba(0, 0, 0, 0.35);
   }
 }
 
 @utility badge-brand {
-  box-shadow:
-    0 1.5px 0 0 var(--badge-shadow, oklch(0.85 0 0)),
-    0 1px 2px 0 oklch(0 0 0 / 0.05);
+  @apply border;
 }
 
 .badge-brand-default {

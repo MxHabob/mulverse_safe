@@ -4,8 +4,15 @@ import { useCameraPermissions } from "expo-camera";
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Keyboard } from "react-native";
-import { reviewContent } from "@/lib/local-review";
-import { useAnalyzeScamMutation } from "./use-mobile-shield";
+import {
+  classifyQrPayload,
+  type QrPayloadMeta,
+  reviewContent,
+} from "@/lib/local-review";
+import {
+  useAnalyzeScamMutation,
+  useCheckLinkMutation,
+} from "./use-mobile-shield";
 
 export type LocalReviewResult = ReturnType<typeof reviewContent>;
 export type ScanSourceChannel = "link" | "sms" | "qr";
@@ -13,6 +20,7 @@ export type ScanSourceChannel = "link" | "sms" | "qr";
 export interface LatestScanState {
   content: string;
   channel: ScanSourceChannel;
+  qrMeta: QrPayloadMeta | null;
   local: LocalReviewResult;
   remote: ScamAnalysisResult | null;
   isAnalyzingRemote: boolean;
@@ -38,6 +46,7 @@ export function useHomeShield() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [input, setInput] = useState("");
   const analyzeMutation = useAnalyzeScamMutation();
+  const checkLinkMutation = useCheckLinkMutation();
 
   const inspect = useCallback(
     (value: string, explicitChannel?: ScanSourceChannel) => {
@@ -45,13 +54,15 @@ export function useHomeShield() {
       const trimmed = value.trim();
       if (!trimmed || trimmed.length > 8192) return;
 
-      const isUrl = /^https?:\/\//i.test(trimmed);
+      const isPureUrl = /^https?:\/\/[^\s]+$/i.test(trimmed);
       const channel: ScanSourceChannel =
-        explicitChannel ?? (isUrl ? "link" : "sms");
+        explicitChannel ?? (isPureUrl ? "link" : "sms");
+      const qrMeta = channel === "qr" ? classifyQrPayload(trimmed) : null;
       const local = reviewContent(trimmed);
       const initialState: LatestScanState = {
         content: trimmed,
         channel,
+        qrMeta,
         local,
         remote: null,
         isAnalyzingRemote: true,
@@ -64,35 +75,42 @@ export function useHomeShield() {
       );
       router.push("/(app)/scan-result" as never);
 
-      analyzeMutation.mutate(
-        {
-          channel: channel === "qr" ? (isUrl ? "link" : "sms") : channel,
-          content: trimmed,
-          consent: true,
-        },
-        {
-          onSuccess: (remoteData) => {
-            queryClient.setQueryData<LatestScanState | null>(
-              LATEST_SCAN_KEY,
-              (prev) =>
-                prev && prev.scannedAt === initialState.scannedAt
-                  ? { ...prev, remote: remoteData, isAnalyzingRemote: false }
-                  : prev,
-            );
+      const onSuccess = (remoteData: ScamAnalysisResult) => {
+        queryClient.setQueryData<LatestScanState | null>(
+          LATEST_SCAN_KEY,
+          (prev) =>
+            prev && prev.scannedAt === initialState.scannedAt
+              ? { ...prev, remote: remoteData, isAnalyzingRemote: false }
+              : prev,
+        );
+      };
+      const onError = () => {
+        queryClient.setQueryData<LatestScanState | null>(
+          LATEST_SCAN_KEY,
+          (prev) =>
+            prev && prev.scannedAt === initialState.scannedAt
+              ? { ...prev, isAnalyzingRemote: false }
+              : prev,
+        );
+      };
+
+      if (isPureUrl) {
+        checkLinkMutation.mutate(
+          { url: trimmed, consent: true },
+          { onSuccess, onError },
+        );
+      } else {
+        analyzeMutation.mutate(
+          {
+            channel: channel === "qr" ? "qr" : "sms",
+            content: trimmed,
+            consent: true,
           },
-          onError: () => {
-            queryClient.setQueryData<LatestScanState | null>(
-              LATEST_SCAN_KEY,
-              (prev) =>
-                prev && prev.scannedAt === initialState.scannedAt
-                  ? { ...prev, isAnalyzingRemote: false }
-                  : prev,
-            );
-          },
-        },
-      );
+          { onSuccess, onError },
+        );
+      }
     },
-    [analyzeMutation, queryClient, router],
+    [analyzeMutation, checkLinkMutation, queryClient, router],
   );
 
   const openScanner = useCallback(async () => {
@@ -123,8 +141,9 @@ export function useHomeShield() {
   const reset = useCallback(() => {
     setInput("");
     analyzeMutation.reset();
+    checkLinkMutation.reset();
     queryClient.setQueryData<LatestScanState | null>(LATEST_SCAN_KEY, null);
-  }, [analyzeMutation, queryClient]);
+  }, [analyzeMutation, checkLinkMutation, queryClient]);
 
   return {
     input,

@@ -5,21 +5,40 @@ import type {
   ThreatSeverity,
   ZeekAlert,
 } from "@safe/sdk";
-import { api, canSendKey } from "./api/client";
+import { api, apiUrl, canSendKey } from "./api/client";
+
+export type SocPosture = {
+  engines: string[];
+  active_rule_count: number;
+  simulation_mode: boolean;
+  devices_count: number;
+  alerts_count: number;
+  open_incidents_count: number;
+  contained_incidents_count: number;
+  pcap_sessions_count: number;
+};
 
 export type Snapshot = {
   devices: NetworkDevice[];
   incidents: SecurityIncident[];
   alerts: ZeekAlert[];
   sessions: PacketCaptureSession[];
+  posture?: SocPosture;
 };
 
-export type Section = "overview" | keyof Snapshot;
+export type Section =
+  | "overview"
+  | "devices"
+  | "incidents"
+  | "alerts"
+  | "sessions";
+
 export const levels: ThreatSeverity[] = ["critical", "high", "medium", "low"];
 
 export async function loadSnapshot(signal: AbortSignal, key: string) {
-  if (!canSendKey() || !key.trim())
+  if (!canSendKey() || !key.trim()) {
     throw new Error("Missing secure reader session");
+  }
   const options = {
     signal,
     throwOnError: true,
@@ -27,20 +46,38 @@ export async function loadSnapshot(signal: AbortSignal, key: string) {
     cache: "no-store",
     headers: { Authorization: "Bearer " + key },
   } as const;
-  const [devices, incidents, alerts, sessions] = await Promise.all([
+
+  const [devices, incidents, alerts, sessions, postureRes] = await Promise.all([
     api.listDevices(options),
     api.listIncidents(options),
     api.listZeekAlerts(options),
     api.listPcapSessions(options),
+    fetch(`${apiUrl}/api/v1/desktop/posture`, {
+      signal,
+      headers: { Authorization: "Bearer " + key },
+    }),
   ]);
-  const snapshot = {
+
+  const posture = postureRes.ok
+    ? ((await postureRes.json()) as SocPosture)
+    : undefined;
+
+  const snapshot: Snapshot = {
     devices: devices.data,
     incidents: incidents.data,
     alerts: alerts.data,
     sessions: sessions.data,
+    posture,
   };
-  if (!Object.values(snapshot).every(Array.isArray))
+
+  if (
+    ![devices.data, incidents.data, alerts.data, sessions.data].every(
+      Array.isArray,
+    )
+  ) {
     throw new Error("Unexpected response");
+  }
+
   const truncated = [devices, incidents, alerts, sessions].some(
     (result) => result.response.headers.get("x-safe-truncated") === "true",
   );
@@ -70,11 +107,7 @@ export function formatTime(date: string, ar: boolean) {
   });
 }
 
-export function downloadReport(
-  headers: string[],
-  rows: string[][],
-  demo: boolean,
-) {
+export function downloadReport(headers: string[], rows: string[][]) {
   const csv = [headers, ...rows]
     .map((row) =>
       row
@@ -88,11 +121,11 @@ export function downloadReport(
         .join(","),
     )
     .join("\r\n");
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(
-    new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }),
-  );
-  link.download = demo ? "mulverse-safe-demo.csv" : "mulverse-safe.csv";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `mulverse-safe-report-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }

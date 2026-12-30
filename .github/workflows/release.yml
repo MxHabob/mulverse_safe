@@ -197,31 +197,31 @@ jobs:
           if [[ "${{ matrix.name }}" == "windows-x86_64" ]]; then
             src_bin="$(find "$bundle_dir" -maxdepth 1 -type f -name '*.exe' | head -n 1)"
             src_sig="$(find "$bundle_dir" -maxdepth 1 -type f -name '*.exe.sig' | head -n 1)"
-            dest_name="Mulverse Safe-${VERSION}-windows-x86_64-setup.exe"
+            dest_name="Mulverse-Safe-${VERSION}-windows-x86_64-setup.exe"
           elif [[ "${{ matrix.name }}" == "macos-aarch64" ]]; then
             src_bin="$(find "$bundle_dir" -maxdepth 1 -type f -name '*.app.tar.gz' | head -n 1)"
             src_sig="$(find "$bundle_dir" -maxdepth 1 -type f -name '*.app.tar.gz.sig' | head -n 1)"
-            dest_name="Mulverse Safe-${VERSION}-macos-aarch64.app.tar.gz"
+            dest_name="Mulverse-Safe-${VERSION}-macos-aarch64.app.tar.gz"
             dmg_dir="${{ matrix.bundle_dir }}/${{ matrix.target }}/release/bundle/dmg"
             if [[ -d "$dmg_dir" ]]; then
               src_dmg="$(find "$dmg_dir" -maxdepth 1 -type f -name '*.dmg' | head -n 1 || true)"
               if [[ -n "$src_dmg" ]]; then
-                cp "$src_dmg" "ci-artifacts/Mulverse Safe-${VERSION}-macos-aarch64.dmg"
+                cp "$src_dmg" "ci-artifacts/Mulverse-Safe-${VERSION}-macos-aarch64.dmg"
               fi
             fi
           else
             src_bin="$(find "$bundle_dir" -maxdepth 1 -type f -name '*.AppImage' | head -n 1)"
             src_sig="$(find "$bundle_dir" -maxdepth 1 -type f -name '*.AppImage.sig' | head -n 1)"
-            dest_name="Mulverse Safe-${VERSION}-linux-x86_64.AppImage"
+            dest_name="Mulverse-Safe-${VERSION}-linux-x86_64.AppImage"
             deb_dir="${{ matrix.bundle_dir }}/${{ matrix.target }}/release/bundle/deb"
             if [[ -d "$deb_dir" ]]; then
               src_deb="$(find "$deb_dir" -maxdepth 1 -type f -name '*.deb' | head -n 1 || true)"
               src_deb_sig="$(find "$deb_dir" -maxdepth 1 -type f -name '*.deb.sig' | head -n 1 || true)"
               if [[ -n "$src_deb" ]]; then
-                cp "$src_deb" "ci-artifacts/Mulverse Safe-${VERSION}-linux-x86_64.deb"
+                cp "$src_deb" "ci-artifacts/Mulverse-Safe-${VERSION}-linux-x86_64.deb"
               fi
               if [[ -n "$src_deb_sig" ]]; then
-                cp "$src_deb_sig" "ci-artifacts/Mulverse Safe-${VERSION}-linux-x86_64.deb.sig"
+                cp "$src_deb_sig" "ci-artifacts/Mulverse-Safe-${VERSION}-linux-x86_64.deb.sig"
               fi
             fi
           fi
@@ -377,15 +377,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-package github-release-assets
-          find release-artifacts -type f \( -name 'Mulverse Safe-*.exe' -o -name 'Mulverse Safe-*.exe.sig' -o -name 'Mulverse Safe-*.app.tar.gz' -o -name 'Mulverse Safe-*.app.tar.gz.sig' -o -name 'Mulverse Safe-*.dmg' -o -name 'Mulverse Safe-*.AppImage' -o -name 'Mulverse Safe-*.AppImage.sig' -o -name 'Mulverse Safe-*.deb' -o -name 'Mulverse Safe-*.deb.sig' \) -exec cp {} release-package/ \;
+          find release-artifacts -type f \( -name 'Mulverse-Safe-*.exe' -o -name 'Mulverse-Safe-*.exe.sig' -o -name 'Mulverse-Safe-*.app.tar.gz' -o -name 'Mulverse-Safe-*.app.tar.gz.sig' -o -name 'Mulverse-Safe-*.dmg' -o -name 'Mulverse-Safe-*.AppImage' -o -name 'Mulverse-Safe-*.AppImage.sig' -o -name 'Mulverse-Safe-*.deb' -o -name 'Mulverse-Safe-*.deb.sig' \) -exec cp {} release-package/ \;
           cp release-artifacts/merged-latest.json release-package/latest.json
-          (cd release-package && sha256sum Mulverse Safe-* | sort -k2 > SHA256SUMS.txt)
+          (cd release-package && sha256sum Mulverse-Safe-* | sort -k2 > SHA256SUMS.txt)
           test "$(find release-package -type f | wc -l)" -ge 8
 
           # GitHub Releases only exposes essential end-user installers and checksums;
           # internal updater archives (.app.tar.gz), .sig files, and latest.json stay on R2.
-          find release-package -maxdepth 1 -type f \( -name 'Mulverse Safe-*-setup.exe' -o -name 'Mulverse Safe-*.dmg' -o -name 'Mulverse Safe-*.deb' -o -name 'Mulverse Safe-*.AppImage' \) -exec cp {} github-release-assets/ \;
-          (cd github-release-assets && sha256sum Mulverse Safe-* | sort -k2 > SHA256SUMS.txt)
+          find release-package -maxdepth 1 -type f \( -name 'Mulverse-Safe-*-setup.exe' -o -name 'Mulverse-Safe-*.dmg' -o -name 'Mulverse-Safe-*.deb' -o -name 'Mulverse-Safe-*.AppImage' \) -exec cp {} github-release-assets/ \;
+          (cd github-release-assets && sha256sum Mulverse-Safe-* | sort -k2 > SHA256SUMS.txt)
           find github-release-assets -maxdepth 1 -type f | sort
 
       - name: Upload signed desktop updates to Cloudflare R2

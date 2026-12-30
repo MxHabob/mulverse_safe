@@ -14,11 +14,13 @@
       {
         "title": "Mulverse Safe",
         "width": 1280,
-        "height": 840
+        "height": 840,
+        "decorations": false
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost https: wss: ws: http://127.0.0.1:* http://localhost:*; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'",
+      "csp": "default-src 'self'; img-src 'self' asset: https://asset.localhost blob: data:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost https: wss: ws: http://127.0.0.1:* http://localhost:* http://[::1]:*; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'",
+      "dangerousDisableAssetCspModification": false,
       "capabilities": ["default"]
     }
   },

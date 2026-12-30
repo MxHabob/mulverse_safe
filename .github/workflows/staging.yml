@@ -112,7 +112,7 @@ jobs:
       - name: Upload staging installer
         uses: actions/upload-artifact@v4
         with:
-          name: Mulverse Safe-Staging-${{ github.sha }}-${{ matrix.target }}
+          name: Mulverse-Safe-Staging-${{ github.sha }}-${{ matrix.target }}
           path: ${{ matrix.output_dir }}/${{ matrix.target }}/release/bundle/**
           if-no-files-found: error
           retention-days: 3

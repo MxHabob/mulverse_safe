@@ -1,15 +1,20 @@
 <script lang="ts">
 import { Computer, GlobeAlt, ShieldCheck, Bell } from "@safe/icons/svelte";
-import type { Snapshot } from "./monitoring";
+import type { Snapshot, SocPosture } from "./monitoring";
 
 let {
   ar,
   values,
+  posture,
   open,
 }: {
   ar: boolean;
   values: number[][];
-  open: (section: keyof Snapshot, status: "open" | "contained" | "") => void;
+  posture?: SocPosture;
+  open: (
+    section: Exclude<keyof Snapshot, "posture">,
+    status: "open" | "contained" | "",
+  ) => void;
 } = $props();
 
 const cards = $derived([
@@ -40,11 +45,21 @@ const cards = $derived([
 ] as const);
 const sum = (numbers: number[]) =>
   numbers.reduce((total, count) => total + count, 0);
+const backendTotals = $derived(
+  posture
+    ? [
+        posture.devices_count,
+        posture.alerts_count,
+        posture.open_incidents_count,
+        posture.contained_incidents_count,
+      ]
+    : null,
+);
 const metrics = $derived(
-  values.map((series) => {
+  values.map((series, idx) => {
     const current = series.slice(series.length / 2);
     const previous = sum(series.slice(0, series.length / 2));
-    const total = sum(current);
+    const total = backendTotals?.[idx] ?? sum(current);
     const diff = previous
       ? Math.round(((total - previous) / previous) * 100)
       : null;

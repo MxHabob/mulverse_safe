@@ -110,7 +110,7 @@ const slices = $derived.by(() => {
       {#if hovered!==null && dates[hovered]}
         <div class="cursor" style:left={x(hovered)/6+"%"}>
           <b style:top={y(alerts[hovered])/1.8+"%"}></b>
-          <div class={["tip",{flip:hovered>=dates.length/2}]} dir={ar?"rtl":"ltr"}>
+          <div class={["tip",{flip:hovered>=dates.length/2}]}>
             {tick(dates[hovered])}<br/>{ar?"التنبيهات":"Alerts"} · {alerts[hovered]}<br/>{ar?"الحوادث":"Incidents"} · {incidents[hovered]}
           </div>
         </div>

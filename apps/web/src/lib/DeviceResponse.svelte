@@ -155,7 +155,7 @@ onMount(() => {
         : copy("سيُطلب حظر الاتصالات الصادرة إلى هذا العنوان لمدة تصل إلى خمس دقائق.","The agent will be asked to block outbound connections to this IP for up to five minutes.")}</p>
       {#if confirming==="block_ip"}<bdi>{address}</bdi>{/if}
       <div class="buttons">
-        <button class="primary-btn" disabled={busy} onclick={()=>load(confirming)}>{copy("تأكيد الطلب","Confirm request")}</button>
+        <button class="inline-flex min-h-9 items-center justify-center rounded-md bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-45" disabled={busy} onclick={()=>load(confirming)}>{copy("تأكيد الطلب","Confirm request")}</button>
         <button disabled={busy} onclick={()=>confirming=undefined}>{copy("إلغاء","Cancel")}</button>
       </div>
     {:else if panel.available.length}

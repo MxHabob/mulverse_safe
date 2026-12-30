@@ -106,7 +106,7 @@ pub async fn ingest_event(
 }
 
 pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
-    Router::new()
+    let standard = Router::new()
         .route(
             "/desktop/incidents/:id/response",
             get(response_panel).post(request_response),
@@ -120,12 +120,128 @@ pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/desktop/events", post(ingest_event))
         .route("/desktop/incidents/:id/history", get(incident_history))
         .route("/desktop/incidents/:id/status", post(update_incident))
-        .layer(DefaultBodyLimit::max(16384))
+        .route("/desktop/rules", get(list_soc_rules))
+        .route("/desktop/posture", get(get_soc_posture))
+        .layer(DefaultBodyLimit::max(16384));
+
+    let pcap_upload = Router::new()
+        .route("/desktop/pcap/analyze", post(analyze_pcap_upload))
+        .layer(DefaultBodyLimit::max(10 * 1024 * 1024));
+
+    standard.merge(pcap_upload)
 }
 
 use axum::extract::Path;
+use safe_app::correlation::{
+    CorrelationRule, PcapUploadSummary, default_soc_rules, inspect_pcap_for_soc,
+};
 use safe_app::defense::Principal;
+use serde::Serialize;
+use utoipa::ToSchema;
 use uuid::Uuid;
+
+#[derive(Serialize, ToSchema)]
+pub struct SocPostureSummary {
+    pub engines: Vec<String>,
+    pub active_rule_count: usize,
+    pub simulation_mode: bool,
+    pub devices_count: usize,
+    pub alerts_count: usize,
+    pub open_incidents_count: usize,
+    pub contained_incidents_count: usize,
+    pub pcap_sessions_count: usize,
+}
+
+#[utoipa::path(get,path="/api/v1/desktop/rules",security(("monitoring_key"=[])),responses(
+    (status=200,description="Active SOC correlation rules",body=Vec<CorrelationRule>)
+))]
+pub async fn list_soc_rules(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<CorrelationRule>>, StatusCode> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let _access = service.authorize(&headers, true)?;
+    Ok(Json(default_soc_rules()))
+}
+
+#[utoipa::path(get,path="/api/v1/desktop/posture",security(("monitoring_key"=[])),responses(
+    (status=200,description="SOC engine and real-time backend metrics summary",body=SocPostureSummary)
+))]
+pub async fn get_soc_posture(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+) -> Result<Json<SocPostureSummary>, StatusCode> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let access = service.authorize(&headers, true)?;
+    let retention = access.policy.retention_days;
+    let (devices, alerts, incidents, sessions) = tokio::try_join!(
+        service
+            .store
+            .list::<NetworkDevice>(access.organization, retention),
+        service
+            .store
+            .list::<ZeekAlert>(access.organization, retention),
+        service
+            .store
+            .list::<SecurityIncident>(access.organization, retention),
+        service
+            .store
+            .list::<PacketCaptureSession>(access.organization, retention),
+    )
+    .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+
+    let open_incidents_count = incidents
+        .iter()
+        .filter(|i| {
+            matches!(
+                i.status,
+                IncidentStatus::Open | IncidentStatus::Investigating
+            )
+        })
+        .count();
+    let contained_incidents_count = incidents
+        .iter()
+        .filter(|i| {
+            matches!(
+                i.status,
+                IncidentStatus::Contained | IncidentStatus::Resolved
+            )
+        })
+        .count();
+    let rules = default_soc_rules();
+    Ok(Json(SocPostureSummary {
+        engines: vec![
+            "pcap".into(),
+            "zeek".into(),
+            "suricata".into(),
+            "endpoint".into(),
+        ],
+        active_rule_count: rules.iter().filter(|r| r.enabled).count(),
+        simulation_mode: true,
+        devices_count: devices.len(),
+        alerts_count: alerts.len(),
+        open_incidents_count,
+        contained_incidents_count,
+        pcap_sessions_count: sessions.len(),
+    }))
+}
+
+#[utoipa::path(post,path="/api/v1/desktop/pcap/analyze",security(("monitoring_key"=[])),responses(
+    (status=200,description="Parsed PCAP session, alerts, and correlated incidents",body=PcapUploadSummary),
+    (status=422,description="Invalid PCAP payload")
+))]
+pub async fn analyze_pcap_upload(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Result<Json<PcapUploadSummary>, StatusCode> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let _access = service.authorize(&headers, true)?;
+    let rules = default_soc_rules();
+    let summary = inspect_pcap_for_soc(&body, "upload", &rules)
+        .map_err(|_| StatusCode::UNPROCESSABLE_ENTITY)?;
+    Ok(Json(summary))
+}
 
 fn store_status(error: StoreError) -> StatusCode {
     match error {

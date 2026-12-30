@@ -1,5 +1,6 @@
 @import "@safe/ui/globals.css";
 @source "../../../../packages/ui/src";
+@source "../../../../packages/icons/src";
 
 html,
 body {

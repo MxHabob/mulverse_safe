@@ -1,5 +1,11 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import { Badge } from "@safe/ui/badge";
+import { Button } from "@safe/ui/button";
+import * as Card from "@safe/ui/card";
+import * as Dialog from "@safe/ui/dialog";
+import { Input } from "@safe/ui/input";
+import * as Select from "@safe/ui/select";
 import {
   Grid,
   Computer,
@@ -11,12 +17,8 @@ import {
   Sun,
   Refresh,
   Calendar,
-  ChevronDown,
   ArrowDownTray,
   Sidebar,
-  BuildingOffice,
-  XMark,
-  InfoCircle,
   Logo,
 } from "@safe/icons/svelte";
 import type { ThreatSeverity } from "@safe/sdk";
@@ -28,14 +30,16 @@ import {
   type Snapshot,
   type Section,
 } from "#lib/monitoring";
-import { previewSnapshot } from "#lib/preview";
 import Activity from "#lib/Activity.svelte";
 import Metrics from "#lib/Metrics.svelte";
 import AgentHealth from "#lib/AgentHealth.svelte";
 import Records from "#lib/Records.svelte";
-import "./console.css";
+import SocTools from "#lib/SocTools.svelte";
+import TitleBar from "#lib/TitleBar.svelte";
+import { changeAppLocale, localeState } from "#lib/i18n.svelte";
+import * as m from "#lib/paraglide/messages";
 
-let ar = $state(true);
+let ar = $derived(localeState.locale === "ar");
 let mode = $state("system");
 let systemDark = $state(false);
 let dark = $derived(mode === "system" ? systemDark : mode === "dark");
@@ -43,13 +47,12 @@ const copy = (arabic: string, english: string) => (ar ? arabic : english);
 let section = $state<Section>("overview");
 let sidebarOpen = $state(false);
 let compact = $state(false);
-let settings: HTMLDialogElement;
+let settingsOpen = $state(false);
 let records = $state<Records>();
 let period = $state(7);
 let status = $state<"open" | "contained" | "">("");
 let level = $state<ThreatSeverity | "">("");
 let now = $state(new Date());
-let demo = $state(!configuredApi);
 let live = $state<Snapshot>();
 let accessKey = $state("");
 let draftKey = $state("");
@@ -57,8 +60,7 @@ let truncated = $state(false);
 let loading = $state(false);
 let failed = $state(false);
 let request: AbortController | undefined;
-const sample = $derived(demo ? previewSnapshot(now, ar) : undefined);
-const snapshot = $derived(demo ? sample : live);
+const snapshot = $derived(live);
 const screens = $derived([
   { id: "overview", name: copy("نظرة عامة", "Overview"), icon: Grid },
   {
@@ -148,7 +150,7 @@ function navigate(next: Section, filter: ThreatSeverity | "" = "") {
 async function refresh() {
   request?.abort();
   failed = false;
-  if (demo || !accessKey) {
+  if (!accessKey) {
     request = undefined;
     truncated = false;
     live = undefined;
@@ -162,13 +164,13 @@ async function refresh() {
   const timeout = setTimeout(() => controller.abort(), 10000);
   try {
     const data = await loadSnapshot(controller.signal, accessKey);
-    if (request === controller && !demo) {
+    if (request === controller) {
       live = data.snapshot;
       truncated = data.truncated;
       now = new Date();
     }
   } catch {
-    if (request === controller && !demo) {
+    if (request === controller) {
       failed = true;
       accessKey = "";
       truncated = false;
@@ -187,21 +189,12 @@ function disconnect() {
   void refresh();
 }
 
-function workspace(event: Event) {
-  demo = (event.currentTarget as HTMLSelectElement).value === "demo";
-  localStorage.setItem("safe.workspace", demo ? "demo" : "connected");
-  disconnect();
-}
-
 onMount(() => {
   const media = window.matchMedia("(prefers-color-scheme: dark)");
   const sync = () => (systemDark = media.matches);
   sync();
   media.addEventListener("change", sync);
   mode = localStorage.getItem("safe.theme") ?? "system";
-  ar = localStorage.getItem("safe.locale") !== "en";
-  const saved = localStorage.getItem("safe.workspace");
-  demo = saved ? saved === "demo" : !configuredApi;
   void refresh();
   return () => {
     media.removeEventListener("change", sync);
@@ -210,9 +203,8 @@ onMount(() => {
 });
 
 $effect(() => {
-  document.documentElement.lang = ar ? "ar" : "en";
-  document.documentElement.dir = ar ? "rtl" : "ltr";
   document.documentElement.classList.toggle("dark", dark);
+  document.documentElement.style.colorScheme = dark ? "dark" : "light";
 });
 
 function theme(value: string) {
@@ -220,168 +212,247 @@ function theme(value: string) {
   localStorage.setItem("safe.theme", mode);
 }
 function language() {
-  ar = !ar;
-  localStorage.setItem("safe.locale", ar ? "ar" : "en");
+  void changeAppLocale(ar ? "en" : "ar");
 }
 </script>
 
-<svelte:head><title>{title} · Mulverse Safe</title></svelte:head>
+<svelte:head><title>{title} · {m.safe_app_name()}</title></svelte:head>
 <svelte:window onkeydown={event=>{if(event.key==="Escape") sidebarOpen=false}}/>
-<div class={["console",{compact,sidebarOpen}]} dir={ar?"rtl":"ltr"}>
+<div class="min-h-dvh bg-surface pt-10 text-sm leading-relaxed text-foreground tabular-nums">
+  <TitleBar
+    {ar}
+    {dark}
+    title={title ?? copy("مركز الحماية", "Security center")}
+    connected={Boolean(accessKey)}
+    {loading}
+    onToggleSidebar={() => {
+      if (matchMedia("(max-width: 940px)").matches) sidebarOpen = !sidebarOpen;
+      else compact = !compact;
+    }}
+    onRefresh={refresh}
+    onToggleTheme={() => theme(dark ? "light" : "dark")}
+    onToggleLanguage={language}
+  />
   {#if sidebarOpen}
-    <button class="scrim" aria-label={copy("إغلاق القائمة","Close menu")} onclick={()=>sidebarOpen=false}></button>
+    <button
+      class="fixed inset-0 z-10 bg-overlay/40 lg:hidden"
+      aria-label={copy("إغلاق القائمة","Close menu")}
+      onclick={()=>sidebarOpen=false}
+    ></button>
   {/if}
-  <aside>
-    <div class="logo" dir="ltr">
-      <span class="mark"><Logo size={32}/></span>
-      <span class="wordmark">Mulverse <strong>Safe</strong></span>
-    </div>
-    <div class="sidebar-content">
-      <label class="workspace">
-        <BuildingOffice size={19}/>
-        <select aria-label={copy("مصدر البيانات","Data source")} value={demo?"demo":"live"} onchange={workspace}>
-          <option value="demo">{copy("مساحة تجريبية","Demo workspace")}</option>
-          <option value="live">{copy("بيانات المؤسسة","Organization data")}</option>
-        </select>
-        <ChevronDown size={15}/>
-      </label>
-      <nav aria-label={copy("التنقّل الرئيسي","Main navigation")}>
+  <aside
+    class={[
+      "fixed bottom-0 start-0 top-10 z-20 flex flex-col border-e border-sidebar-border bg-sidebar transition-[width,transform] duration-150",
+      compact ? "lg:w-[72px]" : "lg:w-60",
+      sidebarOpen ? "flex w-[min(280px,85vw)]" : "hidden lg:flex",
+    ]}
+  >
+    <div class="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
+      <nav aria-label={copy("التنقّل الرئيسي","Main navigation")} class="flex flex-col gap-0.5">
         {#each screens as screen}
           {#if screen.id==="overview"||screen.id==="alerts"}
-            <p>{screen.id==="overview"?copy("الرئيسية","Workspace"):copy("مراقبة الشبكة","Network monitoring")}</p>
+            <p class={[
+              "px-2.5 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground first:pt-1",
+              compact && "lg:hidden",
+            ]}>
+              {screen.id==="overview"?copy("الرئيسية","Workspace"):copy("مراقبة الشبكة","Network monitoring")}
+            </p>
           {/if}
-          <button aria-label={screen.name} title={screen.name} aria-current={section===screen.id?"page":undefined} onclick={()=>navigate(screen.id)}>
-            <screen.icon size={20}/><span>{screen.name}</span>
+          <button
+            aria-label={screen.name}
+            title={screen.name}
+            aria-current={section===screen.id?"page":undefined}
+            onclick={()=>navigate(screen.id)}
+            class={[
+              "flex w-full items-center gap-2.5 rounded-md border px-3 py-2 text-start text-[13.5px] font-medium transition-colors",
+              compact && "lg:justify-center lg:px-2",
+              section===screen.id
+                ? "border-brand-accent/25 bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+            ]}
+          >
+            <screen.icon size={19}/>
+            <span class={compact ? "lg:hidden" : ""}>{screen.name}</span>
             {#if screen.id==="incidents" && recent && severity.critical}
-              <b aria-label={severity.critical+" "+labels.critical}>{severity.critical}</b>
+              <b
+                aria-label={severity.critical+" "+labels.critical}
+                class={[
+                  "ms-auto rounded bg-brand-tint px-1.5 py-0.5 text-[11px] font-semibold text-brand-text",
+                  compact && "lg:hidden",
+                ]}
+              >{severity.critical}</b>
             {/if}
           </button>
         {/each}
       </nav>
-      <div class="side-bottom">
-        <button aria-label={copy("الإعدادات","Settings")} onclick={()=>{sidebarOpen=false;settings.showModal()}}>
-          <Settings size={20}/><span>{copy("الإعدادات","Settings")}</span>
-        </button>
+      <div class="mt-auto border-t border-border pt-3">
+        <Button
+          variant="ghost"
+          class={["w-full gap-2.5", compact ? "lg:justify-center" : "justify-start"]}
+          aria-label={copy("الإعدادات","Settings")}
+          onclick={()=>{sidebarOpen=false;settingsOpen=true}}
+        >
+          <Settings size={19}/>
+          <span class={compact ? "lg:hidden" : ""}>{copy("الإعدادات","Settings")}</span>
+        </Button>
       </div>
     </div>
   </aside>
 
-  <div class="workspace-body">
-    <div class="topbar">
-      <button class="icon-action" aria-label={copy("القائمة الجانبية","Sidebar")} onclick={()=>{
-        if(matchMedia("(max-width: 940px)").matches) sidebarOpen=!sidebarOpen;
-        else compact=!compact;
-      }}><Sidebar size={20}/></button>
-      <span class="mobile-brand" dir="ltr"><Logo size={22}/> Safe</span>
-      <span class="trail">{copy("مركز الحماية","Security center")}</span>
-      <span class="divider">/</span><strong>{title}</strong>
-      <div class="actions">
-        {#if demo}<span class="demo-tag"><InfoCircle size={14}/>{copy("بيانات تجريبية","Demo data")}</span>{/if}
-        <button class="icon-action" title={copy("تحديث البيانات","Refresh")} aria-label={copy("تحديث البيانات","Refresh")} disabled={loading||(!demo&&!accessKey)} onclick={refresh}><Refresh size={18}/></button>
-        <button class="icon-action" aria-label={copy("تبديل المظهر","Switch theme")} onclick={()=>theme(dark?"light":"dark")}>
-          {#if dark}<Sun size={19}/>{:else}<Moon size={19}/>{/if}
-        </button>
-        <button class="language" onclick={language}>{ar?"EN":"عربي"}</button>
-      </div>
-    </div>
-
-    <div class="content">
-      <div class="heading">
+  <div class={["transition-[margin] duration-150", compact ? "lg:ms-[72px]" : "lg:ms-60"]}>
+    <div class="mx-auto flex max-w-[1630px] flex-col gap-4.5 p-4 sm:p-6 lg:px-8 lg:py-7">
+      <div class="mb-1 flex flex-wrap items-center justify-between gap-3.5">
         <div>
-          <h1>{title}</h1>
-          <p aria-live="polite">
+          <h1 class="text-2xl font-bold leading-snug text-foreground">{title}</h1>
+          <p aria-live="polite" class="mt-1 min-h-4.5 text-xs text-muted-foreground">
             {#if loading}{copy("جارٍ جلب البيانات…","Loading…")}
             {:else if failed}{copy("تعذّر الاتصال بالمنصة","Connection unavailable")}
             {:else if snapshot}{copy("آخر تحديث","Last updated")} · <bdi>{now.toLocaleTimeString(ar?"ar-EG-u-nu-latn":"en-GB",{hour:"2-digit",minute:"2-digit"})}</bdi>{/if}
           </p>
         </div>
-        <div class="tools">
-          <label class="select-box">
-            <Calendar size={17}/>
-            <select aria-label={copy("الفترة","Period")} bind:value={period}>
-              {#each [7,14,30] as days}
-                <option value={days}>{ar?"آخر "+days+(days===7?" أيام":" يومًا"):"Last "+days+" days"}</option>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <Select.Root
+            type="single"
+            value={String(period)}
+            onValueChange={(v) => {
+              if (v) period = Number(v);
+            }}
+          >
+            <Select.Trigger class="gap-2">
+              <Calendar size={16} />
+              <span>{ar ? `آخر ${period}${period === 7 ? " أيام" : " يومًا"}` : `Last ${period} days`}</span>
+            </Select.Trigger>
+            <Select.Content>
+              {#each [7, 14, 30] as days}
+                <Select.Item value={String(days)}>
+                  {ar ? `آخر ${days}${days === 7 ? " أيام" : " يومًا"}` : `Last ${days} days`}
+                </Select.Item>
               {/each}
-            </select>
-            <ChevronDown size={14}/>
-          </label>
+            </Select.Content>
+          </Select.Root>
           {#if accessKey}
-            <button class="language" onclick={disconnect}>{copy("قطع الاتصال","Disconnect")}</button>
+            <Button variant="outline" size="sm" onclick={disconnect}>{copy("قطع الاتصال","Disconnect")}</Button>
           {/if}
-          <button class="primary-btn" disabled={!recent||!records||loading||truncated} onclick={()=>records?.exportRows()}>
+          <Button disabled={!recent||!records||loading||truncated} onclick={()=>records?.exportRows()}>
             <ArrowDownTray size={17}/>{section==="overview"?copy("تصدير الحوادث","Export incidents"):copy("تصدير التقرير","Export report")}
-          </button>
+          </Button>
         </div>
       </div>
 
       {#if truncated}
-        <p role="status" class="limit">{copy("تعرض اللوحة أحدث 1000 سجل لكل فئة كحد أقصى. الأعداد جزئية والتصدير معطّل.","Only the latest 1,000 records per category are shown. Totals are partial and export is disabled.")}</p>
+        <p role="status" class="rounded-md border border-warning/30 bg-warning-light px-3.5 py-2 text-xs text-warning">{copy("تعرض اللوحة أحدث 1000 سجل لكل فئة كحد أقصى. الأعداد جزئية والتصدير معطّل.","Only the latest 1,000 records per category are shown. Totals are partial and export is disabled.")}</p>
       {/if}
-      {#if !demo && !accessKey}
-        <form class="panel blank" onsubmit={event=>{
-          event.preventDefault();
-          if(!canSendKey()||!draftKey.trim())return;
-          accessKey=draftKey.trim();
-          draftKey="";
-          void refresh();
-        }}>
-          <ShieldCheck size={42}/>
-          <h2>{copy("الاتصال بالمؤسسة","Connect to organization")}</h2>
-          <bdi>{apiUrl}</bdi>
-          {#if canSendKey()}
-            <p>{copy("استخدم مفتاح الوصول الخاص بدورك. يُحذف عند قطع الاتصال أو إعادة تحميل الصفحة.","Use the access key for your role. It is cleared on disconnect or page reload.")}</p>
-            <input class="reader-key" type="password" dir="ltr" autocomplete="off" required minlength="32" maxlength="256" bind:value={draftKey}
-              aria-label={copy("مفتاح الوصول","Access key")} placeholder={copy("مفتاح الوصول","Access key")}/>
-            {#if failed}<p role="alert">{copy("تعذّر تحميل البيانات. تحقق من المفتاح وتوفّر الخادم.","Could not load data. Check your key and server availability.")}</p>{/if}
-            <button class="primary-btn" disabled={draftKey.trim().length<32}>{copy("اتصال","Connect")}</button>
-          {:else}
-            <p role="alert">{copy("يلزم اتصال HTTPS آمن بخادم المؤسسة.","A secure HTTPS connection is required.")}</p>
-          {/if}
-        </form>
-      {:else if snapshot && section!=="devices" && Object.values(snapshot).every(rows=>rows.length===0)}
-        <div class="panel blank">
-          <ShieldCheck size={42}/>
-          <h2>{copy("لم تصل بيانات المراقبة بعد","No monitoring data received yet")}</h2>
-          <p>{copy("لا يمكن تأكيد حالة الحماية حاليًا.","Protection status cannot be verified yet.")}</p>
-          <button class="primary-btn" onclick={refresh} disabled={loading}>{copy("إعادة المحاولة","Retry")}</button>
-        </div>
+      {#if !accessKey}
+        <Card.Root>
+          <Card.Content>
+            <form class="grid justify-items-center gap-3 px-5 py-16 text-center" onsubmit={event=>{
+              event.preventDefault();
+              if(!canSendKey()||!draftKey.trim())return;
+              accessKey=draftKey.trim();
+              draftKey="";
+              void refresh();
+            }}>
+              <ShieldCheck size={42}/>
+              <h2 class="text-base font-semibold">{copy("الاتصال بالمؤسسة","Connect to organization")}</h2>
+              <Badge variant="secondary"><bdi>{apiUrl}</bdi></Badge>
+              {#if canSendKey()}
+                <p class="max-w-md text-sm text-muted-foreground">{copy("استخدم مفتاح الوصول الخاص بدورك. يُحذف عند قطع الاتصال أو إعادة تحميل الصفحة.","Use the access key for your role. It is cleared on disconnect or page reload.")}</p>
+                <div class="w-full max-w-[360px]">
+                  <Input type="password" dir="ltr" autocomplete="off" required minlength={32} maxlength={256} bind:value={draftKey}
+                    aria-label={copy("مفتاح الوصول","Access key")} placeholder={copy("مفتاح الوصول","Access key")}/>
+                </div>
+                {#if failed}<p role="alert" class="text-xs text-destructive">{copy("تعذّر تحميل البيانات. تحقق من المفتاح وتوفّر الخادم.","Could not load data. Check your key and server availability.")}</p>{/if}
+                <Button type="submit" disabled={draftKey.trim().length<32}>{copy("اتصال","Connect")}</Button>
+              {:else}
+                <p role="alert" class="text-xs text-destructive">{copy("يلزم اتصال HTTPS آمن بخادم المؤسسة.","A secure HTTPS connection is required.")}</p>
+              {/if}
+            </form>
+          </Card.Content>
+        </Card.Root>
+        {#if section==="devices"}
+          <SocTools {accessKey} {ar} mode="rules" />
+        {/if}
+      {:else if snapshot && section!=="devices" && Object.values(snapshot).every(rows=>Array.isArray(rows) && rows.length===0)}
+        <Card.Root>
+          <Card.Content class="grid justify-items-center gap-3 px-5 py-16 text-center">
+            <ShieldCheck size={42}/>
+            <h2 class="text-base font-semibold">{copy("لم تصل بيانات المراقبة بعد","No monitoring data received yet")}</h2>
+            <p class="text-sm text-muted-foreground">{copy("لا يمكن تأكيد حالة الحماية حاليًا.","Protection status cannot be verified yet.")}</p>
+            <Button onclick={refresh} disabled={loading}>{copy("إعادة المحاولة","Retry")}</Button>
+          </Card.Content>
+        </Card.Root>
       {:else if recent && series}
         {#if section==="overview"}
-          <Metrics {ar} values={series} open={(next,filter)=>{navigate(next);status=filter;}}/>
+          <Metrics {ar} values={series} posture={snapshot?.posture} open={(next,filter)=>{navigate(next);status=filter;}}/>
           <Activity {ar} dates={dates.slice(period)} alerts={series[1].slice(period)}
             incidents={dailyCounts(dates.slice(period),recent.incidents.map(row=>row.created_at))}
             {severity} {labels} filter={value=>navigate("incidents",value)}/>
         {/if}
-        {#if section==="devices" && !demo && accessKey}
+        {#if section==="devices"}
           {#key accessKey}
             <AgentHealth {accessKey} {ar} devices={snapshot?.devices ?? []} />
           {/key}
+          <SocTools {accessKey} {ar} mode="rules" />
         {/if}
-        {#key section+"-"+period+"-"+demo}
+        {#if section==="sessions"}
+          <SocTools
+            {accessKey}
+            {ar}
+            mode="pcap"
+            onPcapAnalyzed={(res) => {
+              if (live) {
+                live = {
+                  ...live,
+                  sessions: [res.session, ...live.sessions],
+                  alerts: [...res.alerts, ...live.alerts],
+                  incidents: [...res.incidents, ...live.incidents],
+                };
+              }
+            }}
+          />
+        {/if}
+        {#key section+"-"+period}
           <Records {accessKey} {refresh} updated={incident=>{
-            if(live && !demo) live.incidents=live.incidents.map(item=>item.id===incident.id?incident:item);
-          }} bind:this={records} bind:level bind:status {demo} data={recent} {ar} {labels} section={section==="overview"?"incidents":section}
+            if(live) live.incidents=live.incidents.map(item=>item.id===incident.id?incident:item);
+          }} bind:this={records} bind:level bind:status data={recent} {ar} {labels} section={section==="overview"?"incidents":section}
             overview={section==="overview"} showAll={()=>navigate("incidents")}/>
         {/key}
       {/if}
     </div>
   </div>
-  <dialog bind:this={settings} aria-label={copy("الإعدادات","Settings")}>
-    <div class="preferences">
-      <div><h2>{copy("الإعدادات","Settings")}</h2>
-        <button class="icon-action" aria-label={copy("إغلاق","Close")} onclick={()=>settings.close()}><XMark size={20}/></button>
+  <Dialog.Root bind:open={settingsOpen}>
+    <Dialog.Content>
+      <Dialog.Header>
+        <Dialog.Title>{copy("الإعدادات","Settings")}</Dialog.Title>
+      </Dialog.Header>
+      <div class="grid gap-5 py-2">
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-sm font-medium">{copy("المظهر","Appearance")}</span>
+          <Select.Root type="single" value={mode} onValueChange={(v) => { if (v) theme(v); }}>
+            <Select.Trigger class="w-40">
+              <span>{mode === "system" ? copy("حسب النظام","System") : mode === "dark" ? copy("داكن","Dark") : copy("فاتح","Light")}</span>
+            </Select.Trigger>
+            <Select.Content>
+              <Select.Item value="system">{copy("حسب النظام","System")}</Select.Item>
+              <Select.Item value="dark">{copy("داكن","Dark")}</Select.Item>
+              <Select.Item value="light">{copy("فاتح","Light")}</Select.Item>
+            </Select.Content>
+          </Select.Root>
+        </div>
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-sm font-medium">{copy("اللغة","Language")}</span>
+          <Select.Root type="single" value={ar ? "ar" : "en"} onValueChange={(v) => { if ((v === "ar") !== ar) language(); }}>
+            <Select.Trigger class="w-40">
+              <span>{ar ? "العربية" : "English"}</span>
+            </Select.Trigger>
+            <Select.Content>
+              <Select.Item value="ar">العربية</Select.Item>
+              <Select.Item value="en">English</Select.Item>
+            </Select.Content>
+          </Select.Root>
+        </div>
+        <p class="text-xs text-muted-foreground">{copy("مصدر البيانات هو خادم المؤسسة.","Using your organization server.")}</p>
       </div>
-      <label>{copy("المظهر","Appearance")}
-        <select value={mode} onchange={e=>theme(e.currentTarget.value)}>
-          <option value="system">{copy("حسب النظام","System")}</option>
-          <option value="dark">{copy("داكن","Dark")}</option>
-          <option value="light">{copy("فاتح","Light")}</option>
-        </select>
-      </label>
-      <label>{copy("اللغة","Language")}
-        <select value={ar?"ar":"en"} onchange={language}><option value="ar">العربية</option><option value="en">English</option></select>
-      </label>
-      <p>{demo?copy("تعرض المساحة التجريبية بيانات توضيحية محفوظة محليًا. اختر بيانات المؤسسة من القائمة الجانبية للاتصال بالخادم.","This workspace uses local sample data. Select Organization data in the sidebar to connect."):copy("مصدر البيانات هو خادم المؤسسة.","Using your organization server.")}</p>
-    </div>
-  </dialog>
+    </Dialog.Content>
+  </Dialog.Root>
 </div>
