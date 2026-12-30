@@ -66,7 +66,10 @@ async function handleSignIn(e: Event) {
   try {
     const res = await loginSaasAccount(email.trim(), password);
     password = "";
-    onSignedIn(res.access_token, res.user.name || res.user.email);
+    onSignedIn(
+      res.access_token,
+      res.user.display_name || res.user.name || res.user.email,
+    );
     open = false;
   } catch (err) {
     authError = err instanceof Error ? err.message : "Authentication failed";

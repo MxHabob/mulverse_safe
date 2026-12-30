@@ -1,0 +1,555 @@
+import { getContext, setContext } from "svelte";
+import type { SecurityIncident, ThreatSeverity } from "@safe/sdk";
+import {
+  api,
+  fetchLicenseSummary,
+  getServerUrl,
+  setServerUrl,
+  subscribeSocStream,
+  type AuthSession,
+  type LicenseSummary,
+} from "#lib/api/client";
+import { l } from "#lib/i18n.svelte";
+import {
+  dailyCounts,
+  loadSnapshot,
+  startOfDay,
+  type Section,
+  type Snapshot,
+} from "#lib/monitoring";
+
+export const APP_CONTEXT = Symbol("safe-app");
+
+const STORAGE_KEYS = {
+  onboarded: "safe.onboarded",
+  connectionMode: "safe.connection_mode",
+  accessToken: "safe.access_token",
+  refreshToken: "safe.refresh_token",
+  userName: "safe.user_name",
+  orgId: "safe.org_id",
+  orgName: "safe.org_name",
+  period: "safe.period",
+  compact: "safe.sidebar_compact",
+  theme: "safe.theme",
+} as const;
+
+export const SECTION_CAPABILITIES: Partial<Record<Section, string>> = {
+  sessions: "pcap",
+  policies: "policies",
+  compliance: "compliance",
+};
+
+export type ConnectionMode = "api" | "local";
+
+export function createAppContext() {
+  let booting = $state(true);
+  let onboarded = $state(false);
+  let connectionMode = $state<ConnectionMode>("api");
+  let accessKey = $state("");
+  let refreshToken = $state("");
+  let userName = $state("");
+  let organizationId = $state("");
+  let organizationName = $state("");
+  let serverUrl = $state(getServerUrl());
+  let license = $state<LicenseSummary | null>(null);
+  let entitlements = $state<string[]>([]);
+  let period = $state(7);
+  let compact = $state(false);
+  let themeMode = $state("system");
+  let systemDark = $state(false);
+  let filterLevel = $state<ThreatSeverity | "">("");
+  let filterStatus = $state<"open" | "contained" | "">("");
+
+  let snapshot = $state<Snapshot>();
+  let now = $state(new Date());
+  let loading = $state(false);
+  let failed = $state(false);
+  let truncated = $state(false);
+  let request: AbortController | undefined;
+  let initialization: Promise<void> | undefined;
+
+  const dark = $derived(
+    themeMode === "system" ? systemDark : themeMode === "dark",
+  );
+
+  const dates = $derived(
+    Array.from({ length: period * 2 }, (_, i) =>
+      startOfDay(now, i - period * 2 + 1),
+    ),
+  );
+  const start = $derived(dates[period].getTime());
+  const within = (value: string) =>
+    Date.parse(value) >= start && Date.parse(value) <= now.getTime();
+
+  const recent = $derived.by(() => {
+    if (!snapshot) return undefined;
+    return {
+      incidents: snapshot.incidents
+        .filter((row) => within(row.created_at))
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
+      alerts: snapshot.alerts.filter((row) => within(row.detected_at)),
+      devices: snapshot.devices.filter((row) => within(row.last_seen_at)),
+      sessions: snapshot.sessions.filter((row) => within(row.started_at)),
+    };
+  });
+
+  const series = $derived.by(() => {
+    if (!snapshot) return undefined;
+    const incidents = snapshot.incidents;
+    return [
+      dailyCounts(
+        dates,
+        snapshot.devices.map((row) => row.last_seen_at),
+      ),
+      dailyCounts(
+        dates,
+        snapshot.alerts.map((row) => row.detected_at),
+      ),
+      dailyCounts(
+        dates,
+        incidents
+          .filter(
+            (row) => row.status === "open" || row.status === "investigating",
+          )
+          .map((row) => row.created_at),
+      ),
+      dailyCounts(
+        dates,
+        incidents
+          .filter((row) => row.status === "contained")
+          .map((row) => row.created_at),
+      ),
+    ];
+  });
+
+  const severity = $derived.by(() => {
+    const counts = { critical: 0, high: 0, medium: 0, low: 0 };
+    for (const incident of recent?.incidents ?? []) counts[incident.severity]++;
+    return counts;
+  });
+
+  const severityLabels = $derived({
+    critical: l("safe_console_critical"),
+    high: l("safe_console_high"),
+    medium: l("safe_console_medium"),
+    low: l("safe_console_low"),
+  });
+
+  function persistSession(session: {
+    accessKey?: string;
+    refreshToken?: string;
+    userName?: string;
+    organizationId?: string;
+    organizationName?: string;
+  }) {
+    if (session.accessKey !== undefined) {
+      accessKey = session.accessKey;
+      if (session.accessKey) {
+        localStorage.setItem(STORAGE_KEYS.accessToken, session.accessKey);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.accessToken);
+      }
+    }
+    if (session.refreshToken !== undefined) {
+      refreshToken = session.refreshToken;
+      if (session.refreshToken) {
+        localStorage.setItem(STORAGE_KEYS.refreshToken, session.refreshToken);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.refreshToken);
+      }
+    }
+    if (session.userName !== undefined) {
+      userName = session.userName;
+      if (session.userName) {
+        localStorage.setItem(STORAGE_KEYS.userName, session.userName);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.userName);
+      }
+    }
+    if (session.organizationId !== undefined) {
+      organizationId = session.organizationId;
+      if (session.organizationId) {
+        localStorage.setItem(STORAGE_KEYS.orgId, session.organizationId);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.orgId);
+      }
+    }
+    if (session.organizationName !== undefined) {
+      organizationName = session.organizationName;
+      if (session.organizationName) {
+        localStorage.setItem(STORAGE_KEYS.orgName, session.organizationName);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.orgName);
+      }
+    }
+  }
+
+  async function refreshEntitlements() {
+    if (!accessKey) {
+      entitlements = [];
+      return;
+    }
+    try {
+      const res = await api.getEntitlements({
+        headers: { Authorization: `Bearer ${accessKey}` },
+      });
+      const data = res.data as
+        | { modules?: Array<{ id: string; enabled?: boolean }> }
+        | undefined;
+      if (Array.isArray(data?.modules)) {
+        entitlements = data.modules
+          .filter((m) => m.enabled !== false)
+          .map((m) => m.id);
+      }
+    } catch {
+      // keep existing entitlements on transient error
+    }
+  }
+
+  async function hydrateSession() {
+    if (!accessKey) return;
+    try {
+      const meRes = await api.me({
+        headers: { Authorization: `Bearer ${accessKey}` },
+      });
+      if (meRes.data) {
+        const user = meRes.data as unknown as {
+          display_name?: string;
+          name?: string;
+          email?: string;
+        };
+        const resolved = user.display_name || user.name || user.email;
+        if (resolved) persistSession({ userName: resolved });
+        await refreshEntitlements();
+        return;
+      }
+    } catch {
+      // fall through to refresh token
+    }
+
+    if (refreshToken) {
+      try {
+        const refRes = await api.refresh({
+          body: { refresh_token: refreshToken },
+        });
+        const next = refRes.data as unknown as AuthSession | undefined;
+        if (next?.access_token) {
+          persistSession({
+            accessKey: next.access_token,
+            refreshToken: next.refresh_token ?? refreshToken,
+            userName:
+              next.user?.display_name ||
+              next.user?.name ||
+              next.user?.email ||
+              userName,
+            organizationId: next.organization?.id ?? organizationId,
+            organizationName: next.organization?.name ?? organizationName,
+          });
+          await refreshEntitlements();
+          return;
+        }
+      } catch {
+        // refresh failed
+      }
+    }
+
+    persistSession({ accessKey: "", refreshToken: "" });
+  }
+
+  async function refreshLicense() {
+    try {
+      license = await fetchLicenseSummary();
+    } catch {
+      license = null;
+    }
+  }
+
+  async function refreshSnapshot() {
+    request?.abort();
+    failed = false;
+    const controller = new AbortController();
+    request = controller;
+    loading = true;
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const data = await loadSnapshot(controller.signal, accessKey);
+      if (request === controller) {
+        snapshot = data.snapshot;
+        truncated = data.truncated;
+        now = new Date();
+      }
+    } catch {
+      if (request === controller) {
+        failed = true;
+        truncated = false;
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (request === controller) loading = false;
+    }
+  }
+
+  function updateIncident(incident: SecurityIncident) {
+    if (!snapshot) return;
+    snapshot = {
+      ...snapshot,
+      incidents: snapshot.incidents.map((item) =>
+        item.id === incident.id ? incident : item,
+      ),
+    };
+  }
+
+  function addPcapResult(res: {
+    session: Snapshot["sessions"][number];
+    alerts: Snapshot["alerts"];
+    incidents: Snapshot["incidents"];
+  }) {
+    if (!snapshot) return;
+    snapshot = {
+      ...snapshot,
+      sessions: [res.session, ...snapshot.sessions],
+      alerts: [...res.alerts, ...snapshot.alerts],
+      incidents: [...res.incidents, ...snapshot.incidents],
+    };
+  }
+
+  async function initialize() {
+    if (!initialization) {
+      initialization = (async () => {
+        try {
+          if (typeof localStorage !== "undefined") {
+            serverUrl = getServerUrl();
+            onboarded = localStorage.getItem(STORAGE_KEYS.onboarded) === "true";
+            const savedMode = localStorage.getItem(STORAGE_KEYS.connectionMode);
+            connectionMode = savedMode === "local" ? "local" : "api";
+            accessKey = localStorage.getItem(STORAGE_KEYS.accessToken) ?? "";
+            refreshToken = localStorage.getItem(STORAGE_KEYS.refreshToken) ?? "";
+            userName = localStorage.getItem(STORAGE_KEYS.userName) ?? "";
+            organizationId = localStorage.getItem(STORAGE_KEYS.orgId) ?? "";
+            organizationName = localStorage.getItem(STORAGE_KEYS.orgName) ?? "";
+            themeMode = localStorage.getItem(STORAGE_KEYS.theme) ?? "system";
+            const savedPeriod = Number(localStorage.getItem(STORAGE_KEYS.period));
+            if (savedPeriod === 7 || savedPeriod === 14 || savedPeriod === 30) {
+              period = savedPeriod;
+            }
+            compact = localStorage.getItem(STORAGE_KEYS.compact) === "true";
+          }
+          await Promise.all([hydrateSession(), refreshLicense()]);
+        } finally {
+          booting = false;
+        }
+      })();
+    }
+    return initialization;
+  }
+
+  function completeOnboarding(result: {
+    connectionMode: ConnectionMode;
+    accessKey?: string;
+    refreshToken?: string;
+    userName?: string;
+    organizationId?: string;
+    organizationName?: string;
+    serverUrl?: string;
+  }) {
+    connectionMode = result.connectionMode;
+    localStorage.setItem(STORAGE_KEYS.connectionMode, result.connectionMode);
+    if (result.serverUrl) {
+      setServerUrl(result.serverUrl);
+      serverUrl = getServerUrl();
+    }
+    onboarded = true;
+    localStorage.setItem(STORAGE_KEYS.onboarded, "true");
+    persistSession(result);
+    void Promise.all([
+      refreshLicense(),
+      refreshEntitlements(),
+      refreshSnapshot(),
+    ]);
+  }
+
+  function resetOnboarding() {
+    onboarded = false;
+    localStorage.removeItem(STORAGE_KEYS.onboarded);
+  }
+
+  function setPeriod(days: number) {
+    period = days;
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(STORAGE_KEYS.period, String(days));
+    }
+  }
+
+  function setCompact(next: boolean) {
+    compact = next;
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(STORAGE_KEYS.compact, String(next));
+    }
+  }
+
+  function setThemeMode(value: string) {
+    themeMode = value;
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(STORAGE_KEYS.theme, value);
+    }
+  }
+
+  function setSystemDark(value: boolean) {
+    systemDark = value;
+  }
+
+  function setFilters(level: ThreatSeverity | "", status: "open" | "contained" | "") {
+    filterLevel = level;
+    filterStatus = status;
+  }
+
+  function signInSuccess(
+    token: string,
+    name?: string,
+    orgId?: string,
+    orgName?: string,
+    nextRefreshToken?: string,
+  ) {
+    connectionMode = "api";
+    localStorage.setItem(STORAGE_KEYS.connectionMode, "api");
+    persistSession({
+      accessKey: token,
+      refreshToken: nextRefreshToken,
+      userName: name,
+      organizationId: orgId,
+      organizationName: orgName,
+    });
+    void Promise.all([refreshEntitlements(), refreshSnapshot()]);
+  }
+
+  function signOut() {
+    entitlements = [];
+    snapshot = undefined;
+    persistSession({
+      accessKey: "",
+      refreshToken: "",
+    });
+  }
+
+  function connectStream() {
+    if (!accessKey) return undefined;
+    let lastAlerts = -1;
+    let lastIncidents = -1;
+    return subscribeSocStream(accessKey, (payload) => {
+      if (
+        lastAlerts !== -1 &&
+        (payload.alerts_count !== lastAlerts ||
+          payload.incidents_count !== lastIncidents)
+      ) {
+        void refreshSnapshot();
+      }
+      lastAlerts = payload.alerts_count;
+      lastIncidents = payload.incidents_count;
+    });
+  }
+
+  const ctx = {
+    get booting() {
+      return booting;
+    },
+    get onboarded() {
+      return onboarded;
+    },
+    get connectionMode() {
+      return connectionMode;
+    },
+    get accessKey() {
+      return accessKey;
+    },
+    get userName() {
+      return userName;
+    },
+    get organizationId() {
+      return organizationId;
+    },
+    get organizationName() {
+      return organizationName;
+    },
+    get serverUrl() {
+      return serverUrl;
+    },
+    get license() {
+      return license;
+    },
+    get entitlements() {
+      return entitlements;
+    },
+    get period() {
+      return period;
+    },
+    get compact() {
+      return compact;
+    },
+    get themeMode() {
+      return themeMode;
+    },
+    get dark() {
+      return dark;
+    },
+    get filterLevel() {
+      return filterLevel;
+    },
+    get filterStatus() {
+      return filterStatus;
+    },
+    get snapshot() {
+      return snapshot;
+    },
+    get now() {
+      return now;
+    },
+    get loading() {
+      return loading;
+    },
+    get failed() {
+      return failed;
+    },
+    get truncated() {
+      return truncated;
+    },
+    get dates() {
+      return dates;
+    },
+    get recent() {
+      return recent;
+    },
+    get series() {
+      return series;
+    },
+    get severity() {
+      return severity;
+    },
+    get severityLabels() {
+      return severityLabels;
+    },
+    initialize,
+    refreshLicense,
+    refreshSnapshot,
+    updateIncident,
+    addPcapResult,
+    completeOnboarding,
+    resetOnboarding,
+    setPeriod,
+    setCompact,
+    setThemeMode,
+    setSystemDark,
+    setFilters,
+    signInSuccess,
+    signOut,
+    connectStream,
+  };
+
+  setContext(APP_CONTEXT, ctx);
+  return ctx;
+}
+
+export type AppContext = ReturnType<typeof createAppContext>;
+
+export function getAppContext(): AppContext {
+  return getContext<AppContext>(APP_CONTEXT);
+}

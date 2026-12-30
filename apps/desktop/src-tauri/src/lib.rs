@@ -94,8 +94,24 @@ async fn run_terminal_command(
     })
 }
 
-#[tauri::command]
-async fn get_license_summary(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+fn license_summary_json(runtime: &MulverseLicenseRuntime) -> serde_json::Value {
+    let dto = runtime.current_state_dto();
+    let state_str = format!("{:?}", dto.state);
+    let operational = matches!(
+        state_str.as_str(),
+        "Active" | "Trial" | "Grace" | "OfflineGrace"
+    );
+    serde_json::json!({
+        "state": state_str,
+        "installation_id": runtime.installation_id(),
+        "plan_code": dto.plan_name,
+        "is_trial": state_str.contains("Trial"),
+        "is_operational": operational,
+        "trial_days_remaining": dto.trial_days_remaining,
+    })
+}
+
+async fn open_license_runtime(app: &tauri::AppHandle) -> Result<MulverseLicenseRuntime, String> {
     let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     let _ = std::fs::create_dir_all(&data_dir);
     let mulverse_url = std::env::var("MULVERSE_API_URL")
@@ -103,42 +119,88 @@ async fn get_license_summary(app: tauri::AppHandle) -> Result<serde_json::Value,
     let runtime =
         MulverseLicenseRuntime::new(&data_dir, env!("CARGO_PKG_VERSION"), Some(&mulverse_url))?;
     let _ = runtime.initialize().await;
-    let dto = runtime.current_state_dto();
-    let state_str = format!("{:?}", dto.state);
-    Ok(serde_json::json!({
-        "state": state_str,
-        "installation_id": runtime.installation_id(),
-        "plan_code": dto.plan_name,
-        "is_trial": state_str.contains("Trial"),
-        "trial_days_remaining": dto.trial_days_remaining,
-    }))
+    Ok(runtime)
+}
+
+#[tauri::command]
+async fn get_license_summary(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    let runtime = open_license_runtime(&app).await?;
+    Ok(license_summary_json(&runtime))
 }
 
 #[tauri::command]
 async fn activate_license_key(
     app: tauri::AppHandle,
     product_key: String,
+    organization_id: Option<String>,
 ) -> Result<serde_json::Value, String> {
-    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    let _ = std::fs::create_dir_all(&data_dir);
-    let mulverse_url = std::env::var("MULVERSE_API_URL")
-        .unwrap_or_else(|_| "https://api.mulverse.com".to_string());
-    let runtime =
-        MulverseLicenseRuntime::new(&data_dir, env!("CARGO_PKG_VERSION"), Some(&mulverse_url))?;
-    let _ = runtime.initialize().await;
+    let runtime = open_license_runtime(&app).await?;
+    let org_id = organization_id
+        .as_deref()
+        .and_then(|s| uuid::Uuid::parse_str(s).ok())
+        .unwrap_or_else(uuid::Uuid::new_v4);
     runtime
-        .activate_product_key(product_key.trim(), uuid::Uuid::new_v4())
+        .activate_product_key(product_key.trim(), org_id)
         .await
         .map_err(|e| e.to_string())?;
-    let dto = runtime.current_state_dto();
-    let state_str = format!("{:?}", dto.state);
-    Ok(serde_json::json!({
-        "state": state_str,
-        "installation_id": runtime.installation_id(),
-        "plan_code": dto.plan_name,
-        "is_trial": state_str.contains("Trial"),
-        "trial_days_remaining": dto.trial_days_remaining,
-    }))
+    Ok(license_summary_json(&runtime))
+}
+
+#[tauri::command]
+async fn start_license_trial(
+    app: tauri::AppHandle,
+    organization_id: Option<String>,
+    organization_name: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let runtime = open_license_runtime(&app).await?;
+    let org_id = organization_id
+        .as_deref()
+        .and_then(|s| uuid::Uuid::parse_str(s).ok())
+        .unwrap_or_else(uuid::Uuid::new_v4);
+    let org_name = organization_name
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "Workspace".to_string());
+    let profile = safe_domain::entities::license::TrialOrganizationProfile {
+        id: org_id,
+        name: org_name,
+        name_ar: None,
+        slug: org_id.to_string(),
+        institution_type: "enterprise".to_string(),
+        organization_size: None,
+        educational_track: None,
+        country_code: None,
+        country_name: None,
+        region_name: None,
+        city: None,
+        admin_name: None,
+        admin_email: None,
+        admin_phone: None,
+    };
+    runtime
+        .start_trial(profile)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(license_summary_json(&runtime))
+}
+
+#[tauri::command]
+async fn refresh_license(
+    app: tauri::AppHandle,
+    organization_id: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let runtime = open_license_runtime(&app).await?;
+    let org_id = organization_id
+        .as_deref()
+        .and_then(|s| uuid::Uuid::parse_str(s).ok());
+    runtime.refresh(org_id).await.map_err(|e| e.to_string())?;
+    Ok(license_summary_json(&runtime))
+}
+
+#[tauri::command]
+async fn deactivate_license(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    let runtime = open_license_runtime(&app).await?;
+    runtime.deactivate().await.map_err(|e| e.to_string())?;
+    Ok(license_summary_json(&runtime))
 }
 
 fn build_local_listener_alerts() -> Vec<ZeekAlert> {
@@ -375,6 +437,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_license_summary,
             activate_license_key,
+            start_license_trial,
+            refresh_license,
+            deactivate_license,
             get_local_soc_status,
             get_local_soc_snapshot,
             run_local_compliance_audit,

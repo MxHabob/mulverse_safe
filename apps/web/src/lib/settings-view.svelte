@@ -20,6 +20,7 @@ let {
   onThemeChange,
   onLanguageChange,
   onOpenActivation,
+  onEditConnection,
   onSignOut,
 }: {
   mode: string;
@@ -27,6 +28,7 @@ let {
   onThemeChange: (value: string) => void;
   onLanguageChange: (locale: "ar" | "en") => void;
   onOpenActivation: () => void;
+  onEditConnection?: () => void;
   onSignOut: () => void;
 } = $props();
 
@@ -142,10 +144,15 @@ onMount(() => {
         </Badge>
       </div>
       {#snippet action()}
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          {#if onEditConnection}
+            <Button variant="outline" size="sm" onclick={onEditConnection}>
+              {l("safe_auth_edit_connection")}
+            </Button>
+          {/if}
           {#if accessKey}
             <Button variant="outline" size="sm" onclick={onSignOut}>
-              {l("safe_console_disconnect")}
+              {l("safe_auth_sign_out")}
             </Button>
           {/if}
           <Button size="sm" onclick={onOpenActivation}>

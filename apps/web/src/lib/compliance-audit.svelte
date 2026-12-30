@@ -83,7 +83,9 @@ const columns = $derived<OrbisColumnDef[]>([
 const gridRows = $derived.by((): GridRow[] => {
   if (!report) return [];
   return report.items.slice(0, visibleLimit).map((item, idx) => {
-    const highRisk = item.translated_permissions.filter((p) => p.high_risk).length;
+    const highRisk = item.translated_permissions.filter(
+      (p) => p.high_risk,
+    ).length;
     const totalPerms = item.translated_permissions.length;
     return {
       id: `${item.package_id}-${idx}`,

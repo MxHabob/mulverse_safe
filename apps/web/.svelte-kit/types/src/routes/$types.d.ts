@@ -13,14 +13,10 @@ type OptionalUnion<U extends Record<string, any>, A extends keyof U = U extends 
 /** @deprecated Use the `snapshot` helper from `$app/navigation` instead. */
 export type Snapshot<T = any> = Kit.Snapshot<T>;
 export type ErrorProps = { error: App.Error };
-type PageParentData = EnsureDefined<LayoutData>;
-type LayoutRouteId = RouteId | "/" | null
+type LayoutRouteId = "/(app)" | "/(app)/alerts" | "/(app)/compliance" | "/(app)/devices" | "/(app)/incidents" | "/(app)/policies" | "/(app)/sessions" | "/(app)/settings" | "/(auth)/login" | "/(auth)/onboarding" | null
 type LayoutParams = RouteParams & {  }
 type LayoutParentData = EnsureDefined<{}>;
 
-export type PageServerData = null;
-export type PageData = Expand<PageParentData>;
-export type PageProps = { params: RouteParams; data: PageData }
 export type LayoutServerData = null;
 export type LayoutLoad<OutputData extends OutputDataShape<LayoutParentData> = OutputDataShape<LayoutParentData>> = Kit.Load<LayoutParams, LayoutServerData, LayoutParentData, OutputData, LayoutRouteId>;
 export type LayoutLoadEvent = Parameters<LayoutLoad>[0];

@@ -36,6 +36,26 @@ export type Section =
   | "compliance"
   | "settings";
 
+export function getSectionPath(section: Section): string {
+  return section === "overview" ? "/" : `/${section}`;
+}
+
+export function getSectionFromPath(pathname: string): Section {
+  const seg = pathname.split("/").filter(Boolean)[0];
+  switch (seg) {
+    case "devices":
+    case "incidents":
+    case "alerts":
+    case "sessions":
+    case "policies":
+    case "compliance":
+    case "settings":
+      return seg;
+    default:
+      return "overview";
+  }
+}
+
 export const levels: ThreatSeverity[] = ["critical", "high", "medium", "low"];
 
 export async function loadSnapshot(signal: AbortSignal, authToken = "") {

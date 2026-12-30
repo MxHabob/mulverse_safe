@@ -4,8 +4,28 @@ export const configuredApi =
   typeof import.meta !== "undefined" &&
   (import.meta as { env?: Record<string, string> }).env?.VITE_API_URL;
 
-export const apiUrl = configuredApi || "https://api.mulverse.com";
-export const api = createSafeClient({ baseUrl: apiUrl });
+const SERVER_URL_KEY = "safe.server_url";
+
+export function getServerUrl(): string {
+  if (typeof localStorage !== "undefined") {
+    const saved = localStorage.getItem(SERVER_URL_KEY)?.trim();
+    if (saved) return saved.replace(/\/+$/, "");
+  }
+  return (configuredApi || "https://api.mulverse.com").replace(/\/+$/, "");
+}
+
+export let apiUrl = getServerUrl();
+export let api = createSafeClient({ baseUrl: apiUrl });
+
+export function setServerUrl(url: string): void {
+  const normalized = url.trim().replace(/\/+$/, "");
+  if (typeof localStorage !== "undefined") {
+    if (normalized) localStorage.setItem(SERVER_URL_KEY, normalized);
+    else localStorage.removeItem(SERVER_URL_KEY);
+  }
+  apiUrl = getServerUrl();
+  api = createSafeClient({ baseUrl: apiUrl });
+}
 
 type TauriGlobal = {
   __TAURI_INTERNALS__?: {
@@ -27,38 +47,144 @@ export type LicenseSummary = {
   installation_id: string;
   plan_code: string | null;
   is_trial?: boolean;
+  is_operational?: boolean;
   trial_days_remaining?: number | null;
   entitlements?: string[];
 };
 
+function notifyLicenseUpdated() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("safe-license-updated"));
+  }
+}
+
+function mapServerLicense(data: {
+  state: string;
+  installation_id: string;
+  plan_code?: string | null;
+}): LicenseSummary {
+  const lower = data.state.toLowerCase();
+  return {
+    state: data.state,
+    installation_id: data.installation_id,
+    plan_code: data.plan_code ?? null,
+    is_trial: lower.includes("trial"),
+    is_operational:
+      lower.includes("active") ||
+      lower.includes("trial") ||
+      lower.includes("grace"),
+  };
+}
+
 export async function fetchLicenseSummary(): Promise<LicenseSummary | null> {
-  return await invokeDesktop<LicenseSummary>("get_license_summary");
+  const desktop = await invokeDesktop<LicenseSummary>("get_license_summary");
+  if (desktop) return desktop;
+  const res = await api.getLicenseState();
+  if (!res.data) return null;
+  return mapServerLicense(res.data);
 }
 
 export async function activateLicenseKey(
   productKey: string,
+  organizationId?: string,
 ): Promise<LicenseSummary | null> {
-  return await invokeDesktop<LicenseSummary>("activate_license_key", {
+  const desktop = await invokeDesktop<LicenseSummary>("activate_license_key", {
     productKey,
+    organizationId: organizationId ?? null,
   });
+  if (desktop) {
+    notifyLicenseUpdated();
+    return desktop;
+  }
+  const res = await api.activateLicense({
+    body: {
+      product_key: productKey,
+      organization_id: organizationId ?? null,
+    },
+    throwOnError: true,
+  });
+  if (!res.data) return null;
+  notifyLicenseUpdated();
+  return mapServerLicense(res.data);
+}
+
+export async function startLicenseTrial(
+  organizationId?: string,
+): Promise<LicenseSummary | null> {
+  const desktop = await invokeDesktop<LicenseSummary>("start_license_trial", {
+    organizationId: organizationId ?? null,
+  });
+  if (desktop) {
+    notifyLicenseUpdated();
+    return desktop;
+  }
+  return await fetchLicenseSummary();
+}
+
+export async function refreshLicenseState(
+  organizationId?: string,
+): Promise<LicenseSummary | null> {
+  const desktop = await invokeDesktop<LicenseSummary>("refresh_license", {
+    organizationId: organizationId ?? null,
+  });
+  if (desktop) {
+    notifyLicenseUpdated();
+    return desktop;
+  }
+  return await fetchLicenseSummary();
+}
+
+export async function deactivateLicenseKey(): Promise<LicenseSummary | null> {
+  const desktop = await invokeDesktop<LicenseSummary>("deactivate_license");
+  if (desktop) {
+    notifyLicenseUpdated();
+    return desktop;
+  }
+  return await fetchLicenseSummary();
+}
+
+export type AuthSession = {
+  access_token: string;
+  refresh_token?: string;
+  user: { email: string; display_name?: string; name?: string };
+  organization?: { id: string; name: string };
+};
+
+export async function checkServerHealth(url: string): Promise<boolean> {
+  const clean = url.trim().replace(/\/+$/, "");
+  if (!clean) return false;
+  const probe = createSafeClient({ baseUrl: clean });
+  const res = await probe.healthCheck();
+  return !res.error && Boolean(res.response?.ok);
+}
+
+export async function registerOrganizationAndAdmin(input: {
+  organizationName: string;
+  displayName: string;
+  email: string;
+  password: string;
+}): Promise<AuthSession> {
+  const res = await api.register({
+    body: {
+      organization_name: input.organizationName,
+      display_name: input.displayName,
+      email: input.email,
+      password: input.password,
+    },
+    throwOnError: true,
+  });
+  return res.data as unknown as AuthSession;
 }
 
 export async function loginSaasAccount(
-  identifier: string,
+  email: string,
   password: string,
-): Promise<{ access_token: string; user: { email: string; name?: string } }> {
-  const res = await fetch(`${apiUrl}/api/v1/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ identifier, password }),
+): Promise<AuthSession> {
+  const res = await api.login({
+    body: { email, password },
+    throwOnError: true,
   });
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status}`);
-  }
-  return (await res.json()) as {
-    access_token: string;
-    user: { email: string; name?: string };
-  };
+  return res.data as unknown as AuthSession;
 }
 
 export type AutonomousDecision = {

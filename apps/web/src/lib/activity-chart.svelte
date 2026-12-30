@@ -25,7 +25,9 @@ const maximum = $derived(Math.max(1, ...alerts, ...incidents));
 const interval = $derived(maximum <= 16 ? 4 : 20);
 const peak = $derived(Math.ceil(maximum / interval) * interval);
 const total = $derived(Object.values(severity).reduce((sum, n) => sum + n, 0));
-const dateLocale = $derived(localeState.locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB");
+const dateLocale = $derived(
+  localeState.locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB",
+);
 
 const tick = (day: Date) =>
   day.toLocaleDateString(dateLocale, { day: "numeric", month: "short" });
