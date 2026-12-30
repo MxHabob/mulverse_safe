@@ -1,10 +1,14 @@
 pub mod api;
+pub mod rate_limit;
 pub mod state;
 
-use axum::Router;
+use axum::{Router, extract::DefaultBodyLimit};
 use safe_entitlements::{ModuleDescriptor, ModuleId, ModuleRegistry};
 use state::AppState;
-use tower_http::cors::{Any, CorsLayer};
+use tower_http::{
+    cors::{Any, CorsLayer},
+    request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer},
+};
 use utoipa::OpenApi;
 
 pub fn compiled_module_registry() -> ModuleRegistry {
@@ -180,6 +184,9 @@ pub fn build_router(state: AppState) -> Router {
     Router::new()
         .merge(api::health_routes::router())
         .nest("/api/v1", api::router())
+        .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
+        .layer(PropagateRequestIdLayer::x_request_id())
+        .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
         .layer(axum::Extension(state.monitor.clone()))
         .layer(cors)
         .with_state(state)

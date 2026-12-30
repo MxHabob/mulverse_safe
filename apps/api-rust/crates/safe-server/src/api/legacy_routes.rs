@@ -247,6 +247,25 @@ pub async fn setup_legacy_plan(
         .await
         .map_err(map_repo_error)?;
 
+    let email_svc = state.email.clone();
+    let mode_label = plan.mode.clone();
+    let owner_label = claims.sub.to_string();
+    let heir_targets: Vec<(String, String)> = plan
+        .heirs
+        .iter()
+        .map(|h| (h.email.clone(), h.name.clone()))
+        .collect();
+    tokio::spawn(async move {
+        for (heir_email, heir_name) in heir_targets {
+            if let Err(err) = email_svc
+                .send_legacy_heir_invite(&heir_email, &heir_name, &owner_label, &mode_label)
+                .await
+            {
+                tracing::warn!(email = %heir_email, error = %err, "Failed to send legacy heir invite");
+            }
+        }
+    });
+
     Ok(Json(map_plan(plan)))
 }
 

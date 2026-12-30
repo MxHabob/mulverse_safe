@@ -209,6 +209,34 @@ export default function ProfileIndexScreen() {
               onPress={() => setSupportOpen(true)}
               chevronColor={theme.textMuted}
             />
+            <SettingsRow
+              icon={<GlobeAlt size={19} color={theme.text} />}
+              label={t("safe_legal_terms")}
+              onPress={() =>
+                router.push({
+                  pathname: "/(app)/webviewer",
+                  params: {
+                    url: "https://www.mulverse.com/p/safe/terms",
+                    title: t("safe_legal_terms"),
+                  },
+                } as never)
+              }
+              chevronColor={theme.textMuted}
+            />
+            <SettingsRow
+              icon={<ShieldCheck size={19} color={theme.text} />}
+              label={t("safe_legal_privacy")}
+              onPress={() =>
+                router.push({
+                  pathname: "/(app)/webviewer",
+                  params: {
+                    url: "https://www.mulverse.com/p/safe/privacy",
+                    title: t("safe_legal_privacy"),
+                  },
+                } as never)
+              }
+              chevronColor={theme.textMuted}
+            />
           </View>
         </View>
 

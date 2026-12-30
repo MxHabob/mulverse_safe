@@ -273,13 +273,37 @@ pub async fn request_email_code(
     State(state): State<AppState>,
     Json(payload): Json<EmailCodeRequest>,
 ) -> Result<Json<EmailCodeResponse>, (StatusCode, Json<serde_json::Value>)> {
-    state
+    let key = payload.email.trim().to_lowercase();
+    if !state.otp_limiter.check_and_record(&key).await {
+        return Err((
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(serde_json::json!({
+                "error": "rate_limited",
+                "message": "Too many verification requests. Please wait a few minutes."
+            })),
+        ));
+    }
+
+    let (challenge, code) = state
         .auth
-        .request_email_code(&payload.email)
+        .issue_email_code(&payload.email)
         .await
-        .map(Into::into)
-        .map(Json)
-        .map_err(map_repo_error)
+        .map_err(map_repo_error)?;
+
+    if let Err(err) = state.email.send_otp_code(&key, &code, 10).await {
+        tracing::error!(email = %key, error = %err, "Failed to send OTP email");
+        if state.email.is_live_provider() {
+            return Err((
+                StatusCode::BAD_GATEWAY,
+                Json(serde_json::json!({
+                    "error": "email_delivery_failed",
+                    "message": "Failed to deliver verification email"
+                })),
+            ));
+        }
+    }
+
+    Ok(Json(challenge.into()))
 }
 
 #[utoipa::path(

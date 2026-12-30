@@ -1320,4 +1320,6 @@ export const en: Record<TranslationKey, string> = {
   safe_result_channel_link: "Link",
   safe_result_channel_sms: "Message",
   safe_result_channel_qr: "QR Code",
+  safe_legal_terms: "Terms of Service",
+  safe_legal_privacy: "Privacy Policy",
 };

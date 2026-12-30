@@ -1272,6 +1272,8 @@ export const ar = {
   safe_result_channel_link: "رابط",
   safe_result_channel_sms: "رسالة",
   safe_result_channel_qr: "رمز QR",
+  safe_legal_terms: "شروط الخدمة",
+  safe_legal_privacy: "سياسة الخصوصية",
 } as const;
 
 export type TranslationKey = keyof typeof ar;

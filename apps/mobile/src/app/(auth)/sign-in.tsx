@@ -77,11 +77,9 @@ export default function SignInScreen() {
             </Text>
           </Pressable>
 
-          <Pressable
-            onPress={() => setAgreed((v) => !v)}
-            className="flex-row items-center justify-center gap-2.5 pt-2 px-2"
-          >
-            <View
+          <View className="flex-row items-center justify-center gap-2.5 pt-2 px-2">
+            <Pressable
+              onPress={() => setAgreed((v) => !v)}
               className={`h-4 w-4 rounded-full border items-center justify-center ${
                 agreed
                   ? "border-foreground bg-foreground"
@@ -91,11 +89,46 @@ export default function SignInScreen() {
               {agreed ? (
                 <View className="h-1.5 w-1.5 rounded-full bg-background" />
               ) : null}
+            </Pressable>
+            <View className="flex-row flex-wrap items-center justify-center gap-1 flex-shrink">
+              <Pressable onPress={() => setAgreed((v) => !v)}>
+                <Text className="text-xs text-muted-foreground">
+                  {t("safe_auth_terms_agree")}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: "/(app)/webviewer",
+                    params: {
+                      url: "https://www.mulverse.com/p/safe/terms",
+                      title: t("safe_legal_terms"),
+                    },
+                  } as never)
+                }
+              >
+                <Text className="text-xs font-medium text-foreground underline">
+                  {t("safe_legal_terms")}
+                </Text>
+              </Pressable>
+              <Text className="text-xs text-muted-foreground">•</Text>
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: "/(app)/webviewer",
+                    params: {
+                      url: "https://www.mulverse.com/p/safe/privacy",
+                      title: t("safe_legal_privacy"),
+                    },
+                  } as never)
+                }
+              >
+                <Text className="text-xs font-medium text-foreground underline">
+                  {t("safe_legal_privacy")}
+                </Text>
+              </Pressable>
             </View>
-            <Text className="text-xs text-muted-foreground text-center flex-shrink">
-              {t("safe_auth_terms_agree")}
-            </Text>
-          </Pressable>
+          </View>
         </View>
       </View>
 

@@ -1,4 +1,5 @@
 use safe_app::ports::license::LicenseRuntime;
+use safe_infra::adapters::email_service::EmailService;
 use safe_infra::adapters::license_runtime::MulverseLicenseRuntime;
 use safe_infra::db::connect_database;
 use safe_infra::repositories::{
@@ -7,6 +8,9 @@ use safe_infra::repositories::{
 use sea_orm::DatabaseConnection;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
+
+use crate::rate_limit::SlidingRateLimiter;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -18,6 +22,8 @@ pub struct AppState {
     pub legacy: Arc<LegacyRepository>,
     pub mobile: Arc<MobileRepository>,
     pub audit: Arc<AuditRepository>,
+    pub email: Arc<EmailService>,
+    pub otp_limiter: Arc<SlidingRateLimiter>,
 }
 
 impl AppState {
@@ -71,6 +77,8 @@ impl AppState {
             .await
             .expect("Failed to seed default rule bundle");
         let audit = Arc::new(AuditRepository::new(db.clone()));
+        let email = Arc::new(EmailService::from_env());
+        let otp_limiter = Arc::new(SlidingRateLimiter::new(Duration::from_secs(300), 5));
 
         Self {
             license: runtime,
@@ -81,6 +89,8 @@ impl AppState {
             legacy,
             mobile,
             audit,
+            email,
+            otp_limiter,
         }
     }
 }

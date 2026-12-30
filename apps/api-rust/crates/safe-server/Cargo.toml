@@ -36,7 +36,7 @@ tracing-subscriber.workspace = true
 sea-orm.workspace = true
 uuid.workspace = true
 utoipa = { version = "4.2.3", features = ["axum_extras", "uuid", "chrono", "decimal"] }
-tower-http = { workspace = true, features = ["cors"] }
+tower-http = { workspace = true, features = ["cors", "trace", "request-id"] }
 sha2.workspace = true
 hex.workspace = true
 subtle = "2"

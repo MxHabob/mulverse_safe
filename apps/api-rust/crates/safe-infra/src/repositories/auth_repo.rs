@@ -380,6 +380,14 @@ impl AuthRepository {
         &self,
         email: &str,
     ) -> Result<EmailCodeChallengeResult, RepoError> {
+        let (challenge, _) = self.issue_email_code(email).await?;
+        Ok(challenge)
+    }
+
+    pub async fn issue_email_code(
+        &self,
+        email: &str,
+    ) -> Result<(EmailCodeChallengeResult, String), RepoError> {
         let email = email.trim().to_lowercase();
         if !email.contains('@') || !email.contains('.') {
             return Err(RepoError::Validation("Valid email address required".into()));
@@ -405,17 +413,24 @@ impl AuthRepository {
         .insert(&self.db)
         .await?;
 
-        tracing::info!(target: "auth_otp", email = %email, code = %code, "Issued email OTP challenge");
+        tracing::info!(target: "auth_otp", email = %email, "Issued email OTP challenge");
+
+        let has_live_email = ["RESEND_API_KEY", "POSTMARK_SERVER_TOKEN", "EMAIL_WEBHOOK_URL"]
+            .iter()
+            .any(|k| std::env::var(k).map(|v| !v.trim().is_empty()).unwrap_or(false));
 
         let expose_dev = std::env::var("SAFE_DEV_EXPOSE_OTP")
             .map(|v| v != "0" && v.to_lowercase() != "false")
-            .unwrap_or(true);
+            .unwrap_or(!has_live_email);
 
-        Ok(EmailCodeChallengeResult {
-            sent: true,
-            expires_in_seconds: 600,
-            dev_code: if expose_dev { Some(code) } else { None },
-        })
+        Ok((
+            EmailCodeChallengeResult {
+                sent: true,
+                expires_in_seconds: 600,
+                dev_code: if expose_dev { Some(code.clone()) } else { None },
+            },
+            code,
+        ))
     }
 
     pub async fn verify_email_code(
