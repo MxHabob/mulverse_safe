@@ -1,0 +1,28 @@
+apply plugin: 'com.android.library'
+
+group = 'com.mulverse.mspqv'
+version = '0.1.0'
+
+def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
+apply from: expoModulesCorePlugin
+applyKotlinExpoModulesCorePlugin()
+useCoreDependencies()
+
+dependencies {
+  // Required by UniFFI Kotlin bindings to load native `libms_pqv_ffi.so`
+  implementation "net.java.dev.jna:jna:5.15.0@aar"
+}
+
+android {
+  namespace "com.mulverse.mspqv"
+  compileSdk safeExtGet("compileSdkVersion", 35)
+  defaultConfig {
+    minSdk safeExtGet("minSdkVersion", 24)
+    targetSdk safeExtGet("targetSdkVersion", 35)
+  }
+  sourceSets {
+    main {
+      jniLibs.srcDirs = ['src/main/jniLibs']
+    }
+  }
+}

@@ -2,7 +2,14 @@
 name = "ms-pqv-core"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
 authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+keywords = ["cryptography", "post-quantum", "ml-kem", "ml-dsa", "x-wing"]
+categories = ["cryptography", "no-std"]
 description = "MS-PQV v1 pure-Rust core protocol implementation (#![forbid(unsafe_code)])"
 
 [features]

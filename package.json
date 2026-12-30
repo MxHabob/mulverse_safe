@@ -4,6 +4,7 @@
   "private": true,
   "workspaces": [
     "packages/*",
+    "packages/ms-pqv/mobile",
     "apps/api-rust",
     "apps/desktop",
     "apps/web",

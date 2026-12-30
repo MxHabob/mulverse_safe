@@ -50,6 +50,13 @@ beforeAll(async () => {
 });
 
 describe("@mulverse/ms-pqv WASM Cross-Language Conformance", () => {
+  test("rejects non-hex strings strictly in hexToBytes", () => {
+    expect(() => hexToBytes("zzzz")).toThrow();
+    expect(() => hexToBytes("012")).toThrow();
+    expect(() => hexToBytes("0x12")).toThrow();
+    expect(bytesToHex(hexToBytes("deadBEEF"))).toBe("deadbeef");
+  });
+
   test("verifies deterministic KEM/Sig keys and opens all Python/OpenSSL MQN1 vectors", () => {
     const xwMqd1 = hexToBytes(vectors.keys.kem_xwing.mqd1);
     expect(bytesToHex(kemPublicFromSecret(xwMqd1))).toBe(vectors.keys.kem_xwing.mqk1);

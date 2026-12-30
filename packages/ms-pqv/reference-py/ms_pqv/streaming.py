@@ -583,9 +583,6 @@ def _process_stream_pass(
             raise decryption_error() from None
 
         chain_state = _chain_step(chain_ck, chain_state, index, final_flag, c_commit)
-        if dst is not None:
-            dst.write(pt_chunk)
-        total_plaintext += len(pt_chunk)
 
         if final_flag == FLAG_FINAL:
             try:
@@ -594,10 +591,17 @@ def _process_stream_pass(
                 raise decryption_error() from None
             if not ct_eq(chain_state, final_mac):
                 raise decryption_error() from None
-            # Strict EOF check: any trailing byte MUST fail.
+            # Strict EOF check BEFORE emitting final chunk!
             if src.read(1):
                 raise decryption_error() from None
+            if dst is not None:
+                dst.write(pt_chunk)
+            total_plaintext += len(pt_chunk)
             return total_plaintext, header_hash, final_mac
+
+        if dst is not None:
+            dst.write(pt_chunk)
+        total_plaintext += len(pt_chunk)
 
         index += 1
 

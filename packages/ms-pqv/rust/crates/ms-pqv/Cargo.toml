@@ -2,7 +2,14 @@
 name = "ms-pqv"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
 authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+keywords = ["cryptography", "post-quantum", "vault", "x-wing", "ml-dsa"]
+categories = ["cryptography"]
 description = "MS-PQV v1 ergonomic high-level Rust facade and transactional streaming sinks"
 
 [features]
@@ -10,7 +17,7 @@ default = ["std"]
 std = ["ms-pqv-core/std"]
 
 [dependencies]
-ms-pqv-core = { path = "../ms-pqv-core", default-features = false }
+ms-pqv-core = { version = "0.1.0", path = "../ms-pqv-core", default-features = false }
 zeroize.workspace = true
 
 [dev-dependencies]

@@ -104,7 +104,7 @@ pub fn verify_mobile_rules_bundle(
         expected_domain: DOMAIN_MOBILE_RULES,
         now_unix,
         max_clock_skew_secs: 60,
-        require_time_bounds: false,
+        require_time_bounds: now_unix.is_some(),
         allow_unchecked_time_bounds: now_unix.is_none(),
         expected_nonce: None,
         min_counter,

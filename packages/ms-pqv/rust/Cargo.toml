@@ -10,7 +10,11 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.87"
+license = "MIT OR Apache-2.0"
 authors = ["Mulverse Security Engineering"]
+repository = "https://github.com/mulverse/mulverse-safe"
+homepage = "https://mulverse.com"
 
 [workspace.dependencies]
 aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }

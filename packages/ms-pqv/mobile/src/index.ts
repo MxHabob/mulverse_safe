@@ -126,15 +126,29 @@ export interface NativeMsPqvModule {
 }
 
 /**
- * Resolve the registered Expo/React Native native module if linked in the
- * current dev-client or production native binary; returns `null` in Expo Go / Web.
+ * Resolve the registered Expo/React Native native module (`MsPqvNative`) if
+ * linked in the current dev-client or production native binary; returns `null`
+ * in Expo Go / Web / Jest without native linking.
  */
 export function getOptionalNativeMsPqvModule(): NativeMsPqvModule | null {
   try {
     const g = globalThis as unknown as {
       expo?: { modules?: Record<string, NativeMsPqvModule | undefined> };
     };
-    return g.expo?.modules?.MsPqvNative ?? null;
+    if (g.expo?.modules?.MsPqvNative) {
+      return g.expo.modules.MsPqvNative;
+    }
+    // Expo SDK 52+ / 58 autolinked native module lookup via expo-modules-core.
+    const req = (globalThis as unknown as { require?: (id: string) => unknown }).require;
+    if (typeof req === "function") {
+      const core = req("expo-modules-core") as {
+        requireOptionalNativeModule?: (name: string) => NativeMsPqvModule | null;
+      };
+      if (typeof core?.requireOptionalNativeModule === "function") {
+        return core.requireOptionalNativeModule("MsPqvNative") ?? null;
+      }
+    }
+    return null;
   } catch {
     return null;
   }

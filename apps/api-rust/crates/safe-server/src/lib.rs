@@ -113,6 +113,8 @@ pub fn compiled_module_registry() -> ModuleRegistry {
         api::auth_routes::CreateOrganizationRequest,
         api::auth_routes::SwitchOrganizationRequest,
         api::vault_routes::VaultItemDto,
+        api::vault_routes::VaultStateHeadDto,
+        api::vault_routes::SignedVaultHeadDto,
         api::vault_routes::VaultSyncRequest,
         api::vault_routes::VaultSyncResponse,
         api::legacy_routes::LegacyHeirSetupItem,
