@@ -1,0 +1,71 @@
+# MS-PQV v1 — Mulverse Safe Post-Quantum Vault Protocol
+
+`MS-PQV v1` (*Mulverse Safe Post-Quantum Vault Protocol*) is a standalone,
+product-agnostic hybrid post-quantum cryptographic protocol suite and wire
+specification designed for **Mulverse Safe** and reusable across any other
+Mulverse or third-party project.
+
+It is **not** a new cryptographic primitive. Like Apple PQ3, Google Tink, and
+1Password 2SKD, `MS-PQV v1` is a rigorous protocol composition built strictly
+from standardized, widely analyzed primitives:
+
+- **Hybrid KEM (default):** `X-Wing` (`ML-KEM-768 + X25519`, `draft-connolly-cfrg-xwing-kem-11`)
+- **Hybrid KEM (high-assurance):** `Composite-Max` (`ML-KEM-1024 + X25519`, IND-CCA combiner per NIST SP 800-227 §4.6.2 — protocol composition, not a standalone published standard)
+- **KDF:** `HKDF-SHA-512` (RFC 5869) with explicit domain separation (`MS-PQV-v1|...`) and full header binding
+- **AEAD:** `AES-256-GCM` (SP 800-38D) and `XChaCha20-Poly1305` (192-bit nonce)
+- **Key Commitment:** `HMAC-SHA-256` under a dedicated commitment key
+- **Mandatory Hybrid Signatures:** `Ed25519 (RFC 8032, verify_strict) + ML-DSA-65 / ML-DSA-87 (FIPS 204)`
+- **Password KDF:** `Argon2id` (RFC 9106) at OWASP floors (`19 / 32 / 64 MiB`) + `Account Secret Key (256-bit)` + independent `Recovery Kit`
+
+> **Honesty & Audit Status:** `MS-PQV v1` is currently under active
+> specification and engineering development. It has **not** yet completed an
+> independent third-party cryptographic audit and does **not** claim FIPS 140-3
+> or CNSA 2.0 certification.
+
+## Protocol Modules (Wire Formats)
+
+| Magic | Module | Role | Spec Status |
+| :--- | :--- | :--- | :--- |
+| `MQN1` | Envelopes (`KEM` & `Sym`) | Small objects: vault items (`<= 64 KiB`), recovery material, legacy share wraps | **Batch 1 (Draft for Review)** |
+| `MQG1` | Hybrid Signatures | Mandatory `Ed25519 + ML-DSA-65/87` for commands, rules, licenses, vault heads, legacy manifests | **Batch 1 (Draft for Review)** |
+| `MQP1` | Vault & Password Key Hierarchy | `vault_root_key`, `Argon2id`, `Account Secret Key`, local `OS Pepper`, `Recovery Kit`, Bucket Padding | Batch 2 (Planned) |
+| `MQC1` | True Streaming Chunked Files | Constant-memory (`~64 KiB`) encryption for large files/PCAPs/attachments (`> 64 KiB`), One-Pass Transactional + Two-Pass | Batch 2 (Planned) |
+| `MQR1` | Live Ratchet Channel | **Reserved Capability Only** — rejected in `v1.0`; transport uses Hybrid TLS 1.3 (`X25519MLKEM768`), future E2EE must use MLS or Signal | Reserved (Deferred) |
+
+## Standalone Package Architecture
+
+This directory has **zero dependencies on Mulverse Safe** so that the core
+packages can be published or embedded in any project:
+
+| Target | Package Name | Location |
+| :--- | :--- | :--- |
+| Protocol Specification & Threat Model | — | [`spec/`](./spec/) |
+| Conformance & KAT Test Vectors | — | [`vectors/`](./vectors/) |
+| Python Reference Oracle (`ms_pqv`) | `ms_pqv` | [`reference-py/`](./reference-py/) *(baseline `ms_pqv` oracle; full `MS-PQV v1` spec conformance & vector generation in Batch 3)* |
+| Rust Core + High-Level Facade | `ms-pqv-core`, `ms-pqv` | [`rust/`](./rust/) *(Batch 4)* |
+| Web / Node / Bun / MV3 Extension (WASM) | `@mulverse/ms-pqv` | [`rust/`](./rust/) *(Batch 5)* |
+| Mobile React Native / Expo (UniFFI) | `@mulverse/ms-pqv-mobile` | [`rust/`](./rust/) *(Batch 5)* |
+
+Application-specific integration for Mulverse Safe (vault state heads, OS
+rollback anchors, 2-of-3 Digital Legacy repositories, `safe-agent` policies,
+mobile rule bundles, and license runtime adapters) lives separately under
+`apps/api-rust/crates/safe-crypto` and depends on `ms-pqv`.
+
+## Directory Layout
+
+```text
+packages/ms-pqv/
+├── package.json              # Workspace manifest for @mulverse/ms-pqv (zero @safe/* deps)
+├── README.md
+├── spec/
+│   ├── THREAT_MODEL.md       # Threat model, trust tiers, and release acceptance criteria
+│   └── MS_PQV_V1_SPEC.md     # Byte-level canonical specification (Batch 1: Core + MQN1 + MQG1)
+├── vectors/
+│   └── xwing_v1.json         # Official draft-connolly-cfrg-xwing-kem-11 Appendix C KATs
+├── reference-py/             # Python reference oracle (`ms_pqv`), pytest suite, and benchmarks
+└── rust/                     # Standalone Rust workspace layout (Batch 4+)
+```
+
+## License
+
+License selection (`MIT OR Apache-2.0` vs proprietary) is pending final confirmation before public package release.

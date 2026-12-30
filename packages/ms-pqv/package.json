@@ -1,0 +1,9 @@
+{
+  "name": "@mulverse/ms-pqv",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MS-PQV v1 — Mulverse Safe Post-Quantum Vault Protocol (standalone, product-agnostic package)",
+  "scripts": {
+    "test": "PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -p no:cacheprovider -q reference-py/tests"
+  }
+}

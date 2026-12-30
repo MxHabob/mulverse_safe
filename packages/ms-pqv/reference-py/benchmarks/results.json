@@ -1,0 +1,498 @@
+{
+  "environment": {
+    "machine": "x86_64",
+    "processor": "",
+    "cpu_count": 4,
+    "python": "3.14.7",
+    "cryptography": "49.0.0"
+  },
+  "xwing_keygen": {
+    "value": 3421.157966353224,
+    "unit": "ops/s",
+    "ms_per_op": 0.2922986923827864
+  },
+  "xwing_encaps": {
+    "value": 5147.255761580707,
+    "unit": "ops/s",
+    "ms_per_op": 0.19427828076157283
+  },
+  "xwing_decaps": {
+    "value": 2701.7864428367407,
+    "unit": "ops/s",
+    "ms_per_op": 0.3701254785148933
+  },
+  "composite_keygen": {
+    "value": 1436.8687079078736,
+    "unit": "ops/s",
+    "ms_per_op": 0.6959578105476538
+  },
+  "composite_encaps": {
+    "value": 4173.183487654365,
+    "unit": "ops/s",
+    "ms_per_op": 0.2396252172851554
+  },
+  "composite_decaps": {
+    "value": 6228.364397837543,
+    "unit": "ops/s",
+    "ms_per_op": 0.16055579541029985
+  },
+  "mlkem768_keygen": {
+    "value": 5353.481047723063,
+    "unit": "ops/s",
+    "ms_per_op": 0.1867943476563383
+  },
+  "mlkem768_encaps": {
+    "value": 21182.878792340933,
+    "unit": "ops/s",
+    "ms_per_op": 0.04720793664558798
+  },
+  "mlkem768_decaps": {
+    "value": 14237.072823942564,
+    "unit": "ops/s",
+    "ms_per_op": 0.07023915747050857
+  },
+  "mlkem1024_keygen": {
+    "value": 3967.1296192032514,
+    "unit": "ops/s",
+    "ms_per_op": 0.25207142089822554
+  },
+  "mlkem1024_encaps": {
+    "value": 15772.681404695146,
+    "unit": "ops/s",
+    "ms_per_op": 0.06340076074207168
+  },
+  "mlkem1024_decaps": {
+    "value": 11180.383449481893,
+    "unit": "ops/s",
+    "ms_per_op": 0.08944237060548588
+  },
+  "x25519_keygen": {
+    "value": 18613.93648693391,
+    "unit": "ops/s",
+    "ms_per_op": 0.05372318749996552
+  },
+  "x25519_dh": {
+    "value": 22844.45704459752,
+    "unit": "ops/s",
+    "ms_per_op": 0.043774294921861134
+  },
+  "ed25519_keygen": {
+    "value": 18200.49226819537,
+    "unit": "ops/s",
+    "ms_per_op": 0.05494356884772067
+  },
+  "ed25519_sign": {
+    "value": 18854.569396482355,
+    "unit": "ops/s",
+    "ms_per_op": 0.05303754113772374
+  },
+  "ed25519_verify": {
+    "value": 7100.839820277972,
+    "unit": "ops/s",
+    "ms_per_op": 0.14082841259766
+  },
+  "mldsa65_keygen": {
+    "value": 3658.788423370125,
+    "unit": "ops/s",
+    "ms_per_op": 0.27331451953127583
+  },
+  "mldsa65_sign": {
+    "value": 745.2897230973068,
+    "unit": "ops/s",
+    "ms_per_op": 1.3417600820311293
+  },
+  "mldsa65_verify": {
+    "value": 3691.5112487632946,
+    "unit": "ops/s",
+    "ms_per_op": 0.27089176562444806
+  },
+  "mldsa87_keygen": {
+    "value": 2499.035546770118,
+    "unit": "ops/s",
+    "ms_per_op": 0.400154372070638
+  },
+  "mldsa87_sign": {
+    "value": 588.3059597758754,
+    "unit": "ops/s",
+    "ms_per_op": 1.699795800778503
+  },
+  "mldsa87_verify": {
+    "value": 2394.556762787284,
+    "unit": "ops/s",
+    "ms_per_op": 0.41761382128857605
+  },
+  "hybridsig65_sign": {
+    "value": 718.003473767222,
+    "unit": "ops/s",
+    "ms_per_op": 1.3927509218767398
+  },
+  "hybridsig65_verify": {
+    "value": 2281.173091301049,
+    "unit": "ops/s",
+    "ms_per_op": 0.43837094335952287
+  },
+  "hybridsig87_sign": {
+    "value": 598.9086247217581,
+    "unit": "ops/s",
+    "ms_per_op": 1.6697037890622823
+  },
+  "hybridsig87_verify": {
+    "value": 1685.3315434418346,
+    "unit": "ops/s",
+    "ms_per_op": 0.5933550605465854
+  },
+  "hkdf_sha512_64B": {
+    "value": 106486.0788251648,
+    "unit": "ops/s",
+    "ms_per_op": 0.00939089889526179
+  },
+  "aead_aes256gcm_enc_64B": {
+    "value": 338401.28186437936,
+    "unit": "ops/s",
+    "ms_per_op": 0.0029550715484605306,
+    "MBps": 21.657682039320278
+  },
+  "aead_aes256gcm_dec_64B": {
+    "value": 335640.8041105538,
+    "unit": "ops/s",
+    "ms_per_op": 0.0029793755340623562,
+    "MBps": 21.481011463075443
+  },
+  "aead_aes256gcm_enc_1KiB": {
+    "value": 290010.8823555479,
+    "unit": "ops/s",
+    "ms_per_op": 0.00344814646911773,
+    "MBps": 296.97114353208104
+  },
+  "aead_aes256gcm_dec_1KiB": {
+    "value": 296967.2639592229,
+    "unit": "ops/s",
+    "ms_per_op": 0.0033673745269691135,
+    "MBps": 304.09447829424425
+  },
+  "aead_aes256gcm_enc_64KiB": {
+    "value": 40377.6204574049,
+    "unit": "ops/s",
+    "ms_per_op": 0.024766194458014645,
+    "MBps": 2646.187734296487
+  },
+  "aead_aes256gcm_dec_64KiB": {
+    "value": 40701.67238703933,
+    "unit": "ops/s",
+    "ms_per_op": 0.024569015014686002,
+    "MBps": 2667.4248015570097
+  },
+  "aead_aes256gcm_enc_1MiB": {
+    "value": 2884.447354512926,
+    "unit": "ops/s",
+    "ms_per_op": 0.34668686132732773,
+    "MBps": 3024.562269205746
+  },
+  "aead_aes256gcm_dec_1MiB": {
+    "value": 2809.348856746505,
+    "unit": "ops/s",
+    "ms_per_op": 0.3559543691409317,
+    "MBps": 2945.8157868118233
+  },
+  "aead_xchacha20poly1305_enc_64B": {
+    "value": 202307.15604976445,
+    "unit": "ops/s",
+    "ms_per_op": 0.004942978881844473,
+    "MBps": 12.947657987184925
+  },
+  "aead_xchacha20poly1305_dec_64B": {
+    "value": 196199.8059104421,
+    "unit": "ops/s",
+    "ms_per_op": 0.005096845001245631,
+    "MBps": 12.556787578268295
+  },
+  "aead_xchacha20poly1305_enc_1KiB": {
+    "value": 167518.56102093036,
+    "unit": "ops/s",
+    "ms_per_op": 0.005969487762463865,
+    "MBps": 171.53900648543268
+  },
+  "aead_xchacha20poly1305_dec_1KiB": {
+    "value": 162977.68668927366,
+    "unit": "ops/s",
+    "ms_per_op": 0.006135809265145342,
+    "MBps": 166.88915116981622
+  },
+  "aead_xchacha20poly1305_enc_64KiB": {
+    "value": 15864.832064649787,
+    "unit": "ops/s",
+    "ms_per_op": 0.06303249829087143,
+    "MBps": 1039.7176341888885
+  },
+  "aead_xchacha20poly1305_dec_64KiB": {
+    "value": 15719.017526674495,
+    "unit": "ops/s",
+    "ms_per_op": 0.06361720751968392,
+    "MBps": 1030.1615326281396
+  },
+  "aead_xchacha20poly1305_enc_1MiB": {
+    "value": 994.1379413622301,
+    "unit": "ops/s",
+    "ms_per_op": 1.0058966249992807,
+    "MBps": 1042.4291860018418
+  },
+  "aead_xchacha20poly1305_dec_1MiB": {
+    "value": 984.3433121217741,
+    "unit": "ops/s",
+    "ms_per_op": 1.015905718752208,
+    "MBps": 1032.1587728514014
+  },
+  "envelope_X_Wing_AES_256_GCM_seal_64B": {
+    "value": 4073.9905107140503,
+    "unit": "ops/s",
+    "ms_per_op": 0.2454595800776005,
+    "MBps": 0.26073539268569923,
+    "overhead": 1201
+  },
+  "envelope_X_Wing_AES_256_GCM_open_64B": {
+    "value": 2364.492875988579,
+    "unit": "ops/s",
+    "ms_per_op": 0.42292366796914393,
+    "MBps": 0.15132754406326904
+  },
+  "envelope_X_Wing_AES_256_GCM_seal_64KiB": {
+    "value": 2167.5458958102704,
+    "unit": "ops/s",
+    "ms_per_op": 0.46135124609492095,
+    "MBps": 142.05228782782189,
+    "overhead": 1201
+  },
+  "envelope_X_Wing_AES_256_GCM_open_64KiB": {
+    "value": 1500.7269937770031,
+    "unit": "ops/s",
+    "ms_per_op": 0.6663437148439755,
+    "MBps": 98.35164426416968
+  },
+  "envelope_X_Wing_AES_256_GCM_seal_1MiB": {
+    "value": 261.24598127679565,
+    "unit": "ops/s",
+    "ms_per_op": 3.8278100781212743,
+    "MBps": 273.9362660632973,
+    "overhead": 1201
+  },
+  "envelope_X_Wing_AES_256_GCM_open_1MiB": {
+    "value": 258.0591884554473,
+    "unit": "ops/s",
+    "ms_per_op": 3.8750800000002528,
+    "MBps": 270.5946715938591
+  },
+  "envelope_X_Wing_XChaCha20_Poly1305_seal_64B": {
+    "value": 4001.489507564088,
+    "unit": "ops/s",
+    "ms_per_op": 0.24990694043047768,
+    "MBps": 0.2560953284841016,
+    "overhead": 1213
+  },
+  "envelope_X_Wing_XChaCha20_Poly1305_open_64B": {
+    "value": 2369.991786125117,
+    "unit": "ops/s",
+    "ms_per_op": 0.42194239062531835,
+    "MBps": 0.15167947431200748
+  },
+  "envelope_X_Wing_XChaCha20_Poly1305_seal_64KiB": {
+    "value": 1932.1987241033207,
+    "unit": "ops/s",
+    "ms_per_op": 0.5175451093748507,
+    "MBps": 126.62857558283523,
+    "overhead": 1213
+  },
+  "envelope_X_Wing_XChaCha20_Poly1305_open_64KiB": {
+    "value": 1493.1661372972787,
+    "unit": "ops/s",
+    "ms_per_op": 0.6697178398447079,
+    "MBps": 97.85613597391446
+  },
+  "envelope_X_Wing_XChaCha20_Poly1305_seal_1MiB": {
+    "value": 225.21278367676996,
+    "unit": "ops/s",
+    "ms_per_op": 4.440245281259081,
+    "MBps": 236.15271985665274,
+    "overhead": 1213
+  },
+  "envelope_X_Wing_XChaCha20_Poly1305_open_1MiB": {
+    "value": 219.14727999074856,
+    "unit": "ops/s",
+    "ms_per_op": 4.56314128125257,
+    "MBps": 229.79257826357917
+  },
+  "envelope_Composite_Max_AES_256_GCM_seal_64B": {
+    "value": 3361.968528181467,
+    "unit": "ops/s",
+    "ms_per_op": 0.297444783202927,
+    "MBps": 0.21516598580361387,
+    "overhead": 1681
+  },
+  "envelope_Composite_Max_AES_256_GCM_open_64B": {
+    "value": 4804.775992370569,
+    "unit": "ops/s",
+    "ms_per_op": 0.2081262480473356,
+    "MBps": 0.30750566351171643
+  },
+  "envelope_Composite_Max_AES_256_GCM_seal_64KiB": {
+    "value": 2002.6459176889198,
+    "unit": "ops/s",
+    "ms_per_op": 0.49933939453161713,
+    "MBps": 131.24540286166103,
+    "overhead": 1681
+  },
+  "envelope_Composite_Max_AES_256_GCM_open_64KiB": {
+    "value": 2414.9648200442484,
+    "unit": "ops/s",
+    "ms_per_op": 0.4140847070317477,
+    "MBps": 158.26713444641987
+  },
+  "envelope_Composite_Max_AES_256_GCM_seal_1MiB": {
+    "value": 258.8336936781442,
+    "unit": "ops/s",
+    "ms_per_op": 3.8634846406182533,
+    "MBps": 271.40679918225374,
+    "overhead": 1681
+  },
+  "envelope_Composite_Max_AES_256_GCM_open_1MiB": {
+    "value": 272.3974203449565,
+    "unit": "ops/s",
+    "ms_per_op": 3.671106718755368,
+    "MBps": 285.6293974356331
+  },
+  "envelope_Composite_Max_XChaCha20_Poly1305_seal_64B": {
+    "value": 3323.1082956986743,
+    "unit": "ops/s",
+    "ms_per_op": 0.3009230849606581,
+    "MBps": 0.21267893092471515,
+    "overhead": 1693
+  },
+  "envelope_Composite_Max_XChaCha20_Poly1305_open_64B": {
+    "value": 4539.6545161570775,
+    "unit": "ops/s",
+    "ms_per_op": 0.22028108007798863,
+    "MBps": 0.290537889034053
+  },
+  "envelope_Composite_Max_XChaCha20_Poly1305_seal_64KiB": {
+    "value": 1822.1337324780013,
+    "unit": "ops/s",
+    "ms_per_op": 0.5488071386725579,
+    "MBps": 119.4153562916783,
+    "overhead": 1693
+  },
+  "envelope_Composite_Max_XChaCha20_Poly1305_open_64KiB": {
+    "value": 2200.6309097004632,
+    "unit": "ops/s",
+    "ms_per_op": 0.45441513867316985,
+    "MBps": 144.22054729812956
+  },
+  "envelope_Composite_Max_XChaCha20_Poly1305_seal_1MiB": {
+    "value": 221.478722763582,
+    "unit": "ops/s",
+    "ms_per_op": 4.515106406259406,
+    "MBps": 232.23727320054576,
+    "overhead": 1693
+  },
+  "envelope_Composite_Max_XChaCha20_Poly1305_open_1MiB": {
+    "value": 229.53227362224047,
+    "unit": "ops/s",
+    "ms_per_op": 4.356685812496153,
+    "MBps": 240.68203334571442
+  },
+  "chunked_suite1_seal_16MiB": {
+    "value": 14.704120993855948,
+    "unit": "ops/s",
+    "ms_per_op": 68.00814550001633,
+    "MBps": 246.6942140040559
+  },
+  "chunked_suite1_open_16MiB": {
+    "value": 16.278797722256936,
+    "unit": "ops/s",
+    "ms_per_op": 61.42959799990422,
+    "MBps": 273.1129056066126
+  },
+  "chunked_suite2_seal_16MiB": {
+    "value": 13.602189958045441,
+    "unit": "ops/s",
+    "ms_per_op": 73.51757349988475,
+    "MBps": 228.2068789991593
+  },
+  "chunked_suite2_open_16MiB": {
+    "value": 13.780560619583962,
+    "unit": "ops/s",
+    "ms_per_op": 72.56598825006222,
+    "MBps": 231.19944211585397
+  },
+  "chunked_suite3_seal_16MiB": {
+    "value": 15.834070280607001,
+    "unit": "ops/s",
+    "ms_per_op": 63.154955250183775,
+    "MBps": 265.6516172569243
+  },
+  "chunked_suite3_open_16MiB": {
+    "value": 16.027403141001933,
+    "unit": "ops/s",
+    "ms_per_op": 62.393139500045436,
+    "MBps": 268.8952044156679
+  },
+  "chunked_suite4_seal_16MiB": {
+    "value": 13.424959667548075,
+    "unit": "ops/s",
+    "ms_per_op": 74.48811950007439,
+    "MBps": 225.23344813374223
+  },
+  "chunked_suite4_open_16MiB": {
+    "value": 13.692672605186262,
+    "unit": "ops/s",
+    "ms_per_op": 73.0317615000331,
+    "MBps": 229.72492591449264
+  },
+  "argon2id_owasp_19MiB_t2_p1": {
+    "value": 32.1081819690341,
+    "unit": "ops/s",
+    "ms_per_op": 31.144709500040335,
+    "params": "m=19456KiB,t=2,p=1"
+  },
+  "argon2id_owasp_46MiB_t1_p1": {
+    "value": 24.901059995835826,
+    "unit": "ops/s",
+    "ms_per_op": 40.158932999929675,
+    "params": "m=47104KiB,t=1,p=1"
+  },
+  "argon2id_ms_pqv_64MiB_t3_p1": {
+    "value": 6.316520441366778,
+    "unit": "ops/s",
+    "ms_per_op": 158.315010500246,
+    "params": "m=65536KiB,t=3,p=1"
+  },
+  "argon2id_rfc_64MiB_t3_p4": {
+    "value": 14.832278669276425,
+    "unit": "ops/s",
+    "ms_per_op": 67.42052400022658,
+    "params": "m=65536KiB,t=3,p=4"
+  },
+  "hash_sha256_1MiB": {
+    "value": 364.95205311205075,
+    "unit": "ops/s",
+    "MBps": 364.95205311205075
+  },
+  "hash_sha512_1MiB": {
+    "value": 549.6069217725371,
+    "unit": "ops/s",
+    "MBps": 549.6069217725371
+  },
+  "hash_sha3_256_1MiB": {
+    "value": 298.66117289409596,
+    "unit": "ops/s",
+    "MBps": 298.66117289409596
+  },
+  "hash_blake2b_1MiB": {
+    "value": 657.5724600953461,
+    "unit": "ops/s",
+    "MBps": 657.5724600953461
+  },
+  "hash_shake256_32_1MiB": {
+    "value": 302.2492291977582,
+    "unit": "ops/s",
+    "MBps": 302.2492291977582
+  }
+}

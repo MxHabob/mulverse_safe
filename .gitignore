@@ -111,3 +111,8 @@ some/
 *.apk
 *.aab
 .safe.*
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
