@@ -21,7 +21,7 @@ import {
   DrawerHeader,
   DrawerScrollView,
 } from "@/components/ui/drawer";
-import { DrawerFormField } from "@/components/ui/drawer-form-primitives";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { useFormValidation } from "@/hooks/use-form-validation";
@@ -216,15 +216,16 @@ export function SupportDrawer({
           <DrawerScrollView
             contentContainerStyle={{
               gap: 16,
-              paddingTop: 16,
+              paddingHorizontal: 16,
+              paddingTop: 12,
               paddingBottom: 24,
             }}
             style={{ flex: 1, minHeight: 0 }}
           >
             <Pressable accessible={false} onPress={Keyboard.dismiss}>
-              <View className="gap-four">
+              <View className="gap-4">
                 {/* 1-Tap Category Chips */}
-                <View className="gap-2 px-five">
+                <View className="gap-2">
                   <Text variant="label" className="text-start text-foreground">
                     {t("support_category_label")}
                   </Text>
@@ -240,7 +241,7 @@ export function SupportDrawer({
                   </View>
                 </View>
 
-                <DrawerFormField
+                <Input
                   label={t("support_subject_label")}
                   value={values.subject}
                   onChangeText={(value) => setValue("subject", value)}
@@ -251,7 +252,7 @@ export function SupportDrawer({
                   autoCapitalize="sentences"
                 />
 
-                <DrawerFormField
+                <Input
                   label={t("support_details_label")}
                   value={values.message}
                   onChangeText={(value) => setValue("message", value)}
@@ -264,7 +265,7 @@ export function SupportDrawer({
                   autoCapitalize="sentences"
                 />
 
-                <DrawerFormField
+                <Input
                   label={t("support_contact_email")}
                   value={values.contactEmail}
                   onChangeText={(value) => setValue("contactEmail", value)}
@@ -277,7 +278,7 @@ export function SupportDrawer({
                 />
 
                 {/* Diagnostics Toggle & Live Preview */}
-                <View className="mx-five gap-3 rounded-md border border-border bg-background/60 p-3.5">
+                <View className="gap-3 rounded-xl border border-border bg-background/60 p-3.5">
                   <View className="flex-row items-center justify-between gap-3">
                     <Text className="flex-1 text-start text-[13px] font-medium text-foreground">
                       {t("support_include_diagnostics")}
@@ -305,7 +306,7 @@ export function SupportDrawer({
                 {formError ? (
                   <Text
                     accessibilityRole="alert"
-                    className="px-five text-start text-xs font-medium text-destructive"
+                    className="text-start text-xs font-medium text-destructive"
                   >
                     {formError}
                   </Text>
@@ -313,7 +314,7 @@ export function SupportDrawer({
 
                 <Text
                   variant="caption"
-                  className="max-w-[360px] px-five text-start"
+                  className="max-w-[360px] text-start"
                 >
                   {t("support_mail_review_note")}
                 </Text>
