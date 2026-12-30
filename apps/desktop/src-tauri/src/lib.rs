@@ -231,16 +231,27 @@ async fn activate_license_key(
     app: tauri::AppHandle,
     product_key: String,
     organization_id: Option<String>,
+    profile: Option<TrialProfileInput>,
 ) -> Result<serde_json::Value, String> {
     let runtime = open_license_runtime(&app).await?;
+    let trimmed_key = product_key.trim();
     let org_id = organization_id
         .as_deref()
+        .or_else(|| profile.as_ref().and_then(|p| p.organization_id.as_deref()))
         .and_then(|s| uuid::Uuid::parse_str(s).ok())
         .unwrap_or_else(uuid::Uuid::new_v4);
-    runtime
-        .activate_product_key(product_key.trim(), org_id)
-        .await
-        .map_err(|e| e.to_string())?;
+    match runtime.activate_product_key(trimmed_key, org_id).await {
+        Ok(_) => {}
+        Err(safe_domain::errors::DomainError::LicenseKeyRequiresClaim) => {
+            let mut trial_profile = build_trial_profile(profile.unwrap_or_default());
+            trial_profile.id = org_id;
+            runtime
+                .redeem_product_key(trimmed_key, trial_profile)
+                .await
+                .map_err(|e| e.to_string())?;
+        }
+        Err(e) => return Err(e.to_string()),
+    }
     Ok(license_summary_json(&runtime))
 }
 

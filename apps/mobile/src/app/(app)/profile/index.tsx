@@ -1,11 +1,3 @@
-import {
-  AppNotification,
-  GlobeAlt,
-  Refresh,
-  ShieldCheck,
-  Sun,
-  User,
-} from "@safe/icons/native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -98,25 +90,25 @@ export default function ProfileIndexScreen() {
       <Header showBack title={t("safe_profile_title")} />
 
       <ScrollView
-        className="flex-1 px-4 pt-2"
+        className="flex-1 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: 48, gap: 20 }}
         contentContainerClassName="w-full max-w-xl self-center"
       >
         {/* Account Card */}
-        <View className="flex-row items-center gap-4 rounded-2xl bg-surface p-4">
+        <View className="flex-row items-center gap-4 rounded-2xl bg-surface p-5">
           <Avatar name={displayName} size="lg" />
           <View className="flex-1 gap-0.5">
-            <Text className="text-base font-bold text-foreground">
+            <Text className="text-lg font-bold text-foreground">
               {displayName}
             </Text>
-            <Text className="text-xs text-muted-foreground">{role}</Text>
+            <Text className="text-sm text-muted-foreground">{role}</Text>
           </View>
           {!isAuthenticated ? (
             <Pressable
               onPress={() => router.push("/(auth)/sign-in")}
-              className="rounded-xl bg-foreground px-4 py-2 active:opacity-85"
+              className="rounded-xl bg-foreground px-4 py-2.5 active:opacity-85"
             >
-              <Text className="text-xs font-semibold text-background">
+              <Text className="text-sm font-semibold text-background">
                 {t("safe_auth_sign_in_title")}
               </Text>
             </Pressable>
@@ -125,20 +117,18 @@ export default function ProfileIndexScreen() {
 
         {/* Group 1: Account & Preferences */}
         <View className="gap-2">
-          <Text className="px-2 text-xs font-medium text-muted-foreground">
+          <Text className="px-2 text-sm font-medium text-muted-foreground">
             {t("safe_profile_sec_account")}
           </Text>
-          <View className="rounded-2xl bg-surface px-4">
+          <View className="rounded-2xl bg-surface px-5 divide-y divide-border/30">
             {isAuthenticated ? (
               <>
                 <SettingsRow
-                  icon={<User size={19} color={theme.text} />}
                   label={t("safe_profile_account_title")}
                   onPress={() => router.push("/(app)/profile/account")}
                   chevronColor={theme.textMuted}
                 />
                 <SettingsRow
-                  icon={<ShieldCheck size={19} color={theme.text} />}
                   label={t("safe_profile_security_title")}
                   onPress={() => router.push("/(app)/profile/security")}
                   chevronColor={theme.textMuted}
@@ -146,14 +136,12 @@ export default function ProfileIndexScreen() {
               </>
             ) : null}
             <SettingsRow
-              icon={<Sun size={19} color={theme.text} />}
               label={t("safe_profile_prefs_title")}
               value={isArabic ? "العربية" : "English"}
               onPress={() => router.push("/(app)/profile/preferences")}
               chevronColor={theme.textMuted}
             />
             <SettingsRow
-              icon={<AppNotification size={19} color={theme.text} />}
               label={t("safe_profile_notifications_title")}
               onPress={() =>
                 router.push("/(app)/profile/notification-preferences")
@@ -163,61 +151,38 @@ export default function ProfileIndexScreen() {
           </View>
         </View>
 
-        {/* Group 2: Protection & Updates */}
+        {/* Group 2: Help Center & About */}
         <View className="gap-2">
-          <Text className="px-2 text-xs font-medium text-muted-foreground">
-            {t("safe_profile_sec_protection")}
-          </Text>
-          <View className="rounded-2xl bg-surface px-4">
-            <SettingsRow
-              icon={<Refresh size={19} color={theme.text} />}
-              label={
-                checkingUpdate
-                  ? t("safe_update_checking")
-                  : t("safe_update_check")
-              }
-              value={buildLabel}
-              onPress={() => void handleCheckUpdates()}
-              chevronColor={theme.textMuted}
-            />
-          </View>
-        </View>
-
-        {/* Group 3: Help Center & About */}
-        <View className="gap-2">
-          <Text className="px-2 text-xs font-medium text-muted-foreground">
+          <Text className="px-2 text-sm font-medium text-muted-foreground">
             {t("safe_profile_sec_help")}
           </Text>
-          <View className="rounded-2xl bg-surface px-4">
+          <View className="rounded-2xl bg-surface px-5 divide-y divide-border/30">
             <SettingsRow
-              icon={<ShieldCheck size={19} color={theme.text} />}
-              label={t("safe_vision_title")}
-              onPress={() => router.push("/(app)/(modal)/about-safe")}
-              chevronColor={theme.textMuted}
-            />
-            <SettingsRow
-              icon={<GlobeAlt size={19} color={theme.text} />}
               label={t("safe_drawer_about_mulverse")}
               onPress={() =>
-                router.push(
-                  "/(app)/webviewer?url=https%3A%2F%2Fmulverse.com&title=Mulverse" as never,
-                )
+                router.push({
+                  pathname: "/(app)/webviewer",
+                  params: {
+                    page: "mulverse",
+                    url: "https://mulverse.com",
+                    title: "Mulverse",
+                  },
+                } as never)
               }
               chevronColor={theme.textMuted}
             />
             <SettingsRow
-              icon={<AppNotification size={19} color={theme.text} />}
               label={t("safe_nav_support")}
               onPress={() => setSupportOpen(true)}
               chevronColor={theme.textMuted}
             />
             <SettingsRow
-              icon={<GlobeAlt size={19} color={theme.text} />}
               label={t("safe_legal_terms")}
               onPress={() =>
                 router.push({
                   pathname: "/(app)/webviewer",
                   params: {
+                    page: "terms",
                     url: "https://www.mulverse.com/p/safe/terms",
                     title: t("safe_legal_terms"),
                   },
@@ -226,17 +191,36 @@ export default function ProfileIndexScreen() {
               chevronColor={theme.textMuted}
             />
             <SettingsRow
-              icon={<ShieldCheck size={19} color={theme.text} />}
               label={t("safe_legal_privacy")}
               onPress={() =>
                 router.push({
                   pathname: "/(app)/webviewer",
                   params: {
+                    page: "privacy",
                     url: "https://www.mulverse.com/p/safe/privacy",
                     title: t("safe_legal_privacy"),
                   },
                 } as never)
               }
+              chevronColor={theme.textMuted}
+            />
+          </View>
+        </View>
+
+        {/* Group 3: Updates */}
+        <View className="gap-2">
+          <Text className="px-2 text-sm font-medium text-muted-foreground">
+            {t("safe_profile_sec_protection")}
+          </Text>
+          <View className="rounded-2xl bg-surface px-5">
+            <SettingsRow
+              label={
+                checkingUpdate
+                  ? t("safe_update_checking")
+                  : t("safe_update_check")
+              }
+              value={buildLabel}
+              onPress={() => void handleCheckUpdates()}
               chevronColor={theme.textMuted}
             />
           </View>
@@ -250,7 +234,7 @@ export default function ProfileIndexScreen() {
             }}
             className="items-center rounded-2xl bg-surface py-4 active:opacity-80"
           >
-            <Text className="text-sm font-semibold text-destructive">
+            <Text className="text-base font-semibold text-destructive">
               {t("safe_auth_sign_out")}
             </Text>
           </Pressable>
@@ -313,13 +297,11 @@ export default function ProfileIndexScreen() {
 }
 
 function SettingsRow({
-  icon,
   label,
   value,
   onPress,
   chevronColor,
 }: {
-  icon: React.ReactNode;
   label: string;
   value?: string;
   onPress: () => void;
@@ -328,17 +310,16 @@ function SettingsRow({
   return (
     <Pressable
       onPress={onPress}
-      className="flex-row items-center justify-between py-3.5 active:opacity-75"
+      className="flex-row items-center justify-between py-4 active:opacity-75"
     >
-      <View className="flex-row items-center gap-3.5 flex-1">
-        {icon}
-        <Text className="text-sm font-medium text-foreground">{label}</Text>
-      </View>
+      <Text className="text-base font-medium text-foreground flex-1">
+        {label}
+      </Text>
       <View className="flex-row items-center gap-2">
         {value ? (
-          <Text className="text-xs text-muted-foreground">{value}</Text>
+          <Text className="text-sm text-muted-foreground">{value}</Text>
         ) : null}
-        <NavigationChevron size={15} color={chevronColor} />
+        <NavigationChevron size={16} color={chevronColor} />
       </View>
     </Pressable>
   );

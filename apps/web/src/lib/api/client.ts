@@ -5,26 +5,101 @@ export const configuredApi =
   (import.meta as { env?: Record<string, string> }).env?.VITE_API_URL;
 
 const SERVER_URL_KEY = "safe.server_url";
+const LAST_EMAIL_KEY = "safe.last_email";
+
+export function readStorage(key: string): string {
+  if (typeof localStorage === "undefined") return "";
+  try {
+    return localStorage.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function writeStorage(key: string, value: string): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+  } catch {
+    // ignore storage quota / privacy mode errors
+  }
+}
+
+export function removeStorage(key: string): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // ignore
+  }
+}
+
+export function getLastEmail(): string {
+  return readStorage(LAST_EMAIL_KEY).trim();
+}
+
+export function setLastEmail(email: string): void {
+  writeStorage(LAST_EMAIL_KEY, email.trim());
+}
+
+export function isJwtExpiringSoon(token: string, skewSeconds = 60): boolean {
+  if (!token) return true;
+  const parts = token.split(".");
+  if (parts.length < 2) return false;
+  try {
+    const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64.padEnd(Math.ceil(b64.length / 4) * 4, "=");
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    if (typeof payload.exp !== "number") return false;
+    return payload.exp * 1000 <= Date.now() + skewSeconds * 1000;
+  } catch {
+    return false;
+  }
+}
 
 export function getServerUrl(): string {
-  if (typeof localStorage !== "undefined") {
-    const saved = localStorage.getItem(SERVER_URL_KEY)?.trim();
-    if (saved) return saved.replace(/\/+$/, "");
-  }
+  const saved = readStorage(SERVER_URL_KEY).trim();
+  if (saved) return saved.replace(/\/+$/, "");
   return (configuredApi || "https://api.mulverse.com").replace(/\/+$/, "");
 }
 
+type AuthHooks = {
+  refreshAccessToken?: () => Promise<string | null>;
+  onUnauthorized?: () => void;
+};
+
+let authHooks: AuthHooks = {};
+
+export function registerAuthHooks(hooks: AuthHooks): void {
+  authHooks = hooks;
+}
+
+function buildSafeClient(baseUrl: string) {
+  return createSafeClient({
+    baseUrl,
+    headers: (): Record<string, string> => {
+      const token = readStorage("safe.access_token");
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    },
+    refreshAccessToken: async () => {
+      if (!authHooks.refreshAccessToken) return null;
+      return await authHooks.refreshAccessToken();
+    },
+    onUnauthorized: () => {
+      authHooks.onUnauthorized?.();
+    },
+  });
+}
+
 export let apiUrl = getServerUrl();
-export let api = createSafeClient({ baseUrl: apiUrl });
+export let api = buildSafeClient(apiUrl);
 
 export function setServerUrl(url: string): void {
   const normalized = url.trim().replace(/\/+$/, "");
-  if (typeof localStorage !== "undefined") {
-    if (normalized) localStorage.setItem(SERVER_URL_KEY, normalized);
-    else localStorage.removeItem(SERVER_URL_KEY);
-  }
+  writeStorage(SERVER_URL_KEY, normalized);
   apiUrl = getServerUrl();
-  api = createSafeClient({ baseUrl: apiUrl });
+  api = buildSafeClient(apiUrl);
 }
 
 type TauriGlobal = {
@@ -93,10 +168,12 @@ export async function fetchLicenseSummary(): Promise<LicenseSummary | null> {
 export async function activateLicenseKey(
   productKey: string,
   organizationId?: string,
+  profile?: TrialProfileInput,
 ): Promise<LicenseSummary | null> {
   const desktop = await invokeDesktop<LicenseSummary>("activate_license_key", {
     productKey,
     organizationId: organizationId ?? null,
+    profile: profile ?? null,
   });
   if (desktop) {
     notifyLicenseUpdated();
@@ -152,6 +229,20 @@ export async function refreshLicenseState(
     notifyLicenseUpdated();
     return desktop;
   }
+  const res = await fetch(`${apiUrl}/api/v1/license/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ organization_id: organizationId ?? null }),
+  });
+  if (res.ok) {
+    const data = (await res.json()) as {
+      state: string;
+      installation_id: string;
+      plan_code?: string | null;
+    };
+    notifyLicenseUpdated();
+    return mapServerLicense(data);
+  }
   return await fetchLicenseSummary();
 }
 
@@ -160,6 +251,18 @@ export async function deactivateLicenseKey(): Promise<LicenseSummary | null> {
   if (desktop) {
     notifyLicenseUpdated();
     return desktop;
+  }
+  const res = await fetch(`${apiUrl}/api/v1/license/deactivate`, {
+    method: "POST",
+  });
+  if (res.ok) {
+    const data = (await res.json()) as {
+      state: string;
+      installation_id: string;
+      plan_code?: string | null;
+    };
+    notifyLicenseUpdated();
+    return mapServerLicense(data);
   }
   return await fetchLicenseSummary();
 }
@@ -189,6 +292,71 @@ export function getSessionUserName(session: AuthSession): string {
 
 export function getSessionOrganizationId(session: AuthSession): string {
   return session.organization_id || session.organization?.id || "";
+}
+
+export function getSessionRole(session: AuthSession): string {
+  return session.role || "";
+}
+
+export type OrganizationSummary = {
+  id: string;
+  name: string;
+  slug: string;
+  role: string;
+  plan_tier: string;
+};
+
+export async function requestEmailOtpCode(
+  email: string,
+): Promise<{ expires_in_seconds?: number }> {
+  const res = await api.requestEmailCode({
+    body: { email },
+    throwOnError: true,
+  });
+  return (res.data as unknown as { expires_in_seconds?: number }) ?? {};
+}
+
+export async function verifyEmailOtpCode(input: {
+  email: string;
+  code: string;
+  displayName?: string;
+  organizationName?: string;
+}): Promise<AuthSession> {
+  const res = await api.verifyEmailCode({
+    body: {
+      email: input.email,
+      code: input.code,
+      display_name: input.displayName ?? null,
+      organization_name: input.organizationName ?? null,
+    },
+    throwOnError: true,
+  });
+  return res.data as unknown as AuthSession;
+}
+
+export async function listUserOrganizations(): Promise<OrganizationSummary[]> {
+  const res = await api.listOrganizations({ throwOnError: true });
+  return (res.data as unknown as OrganizationSummary[]) ?? [];
+}
+
+export async function createUserOrganization(
+  name: string,
+): Promise<AuthSession> {
+  const res = await api.createOrganization({
+    body: { name },
+    throwOnError: true,
+  });
+  return res.data as unknown as AuthSession;
+}
+
+export async function switchUserOrganization(
+  organizationId: string,
+): Promise<AuthSession> {
+  const res = await api.switchOrganization({
+    body: { organization_id: organizationId },
+    throwOnError: true,
+  });
+  return res.data as unknown as AuthSession;
 }
 
 export async function checkServerHealth(url: string): Promise<boolean> {

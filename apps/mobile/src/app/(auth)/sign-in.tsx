@@ -101,6 +101,7 @@ export default function SignInScreen() {
                   router.push({
                     pathname: "/(app)/webviewer",
                     params: {
+                      page: "terms",
                       url: "https://www.mulverse.com/p/safe/terms",
                       title: t("safe_legal_terms"),
                     },
@@ -117,6 +118,7 @@ export default function SignInScreen() {
                   router.push({
                     pathname: "/(app)/webviewer",
                     params: {
+                      page: "privacy",
                       url: "https://www.mulverse.com/p/safe/privacy",
                       title: t("safe_legal_privacy"),
                     },

@@ -141,6 +141,7 @@ export default function AboutSafeScreen() {
               router.push({
                 pathname: "/(app)/webviewer",
                 params: {
+                  page: "mulverse",
                   url: MULVERSE_URL,
                   title: t("safe_vision_title"),
                 },

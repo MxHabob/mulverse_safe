@@ -79,6 +79,9 @@ export function useDigitalLegacy() {
 
   const setupMutation = useMutation({
     mutationFn: async () => {
+      if (!isAuthenticated) {
+        throw new Error(t("safe_auth_sign_in_title"));
+      }
       if (!heirName.trim() || !heirEmail.trim()) {
         throw new Error(t("safe_legacy_missing_heir"));
       }
@@ -130,17 +133,15 @@ export function useDigitalLegacy() {
           : []),
       ];
 
-      if (isAuthenticated) {
-        await legacyApi.setupPlan({
-          mode,
-          wrapped_vmk: wrapped.ciphertext,
-          wrapped_vmk_nonce: wrapped.nonce,
-          share_c_ciphertext: mode === "single_digital" ? shareC : null,
-          silence_days: silenceDays,
-          grace_hours: 72,
-          heirs,
-        });
-      }
+      await legacyApi.setupPlan({
+        mode,
+        wrapped_vmk: wrapped.ciphertext,
+        wrapped_vmk_nonce: wrapped.nonce,
+        share_c_ciphertext: mode === "single_digital" ? shareC : null,
+        silence_days: silenceDays,
+        grace_hours: 72,
+        heirs,
+      });
 
       setGeneratedBundle({
         mode,
@@ -228,9 +229,13 @@ export function useDigitalLegacy() {
     setSilenceDays,
     generatedBundle,
     plan: planQuery.data ?? null,
+    isLoadingPlan: planQuery.isLoading,
     grants: grantsQuery.data ?? [],
     isSaving: setupMutation.isPending,
-    createPlan: () => setupMutation.mutate(),
+    createPlan: () => {
+      if (!isAuthenticated) return;
+      setupMutation.mutate();
+    },
     revokePlan: (planId: string) => revokeMutation.mutate(planId),
     rejectRequest: (requestId: string) => rejectMutation.mutate(requestId),
     requestUnlock: (planId: string) => requestUnlockMutation.mutate(planId),

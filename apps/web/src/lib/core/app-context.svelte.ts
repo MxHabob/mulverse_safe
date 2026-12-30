@@ -5,12 +5,20 @@ import {
   fetchLicenseSummary,
   getServerUrl,
   getSessionOrganizationId,
+  getSessionRole,
   getSessionUserName,
+  isJwtExpiringSoon,
+  readStorage,
+  registerAuthHooks,
+  removeStorage,
   setServerUrl,
   subscribeSocStream,
+  switchUserOrganization,
+  writeStorage,
   type AuthSession,
   type LicenseSummary,
 } from "#lib/api/client";
+import { queryClient } from "#lib/core/query-client";
 import { l } from "#lib/i18n.svelte";
 import {
   dailyCounts,
@@ -28,6 +36,7 @@ const STORAGE_KEYS = {
   accessToken: "safe.access_token",
   refreshToken: "safe.refresh_token",
   userName: "safe.user_name",
+  userRole: "safe.user_role",
   orgId: "safe.org_id",
   orgName: "safe.org_name",
   period: "safe.period",
@@ -50,6 +59,7 @@ export function createAppContext() {
   let accessKey = $state("");
   let refreshToken = $state("");
   let userName = $state("");
+  let userRole = $state("");
   let organizationId = $state("");
   let organizationName = $state("");
   let serverUrl = $state(getServerUrl());
@@ -69,6 +79,7 @@ export function createAppContext() {
   let truncated = $state(false);
   let request: AbortController | undefined;
   let initialization: Promise<void> | undefined;
+  let refreshPromise: Promise<boolean> | undefined;
 
   const dark = $derived(
     themeMode === "system" ? systemDark : themeMode === "dark",
@@ -141,48 +152,33 @@ export function createAppContext() {
     accessKey?: string;
     refreshToken?: string;
     userName?: string;
+    userRole?: string;
     organizationId?: string;
     organizationName?: string;
   }) {
     if (session.accessKey !== undefined) {
       accessKey = session.accessKey;
-      if (session.accessKey) {
-        localStorage.setItem(STORAGE_KEYS.accessToken, session.accessKey);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.accessToken);
-      }
+      writeStorage(STORAGE_KEYS.accessToken, session.accessKey);
     }
     if (session.refreshToken !== undefined) {
       refreshToken = session.refreshToken;
-      if (session.refreshToken) {
-        localStorage.setItem(STORAGE_KEYS.refreshToken, session.refreshToken);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.refreshToken);
-      }
+      writeStorage(STORAGE_KEYS.refreshToken, session.refreshToken);
     }
     if (session.userName !== undefined) {
       userName = session.userName;
-      if (session.userName) {
-        localStorage.setItem(STORAGE_KEYS.userName, session.userName);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.userName);
-      }
+      writeStorage(STORAGE_KEYS.userName, session.userName);
+    }
+    if (session.userRole !== undefined) {
+      userRole = session.userRole;
+      writeStorage(STORAGE_KEYS.userRole, session.userRole);
     }
     if (session.organizationId !== undefined) {
       organizationId = session.organizationId;
-      if (session.organizationId) {
-        localStorage.setItem(STORAGE_KEYS.orgId, session.organizationId);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.orgId);
-      }
+      writeStorage(STORAGE_KEYS.orgId, session.organizationId);
     }
     if (session.organizationName !== undefined) {
       organizationName = session.organizationName;
-      if (session.organizationName) {
-        localStorage.setItem(STORAGE_KEYS.orgName, session.organizationName);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.orgName);
-      }
+      writeStorage(STORAGE_KEYS.orgName, session.organizationName);
     }
   }
 
@@ -208,31 +204,14 @@ export function createAppContext() {
     }
   }
 
-  async function hydrateSession() {
-    if (!accessKey) return;
-    try {
-      const meRes = await api.me({
-        headers: { Authorization: `Bearer ${accessKey}` },
-      });
-      if (meRes.data) {
-        const user = meRes.data as unknown as {
-          display_name?: string;
-          name?: string;
-          email?: string;
-        };
-        const resolved = user.display_name || user.name || user.email;
-        if (resolved) persistSession({ userName: resolved });
-        await refreshEntitlements();
-        return;
-      }
-    } catch {
-      // fall through to refresh token
-    }
-
-    if (refreshToken) {
+  async function refreshAccessToken(): Promise<boolean> {
+    if (!refreshToken) return false;
+    if (refreshPromise) return refreshPromise;
+    refreshPromise = (async () => {
       try {
         const refRes = await api.refresh({
           body: { refresh_token: refreshToken },
+          throwOnError: true,
         });
         const next = refRes.data as unknown as AuthSession | undefined;
         if (next?.access_token) {
@@ -240,18 +219,60 @@ export function createAppContext() {
             accessKey: next.access_token,
             refreshToken: next.refresh_token ?? refreshToken,
             userName: getSessionUserName(next) || userName,
+            userRole: getSessionRole(next) || userRole,
             organizationId: getSessionOrganizationId(next) || organizationId,
             organizationName: next.organization?.name ?? organizationName,
+          });
+          await refreshEntitlements();
+          return true;
+        }
+      } catch {
+        // refresh failed or token revoked
+      }
+      signOut({ revokeServer: false });
+      return false;
+    })().finally(() => {
+      refreshPromise = undefined;
+    });
+    return refreshPromise;
+  }
+
+  async function ensureFreshSession(): Promise<boolean> {
+    if (connectionMode !== "api") return true;
+    if (accessKey && !isJwtExpiringSoon(accessKey, 60)) return true;
+    return await refreshAccessToken();
+  }
+
+  async function hydrateSession() {
+    if (!accessKey && !refreshToken) return;
+    if (accessKey && !isJwtExpiringSoon(accessKey, 30)) {
+      try {
+        const meRes = await api.me({
+          headers: { Authorization: `Bearer ${accessKey}` },
+        });
+        if (meRes.data) {
+          const me = meRes.data as unknown as {
+            organization_id?: string;
+            role?: string;
+            display_name?: string;
+            name?: string;
+            email?: string;
+          };
+          const resolvedName = me.display_name || me.name || me.email;
+          persistSession({
+            userName: resolvedName || userName,
+            userRole: me.role || userRole,
+            organizationId: me.organization_id || organizationId,
           });
           await refreshEntitlements();
           return;
         }
       } catch {
-        // refresh failed
+        // fall through to refresh token
       }
     }
 
-    persistSession({ accessKey: "", refreshToken: "" });
+    await refreshAccessToken();
   }
 
   async function refreshLicense() {
@@ -267,6 +288,10 @@ export function createAppContext() {
   }
 
   async function refreshSnapshot() {
+    if (connectionMode === "api") {
+      const ok = await ensureFreshSession();
+      if (!ok) return;
+    }
     request?.abort();
     failed = false;
     const controller = new AbortController();
@@ -315,29 +340,37 @@ export function createAppContext() {
     };
   }
 
+  registerAuthHooks({
+    refreshAccessToken: async () => {
+      const ok = await refreshAccessToken();
+      return ok ? accessKey || null : null;
+    },
+    onUnauthorized: () => {
+      signOut({ revokeServer: false });
+    },
+  });
+
   async function initialize() {
     if (!initialization) {
       initialization = (async () => {
         try {
           if (typeof localStorage !== "undefined") {
             serverUrl = getServerUrl();
-            onboarded = localStorage.getItem(STORAGE_KEYS.onboarded) === "true";
-            const savedMode = localStorage.getItem(STORAGE_KEYS.connectionMode);
+            onboarded = readStorage(STORAGE_KEYS.onboarded) === "true";
+            const savedMode = readStorage(STORAGE_KEYS.connectionMode);
             connectionMode = savedMode === "local" ? "local" : "api";
-            accessKey = localStorage.getItem(STORAGE_KEYS.accessToken) ?? "";
-            refreshToken =
-              localStorage.getItem(STORAGE_KEYS.refreshToken) ?? "";
-            userName = localStorage.getItem(STORAGE_KEYS.userName) ?? "";
-            organizationId = localStorage.getItem(STORAGE_KEYS.orgId) ?? "";
-            organizationName = localStorage.getItem(STORAGE_KEYS.orgName) ?? "";
-            themeMode = localStorage.getItem(STORAGE_KEYS.theme) ?? "system";
-            const savedPeriod = Number(
-              localStorage.getItem(STORAGE_KEYS.period),
-            );
+            accessKey = readStorage(STORAGE_KEYS.accessToken);
+            refreshToken = readStorage(STORAGE_KEYS.refreshToken);
+            userName = readStorage(STORAGE_KEYS.userName);
+            userRole = readStorage(STORAGE_KEYS.userRole);
+            organizationId = readStorage(STORAGE_KEYS.orgId);
+            organizationName = readStorage(STORAGE_KEYS.orgName);
+            themeMode = readStorage(STORAGE_KEYS.theme) || "system";
+            const savedPeriod = Number(readStorage(STORAGE_KEYS.period));
             if (savedPeriod === 7 || savedPeriod === 14 || savedPeriod === 30) {
               period = savedPeriod;
             }
-            compact = localStorage.getItem(STORAGE_KEYS.compact) === "true";
+            compact = readStorage(STORAGE_KEYS.compact) === "true";
           }
           await Promise.all([hydrateSession(), refreshLicense()]);
         } finally {
@@ -353,18 +386,19 @@ export function createAppContext() {
     accessKey?: string;
     refreshToken?: string;
     userName?: string;
+    userRole?: string;
     organizationId?: string;
     organizationName?: string;
     serverUrl?: string;
   }) {
     connectionMode = result.connectionMode;
-    localStorage.setItem(STORAGE_KEYS.connectionMode, result.connectionMode);
+    writeStorage(STORAGE_KEYS.connectionMode, result.connectionMode);
     if (result.serverUrl) {
       setServerUrl(result.serverUrl);
       serverUrl = getServerUrl();
     }
     onboarded = true;
-    localStorage.setItem(STORAGE_KEYS.onboarded, "true");
+    writeStorage(STORAGE_KEYS.onboarded, "true");
     persistSession(result);
     void Promise.all([
       refreshLicense(),
@@ -375,7 +409,7 @@ export function createAppContext() {
 
   function resetOnboarding() {
     onboarded = false;
-    localStorage.removeItem(STORAGE_KEYS.onboarded);
+    removeStorage(STORAGE_KEYS.onboarded);
   }
 
   function setPeriod(days: number) {
@@ -417,25 +451,58 @@ export function createAppContext() {
     orgId?: string,
     orgName?: string,
     nextRefreshToken?: string,
+    role?: string,
   ) {
     connectionMode = "api";
-    localStorage.setItem(STORAGE_KEYS.connectionMode, "api");
+    writeStorage(STORAGE_KEYS.connectionMode, "api");
     persistSession({
       accessKey: token,
       refreshToken: nextRefreshToken,
       userName: name,
+      userRole: role,
       organizationId: orgId,
       organizationName: orgName,
     });
     void Promise.all([refreshEntitlements(), refreshSnapshot()]);
   }
 
-  function signOut() {
+  async function switchOrganization(orgId: string, orgName?: string) {
+    const next = await switchUserOrganization(orgId);
+    queryClient.clear();
+    snapshot = undefined;
+    persistSession({
+      accessKey: next.access_token,
+      refreshToken: next.refresh_token ?? refreshToken,
+      userName: getSessionUserName(next) || userName,
+      userRole: getSessionRole(next) || userRole,
+      organizationId: getSessionOrganizationId(next) || orgId,
+      organizationName: orgName ?? next.organization?.name ?? organizationName,
+    });
+    await Promise.all([
+      refreshLicense(),
+      refreshEntitlements(),
+      refreshSnapshot(),
+    ]);
+  }
+
+  function signOut(options?: { revokeServer?: boolean }) {
+    const tokenToRevoke = accessKey;
+    request?.abort();
+    if (options?.revokeServer !== false && tokenToRevoke) {
+      void api
+        .logout({ headers: { Authorization: `Bearer ${tokenToRevoke}` } })
+        .catch(() => {});
+    }
     entitlements = [];
     snapshot = undefined;
+    filterLevel = "";
+    filterStatus = "";
+    queryClient.clear();
     persistSession({
       accessKey: "",
       refreshToken: "",
+      userName: "",
+      userRole: "",
     });
   }
 
@@ -443,7 +510,16 @@ export function createAppContext() {
     if (!accessKey) return undefined;
     let lastAlerts = -1;
     let lastIncidents = -1;
-    return subscribeSocStream(accessKey, (payload) => {
+    const heartbeat = setInterval(() => {
+      if (
+        connectionMode === "api" &&
+        refreshToken &&
+        isJwtExpiringSoon(accessKey, 90)
+      ) {
+        void refreshAccessToken();
+      }
+    }, 60_000);
+    const unsubscribe = subscribeSocStream(accessKey, (payload) => {
       if (
         lastAlerts !== -1 &&
         (payload.alerts_count !== lastAlerts ||
@@ -454,6 +530,10 @@ export function createAppContext() {
       lastAlerts = payload.alerts_count;
       lastIncidents = payload.incidents_count;
     });
+    return () => {
+      clearInterval(heartbeat);
+      unsubscribe?.();
+    };
   }
 
   const ctx = {
@@ -471,6 +551,12 @@ export function createAppContext() {
     },
     get userName() {
       return userName;
+    },
+    get userRole() {
+      return userRole;
+    },
+    get canManageOrg() {
+      return userRole === "owner" || userRole === "admin" || !userRole;
     },
     get organizationId() {
       return organizationId;
@@ -548,6 +634,7 @@ export function createAppContext() {
     setSystemDark,
     setFilters,
     signInSuccess,
+    switchOrganization,
     signOut,
     connectStream,
   };

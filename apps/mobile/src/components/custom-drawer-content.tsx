@@ -1,4 +1,12 @@
-import { Logo, Moon, Sparkles, Sun } from "@safe/icons/native";
+import {
+  GlobeAlt,
+  LockClosed,
+  Logo,
+  Moon,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+} from "@safe/icons/native";
 import { usePathname, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -25,6 +33,30 @@ export function CustomDrawerContent(props: {
   const [supportOpen, setSupportOpen] = useState(false);
 
   const drawerItems = [
+    {
+      path: "/(app)/security-center",
+      match: "/security-center",
+      label: t("safe_home_security_center"),
+      icon: ShieldCheck,
+    },
+    {
+      path: "/(app)/vault/legacy",
+      match: "/vault/legacy",
+      label: t("safe_legacy_title"),
+      icon: LockClosed,
+    },
+    {
+      path: "/(app)/webviewer",
+      match: "/webviewer",
+      label: t("safe_home_protected_browser"),
+      icon: GlobeAlt,
+    },
+    {
+      path: "/(app)/vault/health",
+      match: "/vault/health",
+      label: t("safe_pass_health_info"),
+      icon: ShieldCheck,
+    },
     {
       path: "/(app)/(modal)/about-safe",
       match: "/about-safe",

@@ -167,6 +167,8 @@ onMount(() => {
   <div bind:this={shellEl} class="relative min-h-0 flex-1">
     <LicenseGate
       organizationId={app.organizationId}
+      organizationName={app.organizationName}
+      userName={app.userName}
       requiredFeature={requiredCapability}
       entitlements={app.entitlements}
     >
