@@ -19,9 +19,7 @@ const paths = {
   mobilePackage: "apps/mobile/package.json",
   mobileConfig: "apps/mobile/app.json",
   cargo: "apps/desktop/src-tauri/Cargo.toml",
-  cargoLock: "apps/desktop/src-tauri/Cargo.lock",
   tauri: "apps/desktop/src-tauri/tauri.conf.json",
-  staging: "apps/desktop/src-tauri/tauri.staging.conf.json",
   lockfile: "bun.lock",
 };
 
@@ -51,29 +49,16 @@ function versionFromCargo(source) {
   return match[1];
 }
 
-function versionFromCargoLock(source, packageName) {
-  const escapedName = packageName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = new RegExp(
-    `^\\[\\[package\\]\\]\\r?\\nname = "${escapedName}"\\r?\\nversion = "([^"]+)"`,
-    "m",
-  ).exec(source);
-  if (!match)
-    throw new Error(
-      `Could not read ${packageName} package version from Cargo.lock.`,
-    );
-  return match[1];
-}
-
 function replaceCargoLockPackageVersion(source, packageName, version) {
   const escapedName = packageName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return replaceVersion(
-    source,
-    new RegExp(
-      `(^\\[\\[package\\]\\]\\r?\\nname = "${escapedName}"\\r?\\nversion = ")([^"]+)(")`,
-      "m",
-    ),
-    version,
-    `${packageName} Cargo.lock package`,
+  const expr = new RegExp(
+    `(^\\[\\[package\\]\\]\\r?\\nname = "${escapedName}"\\r?\\nversion = ")([^"]+)(")`,
+    "m",
+  );
+  if (!expr.test(source)) return source;
+  return source.replace(
+    expr,
+    (_match, prefix, _currentVersion, suffix) => `${prefix}${version}${suffix}`,
   );
 }
 
@@ -130,21 +115,25 @@ function compareVersions(left, right) {
 }
 
 function latestTaggedVersion() {
-  const tags = execFileSync(
-    "git",
-    ["tag", "--list", "v[0-9]*", "--sort=-version:refname"],
-    {
-      cwd: rootDir,
-      encoding: "utf8",
-    },
-  );
-  return (
-    tags
-      .split(/\r?\n/)
-      .map((tag) => tag.trim())
-      .find((tag) => /^v\d+\.\d+\.\d+$/.test(tag))
-      ?.slice(1) ?? null
-  );
+  try {
+    const tags = execFileSync(
+      "git",
+      ["tag", "--list", "v[0-9]*", "--sort=-version:refname"],
+      {
+        cwd: rootDir,
+        encoding: "utf8",
+      },
+    );
+    return (
+      tags
+        .split(/\r?\n/)
+        .map((tag) => tag.trim())
+        .find((tag) => /^v\d+\.\d+\.\d+$/.test(tag))
+        ?.slice(1) ?? null
+    );
+  } catch {
+    return null;
+  }
 }
 
 function main() {
@@ -191,9 +180,7 @@ function main() {
     mobilePackage: read(paths.mobilePackage),
     mobileConfig: read(paths.mobileConfig),
     cargo: read(paths.cargo),
-    cargoLock: read(paths.cargoLock),
     tauri: read(paths.tauri),
-    staging: read(paths.staging),
     lockfile: read(paths.lockfile),
   };
   const mobilePackage = JSON.parse(original.mobilePackage);
@@ -217,9 +204,7 @@ function main() {
     mobilePackage: mobilePackage.version,
     mobileConfig: mobileConfig.expo?.version,
     cargo: versionFromCargo(original.cargo),
-    cargoLock: versionFromCargoLock(original.cargoLock, "safe-desktop"),
     tauri: JSON.parse(original.tauri).version,
-    staging: JSON.parse(original.staging).version,
     lockfile: versionFromLockfile(original.lockfile, "desktop"),
     mobileLockfile: versionFromLockfile(original.lockfile, "mobile"),
   };
@@ -286,21 +271,7 @@ function main() {
       nextVersion,
       "Cargo package",
     ),
-    cargoLock: replaceCargoLockPackageVersion(
-      replaceCargoLockPackageVersion(
-        replaceCargoLockPackageVersion(
-          original.cargoLock,
-          "safe-server",
-          nextVersion,
-        ),
-        "safe-app",
-        nextVersion,
-      ),
-      "safe-desktop",
-      nextVersion,
-    ),
     tauri: `${JSON.stringify({ ...JSON.parse(original.tauri), version: nextVersion }, null, 2)}\n`,
-    staging: `${JSON.stringify({ ...JSON.parse(original.staging), version: nextVersion }, null, 2)}\n`,
     lockfile: ["api-rust", "desktop", "mobile", "web"].reduce(
       (source, workspace) =>
         replaceVersion(
@@ -315,7 +286,7 @@ function main() {
 
   if (dryRun) {
     console.log(
-      `Planned version bump: ${currentVersion} -> ${nextVersion}${latestTag ? ` (latest repository tag: v${latestTag})` : ""}`,
+      `Planned version bump: ${currentVersion} -> ${nextVersion} (Android versionCode ${currentAndroidVersionCode} -> ${nextAndroidVersionCode})${latestTag ? ` (latest tag: v${latestTag})` : ""}`,
     );
     for (const relativePath of Object.values(paths))
       console.log(`- ${relativePath}`);
@@ -326,7 +297,7 @@ function main() {
     fs.writeFileSync(absolute(relativePath), updated[key]);
   }
   console.log(
-    `Updated the Mulverse Safe release version to ${nextVersion} in all manifests and the Bun lockfile.`,
+    `Updated Mulverse Safe release version to ${nextVersion} across all manifests and bun.lock.`,
   );
 }
 

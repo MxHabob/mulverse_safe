@@ -22,9 +22,7 @@ const RELEASE_FILES = [
   "apps/mobile/package.json",
   "apps/mobile/app.json",
   "apps/desktop/src-tauri/Cargo.toml",
-  "apps/desktop/src-tauri/Cargo.lock",
   "apps/desktop/src-tauri/tauri.conf.json",
-  "apps/desktop/src-tauri/tauri.staging.conf.json",
   "apps/desktop/src-tauri/release-notes.json",
   "bun.lock",
 ];
@@ -53,13 +51,11 @@ Usage:
   bun run release prepare [patch|minor|major|x.y.z] [--dry-run]
   bun run release notes [--force]
   bun run release commit
-  bun run release solver <patch|minor|major|x.y.z> [--dry-run]
 
 Shortcuts:
   bun run release:prepare ...
   bun run release:notes ...
-  bun run release:commit
-  bun run release:solver ...`);
+  bun run release:commit`);
 }
 
 function prepareRelease(args) {
@@ -89,7 +85,7 @@ function prepareRelease(args) {
   runScript("release-version.mjs", versionArgs);
   runScript("release-notes.mjs", []);
   console.log(
-    "Review and complete releases/vX.Y.Z.md, add versioned images/resources, then run bun run release:commit.",
+    "Review and complete releases/vX.Y.Z.md, then run bun run release:commit.",
   );
 }
 
@@ -114,18 +110,12 @@ function commitRelease() {
     );
   }
 
-  git(["add", "--", ...RELEASE_FILES, path.relative(rootDir, notesPath)]);
+  const existingFiles = RELEASE_FILES.filter((file) =>
+    fs.existsSync(path.join(rootDir, file)),
+  );
+  git(["add", "--", ...existingFiles, path.relative(rootDir, notesPath)]);
   if (git(["diff", "--cached", "--name-only"])) {
-    git(
-      [
-        "commit",
-        "-m",
-        `chore(release): ${tag}`,
-        "-m",
-        "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
-      ],
-      { stdio: "inherit" },
-    );
+    git(["commit", "-m", `chore(release): ${tag}`], { stdio: "inherit" });
   }
 
   const releaseCommit =
@@ -148,57 +138,6 @@ function commitRelease() {
   );
 }
 
-function parseSolverSemver(tag) {
-  const match = /^solver-v(\d+)\.(\d+)\.(\d+)$/.exec(tag);
-  return match ? match.slice(1).map(Number) : null;
-}
-
-function releaseSolver(args) {
-  const dryRun = args.includes("--dry-run");
-  const target = args.find((arg) => !arg.startsWith("--"));
-
-  let version;
-  if (target && ["patch", "minor", "major"].includes(target)) {
-    const tags = git(["tag", "--list", "solver-v*"])
-      .split(/\r?\n/)
-      .map((t) => parseSolverSemver(t.trim()))
-      .filter(Boolean)
-      .sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
-    const [maj, min, pat] = tags.at(-1) ?? [1, 0, 0];
-    version =
-      target === "major"
-        ? `${maj + 1}.0.0`
-        : target === "minor"
-          ? `${maj}.${min + 1}.0`
-          : `${maj}.${min}.${pat + 1}`;
-  } else {
-    const clean = (target ?? "").replace(/^solver-v|^v/, "");
-    if (!/^\d+\.\d+\.\d+$/.test(clean)) {
-      throw new Error(
-        "Usage: bun run release:solver <patch|minor|major|x.y.z> [--dry-run]",
-      );
-    }
-    version = clean;
-  }
-
-  const tag = `solver-v${version}`;
-  if (git(["tag", "--list", tag])) {
-    throw new Error(`Tag ${tag} already exists locally.`);
-  }
-
-  if (dryRun) {
-    console.log(`[dry-run] Would create independent solver tag: ${tag}`);
-    return;
-  }
-
-  git(["tag", "-a", tag, "-m", `Mulverse Safe Solver ${version}`], {
-    stdio: "inherit",
-  });
-  console.log(
-    `Created independent solver tag ${tag}. Push with: git push origin ${tag}`,
-  );
-}
-
 function main() {
   const [command, ...rest] = process.argv.slice(2);
   switch (command) {
@@ -210,9 +149,6 @@ function main() {
       break;
     case "commit":
       commitRelease();
-      break;
-    case "solver":
-      releaseSolver(rest);
       break;
     case undefined:
     case "help":
