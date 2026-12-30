@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "releases": [
+    {
+      "version": "0.1.1",
+      "releaseDate": "2026-12-30",
+      "title": "Mulverse Safe v0.1.1",
+      "subtitle": "Initial public release of Mulverse Safe featuring Zero-Knowledge Mulverse Pass, 2-of-3 Shamir Digital Legacy, on-device scam/link/QR shield, VPN server map, and the Rust defense API server.",
+      "sections": [
+        {
+          "type": "feature",
+          "title": "Added",
+          "items": [
+            {
+              "title": "Added",
+              "description": "add readiness check endpoint and improve health routes (api)"
+            },
+            {
+              "title": "Added",
+              "description": "implement legacy vault API and mobile UI for digital legacy management"
+            },
+            {
+              "title": "Added",
+              "description": "update English translations for vault and security features, add new review rules and test cases"
+            },
+            {
+              "title": "Added",
+              "description": "implement message generation and localization engine (i18n)"
+            },
+            {
+              "title": "Added",
+              "description": "remove safe-preview.html file and associated styles and scripts"
+            },
+            {
+              "title": "Added",
+              "description": "implement native detection for Linux and macOS, including process and connection handling"
+            },
+            {
+              "title": "Added",
+              "description": "add response handling and telemetry for agent actions"
+            },
+            {
+              "title": "Added",
+              "description": "add incident history and update incident functionality to SDK"
+            },
+            {
+              "title": "Added",
+              "description": "implement scam analysis and telemetry event handling"
+            },
+            {
+              "title": "Added",
+              "description": "add utility functions and local storage management for table views"
+            },
+            {
+              "title": "Added",
+              "description": "update .gitignore to include 'some/' directory"
+            },
+            {
+              "title": "Added",
+              "description": "add scripts for version management and release process (release)"
+            },
+            {
+              "title": "Added",
+              "description": "add OrbisStorageUploader for file uploads with progress tracking"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixed",
+          "items": [
+            {
+              "title": "Fixed",
+              "description": "improve handling of SAFE_DATA_DIR and fallback directory creation"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Changed",
+          "items": [
+            {
+              "title": "Changed",
+              "description": "streamline support drawer input fields and adjust layout styles"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Build",
+          "items": [
+            {
+              "title": "Build",
+              "description": "add Orbis-style release and versioning scripts (release)"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Other",
+          "items": [
+            {
+              "title": "Other",
+              "description": "Add new image assets for web application"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
