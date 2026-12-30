@@ -1,4 +1,10 @@
-import { Camera, LockClosed, Logo, Search, ShieldCheck } from "@safe/icons/native";
+import {
+  Camera,
+  LockClosed,
+  Logo,
+  Search,
+  ShieldCheck,
+} from "@safe/icons/native";
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Header } from "@/components/header";

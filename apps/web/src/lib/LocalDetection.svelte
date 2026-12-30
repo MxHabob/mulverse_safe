@@ -1,11 +1,19 @@
 <script lang="ts">
-  import type { DetectionHealth } from "@safe/sdk";
-  import { formatTime } from "./monitoring";
+import type { DetectionHealth } from "@safe/sdk";
+import { formatTime } from "./monitoring";
 
-  let { sensor, ar }: { sensor?: DetectionHealth | null; ar: boolean } = $props();
-  const native = $derived(sensor?.collector === "linux" || sensor?.collector === "macos");
-  const source = $derived(sensor?.collector === "linux" ? "Linux" : sensor?.collector === "macos" ? "macOS" : "Sysmon");
-  const copy = (arabic: string, english: string) => ar ? arabic : english;
+let { sensor, ar }: { sensor?: DetectionHealth | null; ar: boolean } = $props();
+const native = $derived(
+  sensor?.collector === "linux" || sensor?.collector === "macos",
+);
+const source = $derived(
+  sensor?.collector === "linux"
+    ? "Linux"
+    : sensor?.collector === "macos"
+      ? "macOS"
+      : "Sysmon",
+);
+const copy = (arabic: string, english: string) => (ar ? arabic : english);
 </script>
 
 {#if sensor}

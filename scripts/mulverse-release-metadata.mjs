@@ -59,7 +59,9 @@ export async function loadReleaseMetadata({
   const target = applications[application];
   const artifact = metadata.artifact;
   const expectedName =
-    application === "mobile" ? `Mulverse Safe-Android-${version}.apk` : "image.json";
+    application === "mobile"
+      ? `Mulverse-Safe-Android-${version}.apk`
+      : "image.json";
   if (
     metadata.application !== application ||
     metadata.version !== version ||
@@ -109,7 +111,9 @@ async function archiveRelease() {
   const temp = await mkdtemp(path.join(tmpdir(), "safe-release-metadata-"));
   try {
     const mobile = application === "mobile";
-    const fileName = mobile ? `Mulverse Safe-Android-${version}.apk` : "image.json";
+    const fileName = mobile
+      ? `Mulverse-Safe-Android-${version}.apk`
+      : "image.json";
     const source = mobile ? process.env.RELEASE_APK : path.join(temp, fileName);
     if (!source) throw new Error("The signed Android APK is required.");
     if (!mobile) {

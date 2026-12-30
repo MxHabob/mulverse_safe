@@ -1,164 +1,228 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import {
-    Grid, Computer, GlobeAlt, ShieldCheck, Clock, Settings, Moon, Sun, Refresh,
-    Calendar, ChevronDown, ArrowDownTray, Sidebar, BuildingOffice, XMark, InfoCircle, Logo
-  } from "@safe/icons/svelte";
-  import type { ThreatSeverity } from "@safe/sdk";
-  import { apiUrl, canSendKey, configuredApi } from "#lib/api/client";
-  import { dailyCounts, loadSnapshot, startOfDay, type Snapshot, type Section } from "#lib/monitoring";
-  import { previewSnapshot } from "#lib/preview";
-  import Activity from "#lib/Activity.svelte";
-  import Metrics from "#lib/Metrics.svelte";
-  import AgentHealth from "#lib/AgentHealth.svelte";
-  import Records from "#lib/Records.svelte";
-  import "./console.css";
+import { onMount } from "svelte";
+import {
+  Grid,
+  Computer,
+  GlobeAlt,
+  ShieldCheck,
+  Clock,
+  Settings,
+  Moon,
+  Sun,
+  Refresh,
+  Calendar,
+  ChevronDown,
+  ArrowDownTray,
+  Sidebar,
+  BuildingOffice,
+  XMark,
+  InfoCircle,
+  Logo,
+} from "@safe/icons/svelte";
+import type { ThreatSeverity } from "@safe/sdk";
+import { apiUrl, canSendKey, configuredApi } from "#lib/api/client";
+import {
+  dailyCounts,
+  loadSnapshot,
+  startOfDay,
+  type Snapshot,
+  type Section,
+} from "#lib/monitoring";
+import { previewSnapshot } from "#lib/preview";
+import Activity from "#lib/Activity.svelte";
+import Metrics from "#lib/Metrics.svelte";
+import AgentHealth from "#lib/AgentHealth.svelte";
+import Records from "#lib/Records.svelte";
+import "./console.css";
 
-  let ar=$state(true);
-  let mode=$state("system");
-  let systemDark=$state(false);
-  let dark=$derived(mode==="system"?systemDark:mode==="dark");
-  const copy=(arabic:string,english:string)=>ar?arabic:english;
-  let section=$state<Section>("overview");
-  let sidebarOpen=$state(false);
-  let compact=$state(false);
-  let settings:HTMLDialogElement;
-  let records=$state<Records>();
-  let period=$state(7);
-  let status=$state<"open"|"contained"|"">("");
-  let level=$state<ThreatSeverity|"">("");
-  let now=$state(new Date());
-  let demo=$state(!configuredApi);
-  let live=$state<Snapshot>();
-  let accessKey=$state("");
-  let draftKey=$state("");
-  let truncated=$state(false);
-  let loading=$state(false);
-  let failed=$state(false);
-  let request:AbortController|undefined;
-  const sample=$derived(demo?previewSnapshot(now,ar):undefined);
-  const snapshot=$derived(demo?sample:live);
-  const screens=$derived([
-    {id:"overview",name:copy("نظرة عامة","Overview"),icon:Grid},
-    {id:"incidents",name:copy("الحوادث الأمنية","Incidents"),icon:ShieldCheck},
-    {id:"devices",name:copy("الأجهزة","Devices"),icon:Computer},
-    {id:"alerts",name:copy("تنبيهات الشبكة","Network alerts"),icon:GlobeAlt},
-    {id:"sessions",name:copy("جلسات الالتقاط","Packet captures"),icon:Clock},
-  ] as const);
-  const title=$derived(screens.find(s=>s.id===section)?.name);
-  const labels=$derived(ar?{critical:"حرجة",high:"عالية",medium:"متوسطة",low:"منخفضة"}:
-    {critical:"Critical",high:"High",medium:"Medium",low:"Low"});
-  const dates=$derived(Array.from({length:period*2},(_,i)=>startOfDay(now,i-period*2+1)));
-  const start=$derived(dates[period].getTime());
-  const within=(value:string)=>Date.parse(value)>=start && Date.parse(value)<=now.getTime();
-  const recent=$derived.by(()=>{
-    if(!snapshot)return;
-    return {
-      incidents:snapshot.incidents.filter(row=>within(row.created_at)).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)),
-      alerts:snapshot.alerts.filter(row=>within(row.detected_at)),
-      devices:snapshot.devices.filter(row=>within(row.last_seen_at)),
-      sessions:snapshot.sessions.filter(row=>within(row.started_at))
-    };
-  });
-  const series=$derived.by(()=>{
-    if(!snapshot)return;
-    const incidents=snapshot.incidents;
-    return [
-      dailyCounts(dates,snapshot.devices.map(row=>row.last_seen_at)),
-      dailyCounts(dates,snapshot.alerts.map(row=>row.detected_at)),
-      dailyCounts(dates,incidents.filter(row=>row.status==="open"||row.status==="investigating").map(row=>row.created_at)),
-      dailyCounts(dates,incidents.filter(row=>row.status==="contained").map(row=>row.created_at)),
-    ];
-  });
-  const severity=$derived.by(()=>{
-    const counts={critical:0,high:0,medium:0,low:0};
-    for(const incident of recent?.incidents??[])counts[incident.severity]++;
-    return counts;
-  });
+let ar = $state(true);
+let mode = $state("system");
+let systemDark = $state(false);
+let dark = $derived(mode === "system" ? systemDark : mode === "dark");
+const copy = (arabic: string, english: string) => (ar ? arabic : english);
+let section = $state<Section>("overview");
+let sidebarOpen = $state(false);
+let compact = $state(false);
+let settings: HTMLDialogElement;
+let records = $state<Records>();
+let period = $state(7);
+let status = $state<"open" | "contained" | "">("");
+let level = $state<ThreatSeverity | "">("");
+let now = $state(new Date());
+let demo = $state(!configuredApi);
+let live = $state<Snapshot>();
+let accessKey = $state("");
+let draftKey = $state("");
+let truncated = $state(false);
+let loading = $state(false);
+let failed = $state(false);
+let request: AbortController | undefined;
+const sample = $derived(demo ? previewSnapshot(now, ar) : undefined);
+const snapshot = $derived(demo ? sample : live);
+const screens = $derived([
+  { id: "overview", name: copy("نظرة عامة", "Overview"), icon: Grid },
+  {
+    id: "incidents",
+    name: copy("الحوادث الأمنية", "Incidents"),
+    icon: ShieldCheck,
+  },
+  { id: "devices", name: copy("الأجهزة", "Devices"), icon: Computer },
+  {
+    id: "alerts",
+    name: copy("تنبيهات الشبكة", "Network alerts"),
+    icon: GlobeAlt,
+  },
+  {
+    id: "sessions",
+    name: copy("جلسات الالتقاط", "Packet captures"),
+    icon: Clock,
+  },
+] as const);
+const title = $derived(screens.find((s) => s.id === section)?.name);
+const labels = $derived(
+  ar
+    ? { critical: "حرجة", high: "عالية", medium: "متوسطة", low: "منخفضة" }
+    : { critical: "Critical", high: "High", medium: "Medium", low: "Low" },
+);
+const dates = $derived(
+  Array.from({ length: period * 2 }, (_, i) =>
+    startOfDay(now, i - period * 2 + 1),
+  ),
+);
+const start = $derived(dates[period].getTime());
+const within = (value: string) =>
+  Date.parse(value) >= start && Date.parse(value) <= now.getTime();
+const recent = $derived.by(() => {
+  if (!snapshot) return;
+  return {
+    incidents: snapshot.incidents
+      .filter((row) => within(row.created_at))
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
+    alerts: snapshot.alerts.filter((row) => within(row.detected_at)),
+    devices: snapshot.devices.filter((row) => within(row.last_seen_at)),
+    sessions: snapshot.sessions.filter((row) => within(row.started_at)),
+  };
+});
+const series = $derived.by(() => {
+  if (!snapshot) return;
+  const incidents = snapshot.incidents;
+  return [
+    dailyCounts(
+      dates,
+      snapshot.devices.map((row) => row.last_seen_at),
+    ),
+    dailyCounts(
+      dates,
+      snapshot.alerts.map((row) => row.detected_at),
+    ),
+    dailyCounts(
+      dates,
+      incidents
+        .filter(
+          (row) => row.status === "open" || row.status === "investigating",
+        )
+        .map((row) => row.created_at),
+    ),
+    dailyCounts(
+      dates,
+      incidents
+        .filter((row) => row.status === "contained")
+        .map((row) => row.created_at),
+    ),
+  ];
+});
+const severity = $derived.by(() => {
+  const counts = { critical: 0, high: 0, medium: 0, low: 0 };
+  for (const incident of recent?.incidents ?? []) counts[incident.severity]++;
+  return counts;
+});
 
-  function navigate(next:Section,filter:ThreatSeverity|""=""){
-    section=next;
-    status="";
-    level=filter;
-    sidebarOpen=false;
-    window.scrollTo(0,0);
+function navigate(next: Section, filter: ThreatSeverity | "" = "") {
+  section = next;
+  status = "";
+  level = filter;
+  sidebarOpen = false;
+  window.scrollTo(0, 0);
+}
+
+async function refresh() {
+  request?.abort();
+  failed = false;
+  if (demo || !accessKey) {
+    request = undefined;
+    truncated = false;
+    live = undefined;
+    loading = false;
+    now = new Date();
+    return;
   }
+  const controller = new AbortController();
+  request = controller;
+  loading = true;
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const data = await loadSnapshot(controller.signal, accessKey);
+    if (request === controller && !demo) {
+      live = data.snapshot;
+      truncated = data.truncated;
+      now = new Date();
+    }
+  } catch {
+    if (request === controller && !demo) {
+      failed = true;
+      accessKey = "";
+      truncated = false;
+      live = undefined;
+    }
+  } finally {
+    clearTimeout(timeout);
+    if (request === controller) loading = false;
+  }
+}
 
-  async function refresh() {
+function disconnect() {
+  accessKey = "";
+  draftKey = "";
+  navigate("overview");
+  void refresh();
+}
+
+function workspace(event: Event) {
+  demo = (event.currentTarget as HTMLSelectElement).value === "demo";
+  localStorage.setItem("safe.workspace", demo ? "demo" : "connected");
+  disconnect();
+}
+
+onMount(() => {
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const sync = () => (systemDark = media.matches);
+  sync();
+  media.addEventListener("change", sync);
+  mode = localStorage.getItem("safe.theme") ?? "system";
+  ar = localStorage.getItem("safe.locale") !== "en";
+  const saved = localStorage.getItem("safe.workspace");
+  demo = saved ? saved === "demo" : !configuredApi;
+  void refresh();
+  return () => {
+    media.removeEventListener("change", sync);
     request?.abort();
-    failed=false;
-    if(demo || !accessKey){
-      request=undefined;
-      truncated=false;
-      live=undefined;
-      loading=false;
-      now=new Date();
-      return;
-    }
-    const controller=new AbortController();
-    request=controller;
-    loading=true;
-    const timeout=setTimeout(()=>controller.abort(),10000);
-    try {
-      const data=await loadSnapshot(controller.signal,accessKey);
-      if(request===controller && !demo){
-        live=data.snapshot;
-        truncated=data.truncated;
-        now=new Date();
-      }
-    } catch {
-      if(request===controller && !demo){
-        failed=true;
-        accessKey="";
-        truncated=false;
-        live=undefined;
-      }
-    } finally {
-      clearTimeout(timeout);
-      if(request===controller)loading=false;
-    }
-  }
+  };
+});
 
-  function disconnect(){
-    accessKey="";
-    draftKey="";
-    navigate("overview");
-    void refresh();
-  }
+$effect(() => {
+  document.documentElement.lang = ar ? "ar" : "en";
+  document.documentElement.dir = ar ? "rtl" : "ltr";
+  document.documentElement.classList.toggle("dark", dark);
+});
 
-  function workspace(event:Event){
-    demo=(event.currentTarget as HTMLSelectElement).value==="demo";
-    localStorage.setItem("safe.workspace",demo?"demo":"connected");
-    disconnect();
-  }
-
-  onMount(()=>{
-    const media=window.matchMedia("(prefers-color-scheme: dark)");
-    const sync=()=>systemDark=media.matches;
-    sync();
-    media.addEventListener("change",sync);
-    mode=localStorage.getItem("safe.theme")??"system";
-    ar=localStorage.getItem("safe.locale")!=="en";
-    const saved=localStorage.getItem("safe.workspace");
-    demo=saved?saved==="demo":!configuredApi;
-    void refresh();
-    return ()=>{media.removeEventListener("change",sync);request?.abort()};
-  });
-
-  $effect(()=>{
-    document.documentElement.lang=ar?"ar":"en";
-    document.documentElement.dir=ar?"rtl":"ltr";
-    document.documentElement.classList.toggle("dark",dark);
-  });
-
-  function theme(value:string) {
-    mode=value;
-    localStorage.setItem("safe.theme",mode);
-  }
-  function language(){
-    ar=!ar;
-    localStorage.setItem("safe.locale",ar?"ar":"en");
-  }
+function theme(value: string) {
+  mode = value;
+  localStorage.setItem("safe.theme", mode);
+}
+function language() {
+  ar = !ar;
+  localStorage.setItem("safe.locale", ar ? "ar" : "en");
+}
 </script>
 
 <svelte:head><title>{title} · Mulverse Safe</title></svelte:head>

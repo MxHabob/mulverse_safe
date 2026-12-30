@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-export const ThreatSeveritySchema = z.enum(["low", "medium", "high", "critical"]);
+export const ThreatSeveritySchema = z.enum([
+  "low",
+  "medium",
+  "high",
+  "critical",
+]);
 export type ThreatSeverity = z.infer<typeof ThreatSeveritySchema>;
 
 export const IncidentStatusSchema = z.enum([
@@ -22,13 +27,21 @@ export type ScamAnalysisRequest = z.infer<typeof ScamAnalysisRequestSchema>;
 
 export const LinkCheckRequestSchema = z.object({
   url: z.string().url(),
-  source: z.enum(["qr", "message", "browser", "notification"]).default("message"),
+  source: z
+    .enum(["qr", "message", "browser", "notification"])
+    .default("message"),
 });
 export type LinkCheckRequest = z.infer<typeof LinkCheckRequestSchema>;
 
 export const FeedbackSubmissionSchema = z.object({
   target_id: z.string().min(1),
-  target_type: z.enum(["scam_message", "phishing_url", "domain", "zeek_alert", "incident"]),
+  target_type: z.enum([
+    "scam_message",
+    "phishing_url",
+    "domain",
+    "zeek_alert",
+    "incident",
+  ]),
   verdict: z.enum(["true_positive", "false_positive", "benign", "suspicious"]),
   notes: z.string().max(1000).optional(),
 });

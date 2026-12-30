@@ -4,9 +4,19 @@ use std::time::Duration;
 
 #[derive(Clone)]
 enum EmailProvider {
-    Resend { api_key: String, from: String },
-    Postmark { token: String, from: String },
-    Webhook { url: String, secret: Option<String>, from: String },
+    Resend {
+        api_key: String,
+        from: String,
+    },
+    Postmark {
+        token: String,
+        from: String,
+    },
+    Webhook {
+        url: String,
+        secret: Option<String>,
+        from: String,
+    },
     LogOnly,
 }
 
@@ -88,7 +98,9 @@ impl EmailService {
                 from,
             }
         } else {
-            tracing::warn!("EmailService running in log-only mode (no RESEND_API_KEY / POSTMARK_SERVER_TOKEN / EMAIL_WEBHOOK_URL set)");
+            tracing::warn!(
+                "EmailService running in log-only mode (no RESEND_API_KEY / POSTMARK_SERVER_TOKEN / EMAIL_WEBHOOK_URL set)"
+            );
             EmailProvider::LogOnly
         };
 

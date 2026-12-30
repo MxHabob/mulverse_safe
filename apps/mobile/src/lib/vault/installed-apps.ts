@@ -14,7 +14,11 @@ interface NativeDeviceAppsModule {
   >;
 }
 
-const FALLBACK_SCHEMES: Array<{ name: string; domain: string; scheme: string }> = [
+const FALLBACK_SCHEMES: Array<{
+  name: string;
+  domain: string;
+  scheme: string;
+}> = [
   { name: "WhatsApp", domain: "whatsapp.com", scheme: "whatsapp://" },
   { name: "Telegram", domain: "telegram.org", scheme: "tg://" },
   { name: "Instagram", domain: "instagram.com", scheme: "instagram://" },
@@ -28,7 +32,9 @@ let inflightPromise: Promise<DetectedDeviceApp[]> | null = null;
  * Returns real installed launcher apps & icons via the native DeviceApps module,
  * cached in memory for instant modal opening.
  */
-export async function detectInstalledApps(forceRefresh = false): Promise<DetectedDeviceApp[]> {
+export async function detectInstalledApps(
+  forceRefresh = false,
+): Promise<DetectedDeviceApp[]> {
   if (cachedApps && !forceRefresh) {
     return cachedApps;
   }
@@ -37,7 +43,8 @@ export async function detectInstalledApps(forceRefresh = false): Promise<Detecte
   }
 
   inflightPromise = (async () => {
-    const nativeMod = requireOptionalNativeModule<NativeDeviceAppsModule>("DeviceApps");
+    const nativeMod =
+      requireOptionalNativeModule<NativeDeviceAppsModule>("DeviceApps");
     if (nativeMod?.getInstalledAppsAsync) {
       try {
         const list = await nativeMod.getInstalledAppsAsync();

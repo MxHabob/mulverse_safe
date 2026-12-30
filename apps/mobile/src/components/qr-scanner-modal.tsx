@@ -1,7 +1,13 @@
 import { Bolt, XMark } from "@safe/icons/native";
 import { type BarcodeScanningResult, CameraView } from "expo-camera";
 import React, { useEffect, useRef, useState } from "react";
-import { type LayoutChangeEvent, Modal, Pressable, StyleSheet, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  Modal,
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -64,10 +70,21 @@ export function QrScannerModal({
     if (!data) return;
 
     const bounds = result.bounds;
-    if (bounds && bounds.size.width > 16 && bounds.size.height > 16 && frameSize.width > 0) {
+    if (
+      bounds &&
+      bounds.size.width > 16 &&
+      bounds.size.height > 16 &&
+      frameSize.width > 0
+    ) {
       const pad = 10;
-      const targetW = Math.min(frameSize.width - 20, Math.max(64, bounds.size.width + pad * 2));
-      const targetH = Math.min(frameSize.height - 20, Math.max(64, bounds.size.height + pad * 2));
+      const targetW = Math.min(
+        frameSize.width - 20,
+        Math.max(64, bounds.size.width + pad * 2),
+      );
+      const targetH = Math.min(
+        frameSize.height - 20,
+        Math.max(64, bounds.size.height + pad * 2),
+      );
       const targetX = Math.max(
         10,
         Math.min(frameSize.width - targetW - 10, bounds.origin.x - pad),

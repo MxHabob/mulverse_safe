@@ -34,8 +34,13 @@ export function useEmailAuth() {
   });
 
   const verifyMutation = useMutation({
-    mutationFn: ({ targetEmail, code }: { targetEmail: string; code: string }) =>
-      verifyEmailCode({ email: targetEmail, code }),
+    mutationFn: ({
+      targetEmail,
+      code,
+    }: {
+      targetEmail: string;
+      code: string;
+    }) => verifyEmailCode({ email: targetEmail, code }),
     onSuccess: () => {
       setError(null);
       router.replace("/(app)/(drawer)/(tabs)");

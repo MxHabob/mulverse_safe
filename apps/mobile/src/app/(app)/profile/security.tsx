@@ -109,7 +109,9 @@ export default function ProfileSecurityScreen() {
               {t("safe_shield_autofill_title")}
             </Text>
             {autofillActive ? (
-              <Badge variant="success">{t("safe_shield_autofill_active")}</Badge>
+              <Badge variant="success">
+                {t("safe_shield_autofill_active")}
+              </Badge>
             ) : null}
           </View>
           <Button

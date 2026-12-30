@@ -49,8 +49,8 @@ export function getEnabledModuleIds(
     return ["core"];
   }
   const compiledIds = new Set(entitlements.compiled_modules.map((m) => m.id));
-  const active = entitlements.enabled_modules.filter(
-    (id): id is SafeModuleId => compiledIds.has(id),
+  const active = entitlements.enabled_modules.filter((id): id is SafeModuleId =>
+    compiledIds.has(id),
   );
   if (!active.includes("core")) {
     active.unshift("core");

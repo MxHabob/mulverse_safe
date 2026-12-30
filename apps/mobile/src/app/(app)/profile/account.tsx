@@ -63,9 +63,7 @@ export default function ProfileAccountScreen() {
                       {org.role} • {org.plan_tier}
                     </Text>
                   </View>
-                  {isCurrent ? (
-                    <Badge variant="success">Active</Badge>
-                  ) : null}
+                  {isCurrent ? <Badge variant="success">Active</Badge> : null}
                 </Pressable>
               );
             })}

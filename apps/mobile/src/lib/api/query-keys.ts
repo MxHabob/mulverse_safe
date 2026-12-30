@@ -24,7 +24,8 @@ export const queryKeys = {
   // ── Zero-Knowledge Vault ────────────────────────────────────
   vault: {
     all: ["vault"] as const,
-    items: (userId: string) => [...queryKeys.vault.all, "items", userId] as const,
+    items: (userId: string) =>
+      [...queryKeys.vault.all, "items", userId] as const,
     totp: () => [...queryKeys.vault.all, "totp"] as const,
     credentials: () => [...queryKeys.vault.all, "credentials"] as const,
     notes: () => [...queryKeys.vault.all, "notes"] as const,
@@ -34,7 +35,8 @@ export const queryKeys = {
   entitlements: {
     all: ["entitlements"] as const,
     current: () => [...queryKeys.entitlements.all, "current"] as const,
-    licenseState: () => [...queryKeys.entitlements.all, "licenseState"] as const,
+    licenseState: () =>
+      [...queryKeys.entitlements.all, "licenseState"] as const,
   },
 
   // ── Notifications & Alerts ──────────────────────────────────

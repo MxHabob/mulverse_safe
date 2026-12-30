@@ -173,7 +173,9 @@ export async function installMobileUpdate(
     await Linking.openURL(release.releaseUrl);
     return "store";
   }
-  const updater = requireOptionalNativeModule<AndroidUpdater>("Mulverse SafeAppUpdate");
+  const updater = requireOptionalNativeModule<AndroidUpdater>(
+    "Mulverse SafeAppUpdate",
+  );
   if (!updater || !isTrustedDownloadUrl(release.releaseUrl))
     throw new Error("Update unavailable");
   const subscription = updater.addListener("onProgress", ({ percent }) =>

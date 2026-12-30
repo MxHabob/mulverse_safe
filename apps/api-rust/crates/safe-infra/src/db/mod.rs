@@ -31,10 +31,10 @@ pub async fn connect_database(database_url: &str) -> Result<DatabaseConnection, 
 
     if db.get_database_backend() == DbBackend::Sqlite {
         for pragma in [
+            "PRAGMA busy_timeout = 10000;",
             "PRAGMA foreign_keys = ON;",
             "PRAGMA journal_mode = WAL;",
             "PRAGMA synchronous = NORMAL;",
-            "PRAGMA busy_timeout = 5000;",
         ] {
             db.execute_unprepared(pragma).await?;
         }

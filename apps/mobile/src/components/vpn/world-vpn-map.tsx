@@ -1,7 +1,12 @@
 import worldMap from "@svg-maps/world";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useMemo, useState } from "react";
-import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -31,14 +36,62 @@ export function countryFlag(code: string): string {
 
 export const VPN_SERVERS: VpnLocation[] = [
   { code: "YE", name: "Yemen", nameAr: "اليمن", ip: "—", latencyMs: 38 },
-  { code: "SA", name: "Saudi Arabia", nameAr: "السعودية", ip: "185.217.69.104", latencyMs: 22 },
-  { code: "AE", name: "UAE", nameAr: "الإمارات", ip: "185.217.68.19", latencyMs: 24 },
-  { code: "NL", name: "Netherlands", nameAr: "هولندا", ip: "149.102.228.44", latencyMs: 28 },
-  { code: "DE", name: "Germany", nameAr: "ألمانيا", ip: "193.148.18.77", latencyMs: 30 },
-  { code: "CH", name: "Switzerland", nameAr: "سويسرا", ip: "185.159.158.91", latencyMs: 32 },
-  { code: "CA", name: "Canada", nameAr: "كندا", ip: "185.159.157.12", latencyMs: 48 },
-  { code: "US", name: "United States", nameAr: "الولايات المتحدة", ip: "149.102.240.31", latencyMs: 56 },
-  { code: "SG", name: "Singapore", nameAr: "سنغافورة", ip: "185.159.160.15", latencyMs: 64 },
+  {
+    code: "SA",
+    name: "Saudi Arabia",
+    nameAr: "السعودية",
+    ip: "185.217.69.104",
+    latencyMs: 22,
+  },
+  {
+    code: "AE",
+    name: "UAE",
+    nameAr: "الإمارات",
+    ip: "185.217.68.19",
+    latencyMs: 24,
+  },
+  {
+    code: "NL",
+    name: "Netherlands",
+    nameAr: "هولندا",
+    ip: "149.102.228.44",
+    latencyMs: 28,
+  },
+  {
+    code: "DE",
+    name: "Germany",
+    nameAr: "ألمانيا",
+    ip: "193.148.18.77",
+    latencyMs: 30,
+  },
+  {
+    code: "CH",
+    name: "Switzerland",
+    nameAr: "سويسرا",
+    ip: "185.159.158.91",
+    latencyMs: 32,
+  },
+  {
+    code: "CA",
+    name: "Canada",
+    nameAr: "كندا",
+    ip: "185.159.157.12",
+    latencyMs: 48,
+  },
+  {
+    code: "US",
+    name: "United States",
+    nameAr: "الولايات المتحدة",
+    ip: "149.102.240.31",
+    latencyMs: 56,
+  },
+  {
+    code: "SG",
+    name: "Singapore",
+    nameAr: "سنغافورة",
+    ip: "185.159.160.15",
+    latencyMs: 64,
+  },
 ];
 
 const VB_W = 1010;
@@ -154,13 +207,19 @@ export function WorldVpnMap({ activeLocation, connected }: WorldVpnMapProps) {
     const aspect = viewport.width / Math.max(1, viewport.height);
     const targetH = Math.max(
       26,
-      Math.min(115, Math.max(bounds.height * 1.38, (bounds.width * 1.38) / aspect)),
+      Math.min(
+        115,
+        Math.max(bounds.height * 1.38, (bounds.width * 1.38) / aspect),
+      ),
     );
     const targetW = targetH * aspect;
 
     // Frame country slightly below center (58%) to leave clear headroom for status overlay
     const vbX = Math.max(0, Math.min(VB_W - targetW, bounds.x - targetW * 0.5));
-    const vbY = Math.max(0, Math.min(VB_H - targetH, bounds.y - targetH * 0.58));
+    const vbY = Math.max(
+      0,
+      Math.min(VB_H - targetH, bounds.y - targetH * 0.58),
+    );
 
     const beaconLeft = ((bounds.x - vbX) / targetW) * viewport.width;
     const beaconTop = ((bounds.y - vbY) / targetH) * viewport.height;

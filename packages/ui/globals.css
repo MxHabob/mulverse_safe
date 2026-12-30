@@ -27,7 +27,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -257,7 +259,6 @@
   }
 }
 
-
 .dark .btn-tactile {
   box-shadow:
     0 2px 0 0 var(--btn-shadow, #3d3d3d),
@@ -287,7 +288,6 @@
     box-shadow: 0 0 0 0 var(--destructive-shadow);
   }
 }
-
 
 @utility input-sunken {
   @apply w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow] duration-100;
@@ -598,6 +598,10 @@
 
   .text-gradient-brand {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, var(--brand-text), var(--brand-accent));
+    background-image: linear-gradient(
+      135deg,
+      var(--brand-text),
+      var(--brand-accent)
+    );
   }
 }

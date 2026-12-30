@@ -44,7 +44,9 @@ export function useVaultShield(options?: { section?: VaultSection }) {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [scannerMode, setScannerMode] = useState<"totp" | "service" | null>(null);
+  const [scannerMode, setScannerMode] = useState<"totp" | "service" | null>(
+    null,
+  );
   const scannerOpen = scannerMode !== null;
 
   const unlockedQuery = useQuery<boolean>({
@@ -179,10 +181,10 @@ export function useVaultShield(options?: { section?: VaultSection }) {
         return;
       }
       const created = await addTotpAccount(parsed);
-      queryClient.setQueryData<TotpAccount[]>(queryKeys.vault.totp(), (prev = []) => [
-        created,
-        ...prev,
-      ]);
+      queryClient.setQueryData<TotpAccount[]>(
+        queryKeys.vault.totp(),
+        (prev = []) => [created, ...prev],
+      );
     },
     [queryClient, scannerMode, t, toast],
   );
@@ -190,8 +192,9 @@ export function useVaultShield(options?: { section?: VaultSection }) {
   const removeTotp = useCallback(
     async (id: string) => {
       await deleteTotpAccount(id);
-      queryClient.setQueryData<TotpAccount[]>(queryKeys.vault.totp(), (prev = []) =>
-        prev.filter((item) => item.id !== id),
+      queryClient.setQueryData<TotpAccount[]>(
+        queryKeys.vault.totp(),
+        (prev = []) => prev.filter((item) => item.id !== id),
       );
     },
     [queryClient],
@@ -251,10 +254,10 @@ export function useVaultShield(options?: { section?: VaultSection }) {
       title: noteTitle.trim(),
       content: noteContent.trim(),
     });
-    queryClient.setQueryData<VaultNote[]>(queryKeys.vault.notes(), (prev = []) => [
-      created,
-      ...prev,
-    ]);
+    queryClient.setQueryData<VaultNote[]>(
+      queryKeys.vault.notes(),
+      (prev = []) => [created, ...prev],
+    );
     setNoteTitle("");
     setNoteContent("");
     setAddingNote(false);
@@ -263,8 +266,9 @@ export function useVaultShield(options?: { section?: VaultSection }) {
   const removeNote = useCallback(
     async (id: string) => {
       await deleteVaultNote(id);
-      queryClient.setQueryData<VaultNote[]>(queryKeys.vault.notes(), (prev = []) =>
-        prev.filter((item) => item.id !== id),
+      queryClient.setQueryData<VaultNote[]>(
+        queryKeys.vault.notes(),
+        (prev = []) => prev.filter((item) => item.id !== id),
       );
     },
     [queryClient],
@@ -285,7 +289,11 @@ export function useVaultShield(options?: { section?: VaultSection }) {
   const copyValue = useCallback(
     async (value: string) => {
       try {
-        if (Platform.OS === "web" && typeof navigator !== "undefined" && navigator.clipboard) {
+        if (
+          Platform.OS === "web" &&
+          typeof navigator !== "undefined" &&
+          navigator.clipboard
+        ) {
           await navigator.clipboard.writeText(value);
           toast.success(t("safe_vault_copied"));
           return;

@@ -56,7 +56,10 @@ export const KeyboardAwareView = React.memo<KeyboardAwareViewProps>(
             onPress={Keyboard.dismiss}
             accessible={false}
           >
-            <View className="flex-1" style={[{ flex: 1 }, contentContainerStyle]}>
+            <View
+              className="flex-1"
+              style={[{ flex: 1 }, contentContainerStyle]}
+            >
               {children}
             </View>
           </TouchableWithoutFeedback>

@@ -1,91 +1,248 @@
 <script lang="ts">
-  import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Search, ShieldCheck, Computer, GlobeAlt, Document, XMark } from "@safe/icons/svelte";
-  import { downloadReport, formatTime, levels, type Snapshot } from "./monitoring";
-  import IncidentWorkflow from "./IncidentWorkflow.svelte";
-  import type { SecurityIncident, IncidentAssessment, IncidentStatus, ThreatSeverity } from "@safe/sdk";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  ShieldCheck,
+  Computer,
+  GlobeAlt,
+  Document,
+  XMark,
+} from "@safe/icons/svelte";
+import {
+  downloadReport,
+  formatTime,
+  levels,
+  type Snapshot,
+} from "./monitoring";
+import IncidentWorkflow from "./IncidentWorkflow.svelte";
+import type {
+  SecurityIncident,
+  IncidentAssessment,
+  IncidentStatus,
+  ThreatSeverity,
+} from "@safe/sdk";
 
-  let { data, ar, section, overview, labels, level=$bindable(), status=$bindable(), showAll, demo, accessKey, updated, refresh }:{
-    accessKey:string; updated:(incident:SecurityIncident)=>void; refresh:()=>void;
-    data:Snapshot; ar:boolean; section:keyof Snapshot; overview:boolean;
-    labels:Record<ThreatSeverity,string>; level:ThreatSeverity|""; status:"open"|"contained"|""; showAll:()=>void; demo:boolean;
-  }=$props();
+let {
+  data,
+  ar,
+  section,
+  overview,
+  labels,
+  level = $bindable(),
+  status = $bindable(),
+  showAll,
+  demo,
+  accessKey,
+  updated,
+  refresh,
+}: {
+  accessKey: string;
+  updated: (incident: SecurityIncident) => void;
+  refresh: () => void;
+  data: Snapshot;
+  ar: boolean;
+  section: keyof Snapshot;
+  overview: boolean;
+  labels: Record<ThreatSeverity, string>;
+  level: ThreatSeverity | "";
+  status: "open" | "contained" | "";
+  showAll: () => void;
+  demo: boolean;
+} = $props();
 
-  const statusText:Record<IncidentStatus,[string,string]> = {
-    contained:["تم الاحتواء","Contained"],investigating:["قيد التحقيق","Investigating"],
-    resolved:["تم الحل","Resolved"],open:["مفتوحة","Open"],false_positive:["إنذار خاطئ","False positive"]
-  };
-  const copy=(arabic:string, english:string)=>ar?arabic:english;
-  const headers=$derived({
-    incidents:[copy("الحادثة","Incident"),copy("الخطورة","Severity"),copy("الجهاز / المصدر","Device / source"),copy("الحالة","Status"),copy("وقت الرصد","Detected")],
-    devices:[copy("الجهاز","Device"),"IP",copy("نظام التشغيل","Operating system"),copy("درجة المخاطر","Risk score"),copy("آخر ظهور","Last seen")],
-    alerts:[copy("التنبيه","Alert"),copy("الخطورة","Severity"),copy("المصدر","Source"),copy("الوجهة","Destination"),copy("وقت الرصد","Detected")],
-    sessions:[copy("الجلسة","Session"),copy("الواجهة","Interface"),copy("الحزم","Packets"),copy("الحجم بالبايت","Bytes"),copy("وقت البدء","Started")]
-  }[section]);
+const statusText: Record<IncidentStatus, [string, string]> = {
+  contained: ["تم الاحتواء", "Contained"],
+  investigating: ["قيد التحقيق", "Investigating"],
+  resolved: ["تم الحل", "Resolved"],
+  open: ["مفتوحة", "Open"],
+  false_positive: ["إنذار خاطئ", "False positive"],
+};
+const copy = (arabic: string, english: string) => (ar ? arabic : english);
+const headers = $derived(
+  {
+    incidents: [
+      copy("الحادثة", "Incident"),
+      copy("الخطورة", "Severity"),
+      copy("الجهاز / المصدر", "Device / source"),
+      copy("الحالة", "Status"),
+      copy("وقت الرصد", "Detected"),
+    ],
+    devices: [
+      copy("الجهاز", "Device"),
+      "IP",
+      copy("نظام التشغيل", "Operating system"),
+      copy("درجة المخاطر", "Risk score"),
+      copy("آخر ظهور", "Last seen"),
+    ],
+    alerts: [
+      copy("التنبيه", "Alert"),
+      copy("الخطورة", "Severity"),
+      copy("المصدر", "Source"),
+      copy("الوجهة", "Destination"),
+      copy("وقت الرصد", "Detected"),
+    ],
+    sessions: [
+      copy("الجلسة", "Session"),
+      copy("الواجهة", "Interface"),
+      copy("الحزم", "Packets"),
+      copy("الحجم بالبايت", "Bytes"),
+      copy("وقت البدء", "Started"),
+    ],
+  }[section],
+);
 
-  type Row = {id:string; cells:string[]; severity?:ThreatSeverity; status?:IncidentStatus; note:string; assessment?:IncidentAssessment|null};
-  const recommendations=$derived({
-    investigate:copy("تحقق من النشاط","Investigate activity"),
-    block_destination:copy("حظر الوجهة","Block destination"),
-    request_approval:copy("طلب موافقة المسؤول","Request approval"),
-    isolate_device:copy("عزل الجهاز","Isolate device")
-  });
-  const evidence=$derived({
-    suspicious_connection:copy("اتصال مشبوه","Suspicious connection"),
-    confirmed_malicious_connection:copy("اتصال ضار مؤكّد","Confirmed malicious connection"),
-    file_hash_match:copy("تطابق بصمة ملف ضار","Malicious file hash match"),
-    protected_file_change:copy("تغيير ملف محمي","Protected file change"),
-    malicious_execution:copy("تشغيل ملف ضار","Malicious execution")
-  });
-  function incidentTitle(assessment:IncidentAssessment){
-    if(assessment.evidence.includes("malicious_execution") && assessment.evidence.includes("confirmed_malicious_connection"))
-      return copy("اتصال ضار وتشغيل ملف مرتبط","Malicious connection and execution");
-    const kind = (["malicious_execution","confirmed_malicious_connection","file_hash_match","protected_file_change"] as const)
-      .find(item=>assessment.evidence.includes(item));
-    return evidence[kind ?? "suspicious_connection"];
+type Row = {
+  id: string;
+  cells: string[];
+  severity?: ThreatSeverity;
+  status?: IncidentStatus;
+  note: string;
+  assessment?: IncidentAssessment | null;
+};
+const recommendations = $derived({
+  investigate: copy("تحقق من النشاط", "Investigate activity"),
+  block_destination: copy("حظر الوجهة", "Block destination"),
+  request_approval: copy("طلب موافقة المسؤول", "Request approval"),
+  isolate_device: copy("عزل الجهاز", "Isolate device"),
+});
+const evidence = $derived({
+  suspicious_connection: copy("اتصال مشبوه", "Suspicious connection"),
+  confirmed_malicious_connection: copy(
+    "اتصال ضار مؤكّد",
+    "Confirmed malicious connection",
+  ),
+  file_hash_match: copy("تطابق بصمة ملف ضار", "Malicious file hash match"),
+  protected_file_change: copy("تغيير ملف محمي", "Protected file change"),
+  malicious_execution: copy("تشغيل ملف ضار", "Malicious execution"),
+});
+function incidentTitle(assessment: IncidentAssessment) {
+  if (
+    assessment.evidence.includes("malicious_execution") &&
+    assessment.evidence.includes("confirmed_malicious_connection")
+  )
+    return copy(
+      "اتصال ضار وتشغيل ملف مرتبط",
+      "Malicious connection and execution",
+    );
+  const kind = (
+    [
+      "malicious_execution",
+      "confirmed_malicious_connection",
+      "file_hash_match",
+      "protected_file_change",
+    ] as const
+  ).find((item) => assessment.evidence.includes(item));
+  return evidence[kind ?? "suspicious_connection"];
+}
+const deviceNames = $derived(
+  new Map(data.devices.map((d) => [d.id, d.hostname])),
+);
+const rows = $derived.by((): Row[] => {
+  switch (section) {
+    case "incidents":
+      return data.incidents.map((item) => ({
+        id: item.id,
+        severity: item.severity,
+        status: item.status,
+        note: item.description,
+        assessment: item.assessment,
+        cells: [
+          item.assessment ? incidentTitle(item.assessment) : item.title,
+          labels[item.severity],
+          deviceNames.get(item.source) ?? item.source,
+          statusText[item.status][ar ? 0 : 1],
+          formatTime(item.created_at, ar),
+        ],
+      }));
+    case "devices":
+      return data.devices.map((item) => ({
+        id: item.id,
+        note: "MAC · " + item.mac_address,
+        cells: [
+          item.hostname,
+          item.ip_address,
+          item.os_fingerprint ?? "—",
+          String(item.risk_score),
+          formatTime(item.last_seen_at, ar),
+        ],
+      }));
+    case "alerts":
+      return data.alerts.map((item) => ({
+        id: item.id,
+        note: item.protocol + " · " + item.uid,
+        severity: item.severity,
+        cells: [
+          item.signature,
+          labels[item.severity],
+          item.source_ip,
+          item.destination_ip + ":" + item.destination_port,
+          formatTime(item.detected_at, ar),
+        ],
+      }));
+    case "sessions":
+      return data.sessions.map((item) => ({
+        id: item.id,
+        note: [item.status, item.bpf_filter].filter(Boolean).join(" · "),
+        cells: [
+          item.id,
+          item.interface_name,
+          String(item.packet_count),
+          String(item.bytes_captured),
+          formatTime(item.started_at, ar),
+        ],
+      }));
   }
-  const deviceNames=$derived(new Map(data.devices.map(d=>[d.id,d.hostname])));
-  const rows=$derived.by(():Row[]=>{
-    switch(section){
-      case "incidents":return data.incidents.map(item=>({
-        id:item.id,severity:item.severity,status:item.status,note:item.description,assessment:item.assessment,
-        cells:[item.assessment?incidentTitle(item.assessment):item.title,labels[item.severity],deviceNames.get(item.source)??item.source,statusText[item.status][ar?0:1],formatTime(item.created_at,ar)]
-      }));
-      case "devices":return data.devices.map(item=>({
-        id:item.id,note:"MAC · "+item.mac_address,
-        cells:[item.hostname,item.ip_address,item.os_fingerprint??"—",String(item.risk_score),formatTime(item.last_seen_at,ar)]
-      }));
-      case "alerts":return data.alerts.map(item=>({
-        id:item.id,note:item.protocol+" · "+item.uid,severity:item.severity,
-        cells:[item.signature,labels[item.severity],item.source_ip,item.destination_ip+":"+item.destination_port,formatTime(item.detected_at,ar)]
-      }));
-      case "sessions":return data.sessions.map(item=>({
-        id:item.id,note:[item.status,item.bpf_filter].filter(Boolean).join(" · "),
-        cells:[item.id,item.interface_name,String(item.packet_count),String(item.bytes_captured),formatTime(item.started_at,ar)]
-      }));
-    }
-  });
+});
 
-  let search=$state("");
-  let page=$state(0);
-  let selected=$state<Row>();
-  const assessment=$derived(selected?.assessment);
-  const incident=$derived(section==="incidents" && selected ? data.incidents.find(item=>item.id===selected?.id) : undefined);
-  let dialog:HTMLDialogElement;
-  const filtered=$derived(rows.filter(row=>
-    (!level || level===row.severity) &&
-    (!status || status===row.status || (status==="open" && row.status==="investigating")) && [row.id,...row.cells].join(" ").toLowerCase().includes(search.trim().toLowerCase())
-  ));
-  const size=$derived(overview?5:12);
-  const last=$derived(Math.max(0,Math.ceil(filtered.length/size)-1));
-  const current=$derived(Math.min(page,last));
-  const visible=$derived(filtered.slice(current*size,(current+1)*size));
-  const Icon=$derived({incidents:ShieldCheck,devices:Computer,alerts:GlobeAlt,sessions:Document}[section]);
-  const Next=$derived(ar?ChevronLeft:ChevronRight);
-  const Previous=$derived(ar?ChevronRight:ChevronLeft);
-  const More=$derived(ar?ArrowLeft:ArrowRight);
-  export function exportRows(){
-    downloadReport(["ID",...headers],filtered.map(row=>[row.id,...row.cells]),demo);
-  }
+let search = $state("");
+let page = $state(0);
+let selected = $state<Row>();
+const assessment = $derived(selected?.assessment);
+const incident = $derived(
+  section === "incidents" && selected
+    ? data.incidents.find((item) => item.id === selected?.id)
+    : undefined,
+);
+let dialog: HTMLDialogElement;
+const filtered = $derived(
+  rows.filter(
+    (row) =>
+      (!level || level === row.severity) &&
+      (!status ||
+        status === row.status ||
+        (status === "open" && row.status === "investigating")) &&
+      [row.id, ...row.cells]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  ),
+);
+const size = $derived(overview ? 5 : 12);
+const last = $derived(Math.max(0, Math.ceil(filtered.length / size) - 1));
+const current = $derived(Math.min(page, last));
+const visible = $derived(filtered.slice(current * size, (current + 1) * size));
+const Icon = $derived(
+  {
+    incidents: ShieldCheck,
+    devices: Computer,
+    alerts: GlobeAlt,
+    sessions: Document,
+  }[section],
+);
+const Next = $derived(ar ? ChevronLeft : ChevronRight);
+const Previous = $derived(ar ? ChevronRight : ChevronLeft);
+const More = $derived(ar ? ArrowLeft : ArrowRight);
+export function exportRows() {
+  downloadReport(
+    ["ID", ...headers],
+    filtered.map((row) => [row.id, ...row.cells]),
+    demo,
+  );
+}
 </script>
 
 <section class="panel records">

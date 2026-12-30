@@ -1,10 +1,6 @@
 import type { LanguagePack, LanguagePackManifest, MessageTree } from "./types";
 
-export const PACK_DOMAINS = [
-  "common",
-  "settings",
-  "safe",
-] as const;
+export const PACK_DOMAINS = ["common", "settings", "safe"] as const;
 
 export type PackDomain = (typeof PACK_DOMAINS)[number];
 export type BuiltinLocale = "ar" | "en";

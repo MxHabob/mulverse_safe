@@ -15,7 +15,10 @@ interface ExpoScreenCaptureModule {
  * Prevents screenshots and screen recording (Android FLAG_SECURE / iOS capture guard)
  * on sensitive screens such as Vault, Passwords, 2FA, and OTP verification.
  */
-export function useScreenCaptureGuard(enabled = true, key = "mulverse-safe-guard") {
+export function useScreenCaptureGuard(
+  enabled = true,
+  key = "mulverse-safe-guard",
+) {
   useEffect(() => {
     if (!enabled || Platform.OS === "web") return;
 

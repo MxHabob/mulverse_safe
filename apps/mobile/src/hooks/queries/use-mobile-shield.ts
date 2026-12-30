@@ -37,7 +37,9 @@ export function useSubmitFeedbackMutation() {
   return useMutation<unknown, Error, FeedbackRequest>({
     mutationFn: (body) => unwrap(api.submitFeedback({ body })),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.mobile.feedback() });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.mobile.feedback(),
+      });
     },
   });
 }
@@ -48,7 +50,9 @@ export function useSyncVaultMutation() {
   return useMutation<VaultSyncResponse, Error, VaultSyncRequest>({
     mutationFn: (body) => unwrap(api.syncVault({ body })),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.vault.items(userId) });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.vault.items(userId),
+      });
     },
   });
 }

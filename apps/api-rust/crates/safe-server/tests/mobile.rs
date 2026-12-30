@@ -5,10 +5,20 @@ use axum::{
 };
 use safe_server::{api::mobile_shield_routes, state::AppState};
 use serde_json::{Value, json};
+use tokio::sync::OnceCell;
 use tower::ServiceExt;
 
+static TEST_STATE: OnceCell<AppState> = OnceCell::const_new();
+
+async fn test_state() -> AppState {
+    TEST_STATE
+        .get_or_init(|| async { AppState::from_env().await })
+        .await
+        .clone()
+}
+
 async fn post(path: &str, body: Value) -> (u16, Value) {
-    let router: Router = mobile_shield_routes::router().with_state(AppState::from_env().await);
+    let router: Router = mobile_shield_routes::router().with_state(test_state().await);
     let response = router
         .oneshot(
             Request::post(format!("/mobile/{path}"))

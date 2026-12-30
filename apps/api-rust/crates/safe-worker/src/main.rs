@@ -10,5 +10,7 @@ async fn main() {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
-    tracing::info!("Mulverse Safe Worker initialized (Zeek ingestion, Ed25519 rule sync, license refresh)");
+    tracing::info!(
+        "Mulverse Safe Worker initialized (Zeek ingestion, Ed25519 rule sync, license refresh)"
+    );
 }

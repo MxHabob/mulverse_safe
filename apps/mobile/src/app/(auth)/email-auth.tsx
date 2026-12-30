@@ -30,9 +30,7 @@ export default function EmailAuthScreen() {
   return (
     <AuthLayout
       title={
-        step === "email"
-          ? t("safe_auth_email_title")
-          : t("safe_auth_otp_title")
+        step === "email" ? t("safe_auth_email_title") : t("safe_auth_otp_title")
       }
     >
       {step === "email" ? (

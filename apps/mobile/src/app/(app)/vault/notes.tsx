@@ -89,10 +89,7 @@ export default function VaultNotesScreen() {
                   {n.content}
                 </Text>
               </View>
-              <Pressable
-                onPress={() => void removeNote(n.id)}
-                className="p-1"
-              >
+              <Pressable onPress={() => void removeNote(n.id)} className="p-1">
                 <Trash size={16} color={theme.textMuted} />
               </Pressable>
             </Pressable>

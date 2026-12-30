@@ -76,10 +76,7 @@ export function FloatingTabBar({
   const overlayColors = buildBottomOverlayColors(theme.background);
 
   return (
-    <View
-      pointerEvents="box-none"
-      className="absolute inset-x-0 bottom-0 z-50"
-    >
+    <View pointerEvents="box-none" className="absolute inset-x-0 bottom-0 z-50">
       <LinearGradient
         colors={overlayColors}
         locations={[0, 0.25, 0.5, 0.75, 0.9, 1]}

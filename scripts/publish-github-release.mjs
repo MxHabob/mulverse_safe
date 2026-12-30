@@ -183,10 +183,7 @@ for (const [label, pattern] of [
 }
 
 const apiManifest = JSON.parse(
-  fs.readFileSync(
-    path.join(releaseCheckDir, "safe-api-manifest.json"),
-    "utf8",
-  ),
+  fs.readFileSync(path.join(releaseCheckDir, "safe-api-manifest.json"), "utf8"),
 );
 const expectedApiPlatforms = new Set([
   "linux-x86_64",
@@ -213,8 +210,8 @@ if (
 for (const artifact of apiManifest.artifacts) {
   const expectedName =
     artifact.platform === "docker-bundle"
-      ? `Mulverse Safe-API-${version}-docker-bundle.zip`
-      : `Mulverse Safe-API-${version}-${artifact.platform}.${
+      ? `Mulverse-Safe-API-${version}-docker-bundle.zip`
+      : `Mulverse-Safe-API-${version}-${artifact.platform}.${
           artifact.platform === "windows-x86_64" ? "zip" : "tar.gz"
         }`;
   if (

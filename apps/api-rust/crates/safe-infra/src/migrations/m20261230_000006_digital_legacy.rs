@@ -11,20 +11,67 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(LegacyPlans::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(LegacyPlans::Id).text().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(LegacyPlans::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(LegacyPlans::OwnerUserId).text().not_null())
-                    .col(ColumnDef::new(LegacyPlans::OrganizationId).text().not_null())
+                    .col(
+                        ColumnDef::new(LegacyPlans::OrganizationId)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(LegacyPlans::Mode).text().not_null())
                     .col(ColumnDef::new(LegacyPlans::WrappedVmk).text().not_null())
-                    .col(ColumnDef::new(LegacyPlans::WrappedVmkNonce).text().not_null())
+                    .col(
+                        ColumnDef::new(LegacyPlans::WrappedVmkNonce)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(LegacyPlans::ShareCCiphertext).text())
-                    .col(ColumnDef::new(LegacyPlans::Threshold).integer().not_null().default(2))
-                    .col(ColumnDef::new(LegacyPlans::TotalShares).integer().not_null().default(3))
-                    .col(ColumnDef::new(LegacyPlans::SilenceDays).integer().not_null().default(60))
-                    .col(ColumnDef::new(LegacyPlans::GraceHours).integer().not_null().default(72))
-                    .col(ColumnDef::new(LegacyPlans::LastOwnerHeartbeatAt).text().not_null())
-                    .col(ColumnDef::new(LegacyPlans::Status).text().not_null().default("active"))
-                    .col(ColumnDef::new(LegacyPlans::KeyVersion).integer().not_null().default(1))
+                    .col(
+                        ColumnDef::new(LegacyPlans::Threshold)
+                            .integer()
+                            .not_null()
+                            .default(2),
+                    )
+                    .col(
+                        ColumnDef::new(LegacyPlans::TotalShares)
+                            .integer()
+                            .not_null()
+                            .default(3),
+                    )
+                    .col(
+                        ColumnDef::new(LegacyPlans::SilenceDays)
+                            .integer()
+                            .not_null()
+                            .default(60),
+                    )
+                    .col(
+                        ColumnDef::new(LegacyPlans::GraceHours)
+                            .integer()
+                            .not_null()
+                            .default(72),
+                    )
+                    .col(
+                        ColumnDef::new(LegacyPlans::LastOwnerHeartbeatAt)
+                            .text()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(LegacyPlans::Status)
+                            .text()
+                            .not_null()
+                            .default("active"),
+                    )
+                    .col(
+                        ColumnDef::new(LegacyPlans::KeyVersion)
+                            .integer()
+                            .not_null()
+                            .default(1),
+                    )
                     .col(ColumnDef::new(LegacyPlans::CreatedAt).text().not_null())
                     .col(ColumnDef::new(LegacyPlans::UpdatedAt).text().not_null())
                     .to_owned(),
@@ -48,14 +95,24 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(LegacyHeirs::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(LegacyHeirs::Id).text().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(LegacyHeirs::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(LegacyHeirs::PlanId).text().not_null())
                     .col(ColumnDef::new(LegacyHeirs::HeirEmail).text().not_null())
                     .col(ColumnDef::new(LegacyHeirs::HeirName).text().not_null())
                     .col(ColumnDef::new(LegacyHeirs::HeirUserId).text())
                     .col(ColumnDef::new(LegacyHeirs::ShareIndex).integer().not_null())
                     .col(ColumnDef::new(LegacyHeirs::Role).text().not_null())
-                    .col(ColumnDef::new(LegacyHeirs::Status).text().not_null().default("pending"))
+                    .col(
+                        ColumnDef::new(LegacyHeirs::Status)
+                            .text()
+                            .not_null()
+                            .default("pending"),
+                    )
                     .col(ColumnDef::new(LegacyHeirs::AcceptedAt).text())
                     .col(ColumnDef::new(LegacyHeirs::CreatedAt).text().not_null())
                     .to_owned(),
@@ -95,8 +152,16 @@ impl MigrationTrait for Migration {
                             .not_null()
                             .primary_key(),
                     )
-                    .col(ColumnDef::new(LegacyUnlockRequests::PlanId).text().not_null())
-                    .col(ColumnDef::new(LegacyUnlockRequests::HeirEmail).text().not_null())
+                    .col(
+                        ColumnDef::new(LegacyUnlockRequests::PlanId)
+                            .text()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(LegacyUnlockRequests::HeirEmail)
+                            .text()
+                            .not_null(),
+                    )
                     .col(
                         ColumnDef::new(LegacyUnlockRequests::VerificationMethod)
                             .text()
@@ -114,9 +179,17 @@ impl MigrationTrait for Migration {
                             .not_null()
                             .default(1),
                     )
-                    .col(ColumnDef::new(LegacyUnlockRequests::UnlockAt).text().not_null())
+                    .col(
+                        ColumnDef::new(LegacyUnlockRequests::UnlockAt)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(LegacyUnlockRequests::ResolvedAt).text())
-                    .col(ColumnDef::new(LegacyUnlockRequests::CreatedAt).text().not_null())
+                    .col(
+                        ColumnDef::new(LegacyUnlockRequests::CreatedAt)
+                            .text()
+                            .not_null(),
+                    )
                     .to_owned(),
             )
             .await?;

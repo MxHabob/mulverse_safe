@@ -312,10 +312,7 @@ export function SupportDrawer({
                   </Text>
                 ) : null}
 
-                <Text
-                  variant="caption"
-                  className="max-w-[360px] text-start"
-                >
+                <Text variant="caption" className="max-w-[360px] text-start">
                   {t("support_mail_review_note")}
                 </Text>
               </View>

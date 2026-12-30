@@ -7,8 +7,8 @@ pub mod license_routes;
 pub mod mobile_shield_routes;
 pub mod vault_routes;
 
-use axum::Router;
 use crate::state::AppState;
+use axum::Router;
 
 pub fn router() -> Router<AppState> {
     Router::new()

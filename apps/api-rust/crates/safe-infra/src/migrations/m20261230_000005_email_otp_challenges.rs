@@ -11,13 +11,40 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(EmailOtpChallenges::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(EmailOtpChallenges::Id).text().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(EmailOtpChallenges::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(EmailOtpChallenges::Email).text().not_null())
-                    .col(ColumnDef::new(EmailOtpChallenges::CodeHash).text().not_null())
-                    .col(ColumnDef::new(EmailOtpChallenges::Attempts).integer().not_null().default(0))
-                    .col(ColumnDef::new(EmailOtpChallenges::Consumed).integer().not_null().default(0))
-                    .col(ColumnDef::new(EmailOtpChallenges::ExpiresAt).text().not_null())
-                    .col(ColumnDef::new(EmailOtpChallenges::CreatedAt).text().not_null())
+                    .col(
+                        ColumnDef::new(EmailOtpChallenges::CodeHash)
+                            .text()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(EmailOtpChallenges::Attempts)
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(EmailOtpChallenges::Consumed)
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(EmailOtpChallenges::ExpiresAt)
+                            .text()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(EmailOtpChallenges::CreatedAt)
+                            .text()
+                            .not_null(),
+                    )
                     .to_owned(),
             )
             .await?;

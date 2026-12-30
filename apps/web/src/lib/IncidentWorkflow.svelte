@@ -1,90 +1,111 @@
 <script lang="ts">
-  import DeviceResponse from "./DeviceResponse.svelte";
-  import { onMount } from "svelte";
-  import type { IncidentHistory, IncidentStatus, SecurityIncident } from "@safe/sdk";
-  import { api, canSendKey } from "./api/client";
-  import { formatTime } from "./monitoring";
+import DeviceResponse from "./DeviceResponse.svelte";
+import { onMount } from "svelte";
+import type {
+  IncidentHistory,
+  IncidentStatus,
+  SecurityIncident,
+} from "@safe/sdk";
+import { api, canSendKey } from "./api/client";
+import { formatTime } from "./monitoring";
 
-  let { incident, ar, accessKey, labels, updated, refresh } : {
-    incident: SecurityIncident;
-    ar: boolean;
-    accessKey: string;
-    labels: Record<IncidentStatus, [string, string]>;
-    updated: (value: SecurityIncident) => void;
-    refresh: () => void;
-  } = $props();
+let {
+  incident,
+  ar,
+  accessKey,
+  labels,
+  updated,
+  refresh,
+}: {
+  incident: SecurityIncident;
+  ar: boolean;
+  accessKey: string;
+  labels: Record<IncidentStatus, [string, string]>;
+  updated: (value: SecurityIncident) => void;
+  refresh: () => void;
+} = $props();
 
-  const copy = (arabic: string, english: string) => ar ? arabic : english;
-  const transitions: Record<IncidentStatus, IncidentStatus[]> = {
-    open: ["investigating", "false_positive"],
-    investigating: ["resolved", "false_positive"],
-    resolved: ["open"],
-    false_positive: ["open"],
-    contained: ["resolved"]
-  };
-  let history = $state<IncidentHistory>();
-  let next = $state<IncidentStatus>();
-  let note = $state("");
-  let saving = $state(false);
-  let failed = $state(false);
-  let stale = $state(false);
-  let saved = $state(false);
-  let pending: AbortController | undefined;
-  const choices = $derived(transitions[incident.status]);
-  const label = (status: IncidentStatus) => labels[status][ar ? 0 : 1];
+const copy = (arabic: string, english: string) => (ar ? arabic : english);
+const transitions: Record<IncidentStatus, IncidentStatus[]> = {
+  open: ["investigating", "false_positive"],
+  investigating: ["resolved", "false_positive"],
+  resolved: ["open"],
+  false_positive: ["open"],
+  contained: ["resolved"],
+};
+let history = $state<IncidentHistory>();
+let next = $state<IncidentStatus>();
+let note = $state("");
+let saving = $state(false);
+let failed = $state(false);
+let stale = $state(false);
+let saved = $state(false);
+let pending: AbortController | undefined;
+const choices = $derived(transitions[incident.status]);
+const label = (status: IncidentStatus) => labels[status][ar ? 0 : 1];
 
-  async function request(update: boolean) {
-    if (saving || !accessKey || !canSendKey()) return;
-    pending?.abort();
-    const controller = new AbortController();
-    pending = controller;
-    const timeout = setTimeout(() => controller.abort(), 10000);
-    const options = {
-      path: { id: incident.id },
-      headers: { Authorization: "Bearer " + accessKey },
-      cache: "no-store", redirect: "error", signal: controller.signal
-    } as const;
-    failed = false;
-    saved = false;
-    saving = update;
-    try {
-      if (update) {
-        if (!history?.can_manage || stale || !next || !choices.includes(next)) return;
-        const result = await api.updateIncident({
-          ...options,
-          body: { status: next, note: note.trim(), expected_revision: history.revision }
-        });
-        if (pending !== controller) return;
-        if (result.response?.status === 409) {
-          stale = true;
-          return;
-        }
-        if (!result.data) throw new Error("Update failed");
-        updated(result.data);
-        saved = true;
-        note = "";
-        history = undefined;
-      }
-      const response = await api.incidentHistory({ ...options, throwOnError: true });
+async function request(update: boolean) {
+  if (saving || !accessKey || !canSendKey()) return;
+  pending?.abort();
+  const controller = new AbortController();
+  pending = controller;
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  const options = {
+    path: { id: incident.id },
+    headers: { Authorization: "Bearer " + accessKey },
+    cache: "no-store",
+    redirect: "error",
+    signal: controller.signal,
+  } as const;
+  failed = false;
+  saved = false;
+  saving = update;
+  try {
+    if (update) {
+      if (!history?.can_manage || stale || !next || !choices.includes(next))
+        return;
+      const result = await api.updateIncident({
+        ...options,
+        body: {
+          status: next,
+          note: note.trim(),
+          expected_revision: history.revision,
+        },
+      });
       if (pending !== controller) return;
-      history = response.data;
-      stale = history.revision !== incident.revision;
-      next = transitions[incident.status][0];
-    } catch {
-      if (pending === controller) failed = true;
-    } finally {
-      clearTimeout(timeout);
-      if (pending === controller) saving = false;
+      if (result.response?.status === 409) {
+        stale = true;
+        return;
+      }
+      if (!result.data) throw new Error("Update failed");
+      updated(result.data);
+      saved = true;
+      note = "";
+      history = undefined;
     }
+    const response = await api.incidentHistory({
+      ...options,
+      throwOnError: true,
+    });
+    if (pending !== controller) return;
+    history = response.data;
+    stale = history.revision !== incident.revision;
+    next = transitions[incident.status][0];
+  } catch {
+    if (pending === controller) failed = true;
+  } finally {
+    clearTimeout(timeout);
+    if (pending === controller) saving = false;
   }
+}
 
-  onMount(() => {
-    void request(false);
-    return () => {
-      pending?.abort();
-      pending = undefined;
-    };
-  });
+onMount(() => {
+  void request(false);
+  return () => {
+    pending?.abort();
+    pending = undefined;
+  };
+});
 </script>
 
 <section aria-label={copy("متابعة الحادثة","Incident workflow")}>

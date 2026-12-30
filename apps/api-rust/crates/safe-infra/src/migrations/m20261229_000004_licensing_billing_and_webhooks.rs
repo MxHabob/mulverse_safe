@@ -14,17 +14,41 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(LicenseSnapshots::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(LicenseSnapshots::OrganizationId).text().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(LicenseSnapshots::OrganizationId)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(LicenseSnapshots::LicenseKeyId).text())
                     .col(ColumnDef::new(LicenseSnapshots::PlanCode).text().not_null())
                     .col(ColumnDef::new(LicenseSnapshots::Status).text().not_null())
-                    .col(ColumnDef::new(LicenseSnapshots::SeatsLimit).integer().not_null().default(5))
-                    .col(ColumnDef::new(LicenseSnapshots::DevicesLimit).integer().not_null().default(10))
-                    .col(ColumnDef::new(LicenseSnapshots::FeaturesJson).text().not_null().default("{}"))
+                    .col(
+                        ColumnDef::new(LicenseSnapshots::SeatsLimit)
+                            .integer()
+                            .not_null()
+                            .default(5),
+                    )
+                    .col(
+                        ColumnDef::new(LicenseSnapshots::DevicesLimit)
+                            .integer()
+                            .not_null()
+                            .default(10),
+                    )
+                    .col(
+                        ColumnDef::new(LicenseSnapshots::FeaturesJson)
+                            .text()
+                            .not_null()
+                            .default("{}"),
+                    )
                     .col(ColumnDef::new(LicenseSnapshots::SignedPayload).text())
                     .col(ColumnDef::new(LicenseSnapshots::ValidFrom).text())
                     .col(ColumnDef::new(LicenseSnapshots::ValidUntil).text())
-                    .col(ColumnDef::new(LicenseSnapshots::LastSyncedAt).text().not_null())
+                    .col(
+                        ColumnDef::new(LicenseSnapshots::LastSyncedAt)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(LicenseSnapshots::UpdatedAt).text())
                     .foreign_key(
                         ForeignKey::create()
@@ -43,16 +67,48 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(WebhookEndpoints::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(WebhookEndpoints::Id).text().not_null().primary_key())
-                    .col(ColumnDef::new(WebhookEndpoints::OrganizationId).text().not_null())
+                    .col(
+                        ColumnDef::new(WebhookEndpoints::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(WebhookEndpoints::OrganizationId)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(WebhookEndpoints::Name).text().not_null())
                     .col(ColumnDef::new(WebhookEndpoints::Url).text().not_null())
-                    .col(ColumnDef::new(WebhookEndpoints::SecretHash).text().not_null())
-                    .col(ColumnDef::new(WebhookEndpoints::EventsJson).text().not_null().default("[]"))
-                    .col(ColumnDef::new(WebhookEndpoints::IsActive).integer().not_null().default(1))
+                    .col(
+                        ColumnDef::new(WebhookEndpoints::SecretHash)
+                            .text()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(WebhookEndpoints::EventsJson)
+                            .text()
+                            .not_null()
+                            .default("[]"),
+                    )
+                    .col(
+                        ColumnDef::new(WebhookEndpoints::IsActive)
+                            .integer()
+                            .not_null()
+                            .default(1),
+                    )
                     .col(ColumnDef::new(WebhookEndpoints::LastDeliveryAt).text())
-                    .col(ColumnDef::new(WebhookEndpoints::FailureCount).integer().not_null().default(0))
-                    .col(ColumnDef::new(WebhookEndpoints::CreatedAt).text().not_null())
+                    .col(
+                        ColumnDef::new(WebhookEndpoints::FailureCount)
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(WebhookEndpoints::CreatedAt)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(WebhookEndpoints::UpdatedAt).text())
                     .foreign_key(
                         ForeignKey::create()
@@ -71,18 +127,53 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(NotificationPreferences::Table)
                     .if_not_exists()
-                    .col(ColumnDef::new(NotificationPreferences::Id).text().not_null().primary_key())
-                    .col(ColumnDef::new(NotificationPreferences::OrganizationId).text().not_null())
+                    .col(
+                        ColumnDef::new(NotificationPreferences::Id)
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(NotificationPreferences::OrganizationId)
+                            .text()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(NotificationPreferences::UserId).text())
-                    .col(ColumnDef::new(NotificationPreferences::Channel).text().not_null())
-                    .col(ColumnDef::new(NotificationPreferences::MinSeverity).text().not_null().default("high"))
-                    .col(ColumnDef::new(NotificationPreferences::Enabled).integer().not_null().default(1))
-                    .col(ColumnDef::new(NotificationPreferences::ConfigJson).text().not_null().default("{}"))
-                    .col(ColumnDef::new(NotificationPreferences::UpdatedAt).text().not_null())
+                    .col(
+                        ColumnDef::new(NotificationPreferences::Channel)
+                            .text()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(NotificationPreferences::MinSeverity)
+                            .text()
+                            .not_null()
+                            .default("high"),
+                    )
+                    .col(
+                        ColumnDef::new(NotificationPreferences::Enabled)
+                            .integer()
+                            .not_null()
+                            .default(1),
+                    )
+                    .col(
+                        ColumnDef::new(NotificationPreferences::ConfigJson)
+                            .text()
+                            .not_null()
+                            .default("{}"),
+                    )
+                    .col(
+                        ColumnDef::new(NotificationPreferences::UpdatedAt)
+                            .text()
+                            .not_null(),
+                    )
                     .foreign_key(
                         ForeignKey::create()
                             .name("fk_notif_prefs_org")
-                            .from(NotificationPreferences::Table, NotificationPreferences::OrganizationId)
+                            .from(
+                                NotificationPreferences::Table,
+                                NotificationPreferences::OrganizationId,
+                            )
                             .to(Organizations::Table, Organizations::Id)
                             .on_delete(ForeignKeyAction::Cascade),
                     )
@@ -94,9 +185,30 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        manager.drop_table(Table::drop().table(NotificationPreferences::Table).if_exists().to_owned()).await?;
-        manager.drop_table(Table::drop().table(WebhookEndpoints::Table).if_exists().to_owned()).await?;
-        manager.drop_table(Table::drop().table(LicenseSnapshots::Table).if_exists().to_owned()).await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(NotificationPreferences::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(WebhookEndpoints::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(LicenseSnapshots::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
         Ok(())
     }
 }

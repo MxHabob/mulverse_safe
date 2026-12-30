@@ -49,11 +49,16 @@ function toBase64Url(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length; i += 1) {
     binary += String.fromCharCode(bytes[i] ?? 0);
   }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 function fromBase64Url(input: string): Uint8Array {
-  const padded = input.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (input.length % 4)) % 4);
+  const padded =
+    input.replace(/-/g, "+").replace(/_/g, "/") +
+    "=".repeat((4 - (input.length % 4)) % 4);
   const binary = atob(padded);
   const out = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) {
@@ -101,7 +106,10 @@ export function splitSecret(
   }));
 }
 
-export function parseShareCode(raw: string): { index: number; bytes: Uint8Array } {
+export function parseShareCode(raw: string): {
+  index: number;
+  bytes: Uint8Array;
+} {
   const trimmed = raw.trim();
   const match = /^MVL1-(\d+)-([A-Za-z0-9_-]+)$/.exec(trimmed);
   if (!match) {
@@ -109,7 +117,12 @@ export function parseShareCode(raw: string): { index: number; bytes: Uint8Array 
   }
   const index = Number(match[1]);
   const bytes = fromBase64Url(match[2] ?? "");
-  if (!Number.isInteger(index) || index < 1 || index > 255 || bytes.length === 0) {
+  if (
+    !Number.isInteger(index) ||
+    index < 1 ||
+    index > 255 ||
+    bytes.length === 0
+  ) {
     throw new Error("Malformed legacy share index or payload");
   }
   return { index, bytes };

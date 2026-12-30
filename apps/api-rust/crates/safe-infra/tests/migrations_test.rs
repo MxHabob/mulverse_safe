@@ -2,13 +2,17 @@ use chrono::Utc;
 use safe_infra::db::connect_database;
 use safe_infra::entities::vault_items;
 use safe_infra::migrations::{Migrator, MigratorTrait};
-use safe_infra::repositories::{AuthRepository, MobileRepository, VaultItemRecord, VaultRepository};
+use safe_infra::repositories::{
+    AuthRepository, MobileRepository, VaultItemRecord, VaultRepository,
+};
 use sea_orm::{ColumnTrait, ConnectionTrait, Database, EntityTrait, QueryFilter, Statement};
 
 #[tokio::test]
 async fn migrations_up_idempotent_and_refresh_work() {
     let db = Database::connect("sqlite::memory:").await.unwrap();
-    db.execute_unprepared("PRAGMA foreign_keys = ON;").await.unwrap();
+    db.execute_unprepared("PRAGMA foreign_keys = ON;")
+        .await
+        .unwrap();
 
     // First up
     Migrator::up(&db, None).await.unwrap();

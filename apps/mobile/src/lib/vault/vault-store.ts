@@ -119,7 +119,9 @@ async function getVaultDb(): Promise<SQLite.SQLiteDatabase | null> {
   }
 }
 
-export async function authenticateVault(promptMessage: string): Promise<boolean> {
+export async function authenticateVault(
+  promptMessage: string,
+): Promise<boolean> {
   try {
     const hasHardware = await LocalAuthentication.hasHardwareAsync();
     const isEnrolled = await LocalAuthentication.isEnrolledAsync();
@@ -282,8 +284,7 @@ export async function generateStrongPassword(
   length = 18,
   includeSymbols = true,
 ): Promise<string> {
-  const alphaNum =
-    "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  const alphaNum = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
   const symbols = "!@#$%^&*-_=+";
   const charset = includeSymbols ? `${alphaNum}${symbols}` : alphaNum;
   const bytes = await Crypto.getRandomBytesAsync(length);
@@ -299,7 +300,9 @@ export function isStrongPassword(password: string): boolean {
   );
 }
 
-export function analyzeVaultHealth(creds: VaultCredential[]): VaultHealthSummary {
+export function analyzeVaultHealth(
+  creds: VaultCredential[],
+): VaultHealthSummary {
   if (creds.length === 0) {
     return { score: 100, totalCount: 0, weakCount: 0, reusedCount: 0 };
   }
@@ -314,6 +317,9 @@ export function analyzeVaultHealth(creds: VaultCredential[]): VaultHealthSummary
     if (count > 1) reusedCount += count;
   }
   const penalty = weakCount * 20 + reusedCount * 15;
-  const score = Math.max(0, Math.min(100, 100 - Math.round(penalty / creds.length)));
+  const score = Math.max(
+    0,
+    Math.min(100, 100 - Math.round(penalty / creds.length)),
+  );
   return { score, totalCount: creds.length, weakCount, reusedCount };
 }

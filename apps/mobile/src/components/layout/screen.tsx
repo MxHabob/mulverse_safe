@@ -72,7 +72,9 @@ export function Screen({
       {statusBarStyle ? <StatusBar style={statusBarStyle} /> : null}
 
       {header}
-      <View className="flex-1 w-full" style={{ flex: 1 }}>{children}</View>
+      <View className="flex-1 w-full" style={{ flex: 1 }}>
+        {children}
+      </View>
       {footer}
     </View>
   );
