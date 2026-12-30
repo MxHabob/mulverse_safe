@@ -1,15 +1,16 @@
 name: Staging Builds
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "apps/desktop/**"
-      - "apps/web/**"
-      - "apps/api-rust/**"
-      - "packages/**"
-      - ".github/workflows/staging.yml"
+  # Temporarily paused automatic staging builds on push
+  # push:
+  #   branches:
+  #     - main
+  #   paths:
+  #     - "apps/desktop/**"
+  #     - "apps/web/**"
+  #     - "apps/api-rust/**"
+  #     - "packages/**"
+  #     - ".github/workflows/staging.yml"
   workflow_dispatch:
 
 permissions:
