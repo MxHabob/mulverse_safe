@@ -1,15 +1,13 @@
 # MS-PQV v1 — Canonical Protocol & Wire Specification
 
 **Protocol Name:** `MS-PQV v1` (*Mulverse Safe Post-Quantum Vault Protocol*)  
-**Specification Version:** `1.0-draft` (Batch 1: Shared Core, `MQN1`, `MQG1`)  
+**Specification Version:** `1.0-draft` (Batch 1 + Batch 2 Complete: Shared Core, `MQN1`, `MQG1`, `MQP1`, `MQC1`, Constant-Time `Shamir GF(256)`, `MQR1` Reserved)  
 **Packages:** `ms-pqv-core` / `ms-pqv` (Rust), `@mulverse/ms-pqv` (WASM/TS), `@mulverse/ms-pqv-mobile` (UniFFI), `ms_pqv` (Python Reference Oracle)  
 **Companion Documents:** [`THREAT_MODEL.md`](./THREAT_MODEL.md)
 
-> **Scope of Batch 1:** This document specifies the normative byte-level wire
-> formats, cryptographic constructions, domain separation rules, key formats,
-> and local downgrade policies for the **Shared Core**, **`MQN1` (`KEM` & `Sym`)**,
-> **`MQG1` (Mandatory Hybrid Signatures)**, and **`MQR1` (Reserved Capability)**.
-> Sections 8 (`MQP1`) and 9 (`MQC1`) are reserved for Batch 2.
+> **Status:** Complete normative byte-level draft ready for Batch 3 reference
+> implementation (`ms_pqv`) and cross-language test vector generation
+> (`ms_pqv_v1_vectors.json`).
 
 ---
 
@@ -44,7 +42,8 @@ Every `MS-PQV v1` primitive MUST be implemented via vetted, standard-compliant l
 | `XChaCha20-Poly1305` | `draft-irtf-cfrg-xchacha` / RFC 8439 | 32-byte key, 24-byte nonce, 16-byte tag |
 | `Ed25519` | RFC 8032 | Verification MUST enforce `verify_strict` (reject small-order/non-canonical encodings) |
 | `ML-DSA-65`, `ML-DSA-87` | NIST FIPS 204 | Pure ML-DSA with explicit non-empty `context` |
-| `Argon2id` | RFC 9106 (version `0x13`) | Calibrated to OWASP floors (`19 / 32 / 64 MiB`), detailed in Batch 2 (`MQP1`) |
+| `Argon2id` | RFC 9106 (version `0x13`) | Calibrated to OWASP floors (`19 / 32 / 64 MiB`), Section 8 (`MQP1`) |
+| `Shamir GF(256)` | AES polynomial `0x11b` | Branchless constant-time arithmetic (zero lookup tables), Section 10 (`MQH1`) |
 
 ### 1.3 Randomness & Memory Discipline
 - **Production RNG:** Production APIs MUST obtain all randomness directly from the OS CSPRNG (`getrandom` / `OsRng`). Production APIs MUST NOT accept caller-supplied RNGs, seeds, nonces, or salts.
@@ -63,13 +62,14 @@ Every `MS-PQV v1` primitive MUST be implemented via vetted, standard-compliant l
 | :--- | :--- | :--- | :--- |
 | `MQN1` | `4D 51 4E 31` | Authenticated Envelope (`KEM` and `Sym`) | **Normative (Section 5)** |
 | `MQG1` | `4D 51 47 31` | Mandatory Hybrid Signature | **Normative (Section 6)** |
-| `MQP1` | `4D 51 50 31` | Password / Vault Key Hierarchy | Reserved for Batch 2 |
-| `MQC1` | `4D 51 43 31` | Constant-Memory Streaming File | Reserved for Batch 2 |
+| `MQP1` | `4D 51 50 31` | Password / Vault Key Hierarchy (`Portable`, `DeviceLocal`, `Recovery`) | **Normative (Section 8)** |
+| `MQC1` | `4D 51 43 31` | Constant-Memory Streaming File (`KEM` and `Sym`) | **Normative (Section 9)** |
 | `MQR1` | `4D 51 52 31` | Interactive Ratchet Channel | **Reserved Capability Only (MUST reject with `UnsupportedCapability`)** |
 | `MQK1` | `4D 51 4B 31` | Serialized Hybrid KEM Public Key | **Normative (Section 3.3)** |
 | `MQD1` | `4D 51 44 31` | Serialized Hybrid KEM Secret Key | **Normative (Section 3.3)** |
 | `MQV1` | `4D 51 56 31` | Serialized Hybrid Signature Public Key | **Normative (Section 6.1)** |
 | `MQS1` | `4D 51 53 31` | Serialized Hybrid Signature Secret Key | **Normative (Section 6.1)** |
+| `MQH1` | `4D 51 48 31` | Constant-Time Shamir Share Record (client-side / wrapped only) | **Normative (Section 10)** |
 
 Every wire object starts with `magic[4] || version[1]` where `version == 0x01`.
 
@@ -85,6 +85,18 @@ Every wire object starts with `magic[4] || version[1]` where `version == 0x01`.
 | `0x0202` | `MQN1-Sym` | `HKDF-SHA-512 (32B Salt)` + `XChaCha20-Poly1305` + `HMAC-SHA-256` | Portable / Mobile / WASM Symmetric Suite |
 | `0x0301` | `MQG1` | `Ed25519 (verify_strict) + ML-DSA-65 (FIPS 204)` | **Default Mandatory Hybrid Signature** |
 | `0x0302` | `MQG1` | `Ed25519 (verify_strict) + ML-DSA-87 (FIPS 204)` | High-Assurance Mandatory Hybrid Signature |
+| `0x0401` | `MQP1-Portable` | `Argon2id [+ ASK] + HKDF-SHA-512 + AES-256-GCM + HMAC-SHA-256` | **Default Vault / Password Wrap** |
+| `0x0402` | `MQP1-Portable` | `Argon2id [+ ASK] + HKDF-SHA-512 + XChaCha20-Poly1305 + HMAC-SHA-256` | Portable / Mobile / WASM Vault Wrap |
+| `0x0403` | `MQP1-DeviceLocal` | `OS Pepper [+ unlock] + HKDF-SHA-512 + AES-256-GCM + HMAC-SHA-256` | Device-Local OS-Hardened Wrap |
+| `0x0404` | `MQP1-DeviceLocal` | `OS Pepper [+ unlock] + HKDF-SHA-512 + XChaCha20-Poly1305 + HMAC-SHA-256` | Device-Local Portable OS-Hardened Wrap |
+| `0x0405` | `MQP1-Recovery` | `Recovery Secret (256-bit) + HKDF-SHA-512 + AES-256-GCM + HMAC-SHA-256` | **Default Recovery Kit Wrap** |
+| `0x0406` | `MQP1-Recovery` | `Recovery Secret (256-bit) + HKDF-SHA-512 + XChaCha20-Poly1305 + HMAC-SHA-256` | Portable Recovery Kit Wrap |
+| `0x0501` | `MQC1-KEM` | `X-Wing + HKDF-SHA-512 + AES-256-GCM + HMAC-SHA-256` | **Default Hybrid Streaming Suite** |
+| `0x0502` | `MQC1-KEM` | `X-Wing + HKDF-SHA-512 + XChaCha20-Poly1305 + HMAC-SHA-256` | Portable / Mobile / WASM Streaming Suite |
+| `0x0503` | `MQC1-KEM` | `Composite-Max + HKDF-SHA-512 + AES-256-GCM + HMAC-SHA-256` | High-Assurance Hybrid Streaming Suite |
+| `0x0504` | `MQC1-KEM` | `Composite-Max + HKDF-SHA-512 + XChaCha20-Poly1305 + HMAC-SHA-256` | High-Assurance Portable Streaming Suite |
+| `0x0505` | `MQC1-Sym` | `HKDF-SHA-512 (32B Salt) + AES-256-GCM + HMAC-SHA-256` | **Default Symmetric Streaming Suite** (`> 64 KiB` attachments/backups) |
+| `0x0506` | `MQC1-Sym` | `HKDF-SHA-512 (32B Salt) + XChaCha20-Poly1305 + HMAC-SHA-256` | Portable Symmetric Streaming Suite |
 | `0xFF01` | `MQR1` | Reserved Interactive Ratchet Capability | **MUST reject (`UnsupportedCapability`)** |
 
 All unlisted `suite_id` values MUST be rejected.
@@ -104,6 +116,25 @@ Every hash, KDF, KEM combiner, and signature uses a distinct, immutable ASCII pr
 | `MQN1` HMAC commitment label | `MS-PQV-v1|mqn1|commit|` |
 | `MQG1` signed transcript prefix | `MS-PQV-v1|mqg1|sig\x00` |
 | `MQG1` FIPS 204 ML-DSA `context` | `MS-PQV-v1|mqg1` (14 bytes) |
+| `MQP1-Portable` HKDF info label | `MS-PQV-v1|mqp1-portable|kdf|` |
+| `MQP1-DeviceLocal` HKDF info label | `MS-PQV-v1|mqp1-local|kdf|` |
+| `MQP1-Recovery` HKDF info label | `MS-PQV-v1|mqp1-recovery|kdf|` |
+| `MQP1` HMAC commitment label | `MS-PQV-v1|mqp1|commit|` |
+| `MQP1` Recovery Code checksum prefix | `MS-PQV-v1|recovery-checksum|` |
+| `MQP1` Account Secret Key checksum prefix | `MS-PQV-v1|ask-checksum|` |
+| `MQH1` Shamir Share Code checksum prefix | `MS-PQV-v1|share-checksum|` |
+| Vault subkey derivation (items) | `MS-PQV-v1|vault|item-key|` |
+| Vault subkey derivation (streams) | `MS-PQV-v1|vault|stream-key|` |
+| Vault subkey derivation (identity `MQS1`) | `MS-PQV-v1|vault|identity-sig|` |
+| Vault subkey derivation (user `MQD1`) | `MS-PQV-v1|vault|user-kem|` |
+| Symmetric key ID (`key_id`) derivation | `MS-PQV-v1|sym-kid|` |
+| `MQC1` stream master HKDF info label | `MS-PQV-v1|mqc1|master|` |
+| `MQC1` stream header commitment label | `MS-PQV-v1|mqc1|hdr-commit|` |
+| `MQC1` per-chunk HKDF info label | `MS-PQV-v1|mqc1|chunk|` |
+| `MQC1` per-chunk AAD prefix | `MS-PQV-v1|mqc1|aad|` |
+| `MQC1` per-chunk commitment label | `MS-PQV-v1|mqc1|chunk-commit|` |
+| `MQC1` running chain initialization label | `MS-PQV-v1|mqc1|chain-init|` |
+| `MQH1` Shamir share commitment prefix | `MS-PQV-v1|shamir-share-commit|` |
 
 ---
 
@@ -445,40 +476,396 @@ VerifyContext {
 
 ## 7. `LocalPolicy` & Downgrade Protection
 
-Every `open` and `verify` operation accepts a `LocalPolicy` (with safe defaults):
+Every `open`, `unseal`, `open_stream`, and `verify` operation accepts a `LocalPolicy` (with safe defaults):
 
 | Policy Field | Default Profile (`Standard`) | High-Assurance Profile (`Max`) | Mulverse Safe Vault Profile |
 | :--- | :--- | :--- | :--- |
-| `allowed_kem_suites` | `{0x0101, 0x0102, 0x0103, 0x0104}` | `{0x0103, 0x0104}` | `{0x0101, 0x0102, 0x0103, 0x0104}` |
+| `allowed_kem_suites` | `{0x0101..0x0104}` | `{0x0103, 0x0104}` | `{0x0101..0x0104}` |
 | `allowed_sym_suites` | `{0x0201, 0x0202}` | `{0x0201, 0x0202}` | `{0x0201, 0x0202}` |
 | `allowed_sig_suites` | `{0x0301, 0x0302}` | `{0x0302}` | `{0x0301, 0x0302}` |
-| `require_bucket_padding` | `false` | `false` | **`true`** |
+| `allowed_mqp1_suites` | `{0x0401..0x0406}` | `{0x0401..0x0406}` | `{0x0401..0x0406}` |
+| `allowed_mqc1_suites` | `{0x0501..0x0506}` | `{0x0503..0x0506}` | `{0x0501..0x0506}` |
+| `require_bucket_padding` | `false` | `false` | **`true`** (for vault items & root wraps) |
+| `require_account_secret_key` | `false` | `false` | **`true`** (for `MQP1-Portable`) |
+| `min_argon2_memory_kib` | `19_456` (19 MiB) | `65_536` (64 MiB) | `19_456` (19 MiB floor; profile-tuned) |
+| `max_argon2_memory_kib` | `524_288` (512 MiB) | `524_288` (512 MiB) | `524_288` (512 MiB anti-DoS cap) |
 | `max_mqn1_unpadded_len` | `16 MiB` | `16 MiB` | N/A (padded cap `65,532 B`; `> 64 KiB` -> `MQC1`) |
 | `allow_reserved_mqr1` | **`false` (non-overridable)** | **`false` (non-overridable)** | **`false` (non-overridable)** |
 
-A peer or compromised server CANNOT downgrade a high-assurance verifier to a lower suite because `LocalPolicy` rejects any disallowed `suite_id` or missing required flag locally.
+A peer or compromised server CANNOT downgrade a verifier to a lower suite, strip `FLAG_HAS_SECRET_KEY`, weaken `Argon2id` below OWASP floors, or omit Bucket Padding because `LocalPolicy` enforces all constraints locally before accepting the unwrapped result.
 
 ---
 
-## 8. `MQP1` — Password & Vault Key Hierarchy *(Scheduled for Batch 2)*
+## 8. `MQP1` — Password & Vault Key Hierarchy
 
-Reserved magic: `MQP1` (`4D 51 50 31`), `version = 0x01`. Batch 2 will specify byte-for-byte:
-- `vault_root_key` (256-bit) wrapped by `unlock_key` derived from `Argon2id` (OWASP floors `19 / 32 / 64 MiB`, max password `1024 B`, pre-allocation bounds checks) + `Account Secret Key (256-bit)` (optional via explicit flag in `ms-pqv`, mandatory in Mulverse Safe).
-- Separate `MQP1-DeviceLocal` (`OS Pepper`) wrap and independent `Recovery Kit` wrap so device loss never causes permanent key loss.
-- Full `HKDF-SHA-512` schedule and `HMAC-SHA-256` commitment.
+`MQP1` protects a vault root bundle (or any arbitrary secret/payload) across
+three cleanly separated wrapping modes so that **offline brute-force resistance,
+OS-hardware device hardening, multi-device portability, and disaster recovery
+never conflict with each other**:
+
+1. **`MQP1-Portable` (`0x0401`, `0x0402`):** Synced across devices. Uses `Argon2id` (OWASP floors) + optional/mandatory 256-bit `Account Secret Key (ASK)`.
+2. **`MQP1-DeviceLocal` (`0x0403`, `0x0404`):** Stored **strictly locally** on an enrolled Tier 1 device. Mixes an OS-backed non-exportable `device_pepper[32]` (`Android Keystore` / `iOS Secure Enclave` / `macOS Keychain` / `Windows DPAPI/TPM` / `Linux Secret Service`) so local disk extraction alone cannot brute-force the vault, **without breaking multi-device sync or Recovery Kit**.
+3. **`MQP1-Recovery` (`0x0405`, `0x0406`):** Independent offline Recovery Kit wrap using a 256-bit CSPRNG `recovery_secret` (independent of both Master Password and `device_pepper`).
+
+### 8.1 `Argon2id` Parameter Profiles & Strict Pre-Allocation Bounds
+
+`MS-PQV v1` uses **Argon2id (RFC 9106, version `0x13`)** with 32-byte output and 32-byte CSPRNG salt.
+
+#### Normative Device Profiles (New Writes)
+| Profile Name | `memory_kib` | `time_cost` (`t`) | `parallelism` (`p`) | Target Class |
+| :--- | :---: | :---: | :---: | :--- |
+| `MOBILE_STANDARD` | `19_456` (19 MiB) | `2` | `1` | Constrained mobile / WASM floor (OWASP floor) |
+| `MOBILE_HIGH` | `32_768` (32 MiB) | `3` | `1` | Modern iOS / Android devices |
+| `DESKTOP_STANDARD` *(default)* | `65_536` (64 MiB) | `3` | `1` | Desktop / Server CLI / High-assurance |
+
+#### Mandatory Validation Bounds (Checked Strictly BEFORE Any Allocation)
+- **Password length:** `1 <= len(password_utf8) <= 1024` bytes. Empty passwords or passwords exceeding `1024` bytes MUST be rejected immediately.
+- **OWASP floor (for ALL new writes AND default `LocalPolicy` reads):**
+  - `memory_kib >= 19_456` (19 MiB)
+  - `(memory_kib >= 19_456 && time_cost >= 2) || (memory_kib >= 47_104 && time_cost >= 1)`
+  - `parallelism >= 1`
+- **Anti-DoS upper caps (for untrusted `MQP1` headers):**
+  - `memory_kib <= policy.max_argon2_memory_kib` (default `524_288` = 512 MiB; absolute protocol ceiling `1_048_576` = 1 GiB)
+  - `1 <= time_cost <= 16`
+  - `1 <= parallelism <= 8`
+  - `parallelism <= memory_kib / 8` (RFC 9106 structural invariant)
+- **Server-side admission rule (Non-Vault Account Auth Only):** `MQP1` for vaults runs **100% client-side**. If a server ever executes `Argon2id` for account login authentication, it MUST enforce a bounded concurrency semaphore, bounded queue, and HTTP **`429 Too Many Requests`** (`Retry-After`) under load to prevent memory exhaustion.
+
+### 8.2 `MQP1` Flags (`flags: u16`)
+
+| Bit | Constant | Valid Suites | Meaning |
+| :---: | :--- | :--- | :--- |
+| `0x0001` | `FLAG_BUCKET_PADDED` | `0x0401..0x0406` | Inner plaintext uses Canonical Bucket Padding (Section 5.4). |
+| `0x0002` | `FLAG_HAS_SECRET_KEY` | `0x0401`, `0x0402` only | 256-bit `Account Secret Key (ASK)` is concatenated into HKDF IKM. |
+| `0x0004` | `FLAG_HAS_UNLOCK_SECRET` | `0x0403`, `0x0404` only | 256-bit `unlock_secret` is concatenated after `device_pepper[32]`. |
+| `0xFFF8` | Reserved | None | MUST be `0`; any invalid or cross-mode flag bit MUST be rejected. |
+
+### 8.3 Mode A: `MQP1-Portable` (`0x0401` AES-256-GCM | `0x0402` XChaCha20-Poly1305)
+
+#### Wire Layout (`MQP1-Portable`)
+```text
+┌─────────────────────────────────── header_bytes (53 B) ─────────────────────────────┐
+│ magic[4]       = "MQP1"                                                             │
+│ version[1]     = 0x01                                                               │
+│ suite_id[2]    = 0x0401 (AES-256-GCM) | 0x0402 (XChaCha20-Poly1305)                 │
+│ flags[2]       = bitmask (0x0001, 0x0002)                                           │
+│ memory_kib[4]  = u32_be Argon2id memory in KiB                                      │
+│ time_cost[4]   = u32_be Argon2id iterations                                         │
+│ parallelism[4] = u32_be Argon2id lanes                                              │
+│ salt[32]       = fresh 256-bit CSPRNG salt                                          │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+  ct_len[4]      = u32_be(len(ct_and_tag))    # MUST satisfy ct_len >= 16
+  ct_and_tag[ct_len]                          # AEAD ciphertext || 16-byte AEAD tag
+  commitment[32] = HMAC-SHA-256 key commitment
+```
+
+- **Fixed Overhead:** **105 bytes** (53 B header + 4 B `ct_len` + 16 B tag + 32 B commitment).
+
+#### Key Schedule & Seal / Open (`MQP1-Portable`)
+1. Validate password length (`1..=1024 B`), Argon2id bounds, flags, and `LocalPolicy` (`require_account_secret_key`, `require_bucket_padding`, `min/max_argon2_memory_kib`).
+2. `argon_out[32] = Argon2id(password_utf8, salt[32], memory_kib, time_cost, parallelism, out_len = 32, version = 0x13)`.
+3. Construct IKM:
+   - If `FLAG_HAS_SECRET_KEY`: `ikm = argon_out[32] || ask[32]` (64 bytes). Caller MUST provide `ask[32]`.
+   - Else: `ikm = argon_out[32]` (32 bytes). Caller MUST NOT pass an `ask`.
+4. Let `aad_hash = SHA-256(caller_aad)` and `nonce_len = 12` (`0x0401`) or `24` (`0x0402`):
+   ```text
+   okm        = HKDF-SHA-512(
+                    ikm  = ikm,
+                    salt = SHA-256(header_bytes),
+                    info = "MS-PQV-v1|mqp1-portable|kdf|" || header_bytes || aad_hash,
+                    L    = 64 + nonce_len
+                )
+   enc_key    = okm[0..32]
+   commit_key = okm[32..64]
+   nonce      = okm[64..64 + nonce_len]
+   ```
+5. Encrypt/Decrypt with AEAD (`aad = header_bytes || caller_aad`) and Key Commitment:
+   ```text
+   commitment = HMAC-SHA-256(
+                    key = commit_key,
+                    msg = "MS-PQV-v1|mqp1|commit|" || header_bytes || aad_hash || u32_be(ct_len) || ct_and_tag
+                )
+   ```
+6. On `open`: verify `commitment` in constant time **before** AEAD decrypt; verify `bucket_unpad` strictly **after** AEAD decrypt if `FLAG_BUCKET_PADDED`; collapse ALL auth/format/unpad failures into uniform `DecryptionFailed`; zeroize `argon_out`, `ikm`, `okm`, `enc_key`, `commit_key`.
+
+### 8.4 Mode B: `MQP1-DeviceLocal` (`0x0403` AES-256-GCM | `0x0404` XChaCha20-Poly1305)
+
+```text
+┌─────────────────────────────────── header_bytes (57 B) ─────────────────────────────┐
+│ magic[4]       = "MQP1"                                                             │
+│ version[1]     = 0x01                                                               │
+│ suite_id[2]    = 0x0403 (AES-256-GCM) | 0x0404 (XChaCha20-Poly1305)                 │
+│ flags[2]       = bitmask (0x0001, 0x0004)                                           │
+│ device_id[16]  = 16-byte device UUID                                                │
+│ salt[32]       = fresh 256-bit CSPRNG salt                                          │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+  ct_len[4] || ct_and_tag[ct_len] || commitment[32]
+```
+
+- **Fixed Overhead:** **109 bytes**.
+- **IKM:** `device_pepper[32] || unlock_secret[32]` if `FLAG_HAS_UNLOCK_SECRET`, else `device_pepper[32]`.
+- **HKDF Info:** `"MS-PQV-v1|mqp1-local|kdf|" || header_bytes || aad_hash` (`L = 64 + nonce_len`).
+- **Commitment & AEAD:** Identical to Section 8.3 (`"MS-PQV-v1|mqp1|commit|"`).
+
+### 8.5 Mode C: `MQP1-Recovery` (`0x0405` AES-256-GCM | `0x0406` XChaCha20-Poly1305)
+
+```text
+┌─────────────────────────────────── header_bytes (49 B) ─────────────────────────────┐
+│ magic[4]       = "MQP1"                                                             │
+│ version[1]     = 0x01                                                               │
+│ suite_id[2]    = 0x0405 (AES-256-GCM) | 0x0406 (XChaCha20-Poly1305)                 │
+│ flags[2]       = bitmask (0x0001)                                                   │
+│ recovery_id[8] = non-secret 8-byte Recovery Kit identifier                          │
+│ salt[32]       = fresh 256-bit CSPRNG salt                                          │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+  ct_len[4] || ct_and_tag[ct_len] || commitment[32]
+```
+
+- **Fixed Overhead:** **101 bytes**.
+- **IKM:** `recovery_secret[32]` (full 256-bit CSPRNG entropy; no Argon2id).
+- **HKDF Info:** `"MS-PQV-v1|mqp1-recovery|kdf|" || header_bytes || aad_hash` (`L = 64 + nonce_len`).
+- **Commitment & AEAD:** Identical to Section 8.3 (`"MS-PQV-v1|mqp1|commit|"`).
+
+### 8.6 Printable Checksummed Secret Encodings (`ASK` & `Recovery Kit`)
+
+To prevent silent transcription mistakes on printed/QR sheets and make secret types visually unmistakable:
+
+```text
+Account Secret Key (ASK):
+  payload[36] = ask[32] || SHA-256("MS-PQV-v1|ask-checksum|" || ask[32])[0..4]
+  text        = "MSPQV-AK1-" + group4(BASE32_RFC4648_UPPER_NOPAD(payload[36]))
+
+Recovery Kit Secret:
+  payload[36] = recovery_secret[32] || SHA-256("MS-PQV-v1|recovery-checksum|" || recovery_secret[32])[0..4]
+  text        = "MSPQV-RK1-" + group4(BASE32_RFC4648_UPPER_NOPAD(payload[36]))
+```
+
+- `BASE32_RFC4648_UPPER_NOPAD` of 36 bytes produces exactly 58 characters, formatted in 4-character hyphenated groups (`14 × 4 + 2`).
+- Parsers MUST strip ASCII whitespace and hyphens after prefix check, normalize ASCII uppercase, decode strictly (rejecting non-Base32 chars or wrong length), and verify the 4-byte checksum in constant time **before** returning the 32-byte secret.
+
+### 8.7 Canonical `VaultRootBundle` & Deterministic Vault Key Hierarchy
+
+When `MQP1` wraps a vault root, the canonical plaintext payload (53 bytes; wrapped with `FLAG_BUCKET_PADDED` into a `256 B` frame in Mulverse Safe) is:
+
+```text
+VaultRootBundle (53 bytes):
+  bundle_version[1] = 0x01
+  vault_id[16]      = random 128-bit public vault UUID
+  key_version[4]    = u32_be (>= 1; incremented on vault root rotation)
+  vault_root_key[32]= 256-bit CSPRNG root key
+```
+
+All vault operational subkeys are derived deterministically via `HKDF-SHA-512` (never hashing `vault_root_key` directly into a public identifier):
+
+```text
+vault_item_key[32]       = HKDF-SHA-512(vrk, salt=vault_id, info="MS-PQV-v1|vault|item-key|"     || u32_be(key_version), L=32)
+vault_item_key_id[8]     = SHA-256("MS-PQV-v1|sym-kid|" || vault_id || u32_be(key_version))[0..8]
+vault_stream_key[32]     = HKDF-SHA-512(vrk, salt=vault_id, info="MS-PQV-v1|vault|stream-key|"   || u32_be(key_version), L=32)
+vault_identity_seeds[64] = HKDF-SHA-512(vrk, salt=vault_id, info="MS-PQV-v1|vault|identity-sig|" || u16_be(sig_suite) || u32_be(key_version), L=64)
+                           -> canonical MQS1 (ed25519_seed = [0..32], mldsa_seed = [32..64]) & public MQV1
+user_kem_secret[32|96]   = HKDF-SHA-512(vrk, salt=vault_id, info="MS-PQV-v1|vault|user-kem|"     || u8(kem_family) || u32_be(key_version), L=32|96)
+                           -> canonical MQD1 & public MQK1
+```
+
+This deterministic derivation guarantees that **New-Device Bootstrap** and **Recovery Kit** immediately reconstruct the exact trusted `MQV1` key needed to verify the server's `SignedVaultHead` without trusting any server-supplied public key.
 
 ---
 
-## 9. `MQC1` — True Constant-Memory Streaming Files *(Scheduled for Batch 2)*
+## 9. `MQC1` — True Constant-Memory Streaming Files (`~64 KiB` Working Memory)
 
-Reserved magic: `MQC1` (`4D 51 43 31`), `version = 0x01`. Batch 2 will specify byte-for-byte:
-- True `~64 KiB` working-memory streaming (`chunk_size` default `64 KiB`, valid range `16 KiB ..= 256 KiB`), automatic handoff for items/attachments `> 65,532 B`.
-- Per-chunk `HKDF-SHA-512` subkey/nonce derivation, `AAD_i = header_hash || stream_id || u64_be(index) || final_flag`, per-chunk `HMAC-SHA-256` commitment, plus 32-byte running chain commitment sealed in `FINAL`.
-- Explicit **One-Pass with Transactional Sink** (atomic commit only after `FINAL` verifies) and **Two-Pass verify-before-release** modes.
+`MQC1` encrypts arbitrarily large files (backups, PCAPs, vault attachments `> 65,532 B`) in **true constant working memory (`O(1)`, `~64 KiB`)**. Implementations MUST NEVER buffer the entire plaintext or the entire ciphertext in RAM.
+
+### 9.1 Stream Parameters & Working Memory Invariant
+- **`chunk_size: u32`:** Default **`65,536` bytes (`64 KiB`)**. Strict normative range: **`16,384 ..= 262,144` bytes (`16 KiB ..= 256 KiB`)** checked **before** allocating the reusable chunk buffer.
+- **Automatic `MQN1 -> MQC1` Handoff:** Any vault item or attachment whose plaintext length exceeds `MAX_BUCKET_PLAINTEXT` (`65,532 B`) MUST be encrypted with `MQC1` (`MQC1-Sym` for vault attachments, `MQC1-KEM` for public-key exports/PCAP transfers).
+- **Chunk Count Bounds:** Every valid `MQC1` stream has at least **1 chunk** (`index = 0`; an empty 0-byte file emits 1 `FINAL` chunk with 0 plaintext bytes and a 16-byte AEAD tag). Maximum chunk index is `0xFFFF_FFFE` (`2^32 - 1` chunks, i.e. `~256 TiB` at `64 KiB` chunks).
+- **Strict Chunk Framing Rule:**
+  - Every `INTERMEDIATE` (`final_flag == 0x00`) chunk MUST have plaintext length **strictly equal** to `chunk_size` (`ct_len == chunk_size + 16`).
+  - The `FINAL` (`final_flag == 0x01`) chunk MUST have plaintext length in `0 ..= chunk_size` (`16 <= ct_len <= chunk_size + 16`).
+  - Streaming writers maintain a single `chunk_size` working buffer plus 1-byte lookahead (or hold the current full buffer until the next byte or EOF arrives) so true single-pass streaming works with `~64 KiB` RAM and zero unknown-length ambiguity.
+
+### 9.2 `MQC1` Stream Header & Header Commitment
+
+```text
+┌──────────────────────────── stream_header_bytes ────────────────────────────────────┐
+│ magic[4]       = "MQC1"                                                             │
+│ version[1]     = 0x01                                                               │
+│ suite_id[2]    = 0x0501..0x0504 (MQC1-KEM) | 0x0505..0x0506 (MQC1-Sym)              │
+│ flags[2]       = 0x0000 (all bits reserved in v1.0; MUST be 0)                      │
+│ stream_id[16]  = fresh 128-bit CSPRNG random stream ID                              │
+│ chunk_size[4]  = u32_be (16_384 ..= 262_144)                                        │
+│ aad_hash[32]   = SHA-256(caller_aad)                                                │
+│                                                                                     │
+│ [If suite_id in 0x0501..0x0504 (MQC1-KEM):]                                         │
+│   rid[8]       = recipient_id(mqk1_blob)                                            │
+│   ct_x[32]     = X25519 ephemeral public key                                        │
+│   ct_m_len[2]  = u16_be (1088 for X-Wing | 1568 for Composite-Max)                  │
+│   ct_m[ct_m_len]                                                                    │
+│                                                                                     │
+│ [If suite_id in 0x0505..0x0506 (MQC1-Sym):]                                         │
+│   key_id[8]    = 8-byte non-secret key identifier                                   │
+│   stream_salt[32] = fresh 256-bit CSPRNG stream salt                                │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+  header_commitment[32] = HMAC-SHA-256(header_commit_k, "MS-PQV-v1|mqc1|hdr-commit|" || stream_header_bytes)
+```
+
+- **Header Block Size (including `header_commitment[32]`):**
+  - `MQC1-KEM` (X-Wing `0x0501`/`0x0502`): `1,191 + 32 = 1,223 B`
+  - `MQC1-KEM` (Composite-Max `0x0503`/`0x0504`): `1,671 + 32 = 1,703 B`
+  - `MQC1-Sym` (`0x0505`/`0x0506`): `101 + 32 = 133 B`
+
+### 9.3 Stream Master Schedule & Per-Chunk Derivation (`HKDF-SHA-512`)
+
+```text
+header_hash     = SHA-256(stream_header_bytes)                       # 32 bytes
+master_okm[128] = HKDF-SHA-512(
+                      ikm  = ss (MQC1-KEM) or sym_key[32] (MQC1-Sym),
+                      salt = header_hash,
+                      info = "MS-PQV-v1|mqc1|master|" || stream_header_bytes,
+                      L    = 128
+                  )
+file_key[32]        = master_okm[0..32]
+header_commit_k[32] = master_okm[32..64]
+chunk_commit_k[32]  = master_okm[64..96]
+chain_commit_k[32]  = master_okm[96..128]
+
+chain_state_init[32] = SHA-256("MS-PQV-v1|mqc1|chain-init|" || header_hash || stream_id[16])
+```
+
+For every chunk `index: u64` (`0, 1, 2, ...`) with `final_flag ∈ {0x00, 0x01}`:
+
+```text
+chunk_okm    = HKDF-SHA-512(
+                   ikm  = file_key,
+                   salt = header_hash,
+                   info = "MS-PQV-v1|mqc1|chunk|" || stream_id[16] || u64_be(index) || final_flag,
+                   L    = 32 + nonce_len
+               )
+chunk_key    = chunk_okm[0..32]
+chunk_nonce  = chunk_okm[32..32 + nonce_len]        # 12 B (AES-256-GCM) | 24 B (XChaCha20-Poly1305)
+
+chunk_aad    = "MS-PQV-v1|mqc1|aad|" || header_hash[32] || stream_id[16] || u64_be(index) || final_flag
+ct_and_tag   = AEAD.Encrypt(chunk_key, chunk_nonce, chunk_plaintext, aad = chunk_aad)
+
+chunk_commit = HMAC-SHA-256(
+                   key = chunk_commit_k,
+                   msg = "MS-PQV-v1|mqc1|chunk-commit|"
+                         || header_hash[32]
+                         || stream_id[16]
+                         || u64_be(index)
+                         || final_flag
+                         || u32_be(len(ct_and_tag))
+                         || ct_and_tag
+               )
+
+chain_state  = HMAC-SHA-256(
+                   key = chain_commit_k,
+                   msg = chain_state || u64_be(index) || final_flag || chunk_commit[32]
+               )
+```
+
+### 9.4 Chunk Wire Record Layout & Stream Termination
+
+```text
+Chunk Record (repeated for index = 0, 1, ..., N):
+  final_flag[1]    = 0x00 (INTERMEDIATE) | 0x01 (FINAL)
+  ct_len[4]        = u32_be(len(ct_and_tag))
+  ct_and_tag[ct_len]
+  chunk_commit[32] = independent per-chunk HMAC-SHA-256 key commitment
+
+Stream Trailer (MUST appear immediately after the single FINAL chunk record):
+  final_chain_mac[32] = chain_state after chunk N
+  <STRICT EOF — any additional trailing byte MUST fail with DecryptionFailed>
+```
+
+- **Per-Chunk Overhead:** `1 + 4 + 16 + 32 = 53 bytes` per `64 KiB` chunk (`~0.08%`), plus `32 bytes` for `final_chain_mac`.
+- **Order of Verification per Chunk:**
+  1. Read `final_flag` (reject if not `0x00` or `0x01`) and `ct_len` (reject if outside exact bounds for `final_flag`).
+  2. Read `ct_and_tag[ct_len]` and `chunk_commit[32]` into the fixed working buffer.
+  3. Verify `ct_eq(expected_chunk_commit, chunk_commit)` **before** AEAD decrypt.
+  4. Verify & decrypt `AEAD.Decrypt(chunk_key, chunk_nonce, ct_and_tag, chunk_aad)`.
+  5. Advance `chain_state` and zeroize `chunk_key`, `chunk_nonce`, `chunk_okm`.
+  6. If `final_flag == 0x01`: read `final_chain_mac[32]`, verify `ct_eq(chain_state, final_chain_mac)`, and attempt 1-byte read to verify **strict EOF** (no trailing bytes).
+  7. If EOF occurs before a `FINAL` chunk -> reject truncation with `DecryptionFailed`.
+
+### 9.5 Mandatory Decryption Modes (Preventing Unauthenticated Release)
+
+Because streaming encryption can otherwise release partial plaintext before a truncation at EOF is detected, `ms-pqv` MUST ONLY expose two safe decryption modes (never an unchecked raw streaming decryptor to a live non-transactional sink):
+
+1. **Mode 1 — One-Pass with Transactional Sink (`open_stream_transactional`):**
+   - Single pass over input stream in `~64 KiB` RAM.
+   - Verifies `header_commitment` first, then decrypts chunk-by-chunk into an **uncommitted private temporary sink** (e.g., `0600` temp file in the destination directory).
+   - Commits (`fsync` + atomic `rename` to target path) **IF AND ONLY IF** `final_flag == 0x01`, `final_chain_mac`, and strict EOF all succeed.
+   - On ANY error (network drop, truncation, bit flip, trailing bytes, wrong key/AAD), immediately deletes/unlinks the temporary sink, zeroizes working buffers, and returns uniform `DecryptionFailed`.
+2. **Mode 2 — Two-Pass Verify-Before-Release (`open_stream_two_pass`):**
+   - Required whenever the output sink is non-transactional (pipes, sockets, stdout, streaming parsers) or strict zero-release-before-full-verify is mandated. Requires a seekable or replayable ciphertext source.
+   - **Pass 1 (Verify Only):** Streams through the entire ciphertext in `~64 KiB` RAM, verifying `header_commitment`, every `chunk_commit`, every `AEAD` tag (immediately zeroizing each decrypted chunk without emitting a single byte), `final_flag`, `final_chain_mac`, and strict EOF.
+   - **Pass 2 (Release):** Only if Pass 1 succeeds completely, rewinds source to byte 0 and streams plaintext to output while **re-verifying** `header_commitment`, `chunk_commit`, `AEAD`, and `final_chain_mac` on Pass 2 (preventing TOCTOU ciphertext modification between passes).
 
 ---
 
-## 10. Reserved Capability: `MQR1`
+## 10. Constant-Time `Shamir GF(256)` & Share Format (`MQH1`)
+
+Used by standalone `ms-pqv` callers and by Mulverse Safe's **2-of-3 Digital Legacy** (where **zero** plaintext `MQH1` shares are ever stored on the server).
+
+### 10.1 Constant-Time Finite Field `GF(2^8)` Arithmetic
+- Irreducible polynomial: AES field polynomial $x^8 + x^4 + x^3 + x + 1$ (`0x11b`).
+- **Lookup tables (`GF_EXP` / `GF_LOG`) and secret-dependent branches are STRICTLY FORBIDDEN** in production Rust code.
+- **Branchless Multiplication `gf_mul(a: u8, b: u8) -> u8`:**
+  ```text
+  acc = 0u8
+  for i in 0..8:
+      bit_mask = 0u8.wrapping_sub((b >> i) & 1)       # 0xFF if bit set, else 0x00
+      acc ^= a & bit_mask
+      hi_mask  = 0u8.wrapping_sub((a >> 7) & 1)       # 0xFF if MSB set, else 0x00
+      a = (a << 1) ^ (0x1Bu8 & hi_mask)
+  return acc
+  ```
+- **Branchless Multiplicative Inverse `gf_inv(a: u8) -> u8`:**
+  Computes $a^{254}$ via a fixed addition chain of `gf_mul` (returns `0` for `a == 0`; valid distinct non-zero evaluation points $x_i \neq x_j$ guarantee $x_i \oplus x_j \neq 0$):
+  ```text
+  a2   = gf_mul(a, a)        # a^2
+  a3   = gf_mul(a2, a)       # a^3
+  a6   = gf_mul(a3, a3)      # a^6
+  a12  = gf_mul(a6, a6)      # a^12
+  a15  = gf_mul(a12, a3)     # a^15
+  a30  = gf_mul(a15, a15)    # a^30
+  a60  = gf_mul(a30, a30)    # a^60
+  a120 = gf_mul(a60, a60)    # a^120
+  a240 = gf_mul(a120, a120)  # a^240
+  a252 = gf_mul(a240, a12)   # a^252
+  a254 = gf_mul(a252, a2)    # a^254 = a^(-1) in GF(2^8)*
+  ```
+
+### 10.2 Splitting, Reconstruction, and Wire Format (`MQH1`)
+
+- **Parameters:** `2 <= threshold (k) <= total_shares (n) <= 255`, `16 <= secret_len <= 1024` (32 bytes for 256-bit keys).
+- **Split:** For each byte position `j` of `secret`, sample `k - 1` random coefficients `c_1..c_{k-1}` from `OsRng` with `c_0 = secret[j]`; evaluate $P_j(x) = \sum_{d=0}^{k-1} c_d x^d$ via Horner's method for $x = 1, 2, \dots, n$. Immediately zeroize all coefficient arrays.
+- **Canonical Share Record (`MQH1`):**
+  ```text
+  magic[4]        = "MQH1"
+  version[1]      = 0x01
+  threshold[1]    = k (2..=255)
+  total_shares[1] = n (k..=255)
+  share_index[1]  = x (1..=n; x == 0 forbidden)
+  secret_len[2]   = u16_be (16..=1024)
+  share_id[16]    = random 128-bit split identifier (identical across all n shares of a split)
+  share_bytes[L]  = y[0..secret_len]
+  ```
+- **Combine:** Parse at least `k` shares; enforce exact same `threshold`, `total_shares`, `secret_len`, and `share_id`, and strictly distinct `share_index ∈ 1..=n`; reconstruct byte-by-byte via Lagrange interpolation at $x = 0$ using `gf_mul` and `gf_inv`.
+- **Per-Share Hash Commitment (for `MQG1`-signed `LegacyPolicyManifest`):**
+  ```text
+  share_commitment[32] = SHA-256("MS-PQV-v1|shamir-share-commit|" || mqh1_blob)
+  ```
+- **Offline Printable Share Code (Paper/QR Recovery Share — Never Sent Plaintext to Server):**
+  ```text
+  payload = mqh1_blob || SHA-256("MS-PQV-v1|share-checksum|" || mqh1_blob)[0..4]
+  text    = "MSPQV-SH1-" + group4(BASE32_RFC4648_UPPER_NOPAD(payload))
+  ```
+
+---
+
+## 11. Reserved Capability: `MQR1`
 
 - Magic `MQR1` (`4D 51 52 31`) and suite `0xFF01` are **Reserved Only** in `MS-PQV v1.0`.
 - No custom interactive ratchet is specified or implemented.
@@ -487,7 +874,7 @@ Reserved magic: `MQC1` (`4D 51 43 31`), `version = 0x01`. Batch 2 will specify b
 
 ---
 
-## 11. Conformance & Cross-Language Test Vectors (`ms_pqv_v1_vectors.json`)
+## 12. Conformance & Cross-Language Test Vectors (`ms_pqv_v1_vectors.json`)
 
 To guarantee 100% interoperability across Python (`ms_pqv`), Rust (`ms-pqv-core`), WASM (`@mulverse/ms-pqv`), and Mobile UniFFI (`@mulverse/ms-pqv-mobile`):
 1. Official `X-Wing` KATs (`../vectors/xwing_v1.json`) MUST pass on every implementation.
@@ -495,5 +882,7 @@ To guarantee 100% interoperability across Python (`ms_pqv`), Rust (`ms-pqv-core`
    - `MQN1-KEM` (`0x0101..0x0104`, unpadded and `FLAG_BUCKET_PADDED`)
    - `MQN1-Sym` (`0x0201..0x0202`, unpadded and `FLAG_BUCKET_PADDED`)
    - `MQG1` (`0x0301`, `0x0302`, with all combinations of `FLAG_HAS_TIME_BOUNDS`, `FLAG_HAS_NONCE`, `FLAG_HAS_COUNTER`)
-   - `MQP1`, `MQC1`, and Constant-Time `Shamir GF(256)` (added in Batch 3 after Batch 2 spec)
-   - Negative attack vectors: flipped header/ciphertext/tag/commitment bits, mismatched `AAD`, non-minimal/non-zero bucket padding, trailing bytes, unknown suites/flags, `MQR1` rejection, downgrade policy rejection, weak Ed25519 keys, single-component signature forgery (Ed25519-only or ML-DSA-only valid), expired/not-yet-valid timestamps, and mismatched `domain_purpose`.
+   - `MQP1-Portable` (`0x0401`, `0x0402`, with & without `ASK`, padded & unpadded), `MQP1-DeviceLocal` (`0x0403`, `0x0404`), `MQP1-Recovery` (`0x0405`, `0x0406`), printable `MSPQV-AK1` / `MSPQV-RK1`, and `VaultRootBundle` subkey derivation
+   - `MQC1-KEM` (`0x0501..0x0504`) and `MQC1-Sym` (`0x0505..0x0506`) across 0-byte, exact-chunk, multi-chunk, One-Pass Transactional, and Two-Pass modes
+   - Constant-Time `Shamir GF(256)` (`MQH1` split/combine across all 2-of-3 pairs, commitment, and printable `MSPQV-SH1`)
+   - Negative attack vectors: flipped header/ciphertext/tag/commitment bits, mismatched `AAD`, non-minimal/non-zero bucket padding, trailing bytes, unknown suites/flags, `MQR1` rejection, downgrade policy rejection, weak Ed25519 keys, single-component signature forgery, expired/not-yet-valid timestamps, mismatched `domain_purpose`, Argon2id sub-OWASP/DoS parameters, password `> 1024 B`, `MQC1` truncation/reordering/duplication/cross-stream splicing/oversized chunk, and Shamir duplicate/zero-index/insufficient shares.
