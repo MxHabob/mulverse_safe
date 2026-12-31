@@ -74,7 +74,6 @@ import type {
   RefreshResponses,
   RegisterData,
   RegisterErrors,
-  RegisterResponses,
   RejectLegacyUnlockData,
   RejectLegacyUnlockResponses,
   RequestEmailCodeData,
@@ -268,12 +267,8 @@ export const refresh = <ThrowOnError extends boolean = false>(
 
 export const register = <ThrowOnError extends boolean = false>(
   options: Options<RegisterData, ThrowOnError>,
-): RequestResult<RegisterResponses, RegisterErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    RegisterResponses,
-    RegisterErrors,
-    ThrowOnError
-  >({
+): RequestResult<unknown, RegisterErrors, ThrowOnError> =>
+  (options.client ?? client).post<unknown, RegisterErrors, ThrowOnError>({
     url: "/api/v1/auth/register",
     ...options,
     headers: {

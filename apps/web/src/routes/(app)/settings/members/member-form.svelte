@@ -98,7 +98,10 @@ const removeMutation = createMutation(() => ({
   },
   onError: (err) => {
     toast.error(
-      extractApiError(err, ar ? "تعذر إزالة العضو." : "Failed to remove member."),
+      extractApiError(
+        err,
+        ar ? "تعذر إزالة العضو." : "Failed to remove member.",
+      ),
     );
   },
 }));

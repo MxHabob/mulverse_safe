@@ -59,8 +59,8 @@ export default function ProfileIndexScreen() {
       } else {
         toast.info(t("safe_update_none"));
       }
-    } catch {
-      toast.error(t("common_error"));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("common_error"));
     } finally {
       setCheckingUpdate(false);
     }
@@ -75,8 +75,8 @@ export default function ProfileIndexScreen() {
         setInstallProgress(percent);
       });
       setAvailableUpdate(null);
-    } catch {
-      toast.error(t("common_error"));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("common_error"));
     } finally {
       setInstallingUpdate(false);
     }

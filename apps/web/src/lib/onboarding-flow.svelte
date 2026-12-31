@@ -129,7 +129,10 @@ const verifyMutation = createMutation(() => ({
 
 const sendError = $derived(
   sendCodeMutation.error
-    ? extractApiError(sendCodeMutation.error, "Failed to send verification code")
+    ? extractApiError(
+        sendCodeMutation.error,
+        "Failed to send verification code",
+      )
     : "",
 );
 

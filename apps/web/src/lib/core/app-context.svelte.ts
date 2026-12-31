@@ -393,7 +393,8 @@ export function createAppContext() {
             organizationId = readStorage(STORAGE_KEYS.orgId);
             organizationName = readStorage(STORAGE_KEYS.orgName);
             themeMode = readStorage(STORAGE_KEYS.theme) || "system";
-            teamMode = readStorage(STORAGE_KEYS.teamMode) === "blue" ? "blue" : "red";
+            teamMode =
+              readStorage(STORAGE_KEYS.teamMode) === "blue" ? "blue" : "red";
             const savedPeriod = Number(readStorage(STORAGE_KEYS.period));
             if (savedPeriod === 7 || savedPeriod === 14 || savedPeriod === 30) {
               period = savedPeriod;

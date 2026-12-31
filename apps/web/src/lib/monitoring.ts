@@ -102,10 +102,15 @@ export async function loadSnapshot(signal: AbortSignal, authToken = "") {
       }),
     ]);
 
-  const devicesOk = devicesRes.status === "fulfilled" && Array.isArray(devicesRes.value.data);
-  const incidentsOk = incidentsRes.status === "fulfilled" && Array.isArray(incidentsRes.value.data);
-  const alertsOk = alertsRes.status === "fulfilled" && Array.isArray(alertsRes.value.data);
-  const sessionsOk = sessionsRes.status === "fulfilled" && Array.isArray(sessionsRes.value.data);
+  const devicesOk =
+    devicesRes.status === "fulfilled" && Array.isArray(devicesRes.value.data);
+  const incidentsOk =
+    incidentsRes.status === "fulfilled" &&
+    Array.isArray(incidentsRes.value.data);
+  const alertsOk =
+    alertsRes.status === "fulfilled" && Array.isArray(alertsRes.value.data);
+  const sessionsOk =
+    sessionsRes.status === "fulfilled" && Array.isArray(sessionsRes.value.data);
 
   if (!devicesOk && !incidentsOk && !alertsOk && !sessionsOk) {
     const local = await invokeDesktop<Snapshot>("get_local_soc_snapshot");

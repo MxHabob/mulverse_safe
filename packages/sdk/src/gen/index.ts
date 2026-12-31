@@ -181,8 +181,6 @@ export type {
   RegisterData,
   RegisterErrors,
   RegisterRequest,
-  RegisterResponse,
-  RegisterResponses,
   RejectLegacyUnlockData,
   RejectLegacyUnlockResponse,
   RejectLegacyUnlockResponses,

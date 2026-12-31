@@ -197,7 +197,11 @@ pub async fn login(
 ) -> Result<Json<AuthSessionResponse>, (StatusCode, Json<serde_json::Value>)> {
     state
         .auth
-        .login_with_2fa(&payload.email, &payload.password, payload.totp_code.as_deref())
+        .login_with_2fa(
+            &payload.email,
+            &payload.password,
+            payload.totp_code.as_deref(),
+        )
         .await
         .map(Into::into)
         .map(Json)
@@ -649,14 +653,8 @@ pub fn router() -> Router<AppState> {
         .route("/auth/2fa/enable", post(enable_2fa))
         .route("/auth/2fa/disable", post(disable_2fa))
         .route("/auth/sessions", get(list_sessions))
-        .route(
-            "/auth/sessions/revoke-others",
-            post(revoke_other_sessions),
-        )
-        .route(
-            "/auth/sessions/:id",
-            axum::routing::delete(revoke_session),
-        )
+        .route("/auth/sessions/revoke-others", post(revoke_other_sessions))
+        .route("/auth/sessions/:id", axum::routing::delete(revoke_session))
         .route(
             "/auth/organizations/members",
             get(list_organization_members).post(add_organization_member),

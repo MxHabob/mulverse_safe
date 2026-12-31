@@ -59,13 +59,17 @@ export const OrganizationMemberRoleSchema = z.enum([
   "responder",
   "viewer",
 ]);
-export type OrganizationMemberRole = z.infer<typeof OrganizationMemberRoleSchema>;
+export type OrganizationMemberRole = z.infer<
+  typeof OrganizationMemberRoleSchema
+>;
 
 export const AddOrganizationMemberSchema = z.object({
   email: z.string().trim().email(),
   role: OrganizationMemberRoleSchema,
 });
-export type AddOrganizationMemberInput = z.infer<typeof AddOrganizationMemberSchema>;
+export type AddOrganizationMemberInput = z.infer<
+  typeof AddOrganizationMemberSchema
+>;
 
 export const UpdateOrganizationMemberRoleSchema = z.object({
   role: OrganizationMemberRoleSchema,

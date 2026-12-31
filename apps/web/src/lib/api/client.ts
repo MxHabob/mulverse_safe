@@ -61,7 +61,10 @@ export function isJwtExpiringSoon(token: string, skewSeconds = 60): boolean {
 export function getServerUrl(): string {
   const saved = readStorage(SERVER_URL_KEY).trim();
   if (saved) return saved.replace(/\/+$/, "");
-  return (configuredApi || "https://p01--safa--6mxqvhvxzltc.code.run").replace(/\/+$/, "");
+  return (configuredApi || "https://p01--safa--6mxqvhvxzltc.code.run").replace(
+    /\/+$/,
+    "",
+  );
 }
 
 type AuthHooks = {
@@ -537,10 +540,13 @@ export async function fetchAgentBundleInfo(
   accessKey: string,
 ): Promise<AgentBundleInfo | null> {
   if (!accessKey) return null;
-  const res = await fetch(`${getServerUrl()}/api/v1/desktop/agent/bundle-info`, {
-    headers: { Authorization: `Bearer ${accessKey}` },
-    cache: "no-store",
-  });
+  const res = await fetch(
+    `${getServerUrl()}/api/v1/desktop/agent/bundle-info`,
+    {
+      headers: { Authorization: `Bearer ${accessKey}` },
+      cache: "no-store",
+    },
+  );
   if (!res.ok) return null;
   return (await res.json()) as AgentBundleInfo;
 }

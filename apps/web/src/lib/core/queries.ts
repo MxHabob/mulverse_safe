@@ -116,14 +116,15 @@ export const safeQueries = {
       {
         method: "POST",
         headers: {
-        Authorization: `Bearer ${accessKey}`,
-        "Content-Type": "application/json",
+          Authorization: `Bearer ${accessKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          software,
+          trusted_certs: {},
+        }),
       },
-      body: JSON.stringify({
-        software,
-        trusted_certs: {},
-      }),
-    });
+    );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()) as AuditReport;
   },

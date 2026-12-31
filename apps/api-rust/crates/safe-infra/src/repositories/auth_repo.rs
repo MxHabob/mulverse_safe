@@ -815,7 +815,9 @@ impl AuthRepository {
             .as_deref()
             .ok_or_else(|| RepoError::Validation("2FA setup must be initiated first".into()))?;
         if !Self::verify_totp(secret, code.trim()) {
-            return Err(RepoError::Unauthorized("Invalid 2FA verification code".into()));
+            return Err(RepoError::Unauthorized(
+                "Invalid 2FA verification code".into(),
+            ));
         }
         let mut active: users::ActiveModel = user.into();
         active.mfa_enabled = Set(1);
@@ -835,7 +837,9 @@ impl AuthRepository {
                 .as_deref()
                 .ok_or_else(|| RepoError::Internal("MFA secret missing".into()))?;
             if !Self::verify_totp(secret, code.trim()) {
-                return Err(RepoError::Unauthorized("Invalid 2FA verification code".into()));
+                return Err(RepoError::Unauthorized(
+                    "Invalid 2FA verification code".into(),
+                ));
             }
         }
         let mut active: users::ActiveModel = user.into();
@@ -886,7 +890,9 @@ impl AuthRepository {
             return Err(RepoError::NotFound("Session not found".into()));
         };
         if row.user_id != user_id.to_string() {
-            return Err(RepoError::Unauthorized("Cannot revoke another user's session".into()));
+            return Err(RepoError::Unauthorized(
+                "Cannot revoke another user's session".into(),
+            ));
         }
         let mut active: user_sessions::ActiveModel = row.into();
         active.revoked = Set(1);
@@ -1149,11 +1155,10 @@ impl AuthRepository {
         self.require_org_manager(&org_str, &req_str).await?;
         let clean_role = Self::normalize_member_role(role)?;
 
-        let membership =
-            memberships::Entity::find_by_id((org_str, target_user_id.to_string()))
-                .one(&self.db)
-                .await?
-                .ok_or_else(|| RepoError::NotFound("Member not found".into()))?;
+        let membership = memberships::Entity::find_by_id((org_str, target_user_id.to_string()))
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| RepoError::NotFound("Member not found".into()))?;
         if membership.role == "owner" {
             return Err(RepoError::Validation(
                 "Cannot change the organization owner's role".into(),
@@ -1175,11 +1180,10 @@ impl AuthRepository {
         let org_str = org_id.to_string();
         let req_str = requester_id.to_string();
         self.require_org_manager(&org_str, &req_str).await?;
-        let membership =
-            memberships::Entity::find_by_id((org_str, target_user_id.to_string()))
-                .one(&self.db)
-                .await?
-                .ok_or_else(|| RepoError::NotFound("Member not found".into()))?;
+        let membership = memberships::Entity::find_by_id((org_str, target_user_id.to_string()))
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| RepoError::NotFound("Member not found".into()))?;
         if membership.role == "owner" {
             return Err(RepoError::Validation(
                 "Cannot remove the organization owner".into(),

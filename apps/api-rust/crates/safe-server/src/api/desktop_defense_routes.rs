@@ -107,7 +107,10 @@ pub async fn ingest_event(
 
 pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
     let standard = Router::new()
-        .route("/desktop/incidents/:id/response", get(response_panel).post(request_response))
+        .route(
+            "/desktop/incidents/:id/response",
+            get(response_panel).post(request_response),
+        )
         .route("/desktop/agent/bundle-info", get(agent_bundle_info))
         .route("/endpoint/sync", post(sync_endpoint))
         .route("/desktop/agents", get(list_agents))

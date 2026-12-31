@@ -76,7 +76,11 @@ export async function checkDesktopAppUpdate(): Promise<DesktopUpdateCheckResult>
     return { status: "up_to_date" };
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : typeof err === "string" ? err : String(err);
+      err instanceof Error
+        ? err.message
+        : typeof err === "string"
+          ? err
+          : String(err);
     return { status: "error", message };
   }
 }

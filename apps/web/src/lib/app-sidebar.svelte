@@ -36,9 +36,7 @@ let {
   onCloseMobile: () => void;
 } = $props();
 
-const initials = $derived(
-  (userName.trim().slice(0, 2) || "U").toUpperCase(),
-);
+const initials = $derived((userName.trim().slice(0, 2) || "U").toUpperCase());
 const accountLabel = $derived(
   userName.trim() || (localeState.locale === "ar" ? "الحساب" : "Account"),
 );

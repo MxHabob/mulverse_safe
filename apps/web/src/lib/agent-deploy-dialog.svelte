@@ -54,7 +54,9 @@ const bundleQuery = createQuery(() => ({
 
 const bundle = $derived(bundleQuery.data ?? null);
 const resolvedOrgId = $derived(
-  bundle?.organization_id || organizationId || "00000000-0000-0000-0000-000000000000",
+  bundle?.organization_id ||
+    organizationId ||
+    "00000000-0000-0000-0000-000000000000",
 );
 const normalizedApiUrl = $derived(
   serverUrl.endsWith("/") ? serverUrl : `${serverUrl}/`,

@@ -99,6 +99,9 @@ export async function checkForMobileAppUpdate(
       },
     );
 
+    if (response.status === 404) {
+      return { status: "no_mobile_release" };
+    }
     if (!response.ok) {
       throw new Error(`Update check failed (${response.status}).`);
     }
@@ -174,11 +177,17 @@ export async function installMobileUpdate(
     await Linking.openURL(release.releaseUrl);
     return "store";
   }
-  const updater = requireOptionalNativeModule<AndroidUpdater>(
-    "Mulverse SafeAppUpdate",
-  );
-  if (!updater || !isTrustedDownloadUrl(release.releaseUrl))
+  if (!isTrustedDownloadUrl(release.releaseUrl)) {
     throw new Error("Update unavailable");
+  }
+  const updater =
+    requireOptionalNativeModule<AndroidUpdater>("MulverseSafeAppUpdate") ??
+    requireOptionalNativeModule<AndroidUpdater>("Mulverse SafeAppUpdate");
+  if (!updater) {
+    progress(100);
+    await Linking.openURL(release.releaseUrl);
+    return "browser";
+  }
   const subscription = updater.addListener("onProgress", ({ percent }) =>
     progress(percent),
   );

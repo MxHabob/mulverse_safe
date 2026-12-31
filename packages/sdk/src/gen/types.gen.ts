@@ -115,6 +115,7 @@ export type EmailVerifyRequest = {
   display_name?: string | null;
   email: string;
   organization_name?: string | null;
+  totp_code?: string | null;
 };
 
 export type EvidenceKind =
@@ -280,6 +281,7 @@ export type LinkCheckRequest = {
 export type LoginRequest = {
   email: string;
   password: string;
+  totp_code?: string | null;
 };
 
 export type NetworkDevice = {
@@ -732,19 +734,10 @@ export type RegisterData = {
 
 export type RegisterErrors = {
   /**
-   * Email already registered
+   * Direct unverified registration is disabled; use email OTP verification
    */
-  409: unknown;
+  403: unknown;
 };
-
-export type RegisterResponses = {
-  /**
-   * Registered organization and owner session
-   */
-  200: AuthSessionResponse;
-};
-
-export type RegisterResponse = RegisterResponses[keyof RegisterResponses];
 
 export type ListAgentsData = {
   body?: never;

@@ -29,7 +29,9 @@ const membersQuery = createQuery(() => ({
   enabled: Boolean(app.accessKey),
 }));
 
-const canManage = $derived(app.userRole === "owner" || app.userRole === "admin");
+const canManage = $derived(
+  app.userRole === "owner" || app.userRole === "admin",
+);
 const members = $derived(membersQuery.data ?? []);
 
 let lastErrorKey = "";

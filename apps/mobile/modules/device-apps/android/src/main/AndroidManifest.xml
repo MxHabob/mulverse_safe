@@ -28,6 +28,7 @@
         <action android:name="android.telecom.CallScreeningService" />
       </intent-filter>
     </service>
+    <!-- Temporarily disabled for direct APK sideloading compatibility with Google Play Protect
     <service
         android:name="com.mulverse.safe.deviceapps.SafeNotificationListenerService"
         android:label="Mulverse Safe Guard"
@@ -37,5 +38,6 @@
         <action android:name="android.service.notification.NotificationListenerService" />
       </intent-filter>
     </service>
+    -->
   </application>
 </manifest>
