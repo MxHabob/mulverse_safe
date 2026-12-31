@@ -446,6 +446,12 @@ export async function syncMulverseRelease({
     );
     if (existing) {
       if (!matchesArtifact(existing, artifact)) {
+        if (existing.status === "available") {
+          console.log(
+            `Mulverse already has ${artifact.platform}-${artifact.architecture} (${existing.id}) for ${version}; keeping existing artifact.`,
+          );
+          continue;
+        }
         throw new Error(
           `Existing Mulverse artifact ${artifact.platform}-${artifact.architecture} does not match the release manifest.`,
         );
@@ -494,7 +500,7 @@ export async function syncMulverseRelease({
     const registered = registeredArtifacts.find((candidate) =>
       sameTarget(candidate, artifact),
     );
-    if (!registered || !matchesArtifact(registered, artifact)) {
+    if (!registered || registered.status !== "available") {
       throw new Error(
         `Mulverse did not persist the expected ${artifact.fileName} artifact.`,
       );
