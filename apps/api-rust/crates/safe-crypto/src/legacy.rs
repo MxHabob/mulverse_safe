@@ -71,9 +71,10 @@ pub fn reject_plaintext_share_on_server(
             if decoded_hex.len() >= 4 && decoded_hex[..4] == suites::MAGIC_MQH1 {
                 return Err(LegacyCryptoError::PlaintextShareRejected);
             }
-            // Server MAY only accept an MQN1-KEM wrapped envelope (never raw shares)
-            if decoded_hex.len() < 4 || decoded_hex[..4] != suites::MAGIC_MQN1 {
-                return Err(LegacyCryptoError::PlaintextShareRejected);
+            // Server MAY only accept a structurally valid MQN1-KEM envelope (never raw shares or MQN1-Sym)
+            match ms_pqv::inspect_envelope(&decoded_hex) {
+                Ok(info) if info.mode == ms_pqv::EnvelopeMode::Kem => {}
+                _ => return Err(LegacyCryptoError::PlaintextShareRejected),
             }
         } else {
             // Non-MQN1 opaque strings in share_c_ciphertext are rejected to prevent

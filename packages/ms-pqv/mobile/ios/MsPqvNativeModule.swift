@@ -9,19 +9,53 @@ public class MsPqvNativeModule: Module {
     return data
   }
 
-  private func parsePolicy(_ name: String) -> FfiPolicy {
+  private func parsePolicy(_ name: String) throws -> FfiPolicy {
     switch name {
+    case "standard": return .standard
     case "high_assurance": return .highAssurance
     case "mulverse_vault": return .mulverseVault
-    default: return .standard
+    default:
+      throw NSError(
+        domain: "MsPqvNative",
+        code: 2,
+        userInfo: [NSLocalizedDescriptionKey: "Unknown MS-PQV policy profile: \(name)"]
+      )
     }
+  }
+
+  private func toUInt8(_ value: Int, _ field: String) throws -> UInt8 {
+    guard let out = UInt8(exactly: value) else {
+      throw NSError(domain: "MsPqvNative", code: 3, userInfo: [NSLocalizedDescriptionKey: "\(field) out of u8 range: \(value)"])
+    }
+    return out
+  }
+
+  private func toUInt16(_ value: Int, _ field: String) throws -> UInt16 {
+    guard let out = UInt16(exactly: value) else {
+      throw NSError(domain: "MsPqvNative", code: 3, userInfo: [NSLocalizedDescriptionKey: "\(field) out of u16 range: \(value)"])
+    }
+    return out
+  }
+
+  private func toUInt32(_ value: Int, _ field: String) throws -> UInt32 {
+    guard let out = UInt32(exactly: value) else {
+      throw NSError(domain: "MsPqvNative", code: 3, userInfo: [NSLocalizedDescriptionKey: "\(field) out of u32 range: \(value)"])
+    }
+    return out
+  }
+
+  private func toUInt64(_ value: Double, _ field: String) throws -> UInt64 {
+    guard value.isFinite, value >= 0, value.rounded(.towardZero) == value, value <= Double(UInt64.max) else {
+      throw NSError(domain: "MsPqvNative", code: 3, userInfo: [NSLocalizedDescriptionKey: "\(field) must be a non-negative integer u64: \(value)"])
+    }
+    return UInt64(value)
   }
 
   public func definition() -> ModuleDefinition {
     Name("MsPqvNative")
 
     AsyncFunction("kemGenerate") { (family: Int) -> [String: String] in
-      let kp = try ffiKemGenerate(family: UInt8(family))
+      let kp = try ffiKemGenerate(family: try toUInt8(family, "family"))
       return [
         "publicBlobB64": kp.publicBlob.base64EncodedString(),
         "secretBlobB64": kp.secretBlob.base64EncodedString(),
@@ -34,7 +68,7 @@ public class MsPqvNativeModule: Module {
         recipientMqk1: try fromB64(recipientMqk1B64),
         plaintext: try fromB64(plaintextB64),
         aad: try fromB64(aadB64),
-        suiteId: UInt16(suiteId),
+        suiteId: try toUInt16(suiteId, "suiteId"),
         bucketPadding: bucketPadding
       )
       return out.base64EncodedString()
@@ -45,7 +79,7 @@ public class MsPqvNativeModule: Module {
         secretMqd1: try fromB64(secretMqd1B64),
         envelope: try fromB64(envelopeB64),
         aad: try fromB64(aadB64),
-        policy: parsePolicy(policy)
+        policy: try parsePolicy(policy)
       )
       return out.base64EncodedString()
     }
@@ -56,7 +90,7 @@ public class MsPqvNativeModule: Module {
         keyId: try fromB64(keyIdB64),
         plaintext: try fromB64(plaintextB64),
         aad: try fromB64(aadB64),
-        suiteId: UInt16(suiteId),
+        suiteId: try toUInt16(suiteId, "suiteId"),
         bucketPadding: bucketPadding
       )
       return out.base64EncodedString()
@@ -69,13 +103,13 @@ public class MsPqvNativeModule: Module {
         envelope: try fromB64(envelopeB64),
         expectedKeyId: expKid,
         aad: try fromB64(aadB64),
-        policy: parsePolicy(policy)
+        policy: try parsePolicy(policy)
       )
       return out.base64EncodedString()
     }
 
     AsyncFunction("sigGenerate") { (suiteId: Int) -> [String: String] in
-      let kp = try ffiSigGenerate(suiteId: UInt16(suiteId))
+      let kp = try ffiSigGenerate(suiteId: try toUInt16(suiteId, "suiteId"))
       return [
         "signingBlobB64": kp.signingBlob.base64EncodedString(),
         "verificationBlobB64": kp.verificationBlob.base64EncodedString(),
@@ -86,10 +120,10 @@ public class MsPqvNativeModule: Module {
     AsyncFunction("sigSign") { (mqs1B64: String, payloadB64: String, domainPurpose: String, notBefore: Double?, expiresAt: Double?, nonceB64: String?, counter: Double?) -> String in
       let opts = FfiSignOptions(
         domainPurpose: domainPurpose,
-        notBefore: notBefore.map { UInt64($0) },
-        expiresAt: expiresAt.map { UInt64($0) },
+        notBefore: try notBefore.map { try toUInt64($0, "notBefore") },
+        expiresAt: try expiresAt.map { try toUInt64($0, "expiresAt") },
         nonce: try nonceB64.map { try fromB64($0) },
-        counter: counter.map { UInt64($0) }
+        counter: try counter.map { try toUInt64($0, "counter") }
       )
       let sig = try ffiSigSign(mqs1Blob: try fromB64(mqs1B64), payload: try fromB64(payloadB64), options: opts)
       return sig.base64EncodedString()
@@ -98,19 +132,19 @@ public class MsPqvNativeModule: Module {
     AsyncFunction("sigVerify") { (mqv1B64: String, signatureB64: String, payloadB64: String, expectedDomain: String, nowUnix: Double?, maxClockSkewSecs: Double, requireTimeBounds: Bool, expectedNonceB64: String?, minCounter: Double?, policy: String) -> [String: Any] in
       let ctx = FfiVerifyContext(
         expectedDomain: expectedDomain,
-        nowUnix: nowUnix.map { UInt64($0) },
-        maxClockSkewSecs: UInt64(maxClockSkewSecs),
+        nowUnix: try nowUnix.map { try toUInt64($0, "nowUnix") },
+        maxClockSkewSecs: try toUInt64(maxClockSkewSecs, "maxClockSkewSecs"),
         requireTimeBounds: requireTimeBounds,
         allowUncheckedTimeBounds: false,
         expectedNonce: try expectedNonceB64.map { try fromB64($0) },
-        minCounter: minCounter.map { UInt64($0) }
+        minCounter: try minCounter.map { try toUInt64($0, "minCounter") }
       )
       let meta = try ffiSigVerify(
         mqv1Blob: try fromB64(mqv1B64),
         signature: try fromB64(signatureB64),
         payload: try fromB64(payloadB64),
         ctx: ctx,
-        policy: parsePolicy(policy)
+        policy: try parsePolicy(policy)
       )
       var result: [String: Any] = [
         "suiteId": Int(meta.suiteId),
@@ -125,16 +159,16 @@ public class MsPqvNativeModule: Module {
 
     AsyncFunction("sealPortable") { (passwordUtf8: String, plaintextB64: String, askB64: String?, aadB64: String, suiteId: Int, memoryKib: Int, timeCost: Int, parallelism: Int, bucketPadding: Bool) -> String in
       let profile = FfiArgon2Profile(
-        memoryKib: UInt32(memoryKib),
-        timeCost: UInt32(timeCost),
-        parallelism: UInt32(parallelism)
+        memoryKib: try toUInt32(memoryKib, "memoryKib"),
+        timeCost: try toUInt32(timeCost, "timeCost"),
+        parallelism: try toUInt32(parallelism, "parallelism")
       )
       let out = try ffiSealPortable(
         password: Data(passwordUtf8.utf8),
         plaintext: try fromB64(plaintextB64),
         accountSecretKey: try askB64.map { try fromB64($0) },
         aad: try fromB64(aadB64),
-        suiteId: UInt16(suiteId),
+        suiteId: try toUInt16(suiteId, "suiteId"),
         profile: profile,
         bucketPadding: bucketPadding
       )
@@ -147,7 +181,7 @@ public class MsPqvNativeModule: Module {
         blob: try fromB64(blobB64),
         accountSecretKey: try askB64.map { try fromB64($0) },
         aad: try fromB64(aadB64),
-        policy: parsePolicy(policy)
+        policy: try parsePolicy(policy)
       )
       return out.base64EncodedString()
     }
@@ -159,8 +193,8 @@ public class MsPqvNativeModule: Module {
         srcPath: srcPath,
         dstPath: dstPath,
         aad: try fromB64(aadB64),
-        suiteId: UInt16(suiteId),
-        chunkSize: UInt32(chunkSize)
+        suiteId: try toUInt16(suiteId, "suiteId"),
+        chunkSize: try toUInt32(chunkSize, "chunkSize")
       )
       return Double(n)
     }
@@ -172,13 +206,13 @@ public class MsPqvNativeModule: Module {
         destPath: destPath,
         expectedKeyId: try expectedKeyIdB64.map { try fromB64($0) },
         aad: try fromB64(aadB64),
-        policy: parsePolicy(policy)
+        policy: try parsePolicy(policy)
       )
       return Double(n)
     }
 
     AsyncFunction("shamirSplit") { (secretB64: String, threshold: Int, totalShares: Int) -> [[String: Any]] in
-      let items = try ffiShamirSplit(secret: try fromB64(secretB64), threshold: UInt8(threshold), totalShares: UInt8(totalShares))
+      let items = try ffiShamirSplit(secret: try fromB64(secretB64), threshold: try toUInt8(threshold, "threshold"), totalShares: try toUInt8(totalShares, "totalShares"))
       return items.map { item in
         [
           "index": Int(item.index),

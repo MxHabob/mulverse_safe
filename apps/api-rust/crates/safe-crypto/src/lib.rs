@@ -82,7 +82,10 @@ mod tests {
         .unwrap_err();
         assert!(matches!(
             err,
-            vault_head::VaultHeadError::InvalidSignature(_)
+            vault_head::VaultHeadError::RollbackDetected {
+                anchor_epoch: 5,
+                received_epoch: 4,
+            }
         ));
 
         // Server-side epoch conflict check (multi-device 409)
@@ -131,6 +134,28 @@ mod tests {
         .unwrap();
         legacy::reject_plaintext_share_on_server("heir_kem_2of3", Some(&hex::encode(&wrapped)))
             .unwrap();
+
+        // Garbage prefixed with hex("MQN1") and MQN1-Sym envelopes MUST be rejected!
+        assert!(matches!(
+            legacy::reject_plaintext_share_on_server("heir_kem_2of3", Some("4d514e31deadbeef")),
+            Err(legacy::LegacyCryptoError::PlaintextShareRejected)
+        ));
+        let sym_wrapped = ms_pqv::seal_sym(
+            &[0x42u8; 32],
+            &[0x01u8; 8],
+            &shares[0],
+            b"legacy-aad",
+            suites::SUITE_MQN1_SYM_AES256GCM,
+            true,
+        )
+        .unwrap();
+        assert!(matches!(
+            legacy::reject_plaintext_share_on_server(
+                "heir_kem_2of3",
+                Some(&hex::encode(&sym_wrapped)),
+            ),
+            Err(legacy::LegacyCryptoError::PlaintextShareRejected)
+        ));
 
         // Signed LegacyPolicyManifest catches substituted share!
         let owner_signer = HybridSigner::generate(suites::SUITE_MQG1_ED25519_MLDSA65).unwrap();

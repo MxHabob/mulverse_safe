@@ -28,16 +28,45 @@ class MsPqvNativeModule : Module() {
   private fun toB64(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
 
   private fun parsePolicy(name: String): FfiPolicy = when (name) {
+    "standard" -> FfiPolicy.STANDARD
     "high_assurance" -> FfiPolicy.HIGH_ASSURANCE
     "mulverse_vault" -> FfiPolicy.MULVERSE_VAULT
-    else -> FfiPolicy.STANDARD
+    else -> throw IllegalArgumentException("Unknown MS-PQV policy profile: $name")
+  }
+
+  private fun toU8(value: Int, field: String): UByte {
+    if (value !in 0..0xFF) {
+      throw IllegalArgumentException("$field out of u8 range: $value")
+    }
+    return value.toUByte()
+  }
+
+  private fun toU16(value: Int, field: String): UShort {
+    if (value !in 0..0xFFFF) {
+      throw IllegalArgumentException("$field out of u16 range: $value")
+    }
+    return value.toUShort()
+  }
+
+  private fun toU32(value: Int, field: String): UInt {
+    if (value < 0) {
+      throw IllegalArgumentException("$field must be non-negative u32: $value")
+    }
+    return value.toUInt()
+  }
+
+  private fun toU64(value: Double, field: String): ULong {
+    if (!value.isFinite() || value < 0.0 || value % 1.0 != 0.0 || value > 9007199254740991.0) {
+      throw IllegalArgumentException("$field must be a safe non-negative integer u64: $value")
+    }
+    return value.toLong().toULong()
   }
 
   override fun definition() = ModuleDefinition {
     Name("MsPqvNative")
 
     AsyncFunction("kemGenerate") { family: Int ->
-      val kp = ffiKemGenerate(family.toUByte())
+      val kp = ffiKemGenerate(toU8(family, "family"))
       mapOf(
         "publicBlobB64" to toB64(kp.publicBlob),
         "secretBlobB64" to toB64(kp.secretBlob),
@@ -50,7 +79,7 @@ class MsPqvNativeModule : Module() {
         fromB64(recipientMqk1B64),
         fromB64(plaintextB64),
         fromB64(aadB64),
-        suiteId.toUShort(),
+        toU16(suiteId, "suiteId"),
         bucketPadding,
       )
       toB64(out)
@@ -72,7 +101,7 @@ class MsPqvNativeModule : Module() {
         fromB64(keyIdB64),
         fromB64(plaintextB64),
         fromB64(aadB64),
-        suiteId.toUShort(),
+        toU16(suiteId, "suiteId"),
         bucketPadding,
       )
       toB64(out)
@@ -90,7 +119,7 @@ class MsPqvNativeModule : Module() {
     }
 
     AsyncFunction("sigGenerate") { suiteId: Int ->
-      val kp = ffiSigGenerate(suiteId.toUShort())
+      val kp = ffiSigGenerate(toU16(suiteId, "suiteId"))
       mapOf(
         "signingBlobB64" to toB64(kp.signingBlob),
         "verificationBlobB64" to toB64(kp.verificationBlob),
@@ -101,10 +130,10 @@ class MsPqvNativeModule : Module() {
     AsyncFunction("sigSign") { mqs1B64: String, payloadB64: String, domainPurpose: String, notBefore: Double?, expiresAt: Double?, nonceB64: String?, counter: Double? ->
       val opts = FfiSignOptions(
         domainPurpose = domainPurpose,
-        notBefore = notBefore?.toLong()?.toULong(),
-        expiresAt = expiresAt?.toLong()?.toULong(),
+        notBefore = notBefore?.let { toU64(it, "notBefore") },
+        expiresAt = expiresAt?.let { toU64(it, "expiresAt") },
         nonce = nonceB64?.let { fromB64(it) },
-        counter = counter?.toLong()?.toULong(),
+        counter = counter?.let { toU64(it, "counter") },
       )
       toB64(ffiSigSign(fromB64(mqs1B64), fromB64(payloadB64), opts))
     }
@@ -112,12 +141,12 @@ class MsPqvNativeModule : Module() {
     AsyncFunction("sigVerify") { mqv1B64: String, signatureB64: String, payloadB64: String, expectedDomain: String, nowUnix: Double?, maxClockSkewSecs: Double, requireTimeBounds: Boolean, expectedNonceB64: String?, minCounter: Double?, policy: String ->
       val ctx = FfiVerifyContext(
         expectedDomain = expectedDomain,
-        nowUnix = nowUnix?.toLong()?.toULong(),
-        maxClockSkewSecs = maxClockSkewSecs.toLong().toULong(),
+        nowUnix = nowUnix?.let { toU64(it, "nowUnix") },
+        maxClockSkewSecs = toU64(maxClockSkewSecs, "maxClockSkewSecs"),
         requireTimeBounds = requireTimeBounds,
         allowUncheckedTimeBounds = false,
         expectedNonce = expectedNonceB64?.let { fromB64(it) },
-        minCounter = minCounter?.toLong()?.toULong(),
+        minCounter = minCounter?.let { toU64(it, "minCounter") },
       )
       val meta = ffiSigVerify(
         fromB64(mqv1B64),
@@ -136,16 +165,16 @@ class MsPqvNativeModule : Module() {
 
     AsyncFunction("sealPortable") { passwordUtf8: String, plaintextB64: String, askB64: String?, aadB64: String, suiteId: Int, memoryKib: Int, timeCost: Int, parallelism: Int, bucketPadding: Boolean ->
       val profile = FfiArgon2Profile(
-        memoryKib = memoryKib.toUInt(),
-        timeCost = timeCost.toUInt(),
-        parallelism = parallelism.toUInt(),
+        memoryKib = toU32(memoryKib, "memoryKib"),
+        timeCost = toU32(timeCost, "timeCost"),
+        parallelism = toU32(parallelism, "parallelism"),
       )
       val out = ffiSealPortable(
         passwordUtf8.toByteArray(Charsets.UTF_8),
         fromB64(plaintextB64),
         askB64?.let { fromB64(it) },
         fromB64(aadB64),
-        suiteId.toUShort(),
+        toU16(suiteId, "suiteId"),
         profile,
         bucketPadding,
       )
@@ -170,8 +199,8 @@ class MsPqvNativeModule : Module() {
         srcPath,
         dstPath,
         fromB64(aadB64),
-        suiteId.toUShort(),
-        chunkSize.toUInt(),
+        toU16(suiteId, "suiteId"),
+        toU32(chunkSize, "chunkSize"),
       ).toDouble()
     }
 
@@ -187,7 +216,7 @@ class MsPqvNativeModule : Module() {
     }
 
     AsyncFunction("shamirSplit") { secretB64: String, threshold: Int, totalShares: Int ->
-      ffiShamirSplit(fromB64(secretB64), threshold.toUByte(), totalShares.toUByte()).map { item ->
+      ffiShamirSplit(fromB64(secretB64), toU8(threshold, "threshold"), toU8(totalShares, "totalShares")).map { item ->
         mapOf(
           "index" to item.index.toInt(),
           "mqh1BlobB64" to toB64(item.mqh1Blob),
