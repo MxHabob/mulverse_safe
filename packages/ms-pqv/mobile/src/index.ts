@@ -61,12 +61,14 @@ export interface NativeMsPqvModule {
     mqv1B64: string,
     signatureB64: string,
     payloadB64: string,
-    expectedDomain: string,
-    nowUnix: number | null,
-    maxClockSkewSecs: number,
-    requireTimeBounds: boolean,
-    expectedNonceB64: string | null,
-    minCounter: number | null,
+    options: {
+      expectedDomain: string;
+      nowUnix?: number | null;
+      maxClockSkewSecs?: number;
+      requireTimeBounds?: boolean;
+      expectedNonceB64?: string | null;
+      minCounter?: number | null;
+    },
     policy: FfiPolicyProfile,
   ): Promise<{
     suiteId: number;
@@ -79,11 +81,13 @@ export interface NativeMsPqvModule {
     plaintextB64: string,
     askB64: string | null,
     aadB64: string,
-    suiteId: number,
-    memoryKib: number,
-    timeCost: number,
-    parallelism: number,
-    bucketPadding: boolean,
+    options: {
+      suiteId: number;
+      memoryKib: number;
+      timeCost: number;
+      parallelism: number;
+      bucketPadding: boolean;
+    },
   ): Promise<string>;
   openPortable(
     passwordUtf8: string,

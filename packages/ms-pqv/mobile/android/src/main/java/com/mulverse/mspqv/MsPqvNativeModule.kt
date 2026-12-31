@@ -109,15 +109,21 @@ class MsPqvNativeModule : Module() {
       toB64(ffiSigSign(fromB64(mqs1B64), fromB64(payloadB64), opts))
     }
 
-    AsyncFunction("sigVerify") { mqv1B64: String, signatureB64: String, payloadB64: String, expectedDomain: String, nowUnix: Double?, maxClockSkewSecs: Double, requireTimeBounds: Boolean, expectedNonceB64: String?, minCounter: Double?, policy: String ->
+    AsyncFunction("sigVerify") { mqv1B64: String, signatureB64: String, payloadB64: String, options: Map<String, Any?>, policy: String ->
+      val expectedDomain = options["expectedDomain"] as? String ?: ""
+      val nowUnix = (options["nowUnix"] as? Number)?.toLong()?.toULong()
+      val maxClockSkewSecs = (options["maxClockSkewSecs"] as? Number)?.toLong()?.toULong() ?: 300uL
+      val requireTimeBounds = options["requireTimeBounds"] as? Boolean ?: false
+      val expectedNonceB64 = options["expectedNonceB64"] as? String
+      val minCounter = (options["minCounter"] as? Number)?.toLong()?.toULong()
       val ctx = FfiVerifyContext(
         expectedDomain = expectedDomain,
-        nowUnix = nowUnix?.toLong()?.toULong(),
-        maxClockSkewSecs = maxClockSkewSecs.toLong().toULong(),
+        nowUnix = nowUnix,
+        maxClockSkewSecs = maxClockSkewSecs,
         requireTimeBounds = requireTimeBounds,
         allowUncheckedTimeBounds = false,
         expectedNonce = expectedNonceB64?.let { fromB64(it) },
-        minCounter = minCounter?.toLong()?.toULong(),
+        minCounter = minCounter,
       )
       val meta = ffiSigVerify(
         fromB64(mqv1B64),
@@ -134,7 +140,12 @@ class MsPqvNativeModule : Module() {
       )
     }
 
-    AsyncFunction("sealPortable") { passwordUtf8: String, plaintextB64: String, askB64: String?, aadB64: String, suiteId: Int, memoryKib: Int, timeCost: Int, parallelism: Int, bucketPadding: Boolean ->
+    AsyncFunction("sealPortable") { passwordUtf8: String, plaintextB64: String, askB64: String?, aadB64: String, options: Map<String, Any?> ->
+      val suiteId = (options["suiteId"] as? Number)?.toInt() ?: 0
+      val memoryKib = (options["memoryKib"] as? Number)?.toInt() ?: 65536
+      val timeCost = (options["timeCost"] as? Number)?.toInt() ?: 3
+      val parallelism = (options["parallelism"] as? Number)?.toInt() ?: 1
+      val bucketPadding = options["bucketPadding"] as? Boolean ?: true
       val profile = FfiArgon2Profile(
         memoryKib = memoryKib.toUInt(),
         timeCost = timeCost.toUInt(),

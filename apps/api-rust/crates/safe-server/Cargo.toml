@@ -14,6 +14,7 @@ path = "src/bin/export_openapi.rs"
 
 [features]
 default = ["core", "network_zeek", "packet_capture", "threat_hunting", "mobile_shield", "ai_risk"]
+full = ["core", "network_zeek", "packet_capture", "threat_hunting", "mobile_shield", "ai_risk"]
 core = []
 network_zeek = []
 packet_capture = []

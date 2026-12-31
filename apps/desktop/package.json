@@ -8,6 +8,8 @@
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
+    "tauri:build:prod": "tauri build",
+    "tauri:build:staging": "tauri build",
     "format": "cargo fmt --manifest-path src-tauri/Cargo.toml"
   },
   "devDependencies": {
