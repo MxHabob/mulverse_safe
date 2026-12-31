@@ -53,7 +53,7 @@ jobs:
           VERSION="${TAG#v}"
           already_released="false"
           if [[ -n "${TAURI_UPDATER_ENDPOINT:-}" ]]; then
-            base="${TAURI_UPDATER_ENDPOINT%/}"
+            base="${TAURI_UPDATER_ENDPOINT%/*}"
             code="$(curl -sS -o /dev/null -w '%{http_code}' "${base}/releases/v${VERSION}/web/mulverse.json" || true)"
             if [[ "$code" == "200" ]]; then
               echo "::notice::Web UI release v${VERSION} already exists at ${base}/releases/v${VERSION}/web/mulverse.json; skipping rebuild."
