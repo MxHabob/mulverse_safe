@@ -1,6 +1,6 @@
 [package]
 name = "safe-desktop"
-version = "0.1.4"
+version = "0.1.5"
 description = "Mulverse Safe Desktop Security Console"
 authors = ["Mulverse"]
 edition = "2024"
