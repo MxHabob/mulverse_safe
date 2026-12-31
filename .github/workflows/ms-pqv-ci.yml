@@ -169,7 +169,7 @@ jobs:
         run: |
           chmod +x packages/ms-pqv/mobile/scripts/build-mobile-libs.sh
           packages/ms-pqv/mobile/scripts/build-mobile-libs.sh ios
-          test -d packages/ms-pqv/mobile/ios/Frameworks/MsPqvFfi.xcframework
+          test -d packages/ms-pqv/mobile/ios/MsPqvFfi.xcframework
 
   nightly-fuzz:
     name: Nightly Cargo-Fuzz (All 6 Wire Parsers)
