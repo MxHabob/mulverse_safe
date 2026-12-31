@@ -2,6 +2,24 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.1.6",
+      "releaseDate": "2026-12-31",
+      "title": "Mulverse Safe v0.1.6",
+      "subtitle": "Fixes changelog rendering, local desktop fallback for policy backtesting and compliance auditing, double-click row inspection, ready-to-run agent bundle downloads, native Linux/desktop notifications, toast sound feedback, and organization settings cleanup.",
+      "sections": [
+        {
+          "type": "fix",
+          "title": "Fixed",
+          "items": [
+            {
+              "title": "Fixed",
+              "description": "root-cause fixes for changelog, 503 fallback, agent bundle, notifications, sounds, and dblclick (desktop,web)"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.1.5",
       "releaseDate": "2026-12-31",
       "title": "Mulverse Safe v0.1.5",
