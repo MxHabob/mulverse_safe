@@ -3,9 +3,10 @@ import { onMount } from "svelte";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import { QueryClientProvider } from "@tanstack/svelte-query";
-import { Toaster } from "@safe/ui";
+import { Toaster, toastStore } from "@safe/ui";
 import ActivationDialog from "#lib/activation-dialog.svelte";
 import { createAppContext } from "#lib/core/app-context.svelte";
+import { playToastSound, sendSystemNotification } from "#lib/core/feedback";
 import { queryClient } from "#lib/core/query-client";
 import { changeAppLocale, l, localeState } from "#lib/i18n.svelte";
 import { getSectionFromPath } from "#lib/monitoring";
@@ -115,6 +116,16 @@ onMount(() => {
   media.addEventListener("change", syncTheme);
 
   void app.initialize();
+  toastStore.setOnToastListener((item) => {
+    playToastSound(item.variant);
+    if (
+      (item.variant === "error" || item.variant === "warning") &&
+      typeof item.title === "string" &&
+      document.hidden
+    ) {
+      void sendSystemNotification("Mulverse Safe", item.title);
+    }
+  });
   const isDesktop = Boolean(
     (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__,
   );
@@ -135,6 +146,7 @@ onMount(() => {
 
   document.addEventListener("contextmenu", handleContextMenu, true);
   return () => {
+    toastStore.setOnToastListener(null);
     media.removeEventListener("change", syncTheme);
     document.removeEventListener("contextmenu", handleContextMenu, true);
   };

@@ -520,11 +520,169 @@ fn get_app_release_info() -> serde_json::Value {
     })
 }
 
+#[tauri::command]
+fn save_text_file(path: String, content: String) -> Result<(), String> {
+    std::fs::write(&path, content).map_err(|e| format!("Failed to write file: {e}"))
+}
+
+#[tauri::command]
+async fn prepare_agent_bundle(
+    app: tauri::AppHandle,
+    dest_dir: String,
+    manifest_url: String,
+    target_os: String,
+    config_json: String,
+    launcher_script: String,
+    launcher_name: String,
+) -> Result<String, String> {
+    use tauri_plugin_opener::OpenerExt;
+
+    let asset_suffix = match target_os.as_str() {
+        "windows-x86_64" => "windows-x86_64.zip",
+        "macos-aarch64" => "macos-aarch64.tar.gz",
+        _ => "linux-x86_64.tar.gz",
+    };
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(120))
+        .build()
+        .map_err(|e| format!("HTTP client error: {e}"))?;
+
+    let manifest: serde_json::Value = client
+        .get(&manifest_url)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch agent manifest: {e}"))?
+        .error_for_status()
+        .map_err(|e| format!("Manifest server error: {e}"))?
+        .json()
+        .await
+        .map_err(|e| format!("Invalid manifest JSON: {e}"))?;
+
+    let download_url = manifest
+        .get("artifacts")
+        .and_then(|v| v.as_array())
+        .and_then(|arr| {
+            arr.iter().find_map(|item| {
+                let name = item.get("file_name").and_then(|v| v.as_str())?;
+                if name.ends_with(asset_suffix) {
+                    item.get("download_url")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.to_string())
+                } else {
+                    None
+                }
+            })
+        })
+        .ok_or_else(|| format!("No agent binary found for {target_os} in manifest."))?;
+
+    let bytes = client
+        .get(&download_url)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to download agent binary: {e}"))?
+        .error_for_status()
+        .map_err(|e| format!("Download failed: {e}"))?
+        .bytes()
+        .await
+        .map_err(|e| format!("Failed reading download stream: {e}"))?;
+
+    let bundle_dir =
+        std::path::PathBuf::from(&dest_dir).join(format!("mulverse-safe-agent-{target_os}"));
+    std::fs::create_dir_all(&bundle_dir)
+        .map_err(|e| format!("Failed to create bundle folder: {e}"))?;
+
+    let archive_path = bundle_dir.join(asset_suffix);
+    std::fs::write(&archive_path, &bytes).map_err(|e| format!("Failed to write archive: {e}"))?;
+
+    let extract_ok = if asset_suffix.ends_with(".tar.gz") {
+        std::process::Command::new("tar")
+            .arg("-xzf")
+            .arg(&archive_path)
+            .arg("-C")
+            .arg(&bundle_dir)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+    } else if cfg!(windows) {
+        std::process::Command::new("tar")
+            .arg("-xf")
+            .arg(&archive_path)
+            .arg("-C")
+            .arg(&bundle_dir)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+    } else {
+        std::process::Command::new("unzip")
+            .arg("-o")
+            .arg(&archive_path)
+            .arg("-d")
+            .arg(&bundle_dir)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+    };
+    let _ = std::fs::remove_file(&archive_path);
+    if !extract_ok {
+        return Err("Downloaded archive could not be extracted on this OS.".to_string());
+    }
+
+    let resolved_cfg = config_json.replace("__AUTO_MGMT_IP__", "127.0.0.1");
+    std::fs::write(bundle_dir.join("agent.json"), resolved_cfg)
+        .map_err(|e| format!("Failed to write agent.json: {e}"))?;
+
+    let launcher_path = bundle_dir.join(&launcher_name);
+    std::fs::write(&launcher_path, launcher_script)
+        .map_err(|e| format!("Failed to write launcher: {e}"))?;
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        for bin_name in ["safe-agent", launcher_name.as_str()] {
+            let p = bundle_dir.join(bin_name);
+            if p.exists() {
+                let _ = std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755));
+            }
+        }
+    }
+
+    let out_str = bundle_dir.to_string_lossy().to_string();
+    let _ = app.opener().open_path(&out_str, None::<&str>);
+    Ok(out_str)
+}
+
+#[tauri::command]
+fn send_desktop_notification(
+    app: tauri::AppHandle,
+    title: String,
+    body: String,
+) -> Result<(), String> {
+    use tauri_plugin_notification::NotificationExt;
+    app.notification()
+        .builder()
+        .title(title)
+        .body(body)
+        .show()
+        .map_err(|e| format!("Notification error: {e}"))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .manage(PtyManager::default())
-        .manage(LicenseRuntimeState(tokio::sync::OnceCell::new()))
+        .manage(LicenseRuntimeState(tokio::sync::OnceCell::new()));
+
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        use tauri::Manager;
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }));
+
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
@@ -538,6 +696,9 @@ pub fn run() {
             refresh_license,
             deactivate_license,
             get_app_release_info,
+            save_text_file,
+            prepare_agent_bundle,
+            send_desktop_notification,
             get_local_soc_status,
             get_local_soc_snapshot,
             run_local_compliance_audit,

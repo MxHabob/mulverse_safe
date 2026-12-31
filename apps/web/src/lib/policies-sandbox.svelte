@@ -4,7 +4,7 @@ import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Card from "@safe/ui/card";
 import type { ZeekAlert } from "@safe/sdk";
-import { apiUrl, invokeDesktop } from "#lib/api/client";
+import { apiUrl, invokeDesktop, isDesktopRuntime } from "#lib/api/client";
 import { l } from "#lib/i18n.svelte";
 import StatCard from "#lib/shared/stat-card.svelte";
 
@@ -69,7 +69,19 @@ async function runBacktest() {
     const alertsRes = await fetch(`${apiUrl}/api/v1/desktop/zeek/alerts`, {
       headers: { Authorization: `Bearer ${accessKey}` },
     });
-    if (!alertsRes.ok) throw new Error(`HTTP ${alertsRes.status}`);
+    if (!alertsRes.ok) {
+      if (isDesktopRuntime()) {
+        const localSummary = await invokeDesktop<BacktestSummary>(
+          "run_local_backtest",
+          { policyJson },
+        );
+        if (localSummary) {
+          summary = localSummary;
+          return;
+        }
+      }
+      throw new Error(`HTTP ${alertsRes.status}`);
+    }
     const alerts = (await alertsRes.json()) as ZeekAlert[];
 
     const events = alerts.map((a) => ({
@@ -91,7 +103,19 @@ async function runBacktest() {
       },
       body: JSON.stringify({ policy: parsedPolicy, events }),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      if (isDesktopRuntime()) {
+        const localSummary = await invokeDesktop<BacktestSummary>(
+          "run_local_backtest",
+          { policyJson },
+        );
+        if (localSummary) {
+          summary = localSummary;
+          return;
+        }
+      }
+      throw new Error(`HTTP ${res.status}`);
+    }
     summary = (await res.json()) as BacktestSummary;
   } catch (err) {
     toast.error(err instanceof Error ? err.message : "Backtest failed");

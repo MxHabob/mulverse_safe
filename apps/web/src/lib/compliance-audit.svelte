@@ -4,7 +4,7 @@ import { toast } from "@safe/ui";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Card from "@safe/ui/card";
-import * as Dialog from "@safe/ui/dialog";
+import * as Sheet from "@safe/ui/sheet";
 import {
   OrbisGrid,
   type GridRow,
@@ -173,14 +173,14 @@ function runAudit() {
   {/if}
 </div>
 
-<Dialog.Root bind:open={detailOpen}>
-  <Dialog.Content class="max-w-lg">
+<Sheet.Root bind:open={detailOpen}>
+  <Sheet.Content class="sm:max-w-lg">
     {#if selectedItem}
-      <Dialog.Header>
-        <Dialog.Title>{selectedItem.name}</Dialog.Title>
-        <Dialog.Description class="font-mono text-xs">{selectedItem.package_id}</Dialog.Description>
-      </Dialog.Header>
-      <div class="grid gap-3 py-1">
+      <Sheet.Header>
+        <Sheet.Title>{selectedItem.name}</Sheet.Title>
+        <Sheet.Description class="font-mono text-xs">{selectedItem.package_id}</Sheet.Description>
+      </Sheet.Header>
+      <div class="mt-4 grid gap-3 py-1">
         <div class="flex items-center justify-between gap-2 text-xs">
           <span class="text-muted-foreground">{l("safe_console_col_publisher_trust")}</span>
           <Badge variant={selectedItem.trust === "verified" ? "secondary" : "destructive"}>
@@ -192,7 +192,7 @@ function runAudit() {
           </Badge>
         </div>
         {#if selectedItem.translated_permissions.length > 0}
-          <div class="grid max-h-60 gap-1.5 overflow-y-auto border-t border-border pt-2.5">
+          <div class="grid max-h-[65vh] gap-1.5 overflow-y-auto border-t border-border pt-2.5">
             {#each selectedItem.translated_permissions as perm}
               <div class="flex items-start justify-between gap-2 rounded-md bg-muted/40 px-2.5 py-1.5 text-xs">
                 <div class="grid gap-0.5">
@@ -208,5 +208,5 @@ function runAudit() {
         {/if}
       </div>
     {/if}
-  </Dialog.Content>
-</Dialog.Root>
+  </Sheet.Content>
+</Sheet.Root>

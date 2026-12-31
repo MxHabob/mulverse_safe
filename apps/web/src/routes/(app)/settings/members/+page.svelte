@@ -147,7 +147,10 @@ const gridRows = $derived<GridRow[]>(
     showSearch
     showRefresh
     onrefresh={() => void membersQuery.refetch()}
-    onaction={(ev) => openMemberSheet(ev.row)}
+    onaction={(ev) => {
+      if (ev.actionId === "select") return;
+      openMemberSheet(ev.row);
+    }}
     emptyTitle={membersQuery.isLoading
       ? l("safe_console_loading")
       : ar

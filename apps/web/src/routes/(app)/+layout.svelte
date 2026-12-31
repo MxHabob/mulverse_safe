@@ -315,11 +315,18 @@ onMount(() => {
               <BottomPanel
                 bind:open={bottomPanelOpen}
                 bind:activeTab={bottomPanelTab}
-                problems={(app.recent?.incidents ?? []).slice(0, 20).map((i) => ({
-                  title: i.title,
-                  severity: i.severity,
-                  source: i.source,
-                }))}
+                problems={[
+                  ...(app.recent?.incidents ?? []).slice(0, 15).map((i) => ({
+                    title: i.title,
+                    severity: i.severity,
+                    source: i.source,
+                  })),
+                  ...(app.recent?.alerts ?? []).slice(0, 15).map((a) => ({
+                    title: a.signature || `${a.protocol} ${a.destination_ip}:${a.destination_port}`,
+                    severity: a.severity,
+                    source: a.source_ip || "zeek",
+                  })),
+                ]}
                 logs={socLogs}
               />
             </Resizable.Pane>

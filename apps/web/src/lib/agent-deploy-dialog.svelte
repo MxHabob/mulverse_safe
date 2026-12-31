@@ -8,7 +8,11 @@ import * as Dialog from "@safe/ui/dialog";
 import { Input } from "@safe/ui/input";
 import { Label } from "@safe/ui/label";
 import * as Select from "@safe/ui/select";
-import { fetchAgentBundleInfo } from "#lib/api/client";
+import {
+  fetchAgentBundleInfo,
+  invokeDesktop,
+  isDesktopRuntime,
+} from "#lib/api/client";
 import { l } from "#lib/i18n.svelte";
 
 type TargetOs = "linux-x86_64" | "windows-x86_64" | "macos-aarch64";
@@ -214,12 +218,53 @@ async function copyText(text: string) {
   }
 }
 
-function downloadInstaller() {
+const resolvedConfigJson = $derived(
+  configJson.replace("__AUTO_MGMT_IP__", defaultMgmtIp(serverUrl)),
+);
+
+let preparingBundle = $state(false);
+
+async function downloadInstaller() {
   const isWin = targetOs === "windows-x86_64";
+  const launcherName = isWin ? "run-agent.bat" : "run-agent.sh";
+  const launcherScript = isWin
+    ? `@echo off\r\ncd /d "%~dp0"\r\n"%~dp0safe-agent.exe" --service "%~dp0agent.json"\r\npause\r\n`
+    : `#!/usr/bin/env bash\nset -euo pipefail\nDIR="$(cd "$(dirname "$0")" && pwd)"\nchmod +x "$DIR/safe-agent" 2>/dev/null || true\nexec "$DIR/safe-agent" --service "$DIR/agent.json"\n`;
+
+  if (isDesktopRuntime()) {
+    preparingBundle = true;
+    try {
+      const destDir = await invokeDesktop<string | null>("plugin:dialog|open", {
+        options: {
+          directory: true,
+          multiple: false,
+        },
+      });
+      if (!destDir) return;
+      const outPath = await invokeDesktop<string>("prepare_agent_bundle", {
+        destDir,
+        manifestUrl,
+        targetOs,
+        configJson: resolvedConfigJson,
+        launcherScript,
+        launcherName,
+      });
+      if (outPath) {
+        toast.success(outPath);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      preparingBundle = false;
+    }
+    return;
+  }
+
   const content = isWin ? windowsInstallerScript : unixInstallerScript;
   const filename = isWin
     ? `install-mulverse-safe-agent-${deviceId.slice(0, 8)}.ps1`
     : `install-mulverse-safe-agent-${targetOs}-${deviceId.slice(0, 8)}.sh`;
+
   const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -319,9 +364,16 @@ function downloadInstaller() {
         <Button type="button" variant="outline" size="sm" onclick={() => copyText(configJson)}>
           {l("safe_agent_copy_config")}
         </Button>
-        <Button type="button" size="sm" onclick={downloadInstaller}>
+        <Button
+          type="button"
+          size="sm"
+          disabled={preparingBundle}
+          onclick={() => void downloadInstaller()}
+        >
           <Download size={14} class="me-1.5" />
-          {l("safe_agent_download_installer")}
+          {preparingBundle
+            ? l("safe_console_loading")
+            : l("safe_agent_download_installer")}
         </Button>
       </div>
     </div>

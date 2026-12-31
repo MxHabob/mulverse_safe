@@ -95,13 +95,13 @@ async function checkUpdates() {
         <p class="mt-1.5 text-xs font-medium text-foreground">{rel.title}</p>
       {/if}
       <div class="mt-3 grid gap-3">
-        {#each rel.sections as sec (sec.title)}
+        {#each rel.sections as sec, sIdx (`${rel.version}-${sIdx}-${sec.title}`)}
           <div class="grid gap-1.5">
             <span class="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               {sec.title}
             </span>
             <ul class="grid gap-1.5 text-xs text-muted-foreground">
-              {#each sec.items as item (item.title)}
+              {#each sec.items as item, iIdx (`${rel.version}-${sIdx}-${iIdx}-${item.title}`)}
                 <li class="flex items-start gap-2">
                   <span class="mt-1.5 size-1 shrink-0 rounded-full bg-brand-accent"></span>
                   <span>

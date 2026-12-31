@@ -1,7 +1,6 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { createMutation, createQuery } from "@tanstack/svelte-query";
-import { GlobeAlt } from "@safe/icons/svelte";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import { Input } from "@safe/ui/input";
@@ -78,23 +77,6 @@ const switchOrgMutation = createMutation(() => ({
       dir="ltr"
       class="max-w-md font-mono text-xs"
     />
-  </SettingsFieldRow>
-
-  <SettingsFieldRow
-    label={l("safe_console_org_server")}
-    copyValue={app.serverUrl}
-    copyLabel={l("safe_console_copy")}
-    copiedLabel={l("safe_console_copied")}
-  >
-    <div class="flex items-center gap-2">
-      <GlobeAlt size={14} class="shrink-0 text-muted-foreground" />
-      <Input
-        value={app.serverUrl}
-        readonly
-        dir="ltr"
-        class="max-w-md font-mono text-xs"
-      />
-    </div>
   </SettingsFieldRow>
 
   <SettingsFieldRow label={l("safe_console_admin_account")}>

@@ -342,7 +342,10 @@ function openRow(row: GridRow) {
       visibleLimit += 50;
     }}
     onrefresh={refresh}
-    onaction={(ev) => openRow(ev.row)}
+    onaction={(ev) => {
+      if (ev.actionId === "select") return;
+      openRow(ev.row);
+    }}
     emptyTitle={l("safe_console_no_matching_records_in_this_period")}
   >
     {#snippet toolbarFilters()}

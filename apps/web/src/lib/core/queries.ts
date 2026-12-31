@@ -125,7 +125,13 @@ export const safeQueries = {
         }),
       },
     );
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      const localReport = await invokeDesktop<AuditReport>(
+        "run_local_compliance_audit",
+      );
+      if (localReport) return localReport;
+      throw new Error(`HTTP ${res.status}`);
+    }
     return (await res.json()) as AuditReport;
   },
 };
