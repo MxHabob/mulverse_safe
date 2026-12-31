@@ -89,12 +89,17 @@ jobs:
           npm init -y >/dev/null
           npm install --no-audit --no-fund "$TMPDIR/$TGZ"
           node --input-type=module -e '
-            import { initMsPqv, kemGenerate, sealKem, openKem, suites } from "@mulverse/ms-pqv";
+            import { initMsPqv, KemFamily, kemGenerate, sealKem, openKem, Suites } from "@mulverse/ms-pqv";
             await initMsPqv();
-            const kp = kemGenerate("xwing");
+            const kp = kemGenerate(KemFamily.XWing);
             const msg = new TextEncoder().encode("ci-node-ok");
-            const env = sealKem(kp.publicBlob, msg, new Uint8Array([1, 2]), suites.MQN1_XWING_AES256GCM);
-            const pt = openKem(kp.secretBlob, env, new Uint8Array([1, 2]));
+            const aad = new Uint8Array([1, 2]);
+            const env = sealKem(kp.publicBlob, msg, {
+              aad,
+              suiteId: Suites.MQN1_XWING_AES256GCM,
+              bucketPadding: true,
+            });
+            const pt = openKem(kp.secretBlob, env, { aad });
             if (new TextDecoder().decode(pt) !== "ci-node-ok") process.exit(1);
             console.log("CI_NODE_NPM_PACK_OK");
           '

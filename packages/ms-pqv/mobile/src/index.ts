@@ -123,6 +123,36 @@ export interface NativeMsPqvModule {
   >;
   shamirCombineCodes(codes: string[]): Promise<string>;
   shamirShareCommitment(mqh1BlobB64: string): Promise<string>;
+  deriveVaultKeys(
+    vaultIdB64: string,
+    keyVersion: number,
+    vaultRootKeyB64: string,
+    sigSuiteId: number,
+    kemFamily: number,
+  ): Promise<{
+    vaultItemKeyB64: string;
+    vaultItemKeyIdB64: string;
+    vaultStreamKeyB64: string;
+    identitySigningBlobB64: string;
+    identityVerificationBlobB64: string;
+    userKemSecretBlobB64: string;
+    userKemPublicBlobB64: string;
+  }>;
+  sealVaultPayload(
+    itemKeyB64: string,
+    streamKeyB64: string,
+    keyIdB64: string,
+    plaintextB64: string,
+    aadB64: string,
+  ): Promise<string>;
+  openVaultPayload(
+    itemKeyB64: string,
+    streamKeyB64: string,
+    blobB64: string,
+    expectedKeyIdB64: string | null,
+    aadB64: string,
+    policy: FfiPolicyProfile,
+  ): Promise<string>;
 }
 
 /**

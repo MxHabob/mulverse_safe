@@ -90,6 +90,8 @@ pub struct ScamAnalysisResult {
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct SignedRuleBundle {
     pub version: String,
+    /// Canonical UTF-8 rules JSON payload covered by `signature_mqg1`.
+    pub rules_json: String,
     pub signature_ed25519: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signature_mqg1: Option<String>,

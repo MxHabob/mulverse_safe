@@ -200,6 +200,140 @@ mod tests {
             ),
             Err(legacy::LegacyCryptoError::ShareCommitmentMismatch)
         ));
+
+        // Below threshold (1 share) MUST be rejected even if valid.
+        assert!(matches!(
+            legacy::verify_legacy_manifest_and_shares(
+                owner_signer.verification_blob(),
+                &signed,
+                &[shares[0].as_slice()],
+                1,
+                &LocalPolicy::standard(),
+            ),
+            Err(legacy::LegacyCryptoError::InsufficientShares {
+                provided: 1,
+                required: 2
+            })
+        ));
+
+        // Empty share list MUST be rejected.
+        assert!(matches!(
+            legacy::verify_legacy_manifest_and_shares(
+                owner_signer.verification_blob(),
+                &signed,
+                &[],
+                1,
+                &LocalPolicy::standard(),
+            ),
+            Err(legacy::LegacyCryptoError::InsufficientShares {
+                provided: 0,
+                required: 2
+            })
+        ));
+
+        // Duplicate share index MUST be rejected (same share twice is not 2 distinct shares).
+        assert!(matches!(
+            legacy::verify_legacy_manifest_and_shares(
+                owner_signer.verification_blob(),
+                &signed,
+                &[shares[0].as_slice(), shares[0].as_slice()],
+                1,
+                &LocalPolicy::standard(),
+            ),
+            Err(legacy::LegacyCryptoError::DuplicateShareIndex { index: 1 })
+        ));
+
+        // An MQG1 signature counter that does not equal manifest.policy_version
+        // MUST be rejected even if the signature is otherwise valid.
+        let payload = signed.manifest.to_canonical_bytes().unwrap();
+        let wrong_counter_opts = ms_pqv::SignOptions {
+            domain_purpose: legacy::DOMAIN_LEGACY_MANIFEST,
+            not_before: None,
+            expires_at: None,
+            nonce: None,
+            counter: Some(2),
+        };
+        let wrong_counter_sig = owner_signer.sign(&payload, &wrong_counter_opts).unwrap();
+        let wrong_counter_signed = legacy::SignedLegacyManifest {
+            manifest: signed.manifest.clone(),
+            mqg1_signature_hex: hex::encode(wrong_counter_sig),
+        };
+        assert!(matches!(
+            legacy::verify_legacy_manifest(
+                owner_signer.verification_blob(),
+                &wrong_counter_signed,
+                1,
+                &LocalPolicy::standard(),
+            ),
+            Err(legacy::LegacyCryptoError::InvalidSignature(_))
+        ));
+
+        // A valid manifest whose policy_version is below the required minimum
+        // MUST be rejected before signature verification.
+        assert!(matches!(
+            legacy::verify_legacy_manifest(
+                owner_signer.verification_blob(),
+                &signed,
+                2,
+                &LocalPolicy::standard(),
+            ),
+            Err(legacy::LegacyCryptoError::InvalidManifest(_))
+        ));
+    }
+
+    #[test]
+    fn test_mobile_rules_bundle_requires_valid_time_bounds() {
+        use crate::signing_domains;
+        use ms_pqv::signing::HybridSigner;
+
+        let signer = HybridSigner::generate(suites::SUITE_MQG1_ED25519_MLDSA65).unwrap();
+        let payload = b"canonical-mobile-rules-payload";
+        let now = 1_800_000_000u64;
+
+        // Signed with bounded validity -> verifies inside window, fails outside.
+        let sig = signing_domains::sign_mobile_rules_bundle(
+            &signer,
+            payload,
+            7,
+            Some(now - 60),
+            Some(now + 3600),
+        )
+        .unwrap();
+        signing_domains::verify_mobile_rules_bundle(
+            signer.verification_blob(),
+            &sig,
+            payload,
+            now,
+            Some(7),
+            &LocalPolicy::standard(),
+        )
+        .unwrap();
+        assert!(matches!(
+            signing_domains::verify_mobile_rules_bundle(
+                signer.verification_blob(),
+                &sig,
+                payload,
+                now + 7200,
+                Some(7),
+                &LocalPolicy::standard(),
+            ),
+            Err(signing_domains::DomainSigningError::VerifyFailed(_))
+        ));
+
+        // Signed without time bounds -> MUST be rejected.
+        let unbounded =
+            signing_domains::sign_mobile_rules_bundle(&signer, payload, 8, None, None).unwrap();
+        assert!(matches!(
+            signing_domains::verify_mobile_rules_bundle(
+                signer.verification_blob(),
+                &unbounded,
+                payload,
+                now,
+                Some(8),
+                &LocalPolicy::standard(),
+            ),
+            Err(signing_domains::DomainSigningError::VerifyFailed(_))
+        ));
     }
 
     #[tokio::test]

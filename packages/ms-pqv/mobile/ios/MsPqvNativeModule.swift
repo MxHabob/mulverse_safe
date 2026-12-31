@@ -230,5 +230,47 @@ public class MsPqvNativeModule: Module {
     AsyncFunction("shamirShareCommitment") { (mqh1BlobB64: String) -> String in
       try ffiShamirCommitment(mqh1Blob: try fromB64(mqh1BlobB64)).base64EncodedString()
     }
+
+    AsyncFunction("deriveVaultKeys") { (vaultIdB64: String, keyVersion: Int, vaultRootKeyB64: String, sigSuiteId: Int, kemFamily: Int) -> [String: String] in
+      let derived = try ffiDeriveVaultKeys(
+        vaultId: try fromB64(vaultIdB64),
+        keyVersion: try toUInt32(keyVersion, "keyVersion"),
+        vaultRootKey: try fromB64(vaultRootKeyB64),
+        sigSuiteId: try toUInt16(sigSuiteId, "sigSuiteId"),
+        kemFamily: try toUInt8(kemFamily, "kemFamily")
+      )
+      return [
+        "vaultItemKeyB64": derived.vaultItemKey.base64EncodedString(),
+        "vaultItemKeyIdB64": derived.vaultItemKeyId.base64EncodedString(),
+        "vaultStreamKeyB64": derived.vaultStreamKey.base64EncodedString(),
+        "identitySigningBlobB64": derived.identitySigningBlob.base64EncodedString(),
+        "identityVerificationBlobB64": derived.identityVerificationBlob.base64EncodedString(),
+        "userKemSecretBlobB64": derived.userKemSecretBlob.base64EncodedString(),
+        "userKemPublicBlobB64": derived.userKemPublicBlob.base64EncodedString(),
+      ]
+    }
+
+    AsyncFunction("sealVaultPayload") { (itemKeyB64: String, streamKeyB64: String, keyIdB64: String, plaintextB64: String, aadB64: String) -> String in
+      let out = try ffiSealVaultPayload(
+        itemKey: try fromB64(itemKeyB64),
+        streamKey: try fromB64(streamKeyB64),
+        keyId: try fromB64(keyIdB64),
+        plaintext: try fromB64(plaintextB64),
+        aad: try fromB64(aadB64)
+      )
+      return out.base64EncodedString()
+    }
+
+    AsyncFunction("openVaultPayload") { (itemKeyB64: String, streamKeyB64: String, blobB64: String, expectedKeyIdB64: String?, aadB64: String, policy: String) -> String in
+      let out = try ffiOpenVaultPayload(
+        itemKey: try fromB64(itemKeyB64),
+        streamKey: try fromB64(streamKeyB64),
+        blob: try fromB64(blobB64),
+        expectedKeyId: try expectedKeyIdB64.map { try fromB64($0) },
+        aad: try fromB64(aadB64),
+        policy: try parsePolicy(policy)
+      )
+      return out.base64EncodedString()
+    }
   }
 }

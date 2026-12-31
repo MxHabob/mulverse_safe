@@ -31,6 +31,9 @@ import type {
   GetLegacyPlanResponses,
   GetLicenseStateData,
   GetLicenseStateResponses,
+  GetVaultStateData,
+  GetVaultStateErrors,
+  GetVaultStateResponses,
   HealthCheckData,
   HealthCheckResponses,
   IncidentHistoryData,
@@ -654,6 +657,15 @@ export const setupLegacyPlan = <ThrowOnError extends boolean = false>(
       ...options.headers,
     },
   });
+
+export const getVaultState = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVaultStateData, ThrowOnError>,
+): RequestResult<GetVaultStateResponses, GetVaultStateErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVaultStateResponses,
+    GetVaultStateErrors,
+    ThrowOnError
+  >({ url: "/api/v1/vault/state", ...options });
 
 export const syncVault = <ThrowOnError extends boolean = false>(
   options: Options<SyncVaultData, ThrowOnError>,

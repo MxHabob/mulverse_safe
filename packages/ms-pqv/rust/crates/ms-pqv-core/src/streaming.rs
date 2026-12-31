@@ -9,11 +9,15 @@
 //! - Per-chunk `HKDF-SHA-512` key/nonce derivation, `header_commitment[32]`,
 //!   per-chunk `HMAC-SHA-256` `chunk_commitment[32]`, running `final_chain_mac[32]`,
 //!   and strict EOF enforcement.
-//! - Exposes ONLY two safe decryption APIs (never leaks unverified plaintext):
+//! - Exposes two decryption APIs:
 //!   1. [`open_stream_transactional`]: One-Pass to a private `0600` temp file ->
 //!      `sync_all()` + atomic rename ONLY after `FINAL`, `final_chain_mac`, and EOF pass.
+//!      This is the all-or-nothing API for filesystem destinations.
 //!   2. [`open_stream_two_pass`]: Pass 1 full verification with zero output; Pass 2
-//!      rewind, TOCTOU header/chain pinning, re-verification, and release.
+//!      rewinds, pins the header hash, re-verifies each chunk, and streams authenticated
+//!      chunks to the caller's writer before the final chain MAC comparison. On error,
+//!      callers MUST discard any bytes already written to `dst` (in-memory sinks such as
+//!      `Vec<u8>` drop the buffer naturally).
 
 use std::io::{Cursor, Read, Seek, SeekFrom, Write};
 
@@ -685,11 +689,17 @@ fn process_stream_pass<R: Read, W: Write>(
 // Public Safe Decryption Modes (Two-Pass + Transactional One-Pass)
 // ---------------------------------------------------------------------------
 
-/// Mode 2 (**Two-Pass Verify-Before-Release**): emits ZERO plaintext bytes until the
-/// entire stream is authenticated (header, every chunk, `FINAL`, `final_chain_mac`, EOF).
+/// Mode 2 (**Two-Pass Verified Streaming**): Pass 1 authenticates the entire stream
+/// (header, every chunk, `FINAL`, `final_chain_mac`, EOF) while emitting ZERO output.
+/// Pass 2 rewinds, pins `header_hash`, re-verifies every chunk, and streams each
+/// authenticated chunk to `dst`; the final chunk is released only after the `FINAL`
+/// MAC and EOF checks pass.
 ///
-/// Re-verifies every chunk and pins `header_hash` + `final_chain_mac` between passes
-/// to prevent TOCTOU tampering. Works on all targets including `wasm32`.
+/// Each emitted chunk is individually AEAD-authenticated under the pinned header, but
+/// earlier chunks have already been written to `dst` if a later chunk or the final MAC
+/// fails. Callers MUST discard output on `Err`; use [`open_stream_transactional`] for
+/// filesystem destinations requiring atomic all-or-nothing release. Works on all
+/// targets including `wasm32`.
 pub fn open_stream_two_pass<R: Read + Seek, W: Write>(
     key: &StreamKey<'_>,
     seekable_src: &mut R,

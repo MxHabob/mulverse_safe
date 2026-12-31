@@ -10,11 +10,13 @@ import {
 } from "@safe/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, queryKeys, useAuth } from "@/lib/api";
+import { verifySignedRuleBundle } from "@/lib/security/rules-bundle";
 
 export function useLatestRulesQuery() {
   return useQuery<SignedRuleBundle>({
     queryKey: queryKeys.mobile.rules(),
-    queryFn: () => unwrap(api.getLatestRules()),
+    queryFn: async () =>
+      verifySignedRuleBundle(await unwrap(api.getLatestRules())),
     staleTime: 1000 * 60 * 15,
     retry: 1,
   });

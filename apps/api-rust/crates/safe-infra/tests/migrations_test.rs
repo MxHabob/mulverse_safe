@@ -85,6 +85,48 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
     assert!(bundle.signature_mqg1.is_some());
     assert!(bundle.verification_key_mqv1.is_some());
     assert_ne!(bundle.public_key_id, "c1208ae1-6d8f-49bf-adb0-5c639c47c3a5");
+    let sig_bytes = hex::decode(bundle.signature_mqg1.as_deref().unwrap()).unwrap();
+    let vk_bytes = hex::decode(bundle.verification_key_mqv1.as_deref().unwrap()).unwrap();
+    let verified_meta = safe_crypto::signing_domains::verify_mobile_rules_bundle(
+        &vk_bytes,
+        &sig_bytes,
+        bundle.rules_json.as_bytes(),
+        Utc::now().timestamp().max(0) as u64,
+        Some(1),
+        &safe_crypto::ms_pqv::LocalPolicy::standard(),
+    )
+    .unwrap();
+    assert_eq!(hex::encode(verified_meta.key_id), bundle.public_key_id);
+    let parsed_rules: serde_json::Value = serde_json::from_str(&bundle.rules_json).unwrap();
+    assert_eq!(parsed_rules["version"], bundle.version);
+
+    // Repeated reads are idempotent while the active MQG1 bundle is valid.
+    let bundle_again = mobile.latest_rule_bundle().await.unwrap();
+    assert_eq!(bundle_again.version, bundle.version);
+
+    // A legacy/corrupted active signature is rotated out on read so clients
+    // never receive a bundle they must fail closed on.
+    db.execute(Statement::from_sql_and_values(
+        db.get_database_backend(),
+        "UPDATE rule_bundles SET signature_ed25519 = $1 WHERE version = $2",
+        vec!["00".repeat(64).into(), bundle.version.clone().into()],
+    ))
+    .await
+    .unwrap();
+    let rotated = mobile.latest_rule_bundle().await.unwrap();
+    assert_ne!(rotated.version, bundle.version);
+    let rotated_sig = hex::decode(rotated.signature_mqg1.as_deref().unwrap()).unwrap();
+    let rotated_vk = hex::decode(rotated.verification_key_mqv1.as_deref().unwrap()).unwrap();
+    let rotated_meta = safe_crypto::signing_domains::verify_mobile_rules_bundle(
+        &rotated_vk,
+        &rotated_sig,
+        rotated.rules_json.as_bytes(),
+        Utc::now().timestamp().max(0) as u64,
+        Some(1),
+        &safe_crypto::ms_pqv::LocalPolicy::standard(),
+    )
+    .unwrap();
+    assert_eq!(hex::encode(rotated_meta.key_id), rotated.public_key_id);
 
     // Vault epoch conflict & rollback rejection (HTTP 409) + persisted SignedVaultHead (`MQG1`)
     let conflict = vault
@@ -100,6 +142,13 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
     )
     .unwrap();
     let vault_id = uuid::Uuid::new_v4();
+    let expected_leaf = safe_crypto::vault_head::VaultMerkleLeaf {
+        item_id: "item-1".to_string(),
+        item_version: 1,
+        deleted: false,
+        ciphertext_sha256: safe_crypto::ms_pqv::kdf::sha256(b"ZW5jcnlwdGVk"),
+    };
+    let expected_root = safe_crypto::vault_head::compute_vault_merkle_root(&[expected_leaf]);
     let head2 = safe_crypto::vault_head::VaultStateHead {
         org_id: session.organization_id,
         user_id: session.user_id,
@@ -107,7 +156,7 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
         vault_epoch: 2,
         key_version: 1,
         item_count: 1,
-        merkle_root: [0xAB; 32],
+        merkle_root: expected_root,
         updated_at_unix: 1_798_000_000,
     };
     let signed_head2 =
@@ -131,6 +180,19 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
         Some(id_mqv1_hex.as_str())
     );
 
+    // Read-only vault state endpoint data exposes the persisted signed head/items.
+    let read_only_state = vault.get_vault_state(session.user_id).await.unwrap();
+    assert_eq!(read_only_state.server_epoch, 2);
+    assert_eq!(read_only_state.items.len(), 1);
+    assert_eq!(
+        read_only_state.identity_mqv1_hex.as_deref(),
+        Some(id_mqv1_hex.as_str())
+    );
+    assert_eq!(
+        read_only_state.signed_vault_head.as_ref().unwrap().head,
+        head2
+    );
+
     // Rollback to epoch 1 or silent identity key swap MUST fail with 409 Conflict!
     let mut head1 = head2.clone();
     head1.vault_epoch = 1;
@@ -152,9 +214,10 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
         safe_crypto::ms_pqv::suites::SUITE_MQG1_ED25519_MLDSA65,
     )
     .unwrap();
-    let mut head3 = head2;
+    let mut head3 = head2.clone();
     head3.vault_epoch = 3;
-    let rogue_head3 = safe_crypto::vault_head::sign_vault_head(&rogue_signer, head3).unwrap();
+    let rogue_head3 =
+        safe_crypto::vault_head::sign_vault_head(&rogue_signer, head3.clone()).unwrap();
     assert!(matches!(
         vault
             .sync_vault_with_head(
@@ -168,6 +231,76 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
             .await,
         Err(safe_infra::repositories::RepoError::Conflict(_))
     ));
+
+    // Tampered Merkle root MUST be rejected (no head persisted, items rolled back).
+    let mut tampered_head = head2.clone();
+    tampered_head.vault_epoch = 3;
+    tampered_head.merkle_root = [0xCD; 32];
+    let tampered_signed =
+        safe_crypto::vault_head::sign_vault_head(&vault_signer, tampered_head).unwrap();
+    assert!(matches!(
+        vault
+            .sync_vault_with_head(
+                session.user_id,
+                session.organization_id,
+                Some(2),
+                Some(tampered_signed),
+                None,
+                vec![],
+            )
+            .await,
+        Err(safe_infra::repositories::RepoError::Validation(_))
+    ));
+
+    // A same-epoch signature with mutated vault_id MUST be rejected as Conflict.
+    let mut mutated_vault_head = head3.clone();
+    mutated_vault_head.vault_id = uuid::Uuid::new_v4();
+    let mutated_vault_signed =
+        safe_crypto::vault_head::sign_vault_head(&vault_signer, mutated_vault_head).unwrap();
+    assert!(matches!(
+        vault
+            .sync_vault_with_head(
+                session.user_id,
+                session.organization_id,
+                Some(2),
+                Some(mutated_vault_signed),
+                None,
+                vec![],
+            )
+            .await,
+        Err(safe_infra::repositories::RepoError::Conflict(_))
+    ));
+
+    // Omitting signed_vault_head after identity pinning MUST be rejected.
+    assert!(matches!(
+        vault
+            .sync_vault_checked(session.user_id, session.organization_id, Some(2), vec![])
+            .await,
+        Err(safe_infra::repositories::RepoError::Validation(_))
+    ));
+
+    // A client that recovers from a stale anchor by reading /vault/state can
+    // advance cleanly from the verified persisted epoch.
+    let recovered_state = vault.get_vault_state(session.user_id).await.unwrap();
+    assert_eq!(recovered_state.server_epoch, 2);
+    let mut head4 = head2.clone();
+    head4.vault_epoch = 4;
+    head4.updated_at_unix = 1_798_000_100;
+    let signed_head4 =
+        safe_crypto::vault_head::sign_vault_head(&vault_signer, head4.clone()).unwrap();
+    let recovered = vault
+        .sync_vault_with_head(
+            session.user_id,
+            session.organization_id,
+            Some(recovered_state.server_epoch),
+            Some(signed_head4),
+            None,
+            vec![],
+        )
+        .await
+        .unwrap();
+    assert_eq!(recovered.server_epoch, 4);
+    assert_eq!(recovered.signed_vault_head.as_ref().unwrap().head, head4);
 
     // Digital Legacy zero-plaintext-share, duplicate-heir/index validation & revoked-plan enforcement
     let legacy = safe_infra::repositories::LegacyRepository::new(db.clone());
@@ -292,6 +425,306 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
         .await
         .unwrap();
     assert!(remaining_vault.is_none());
+}
+
+#[tokio::test]
+async fn legacy_signed_manifest_and_owner_identity_binding_work() {
+    use safe_crypto::legacy::{LegacyPolicyManifest, sign_legacy_manifest};
+    use safe_crypto::vault_head::{VaultStateHead, sign_vault_head};
+    use safe_infra::repositories::{LegacyHeirInput, LegacyRepository, RepoError};
+    use uuid::Uuid;
+
+    let db = connect_database("sqlite::memory:").await.unwrap();
+    let auth = AuthRepository::new(db.clone(), "test-secret-legacy-manifest".to_string());
+    let vault = VaultRepository::new(db.clone());
+    let legacy = LegacyRepository::new(db.clone());
+
+    let session = auth
+        .register(
+            "legacy-owner@mulverse.com",
+            "StrongPass!2026",
+            "Legacy Owner",
+            "Legacy Org",
+        )
+        .await
+        .unwrap();
+    let heir_session = auth
+        .register(
+            "legacy-heir@mulverse.com",
+            "HeirPass!2026",
+            "Legacy Heir",
+            "Heir Org",
+        )
+        .await
+        .unwrap();
+
+    let owner_signer = safe_crypto::ms_pqv::HybridSigner::generate(
+        safe_crypto::ms_pqv::suites::SUITE_MQG1_ED25519_MLDSA65,
+    )
+    .unwrap();
+    let rogue_signer = safe_crypto::ms_pqv::HybridSigner::generate(
+        safe_crypto::ms_pqv::suites::SUITE_MQG1_ED25519_MLDSA65,
+    )
+    .unwrap();
+    let owner_identity_hex = hex::encode(owner_signer.verification_blob());
+
+    let heir = LegacyHeirInput {
+        email: "legacy-heir@mulverse.com".to_string(),
+        name: "Legacy Heir".to_string(),
+        share_index: 1,
+        role: "primary".to_string(),
+    };
+    let make_manifest = |plan_id: Uuid, org_id: Uuid, policy_version: u32| LegacyPolicyManifest {
+        plan_id,
+        org_id,
+        owner_user_id: session.user_id,
+        threshold: 2,
+        total_shares: 3,
+        policy_version,
+        silence_days: 60,
+        grace_hours: 72,
+        revoked: false,
+        share_commitments: [[1u8; 32], [2u8; 32], [3u8; 32]],
+        heir_rids: vec![],
+    };
+
+    // Signed manifest REQUIRES a pinned vault identity; cannot bootstrap from an unpinned owner.
+    let unpinned_manifest = make_manifest(Uuid::new_v4(), session.organization_id, 1);
+    let unpinned_signed = sign_legacy_manifest(&owner_signer, unpinned_manifest).unwrap();
+    let unpinned_json = serde_json::to_string(&unpinned_signed.manifest).unwrap();
+    assert!(matches!(
+        legacy
+            .setup_plan_with_manifest(
+                session.user_id,
+                session.organization_id,
+                "single_paper".to_string(),
+                "wrapped".to_string(),
+                "nonce".to_string(),
+                None,
+                60,
+                72,
+                vec![heir.clone()],
+                Some(unpinned_json),
+                Some(unpinned_signed.mqg1_signature_hex),
+            )
+            .await,
+        Err(RepoError::Validation(_))
+    ));
+
+    // Pin vault identity via a signed vault head (epoch 1).
+    let vault_id = Uuid::new_v4();
+    let empty_root = safe_crypto::vault_head::compute_vault_merkle_root(&[]);
+    let head1 = VaultStateHead {
+        org_id: session.organization_id,
+        user_id: session.user_id,
+        vault_id,
+        vault_epoch: 1,
+        key_version: 1,
+        item_count: 0,
+        merkle_root: empty_root,
+        updated_at_unix: 1_798_000_000,
+    };
+    let signed_head1 = sign_vault_head(&owner_signer, head1).unwrap();
+    vault
+        .sync_vault_with_head(
+            session.user_id,
+            session.organization_id,
+            None,
+            Some(signed_head1),
+            Some(owner_identity_hex.clone()),
+            vec![],
+        )
+        .await
+        .unwrap();
+
+    // Valid signed manifest accepted with pinned identity and matching plan metadata.
+    let plan_id = Uuid::new_v4();
+    let manifest = make_manifest(plan_id, session.organization_id, 1);
+    let signed = sign_legacy_manifest(&owner_signer, manifest.clone()).unwrap();
+    let manifest_json = serde_json::to_string(&signed.manifest).unwrap();
+    let valid_sig = signed.mqg1_signature_hex.clone();
+    let plan = legacy
+        .setup_plan_with_manifest(
+            session.user_id,
+            session.organization_id,
+            "single_paper".to_string(),
+            "wrapped".to_string(),
+            "nonce".to_string(),
+            None,
+            60,
+            72,
+            vec![heir.clone()],
+            Some(manifest_json.clone()),
+            Some(valid_sig.clone()),
+        )
+        .await
+        .unwrap();
+    assert_eq!(plan.id, plan_id.to_string());
+    assert_eq!(plan.key_version, 1);
+    assert!(plan.manifest_json.is_some());
+    assert!(plan.manifest_mqg1.is_some());
+
+    // Mismatched org in signed manifest is rejected before persistence.
+    let bad_org_manifest = make_manifest(Uuid::new_v4(), Uuid::new_v4(), 2);
+    let bad_org_signed = sign_legacy_manifest(&owner_signer, bad_org_manifest).unwrap();
+    assert!(matches!(
+        legacy
+            .setup_plan_with_manifest(
+                session.user_id,
+                session.organization_id,
+                "single_paper".to_string(),
+                "wrapped".to_string(),
+                "nonce".to_string(),
+                None,
+                60,
+                72,
+                vec![heir.clone()],
+                Some(serde_json::to_string(&bad_org_signed.manifest).unwrap()),
+                Some(bad_org_signed.mqg1_signature_hex),
+            )
+            .await,
+        Err(RepoError::Validation(_))
+    ));
+
+    // Manifest signed by a different (rogue) identity is rejected against the pinned owner key.
+    let forged_manifest = make_manifest(Uuid::new_v4(), session.organization_id, 2);
+    let forged_signed = sign_legacy_manifest(&rogue_signer, forged_manifest).unwrap();
+    assert!(matches!(
+        legacy
+            .setup_plan_with_manifest(
+                session.user_id,
+                session.organization_id,
+                "single_paper".to_string(),
+                "wrapped".to_string(),
+                "nonce".to_string(),
+                None,
+                60,
+                72,
+                vec![heir.clone()],
+                Some(serde_json::to_string(&forged_signed.manifest).unwrap()),
+                Some(forged_signed.mqg1_signature_hex),
+            )
+            .await,
+        Err(RepoError::Validation(_))
+    ));
+
+    // Supplying a conflicting identity explicitly is rejected with Conflict.
+    let mismatch_manifest = make_manifest(Uuid::new_v4(), session.organization_id, 2);
+    let mismatch_signed = sign_legacy_manifest(&owner_signer, mismatch_manifest).unwrap();
+    assert!(matches!(
+        legacy
+            .setup_plan_with_manifest_and_identity(
+                session.user_id,
+                session.organization_id,
+                "single_paper".to_string(),
+                "wrapped".to_string(),
+                "nonce".to_string(),
+                None,
+                60,
+                72,
+                vec![heir.clone()],
+                Some(serde_json::to_string(&mismatch_signed.manifest).unwrap()),
+                Some(mismatch_signed.mqg1_signature_hex),
+                Some(hex::encode(rogue_signer.verification_blob())),
+            )
+            .await,
+        Err(RepoError::Conflict(_))
+    ));
+
+    // Policy version must advance to the next plan key_version (2 after active v1).
+    let stale_manifest = make_manifest(plan_id, session.organization_id, 1);
+    let stale_signed = sign_legacy_manifest(&owner_signer, stale_manifest).unwrap();
+    assert!(matches!(
+        legacy
+            .setup_plan_with_manifest(
+                session.user_id,
+                session.organization_id,
+                "single_paper".to_string(),
+                "wrapped".to_string(),
+                "nonce".to_string(),
+                None,
+                60,
+                72,
+                vec![heir.clone()],
+                Some(serde_json::to_string(&stale_signed.manifest).unwrap()),
+                Some(stale_signed.mqg1_signature_hex),
+            )
+            .await,
+        Err(RepoError::Conflict(_))
+    ));
+
+    // Reusing an existing plan_id is rejected with Conflict.
+    let duplicate_plan_manifest = make_manifest(plan_id, session.organization_id, 2);
+    let duplicate_plan_signed =
+        sign_legacy_manifest(&owner_signer, duplicate_plan_manifest).unwrap();
+    assert!(matches!(
+        legacy
+            .setup_plan_with_manifest(
+                session.user_id,
+                session.organization_id,
+                "single_paper".to_string(),
+                "wrapped".to_string(),
+                "nonce".to_string(),
+                None,
+                60,
+                72,
+                vec![heir.clone()],
+                Some(serde_json::to_string(&duplicate_plan_signed.manifest).unwrap()),
+                Some(duplicate_plan_signed.mqg1_signature_hex),
+            )
+            .await,
+        Err(RepoError::Conflict(_))
+    ));
+
+    // Substituting a validly signed manifest for a different plan is rejected
+    // because the stored manifest must match the plan row parameters exactly.
+    let swapped_manifest = make_manifest(Uuid::new_v4(), session.organization_id, 1);
+    let swapped_signed = sign_legacy_manifest(&owner_signer, swapped_manifest).unwrap();
+    db.execute(Statement::from_sql_and_values(
+        db.get_database_backend(),
+        "UPDATE legacy_plans SET manifest_json = $1, manifest_mqg1 = $2 WHERE id = $3",
+        vec![
+            serde_json::to_string(&swapped_signed.manifest)
+                .unwrap()
+                .into(),
+            swapped_signed.mqg1_signature_hex.into(),
+            plan_id.to_string().into(),
+        ],
+    ))
+    .await
+    .unwrap();
+    assert!(matches!(
+        legacy
+            .request_unlock(heir_session.user_id, &plan_id.to_string())
+            .await,
+        Err(RepoError::Internal(_))
+    ));
+
+    // Restore the original valid manifest, then verify signature tampering also fails closed.
+    db.execute(Statement::from_sql_and_values(
+        db.get_database_backend(),
+        "UPDATE legacy_plans SET manifest_json = $1, manifest_mqg1 = $2 WHERE id = $3",
+        vec![
+            manifest_json.into(),
+            valid_sig.into(),
+            plan_id.to_string().into(),
+        ],
+    ))
+    .await
+    .unwrap();
+    db.execute(Statement::from_sql_and_values(
+        db.get_database_backend(),
+        "UPDATE legacy_plans SET manifest_mqg1 = $1 WHERE id = $2",
+        vec!["00".into(), plan_id.to_string().into()],
+    ))
+    .await
+    .unwrap();
+    assert!(matches!(
+        legacy
+            .request_unlock(heir_session.user_id, &plan_id.to_string())
+            .await,
+        Err(RepoError::Internal(_))
+    ));
 }
 
 #[tokio::test]

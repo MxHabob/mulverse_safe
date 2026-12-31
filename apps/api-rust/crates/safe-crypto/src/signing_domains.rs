@@ -92,20 +92,23 @@ pub fn sign_mobile_rules_bundle(
 }
 
 /// Verify a signed mobile protection rules bundle (`MQG1`).
+///
+/// Time bounds are mandatory on this trust boundary: callers must supply the
+/// current Unix time and signed bundles must carry `not_before`/`expires_at`.
 pub fn verify_mobile_rules_bundle(
     mqv1_blob: &[u8],
     mqg1_sig: &[u8],
     rules_payload: &[u8],
-    now_unix: Option<u64>,
+    now_unix: u64,
     min_counter: Option<u64>,
     policy: &LocalPolicy,
 ) -> Result<ms_pqv::VerifiedMetadata, DomainSigningError> {
     let ctx = VerifyContext {
         expected_domain: DOMAIN_MOBILE_RULES,
-        now_unix,
+        now_unix: Some(now_unix),
         max_clock_skew_secs: 60,
-        require_time_bounds: now_unix.is_some(),
-        allow_unchecked_time_bounds: now_unix.is_none(),
+        require_time_bounds: true,
+        allow_unchecked_time_bounds: false,
         expected_nonce: None,
         min_counter,
     };

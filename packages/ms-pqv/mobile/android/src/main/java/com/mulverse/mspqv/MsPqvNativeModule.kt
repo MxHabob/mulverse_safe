@@ -7,7 +7,9 @@ import uniffi.ms_pqv_ffi.FfiArgon2Profile
 import uniffi.ms_pqv_ffi.FfiPolicy
 import uniffi.ms_pqv_ffi.FfiSignOptions
 import uniffi.ms_pqv_ffi.FfiVerifyContext
+import uniffi.ms_pqv_ffi.ffiDeriveVaultKeys
 import uniffi.ms_pqv_ffi.ffiKemGenerate
+import uniffi.ms_pqv_ffi.ffiOpenVaultPayload
 import uniffi.ms_pqv_ffi.ffiOpenFileSymTransactional
 import uniffi.ms_pqv_ffi.ffiOpenKem
 import uniffi.ms_pqv_ffi.ffiOpenPortable
@@ -16,6 +18,7 @@ import uniffi.ms_pqv_ffi.ffiSealFileSym
 import uniffi.ms_pqv_ffi.ffiSealKem
 import uniffi.ms_pqv_ffi.ffiSealPortable
 import uniffi.ms_pqv_ffi.ffiSealSym
+import uniffi.ms_pqv_ffi.ffiSealVaultPayload
 import uniffi.ms_pqv_ffi.ffiShamirCombineCodes
 import uniffi.ms_pqv_ffi.ffiShamirCommitment
 import uniffi.ms_pqv_ffi.ffiShamirSplit
@@ -232,6 +235,50 @@ class MsPqvNativeModule : Module() {
 
     AsyncFunction("shamirShareCommitment") { mqh1BlobB64: String ->
       toB64(ffiShamirCommitment(fromB64(mqh1BlobB64)))
+    }
+
+    AsyncFunction("deriveVaultKeys") { vaultIdB64: String, keyVersion: Int, vaultRootKeyB64: String, sigSuiteId: Int, kemFamily: Int ->
+      val derived = ffiDeriveVaultKeys(
+        fromB64(vaultIdB64),
+        toU32(keyVersion, "keyVersion"),
+        fromB64(vaultRootKeyB64),
+        toU16(sigSuiteId, "sigSuiteId"),
+        toU8(kemFamily, "kemFamily"),
+      )
+      mapOf(
+        "vaultItemKeyB64" to toB64(derived.vaultItemKey),
+        "vaultItemKeyIdB64" to toB64(derived.vaultItemKeyId),
+        "vaultStreamKeyB64" to toB64(derived.vaultStreamKey),
+        "identitySigningBlobB64" to toB64(derived.identitySigningBlob),
+        "identityVerificationBlobB64" to toB64(derived.identityVerificationBlob),
+        "userKemSecretBlobB64" to toB64(derived.userKemSecretBlob),
+        "userKemPublicBlobB64" to toB64(derived.userKemPublicBlob),
+      )
+    }
+
+    AsyncFunction("sealVaultPayload") { itemKeyB64: String, streamKeyB64: String, keyIdB64: String, plaintextB64: String, aadB64: String ->
+      toB64(
+        ffiSealVaultPayload(
+          fromB64(itemKeyB64),
+          fromB64(streamKeyB64),
+          fromB64(keyIdB64),
+          fromB64(plaintextB64),
+          fromB64(aadB64),
+        ),
+      )
+    }
+
+    AsyncFunction("openVaultPayload") { itemKeyB64: String, streamKeyB64: String, blobB64: String, expectedKeyIdB64: String?, aadB64: String, policy: String ->
+      toB64(
+        ffiOpenVaultPayload(
+          fromB64(itemKeyB64),
+          fromB64(streamKeyB64),
+          fromB64(blobB64),
+          expectedKeyIdB64?.let { fromB64(it) },
+          fromB64(aadB64),
+          parsePolicy(policy),
+        ),
+      )
     }
   }
 }

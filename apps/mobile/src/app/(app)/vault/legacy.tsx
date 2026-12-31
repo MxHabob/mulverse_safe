@@ -143,11 +143,13 @@ export default function VaultLegacyScreen() {
                 shareInputTwo,
                 setShareInputTwo,
                 generatedBundle,
+                claimedPayload,
                 hasUnlockedExport: unlockedExportJson !== null,
                 onRequestUnlock: requestUnlock,
-                onCombineOffline: (vmk, nonce) => {
+                onClaimApprovedPackage: claimApprovedPackage,
+                onCombineOffline: (target) => {
                   setDismissedUnlocked(null);
-                  void combineOffline(vmk, nonce);
+                  void combineOffline(target);
                 },
                 onOpenUnlockedSheet: () => setDismissedUnlocked(null),
               }}
