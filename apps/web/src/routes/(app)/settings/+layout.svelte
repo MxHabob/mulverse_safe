@@ -1,6 +1,6 @@
 <script lang="ts">
 import { page } from "$app/state";
-import { Computer, Settings, ShieldCheck, User } from "@safe/icons/svelte";
+import { Computer, Settings, User } from "@safe/icons/svelte";
 import * as Resizable from "@safe/ui/resizable";
 import { l } from "#lib/i18n.svelte";
 
@@ -21,11 +21,6 @@ const navItems = $derived([
     href: "/settings/agents",
     label: l("safe_settings_nav_agents"),
     icon: Computer,
-  },
-  {
-    href: "/settings/security",
-    label: l("safe_settings_nav_security"),
-    icon: ShieldCheck,
   },
   {
     href: "/settings/general",

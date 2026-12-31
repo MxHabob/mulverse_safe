@@ -2,7 +2,7 @@
   "expo": {
     "name": "Mulverse Safe",
     "slug": "mulverse-safe",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "mulverse-safe",

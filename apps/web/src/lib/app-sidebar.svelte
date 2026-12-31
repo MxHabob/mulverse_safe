@@ -1,7 +1,6 @@
 <script lang="ts">
 import { Settings } from "@safe/icons/svelte";
-import { Button } from "@safe/ui/button";
-import { l } from "#lib/i18n.svelte";
+import { l, localeState } from "#lib/i18n.svelte";
 import type { Component } from "svelte";
 import type { Section } from "#lib/monitoring";
 
@@ -18,7 +17,9 @@ let {
   screens,
   criticalCount,
   criticalLabel,
+  userName = "",
   onNavigate,
+  onOpenAccount,
   onOpenSettings,
   onCloseMobile,
 }: {
@@ -28,10 +29,19 @@ let {
   screens: readonly ScreenItem[];
   criticalCount: number;
   criticalLabel: string;
+  userName?: string;
   onNavigate: (id: Section) => void;
+  onOpenAccount: () => void;
   onOpenSettings: () => void;
   onCloseMobile: () => void;
 } = $props();
+
+const initials = $derived(
+  (userName.trim().slice(0, 2) || "U").toUpperCase(),
+);
+const accountLabel = $derived(
+  userName.trim() || (localeState.locale === "ar" ? "الحساب" : "Account"),
+);
 </script>
 
 {#if sidebarOpen}
@@ -103,24 +113,60 @@ let {
           {/if}
         </button>
       {/each}
-    </nav>
 
-    <div class="mt-auto border-t border-sidebar-border pt-2.5">
-      <Button
-        variant={section === "settings" ? "secondary" : "ghost"}
-        size="sm"
-        class={[
-          "w-full gap-2.5",
-          compact ? "lg:justify-center lg:px-0" : "justify-start",
-          section === "settings" && "bg-sidebar-accent font-semibold text-sidebar-accent-foreground",
-        ]}
+      <button
+        type="button"
         aria-label={l("safe_console_settings")}
+        title={l("safe_console_settings")}
         aria-current={section === "settings" ? "page" : undefined}
         onclick={onOpenSettings}
+        class={[
+          "group relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-[13px] font-medium transition-colors",
+          compact && "lg:justify-center lg:px-0",
+          section === "settings"
+            ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+            : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+        ]}
       >
+        {#if section === "settings"}
+          <span
+            class="absolute inset-y-1.5 start-0 w-0.5 rounded-full bg-brand-accent"
+            aria-hidden="true"
+          ></span>
+        {/if}
         <Settings size={18} />
-        <span class={compact ? "lg:hidden" : ""}>{l("safe_console_settings")}</span>
-      </Button>
+        <span class={["truncate", compact && "lg:hidden"]}>{l("safe_console_settings")}</span>
+      </button>
+    </nav>
+
+    <div class="mt-auto flex flex-col gap-0.5 border-t border-sidebar-border pt-2.5">
+      <button
+        type="button"
+        aria-label={accountLabel}
+        title={accountLabel}
+        aria-current={section === "account" ? "page" : undefined}
+        onclick={onOpenAccount}
+        class={[
+          "group relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-[13px] font-medium transition-colors",
+          compact && "lg:justify-center lg:px-0",
+          section === "account"
+            ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+            : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+        ]}
+      >
+        {#if section === "account"}
+          <span
+            class="absolute inset-y-1.5 start-0 w-0.5 rounded-full bg-brand-accent"
+            aria-hidden="true"
+          ></span>
+        {/if}
+        <span
+          class="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-tint text-[10px] font-semibold text-brand-text"
+        >
+          {initials}
+        </span>
+        <span class={["truncate", compact && "lg:hidden"]}>{accountLabel}</span>
+      </button>
     </div>
   </div>
 </aside>

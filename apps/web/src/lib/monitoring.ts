@@ -36,6 +36,7 @@ export type Section =
   | "compliance"
   | "licensing"
   | "changelog"
+  | "account"
   | "settings";
 
 export function getSectionPath(section: Section): string {
@@ -53,6 +54,7 @@ export function getSectionFromPath(pathname: string): Section {
     case "compliance":
     case "licensing":
     case "changelog":
+    case "account":
     case "settings":
       return seg;
     default:

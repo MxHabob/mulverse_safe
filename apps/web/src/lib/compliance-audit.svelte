@@ -1,5 +1,6 @@
 <script lang="ts">
 import { createQuery } from "@tanstack/svelte-query";
+import { toast } from "@safe/ui";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Card from "@safe/ui/card";
@@ -30,13 +31,22 @@ const auditQuery = createQuery(() => ({
 
 const report = $derived(auditQuery.data ?? null);
 const loading = $derived(auditQuery.isFetching);
-const error = $derived(
-  auditQuery.error
-    ? auditQuery.error instanceof Error
-      ? auditQuery.error.message
-      : "Compliance audit failed"
-    : "",
-);
+
+let lastError = "";
+$effect(() => {
+  if (auditQuery.error) {
+    const msg =
+      auditQuery.error instanceof Error
+        ? auditQuery.error.message
+        : "Compliance audit failed";
+    if (msg !== lastError) {
+      lastError = msg;
+      toast.error(msg);
+    }
+  } else {
+    lastError = "";
+  }
+});
 
 const columns = $derived<OrbisColumnDef[]>([
   {
@@ -120,10 +130,6 @@ function runAudit() {
     </Button>
   </div>
 
-  {#if error}
-    <p role="alert" class="text-xs text-destructive">{error}</p>
-  {/if}
-
   {#if loading && !report}
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-live="polite">
       {#each [0, 1, 2, 3] as index (index)}
@@ -141,31 +147,29 @@ function runAudit() {
       <StatCard label={l("safe_console_mismatch")} value={report.mismatch_count} dotClass="bg-error" />
     </div>
 
-    <div class="overflow-hidden rounded-lg border border-border bg-card">
-      <OrbisGrid
-        {columns}
-        source={gridRows}
-        height="clamp(440px, calc(100dvh - 280px), 820px)"
-        rtl={localeState.locale === "ar"}
-        readonly
-        rowSize={38}
-        headerSort
-        clientQuery
-        showSearch
-        showFilterButton
-        hasMore={visibleLimit < report.items.length}
-        onloadmore={() => {
-          visibleLimit += 50;
-        }}
-        onaction={(ev) => {
-          if (ev.actionId !== "dblclick") return;
-          const raw = ev.row._raw as AuditReport["items"][number] | undefined;
-          if (!raw) return;
-          selectedItem = raw;
-          detailOpen = true;
-        }}
-      />
-    </div>
+    <OrbisGrid
+      {columns}
+      source={gridRows}
+      height="clamp(440px, calc(100dvh - 280px), 820px)"
+      rtl={localeState.locale === "ar"}
+      readonly
+      rowSize={38}
+      headerSort
+      clientQuery
+      showSearch
+      showFilterButton
+      hasMore={visibleLimit < report.items.length}
+      onloadmore={() => {
+        visibleLimit += 50;
+      }}
+      onaction={(ev) => {
+        if (ev.actionId !== "dblclick") return;
+        const raw = ev.row._raw as AuditReport["items"][number] | undefined;
+        if (!raw) return;
+        selectedItem = raw;
+        detailOpen = true;
+      }}
+    />
   {/if}
 </div>
 

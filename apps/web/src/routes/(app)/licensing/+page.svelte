@@ -4,6 +4,7 @@ import {
   createQuery,
   useQueryClient,
 } from "@tanstack/svelte-query";
+import { toast } from "@safe/ui";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Card from "@safe/ui/card";
@@ -43,26 +44,21 @@ const activeOrg = $derived(
 );
 
 let productKey = $state("");
-let licenseMessage = $state("");
 
 const licenseActionMutation = createMutation(() => ({
   mutationFn: (action: () => Promise<LicenseSummary | null>) => action(),
   onSuccess: (next) => {
     qc.setQueryData(safeQueryKeys.license(), next);
   },
+  onError: (err) => {
+    toast.error(extractApiError(err, l("safe_license_unavailable_error")));
+  },
 }));
-
-const licenseError = $derived(
-  licenseActionMutation.error
-    ? extractApiError(licenseActionMutation.error, l("safe_license_unavailable_error"))
-    : "",
-);
 
 function handleActivateKey(e: Event) {
   e.preventDefault();
   const key = productKey.trim().toUpperCase();
   if (!key) return;
-  licenseMessage = "";
   licenseActionMutation.mutate(
     () =>
       activateLicenseKey(key, app.organizationId || undefined, {
@@ -73,14 +69,13 @@ function handleActivateKey(e: Event) {
     {
       onSuccess: () => {
         productKey = "";
-        licenseMessage = l("safe_console_license_activated");
+        toast.success(l("safe_console_license_activated"));
       },
     },
   );
 }
 
 function handleStartTrial() {
-  licenseMessage = "";
   licenseActionMutation.mutate(() =>
     startLicenseTrial({
       organizationId: app.organizationId || undefined,
@@ -91,7 +86,6 @@ function handleStartTrial() {
 }
 
 function handleRefreshLicense() {
-  licenseMessage = "";
   licenseActionMutation.mutate(() =>
     refreshLicenseState(app.organizationId || undefined),
   );
@@ -99,7 +93,6 @@ function handleRefreshLicense() {
 
 function handleDeactivateLicense() {
   if (!window.confirm(l("safe_license_deactivate_confirm"))) return;
-  licenseMessage = "";
   licenseActionMutation.mutate(() => deactivateLicenseKey());
 }
 </script>
@@ -170,12 +163,6 @@ function handleDeactivateLicense() {
       </div>
     {/if}
 
-    {#if licenseError}
-      <p class="mt-3 text-xs text-error" role="alert">{licenseError}</p>
-    {/if}
-    {#if licenseMessage}
-      <p class="mt-3 text-xs text-emerald-500">{licenseMessage}</p>
-    {/if}
   </Card.Root>
 
   <SettingsSection>

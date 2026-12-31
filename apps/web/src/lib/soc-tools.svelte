@@ -1,5 +1,6 @@
 <script lang="ts">
 import { createMutation, createQuery } from "@tanstack/svelte-query";
+import { toast } from "@safe/ui";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Card from "@safe/ui/card";
@@ -56,6 +57,13 @@ const pcapMutation = createMutation(() => ({
   onSuccess: (parsed) => {
     onPcapAnalyzed?.(parsed);
   },
+  onError: (err) => {
+    toast.error(
+      err instanceof Error
+        ? err.message
+        : l("safe_console_failed_to_analyze_pcap"),
+    );
+  },
 }));
 
 const localStatus = $derived(rulesQuery.data?.localStatus);
@@ -64,13 +72,6 @@ const decisions = $derived<AutonomousDecision[]>(
   soarMutation.data?.decisions ?? [],
 );
 const lastSummary = $derived(pcapMutation.data);
-const uploadError = $derived(
-  pcapMutation.error
-    ? pcapMutation.error instanceof Error
-      ? pcapMutation.error.message
-      : l("safe_console_failed_to_analyze_pcap")
-    : "",
-);
 
 function handleFileSelect(event: Event) {
   const input = event.currentTarget as HTMLInputElement;
@@ -107,9 +108,6 @@ function handleFileSelect(event: Event) {
       {/if}
     </div>
 
-    {#if uploadError}
-      <p role="alert" class="mt-2 text-xs text-destructive">{uploadError}</p>
-    {/if}
   </Card.Root>
 {:else if mode === "rules" && (accessKey || localStatus)}
   <Card.Root class="border-border/80 bg-card p-4">

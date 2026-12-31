@@ -34,6 +34,7 @@ let {
     userName?: string;
     organizationId?: string;
     organizationName?: string;
+    teamMode?: "red" | "blue";
   }) => void;
 } = $props();
 
@@ -45,6 +46,7 @@ let challengeOpen = $state(false);
 let organizationName = $state("");
 let institutionType = $state("enterprise");
 let organizationSize = $state("11-50");
+let teamMode = $state<"red" | "blue">("blue");
 let countryCode = $state(initialGeo.countryCode);
 let countryName = $state(initialGeo.countryName);
 let regionName = $state(initialGeo.regionName);
@@ -113,6 +115,7 @@ const verifyMutation = createMutation(() => ({
       userName: getSessionUserName(res),
       organizationId: orgId || undefined,
       organizationName: orgName || undefined,
+      teamMode,
     });
   },
   onError: (err) => {
@@ -171,6 +174,7 @@ const verifyError = $derived.by(() => {
           bind:organizationName
           bind:institutionType
           bind:organizationSize
+          bind:teamMode
           bind:countryCode
           bind:countryName
           bind:regionName

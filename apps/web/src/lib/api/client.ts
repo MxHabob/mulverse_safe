@@ -108,6 +108,11 @@ type TauriGlobal = {
   };
 };
 
+export function isDesktopRuntime(): boolean {
+  const tauri = (globalThis as unknown as TauriGlobal).__TAURI_INTERNALS__;
+  return typeof tauri?.invoke === "function";
+}
+
 export async function invokeDesktop<T>(
   cmd: string,
   args?: Record<string, unknown>,

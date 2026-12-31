@@ -1,13 +1,17 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
+import {
+  acknowledgePostUpdateChangelog,
+  fetchAppReleaseInfo,
+  shouldShowPostUpdateChangelog,
+} from "#lib/core/app-release";
 import { onMount } from "svelte";
 import * as Resizable from "@safe/ui/resizable";
 import {
   Grid,
   Computer,
   GlobeAlt,
-  LockClosed,
   ShieldCheck,
   Clock,
 } from "@safe/icons/svelte";
@@ -47,47 +51,76 @@ let shellEl = $state<HTMLDivElement>();
 let contentEl = $state<HTMLDivElement>();
 let socLogs = $state<string[]>([]);
 
-const screens = $derived([
-  { id: "overview", name: l("safe_console_overview"), icon: Grid },
-  {
-    id: "incidents",
-    name: l("safe_console_security_incidents"),
-    icon: ShieldCheck,
-  },
-  { id: "devices", name: l("safe_console_devices"), icon: Computer },
-  {
-    id: "alerts",
-    name: l("safe_console_network_alerts"),
-    icon: GlobeAlt,
-  },
-  {
-    id: "sessions",
-    name: l("safe_console_pcap_analysis"),
-    icon: Clock,
-  },
-  {
-    id: "policies",
-    name: l("safe_console_policies_sandbox"),
-    icon: ShieldCheck,
-  },
-  {
-    id: "compliance",
-    name: l("safe_console_compliance_publishers"),
-    icon: Computer,
-  },
-  {
-    id: "licensing",
-    name: l("safe_settings_nav_licensing"),
-    icon: LockClosed,
-  },
-] as const);
+const screens = $derived(
+  app.teamMode === "blue"
+    ? ([
+        { id: "overview", name: l("safe_console_overview"), icon: Grid },
+        {
+          id: "incidents",
+          name: l("safe_console_security_incidents"),
+          icon: ShieldCheck,
+        },
+        { id: "devices", name: l("safe_console_devices"), icon: Computer },
+        {
+          id: "alerts",
+          name: l("safe_console_network_alerts"),
+          icon: GlobeAlt,
+        },
+        {
+          id: "sessions",
+          name: l("safe_console_pcap_analysis"),
+          icon: Clock,
+        },
+        {
+          id: "compliance",
+          name: l("safe_console_compliance_publishers"),
+          icon: Computer,
+        },
+        {
+          id: "policies",
+          name: l("safe_console_policies_sandbox"),
+          icon: ShieldCheck,
+        },
+      ] as const)
+    : ([
+        { id: "overview", name: l("safe_console_overview"), icon: Grid },
+        {
+          id: "incidents",
+          name: l("safe_console_security_incidents"),
+          icon: ShieldCheck,
+        },
+        { id: "devices", name: l("safe_console_devices"), icon: Computer },
+        {
+          id: "alerts",
+          name: l("safe_console_network_alerts"),
+          icon: GlobeAlt,
+        },
+        {
+          id: "sessions",
+          name: l("safe_console_pcap_analysis"),
+          icon: Clock,
+        },
+        {
+          id: "policies",
+          name: l("safe_console_policies_sandbox"),
+          icon: ShieldCheck,
+        },
+        {
+          id: "compliance",
+          name: l("safe_console_compliance_publishers"),
+          icon: Computer,
+        },
+      ] as const),
+);
 
 const title = $derived(
   section === "settings"
     ? l("safe_console_settings")
-    : section === "changelog"
-      ? l("safe_console_changelog")
-      : screens.find((s) => s.id === section)?.name,
+    : section === "account"
+      ? app.userName || (ar ? "الحساب" : "Account")
+      : section === "changelog"
+        ? l("safe_console_changelog")
+        : screens.find((s) => s.id === section)?.name,
 );
 
 function navigate(next: Section) {
@@ -146,15 +179,24 @@ $effect(() => {
 });
 
 $effect(() => {
-  if (section === "settings") {
-    sidebarPane?.collapse();
+  if (!bottomPanelOpen) {
+    bottomPane?.collapse();
   }
 });
+
+let appVersion = $state("");
 
 onMount(() => {
   if (!app.snapshot) {
     void app.refreshSnapshot();
   }
+  void fetchAppReleaseInfo().then((info) => {
+    appVersion = info.version;
+    if (shouldShowPostUpdateChangelog(info.version)) {
+      acknowledgePostUpdateChangelog(info.version);
+      navigate("changelog");
+    }
+  });
   const handleSidebarToggle = () => {
     if (matchMedia("(max-width: 940px)").matches) sidebarOpen = !sidebarOpen;
     else app.setCompact(!app.compact);
@@ -209,7 +251,9 @@ onMount(() => {
             {screens}
             criticalCount={app.recent ? app.severity.critical : 0}
             criticalLabel={app.severityLabels.critical}
+            userName={app.userName}
             onNavigate={(id) => navigate(id)}
+            onOpenAccount={() => navigate("account")}
             onOpenSettings={() => navigate("settings")}
             onCloseMobile={() => (sidebarOpen = false)}
           />
@@ -225,7 +269,9 @@ onMount(() => {
               {screens}
               criticalCount={app.recent ? app.severity.critical : 0}
               criticalLabel={app.severityLabels.critical}
+              userName={app.userName}
               onNavigate={(id) => navigate(id)}
+              onOpenAccount={() => navigate("account")}
               onOpenSettings={() => navigate("settings")}
               onCloseMobile={() => (sidebarOpen = false)}
             />
@@ -304,6 +350,7 @@ onMount(() => {
     lastUpdated={app.now}
     panelOpen={bottomPanelOpen}
     planLabel={app.license?.plan_code || app.license?.state || ""}
+    version={appVersion}
     onTogglePanel={(tab) => toggleBottomPanel(tab)}
     onOpenLicensing={() => navigate("licensing")}
     onOpenChangelog={() => navigate("changelog")}

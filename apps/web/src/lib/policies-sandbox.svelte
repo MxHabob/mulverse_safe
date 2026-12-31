@@ -1,4 +1,5 @@
 <script lang="ts">
+import { toast } from "@safe/ui";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Card from "@safe/ui/card";
@@ -21,7 +22,6 @@ type BacktestSummary = {
 let { accessKey }: { accessKey: string } = $props();
 
 let running = $state(false);
-let error = $state("");
 let summary = $state<BacktestSummary | null>(null);
 let policyJson = $state(
   JSON.stringify(
@@ -54,7 +54,6 @@ let policyJson = $state(
 
 async function runBacktest() {
   running = true;
-  error = "";
   try {
     if (!accessKey) {
       const localSummary = await invokeDesktop<BacktestSummary>(
@@ -95,7 +94,7 @@ async function runBacktest() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     summary = (await res.json()) as BacktestSummary;
   } catch (err) {
-    error = err instanceof Error ? err.message : "Backtest failed";
+    toast.error(err instanceof Error ? err.message : "Backtest failed");
   } finally {
     running = false;
   }
@@ -122,9 +121,6 @@ async function runBacktest() {
       spellcheck="false"
       class="w-full rounded-md border border-input bg-background p-3 font-mono text-xs text-foreground outline-none focus:border-ring"
     ></textarea>
-    {#if error}
-      <p role="alert" class="mt-2 text-xs text-destructive">{error}</p>
-    {/if}
   </Card.Root>
 
   {#if summary}

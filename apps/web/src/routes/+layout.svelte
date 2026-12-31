@@ -79,6 +79,11 @@ $effect.pre(() => {
 $effect.pre(() => {
   if (typeof document !== "undefined") {
     document.documentElement.classList.toggle("dark", app.dark);
+    document.documentElement.classList.toggle(
+      "blue-team",
+      app.teamMode === "blue",
+    );
+    document.documentElement.dataset.team = app.teamMode;
     document.documentElement.style.colorScheme = app.dark ? "dark" : "light";
   }
 });
@@ -142,6 +147,7 @@ onMount(() => {
   <TitleBar
     {ar}
     dark={app.dark}
+    teamMode={app.teamMode}
     title={pageTitle}
     connected={Boolean(app.accessKey)}
     loading={app.loading}
@@ -151,6 +157,7 @@ onMount(() => {
     }}
     onRefresh={!inAuthRoute && routeReady ? () => void app.refreshSnapshot() : undefined}
     onToggleTheme={() => app.setThemeMode(app.dark ? "light" : "dark")}
+    onChangeTeamMode={(mode) => app.setTeamMode(mode)}
     onToggleLanguage={() => void changeAppLocale(ar ? "en" : "ar")}
     onOpenActivation={!inAuthRoute && routeReady ? () => (activationOpen = true) : undefined}
   />

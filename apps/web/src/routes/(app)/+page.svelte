@@ -1,6 +1,7 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { Settings } from "@safe/icons/svelte";
+import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import Activity from "#lib/activity-chart.svelte";
 import { getAppContext } from "#lib/core/app-context.svelte";
@@ -19,7 +20,18 @@ let status = $state(app.filterStatus);
 </script>
 
 <header class="flex min-h-10 flex-wrap items-center justify-between gap-3">
-  <DashboardGreeting name={app.userName} />
+  <div class="flex flex-wrap items-center gap-2.5">
+    <DashboardGreeting name={app.userName} />
+    <Badge variant="default">
+      {app.teamMode === "blue"
+        ? ar
+          ? "الفريق الأزرق · الدفاع"
+          : "Blue Team · Defense"
+        : ar
+          ? "الفريق الأحمر · المحاكاة"
+          : "Red Team · Adversarial"}
+    </Badge>
+  </div>
   <div class="flex flex-wrap items-center gap-2">
     <Button
       variant="outline"

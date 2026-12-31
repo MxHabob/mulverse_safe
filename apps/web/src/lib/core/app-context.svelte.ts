@@ -43,7 +43,10 @@ const STORAGE_KEYS = {
   period: "safe.period",
   compact: "safe.sidebar_compact",
   theme: "safe.theme",
+  teamMode: "safe.team_mode",
 } as const;
+
+export type TeamMode = "red" | "blue";
 
 export const SECTION_CAPABILITIES: Partial<Record<Section, string>> = {
   alerts: "network_zeek",
@@ -69,7 +72,10 @@ export function createAppContext() {
   let entitlements = $state<string[]>([]);
   let period = $state(7);
   let compact = $state(false);
-  let themeMode = $state("system");
+  let themeMode = $state(readStorage(STORAGE_KEYS.theme) || "system");
+  let teamMode = $state<TeamMode>(
+    readStorage(STORAGE_KEYS.teamMode) === "blue" ? "blue" : "red",
+  );
   let systemDark = $state(false);
   let filterLevel = $state<ThreatSeverity | "">("");
   let filterStatus = $state<"open" | "contained" | "">("");
@@ -387,6 +393,7 @@ export function createAppContext() {
             organizationId = readStorage(STORAGE_KEYS.orgId);
             organizationName = readStorage(STORAGE_KEYS.orgName);
             themeMode = readStorage(STORAGE_KEYS.theme) || "system";
+            teamMode = readStorage(STORAGE_KEYS.teamMode) === "blue" ? "blue" : "red";
             const savedPeriod = Number(readStorage(STORAGE_KEYS.period));
             if (savedPeriod === 7 || savedPeriod === 14 || savedPeriod === 30) {
               period = savedPeriod;
@@ -451,6 +458,13 @@ export function createAppContext() {
     themeMode = value;
     if (typeof localStorage !== "undefined") {
       localStorage.setItem(STORAGE_KEYS.theme, value);
+    }
+  }
+
+  function setTeamMode(value: TeamMode) {
+    teamMode = value;
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(STORAGE_KEYS.teamMode, value);
     }
   }
 
@@ -603,6 +617,9 @@ export function createAppContext() {
     get themeMode() {
       return themeMode;
     },
+    get teamMode() {
+      return teamMode;
+    },
     get dark() {
       return dark;
     },
@@ -652,6 +669,7 @@ export function createAppContext() {
     setPeriod,
     setCompact,
     setThemeMode,
+    setTeamMode,
     setSystemDark,
     setFilters,
     signInSuccess,

@@ -5,6 +5,7 @@ import {
   createQuery,
   useQueryClient,
 } from "@tanstack/svelte-query";
+import { toast } from "@safe/ui";
 import { Button } from "@safe/ui/button";
 import { Input } from "@safe/ui/input";
 import {
@@ -49,17 +50,26 @@ const actionMutation = createMutation(() => ({
     qc.setQueryData(safeQueryKeys.license(), next);
     productKey = "";
   },
+  onError: (err) => {
+    toast.error(extractApiError(err, String(err)));
+  },
 }));
 
 const license = $derived(licenseQuery.data ?? null);
 const busy = $derived(actionMutation.isPending);
-const error = $derived(
-  actionMutation.error
-    ? extractApiError(actionMutation.error, String(actionMutation.error))
-    : licenseQuery.error
-      ? extractApiError(licenseQuery.error, String(licenseQuery.error))
-      : "",
-);
+
+let lastLicenseError = "";
+$effect(() => {
+  if (licenseQuery.error) {
+    const msg = extractApiError(licenseQuery.error, String(licenseQuery.error));
+    if (msg !== lastLicenseError) {
+      lastLicenseError = msg;
+      toast.error(msg);
+    }
+  } else {
+    lastLicenseError = "";
+  }
+});
 
 const licenseOperational = $derived(
   license !== null && license.is_operational === true,
@@ -129,14 +139,6 @@ onMount(() => {
             </p>
           {/if}
         </div>
-      {/if}
-
-      {#if error}
-        <p class="mt-4 text-xs text-error" role="alert">{error}</p>
-      {:else if !license}
-        <p class="mt-4 text-xs text-error" role="alert">
-          {l("safe_license_unavailable_error")}
-        </p>
       {/if}
 
       <form

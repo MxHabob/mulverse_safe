@@ -1,32 +1,27 @@
 <script lang="ts">
+import { createQuery } from "@tanstack/svelte-query";
 import {
-  createMutation,
-  createQuery,
-  useQueryClient,
-} from "@tanstack/svelte-query";
-import { Badge } from "@safe/ui/badge";
+  OrbisGrid,
+  type GridRow,
+  type OrbisColumnDef,
+} from "@safe/svelte-grid";
+import { toast } from "@safe/ui";
 import { Button } from "@safe/ui/button";
-import { Input } from "@safe/ui/input";
-import * as Select from "@safe/ui/select";
 import {
-  addOrganizationMember,
   extractApiError,
   listOrganizationMembers,
-  removeOrganizationMember,
-  updateOrganizationMemberRole,
+  type OrganizationMember,
 } from "#lib/api/client";
 import { getAppContext } from "#lib/core/app-context.svelte";
 import { safeQueryKeys } from "#lib/core/queries";
-import { l } from "#lib/i18n.svelte";
-import SettingsFieldRow from "#lib/shared/settings-field-row.svelte";
-import SettingsSection from "#lib/shared/settings-section.svelte";
+import { l, localeState } from "#lib/i18n.svelte";
+import MemberSheet from "./member-sheet.svelte";
 
 const app = getAppContext();
-const qc = useQueryClient();
+const ar = $derived(localeState.locale === "ar");
 
-let inviteEmail = $state("");
-let inviteRole = $state("analyst");
-let errorMsg = $state("");
+let sheetOpen = $state(false);
+let selectedMember = $state<OrganizationMember | null>(null);
 
 const membersQuery = createQuery(() => ({
   queryKey: safeQueryKeys.members(app.accessKey, app.organizationId),
@@ -35,142 +30,128 @@ const membersQuery = createQuery(() => ({
 }));
 
 const canManage = $derived(app.userRole === "owner" || app.userRole === "admin");
+const members = $derived(membersQuery.data ?? []);
 
-const addMutation = createMutation(() => ({
-  mutationFn: () =>
-    addOrganizationMember(app.accessKey, inviteEmail.trim(), inviteRole),
-  onSuccess: () => {
-    inviteEmail = "";
-    errorMsg = "";
-    void qc.invalidateQueries({
-      queryKey: safeQueryKeys.members(app.accessKey, app.organizationId),
-    });
-  },
-  onError: (err) => {
-    errorMsg = extractApiError(err, "Failed to add member");
-  },
-}));
+let lastErrorKey = "";
+$effect(() => {
+  if (membersQuery.isError) {
+    const msg = extractApiError(
+      membersQuery.error,
+      ar ? "تعذر تحميل قائمة الأعضاء." : "Failed to load organization members.",
+    );
+    if (msg !== lastErrorKey) {
+      lastErrorKey = msg;
+      toast.error(msg);
+    }
+  } else {
+    lastErrorKey = "";
+  }
+});
 
-const roleMutation = createMutation(() => ({
-  mutationFn: ({ userId, role }: { userId: string; role: string }) =>
-    updateOrganizationMemberRole(app.accessKey, userId, role),
-  onSuccess: () => {
-    errorMsg = "";
-    void qc.invalidateQueries({
-      queryKey: safeQueryKeys.members(app.accessKey, app.organizationId),
-    });
-  },
-  onError: (err) => {
-    errorMsg = extractApiError(err, "Failed to update role");
-  },
-}));
+function openCreateSheet() {
+  selectedMember = null;
+  sheetOpen = true;
+}
 
-const removeMutation = createMutation(() => ({
-  mutationFn: (userId: string) =>
-    removeOrganizationMember(app.accessKey, userId),
-  onSuccess: () => {
-    errorMsg = "";
-    void qc.invalidateQueries({
-      queryKey: safeQueryKeys.members(app.accessKey, app.organizationId),
-    });
+function openMemberSheet(row: GridRow) {
+  const userId = String(row.user_id ?? "");
+  const found = members.find((m) => m.user_id === userId);
+  if (!found) return;
+  selectedMember = found;
+  sheetOpen = true;
+}
+
+const columns = $derived<OrbisColumnDef[]>([
+  {
+    id: "display_name",
+    accessor: (r) => r.display_name,
+    header: ar ? "الاسم" : "Name",
+    minWidth: 160,
   },
-  onError: (err) => {
-    errorMsg = extractApiError(err, "Failed to remove member");
+  {
+    id: "email",
+    accessor: (r) => r.email,
+    header: ar ? "البريد الإلكتروني" : "Email",
+    minWidth: 220,
   },
-}));
+  {
+    id: "role",
+    accessor: (r) => r.role,
+    header: ar ? "الدور" : "Role",
+    minWidth: 120,
+    meta: { kind: "badge" },
+  },
+  {
+    id: "created_at",
+    accessor: (r) => r.created_at_label,
+    header: ar ? "تاريخ الانضمام" : "Joined",
+    minWidth: 140,
+  },
+  {
+    id: "actions",
+    header: ar ? "إجراءات" : "Actions",
+    minWidth: 110,
+    sortable: false,
+    meta: {
+      kind: "actions",
+      items: [
+        {
+          id: "inspect",
+          label: ar ? "التفاصيل" : "Details",
+        },
+      ],
+    },
+  },
+]);
+
+const gridRows = $derived<GridRow[]>(
+  members.map((m) => ({
+    id: m.user_id,
+    user_id: m.user_id,
+    display_name: m.display_name || m.email,
+    email: m.email,
+    role: m.role,
+    created_at_label: m.created_at
+      ? new Date(m.created_at).toLocaleDateString(
+          ar ? "ar-EG-u-nu-latn" : "en-GB",
+        )
+      : "—",
+  })),
+);
 </script>
 
-{#if canManage}
-  <SettingsSection>
-    <SettingsFieldRow label={l("safe_members_invite")}>
-      <form
-        class="flex flex-wrap items-center gap-2"
-        onsubmit={(e) => {
-          e.preventDefault();
-          if (!inviteEmail.trim()) return;
-          addMutation.mutate();
-        }}
-      >
-        <Input
-          type="email"
-          placeholder="member@company.com"
-          bind:value={inviteEmail}
-          dir="ltr"
-          class="max-w-xs text-xs"
-          required
-        />
-        <Select.Root
-          type="single"
-          value={inviteRole}
-          onValueChange={(v) => {
-            if (v) inviteRole = v;
-          }}
-        >
-          <Select.Trigger class="w-36">
-            <span>{inviteRole}</span>
-          </Select.Trigger>
-          <Select.Content>
-            <Select.Item value="admin">admin</Select.Item>
-            <Select.Item value="analyst">analyst</Select.Item>
-            <Select.Item value="responder">responder</Select.Item>
-            <Select.Item value="viewer">viewer</Select.Item>
-          </Select.Content>
-        </Select.Root>
-        <Button
-          type="submit"
-          size="sm"
-          disabled={addMutation.isPending || !inviteEmail.trim()}
-        >
-          {l("safe_members_invite")}
-        </Button>
-      </form>
-      {#if errorMsg}
-        <p class="mt-2 text-xs text-error" role="alert">{errorMsg}</p>
-      {/if}
-    </SettingsFieldRow>
-  </SettingsSection>
-{/if}
+<div class="grid gap-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-sm font-semibold text-foreground">
+      {l("safe_settings_nav_members")}
+    </h2>
+    {#if canManage}
+      <Button size="sm" onclick={openCreateSheet}>
+        {l("safe_members_invite")}
+      </Button>
+    {/if}
+  </div>
 
-<SettingsSection>
-  {#each membersQuery.data ?? [] as m (m.user_id)}
-    <SettingsFieldRow label={m.display_name || m.email} description={m.email}>
-      <div class="flex flex-wrap items-center gap-2">
-        {#if canManage && m.role !== "owner"}
-          <Select.Root
-            type="single"
-            value={m.role}
-            onValueChange={(nextRole) => {
-              if (nextRole && nextRole !== m.role) {
-                roleMutation.mutate({ userId: m.user_id, role: nextRole });
-              }
-            }}
-          >
-            <Select.Trigger class="w-36" disabled={roleMutation.isPending}>
-              <span>{m.role}</span>
-            </Select.Trigger>
-            <Select.Content>
-              <Select.Item value="admin">admin</Select.Item>
-              <Select.Item value="analyst">analyst</Select.Item>
-              <Select.Item value="responder">responder</Select.Item>
-              <Select.Item value="viewer">viewer</Select.Item>
-            </Select.Content>
-          </Select.Root>
-        {:else}
-          <Badge variant={m.role === "owner" ? "default" : "outline"}>{m.role}</Badge>
-        {/if}
-      </div>
-      {#snippet action()}
-        {#if canManage && m.role !== "owner"}
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={removeMutation.isPending}
-            onclick={() => removeMutation.mutate(m.user_id)}
-          >
-            {l("safe_members_remove")}
-          </Button>
-        {/if}
-      {/snippet}
-    </SettingsFieldRow>
-  {/each}
-</SettingsSection>
+  <OrbisGrid
+    {columns}
+    source={gridRows}
+    height="clamp(360px, calc(100dvh - 260px), 720px)"
+    rtl={ar}
+    readonly
+    rowSize={42}
+    headerSort
+    clientQuery
+    toolbar
+    showSearch
+    showRefresh
+    onrefresh={() => void membersQuery.refetch()}
+    onaction={(ev) => openMemberSheet(ev.row)}
+    emptyTitle={membersQuery.isLoading
+      ? l("safe_console_loading")
+      : ar
+        ? "لا يوجد أعضاء في المؤسسة"
+        : "No organization members"}
+  />
+</div>
+
+<MemberSheet bind:open={sheetOpen} member={selectedMember} {canManage} />

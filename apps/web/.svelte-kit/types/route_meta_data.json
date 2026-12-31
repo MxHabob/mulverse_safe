@@ -9,6 +9,9 @@
 	"/": [
 		"src/routes/+layout.ts"
 	],
+	"/(app)/account": [
+		"src/routes/+layout.ts"
+	],
 	"/(app)/alerts": [
 		"src/routes/+layout.ts"
 	],

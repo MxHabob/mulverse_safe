@@ -510,6 +510,16 @@ fn list_installed_software() -> Vec<serde_json::Value> {
     items
 }
 
+#[tauri::command]
+fn get_app_release_info() -> serde_json::Value {
+    let notes = serde_json::from_str::<serde_json::Value>(include_str!("../release-notes.json"))
+        .unwrap_or(serde_json::Value::Null);
+    serde_json::json!({
+        "version": env!("CARGO_PKG_VERSION"),
+        "notes": notes
+    })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -527,6 +537,7 @@ pub fn run() {
             start_license_trial,
             refresh_license,
             deactivate_license,
+            get_app_release_info,
             get_local_soc_status,
             get_local_soc_snapshot,
             run_local_compliance_audit,

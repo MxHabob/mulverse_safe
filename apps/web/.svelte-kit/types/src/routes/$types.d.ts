@@ -13,7 +13,7 @@ type OptionalUnion<U extends Record<string, any>, A extends keyof U = U extends 
 /** @deprecated Use the `snapshot` helper from `$app/navigation` instead. */
 export type Snapshot<T = any> = Kit.Snapshot<T>;
 export type ErrorProps = { error: App.Error };
-type LayoutRouteId = "/(app)" | "/(app)/alerts" | "/(app)/changelog" | "/(app)/compliance" | "/(app)/devices" | "/(app)/incidents" | "/(app)/licensing" | "/(app)/policies" | "/(app)/sessions" | "/(app)/settings" | "/(app)/settings/agents" | "/(app)/settings/general" | "/(app)/settings/licensing" | "/(app)/settings/members" | "/(app)/settings/organization" | "/(app)/settings/security" | "/(auth)/login" | "/(auth)/onboarding" | null
+type LayoutRouteId = "/(app)" | "/(app)/account" | "/(app)/alerts" | "/(app)/changelog" | "/(app)/compliance" | "/(app)/devices" | "/(app)/incidents" | "/(app)/licensing" | "/(app)/policies" | "/(app)/sessions" | "/(app)/settings" | "/(app)/settings/agents" | "/(app)/settings/general" | "/(app)/settings/licensing" | "/(app)/settings/members" | "/(app)/settings/organization" | "/(app)/settings/security" | "/(auth)/login" | "/(auth)/onboarding" | null
 type LayoutParams = RouteParams & {  }
 type LayoutParentData = EnsureDefined<{}>;
 
