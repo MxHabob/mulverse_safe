@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "releases": [
+    {
+      "version": "0.1.4",
+      "releaseDate": "2026-12-31",
+      "title": "Mulverse Safe v0.1.4",
+      "subtitle": "Red/Blue Team workspace themes with dynamic logo switching, separate user account & 2FA console, OrbisGrid members management with Sheets & Zod validation, toast error reporting, dynamic changelog & updater checks, and Android Play Protect sideloading compatibility.",
+      "sections": [
+        {
+          "type": "improvement",
+          "title": "Maintenance",
+          "items": [
+            {
+              "title": "Maintenance",
+              "description": "sync bun.lock to 0.1.3"
+            },
+            {
+              "title": "Maintenance",
+              "description": "bump web and api-rust versions to 0.1.3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.2",
+      "releaseDate": "2026-12-31",
+      "title": "Mulverse Safe v0.1.2",
+      "subtitle": "Mulverse Safe v0.1.2 introduces MS-PQV v1 hybrid post-quantum vault encryption, local mobile VPN DNS shield, call screening, notification guard, app SHA-256 audit, Digital Legacy 2-of-3 recovery, and unified auth/licensing across web, desktop, and mobile.",
+      "sections": [
+        {
+          "type": "feature",
+          "title": "Added",
+          "items": [
+            {
+              "title": "Added",
+              "description": "enhance vault synchronization with signed vault head and additional properties"
+            },
+            {
+              "title": "Added",
+              "description": "add new authentication and organization related strings for Arabic and English (i18n)"
+            },
+            {
+              "title": "Added",
+              "description": "add ms-pqv crypto crate and integrate hybrid mqv1 agent policy verification"
+            },
+            {
+              "title": "Added",
+              "description": "implement ms-pqv v1 rust core, benchmarks, and fuzzing suite"
+            },
+            {
+              "title": "Added",
+              "description": "complete MS-PQV v1 Python reference oracle and conformance vector suite"
+            },
+            {
+              "title": "Added",
+              "description": "refactor settings view and SOC tools to use TanStack Query for data fetching"
+            },
+            {
+              "title": "Added",
+              "description": "add login and onboarding views (auth)"
+            },
+            {
+              "title": "Added",
+              "description": "add policies sandbox, records table, SOC tools, status bar, and title bar components"
+            },
+            {
+              "title": "Added",
+              "description": "update review rules and enhance QR payload classification"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Changed",
+          "items": [
+            {
+              "title": "Changed",
+              "description": "structure hybrid post-quantum vault protocol package with spec, reference implementation, and benchmarks"
+            },
+            {
+              "title": "Changed",
+              "description": "Improve code formatting and readability in runtime files"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Documentation",
+          "items": [
+            {
+              "title": "Documentation",
+              "description": "update README and specification for Batch 2 completion"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Maintenance",
+          "items": [
+            {
+              "title": "Maintenance",
+              "description": "temporarily pause automatic staging builds on push"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Other",
+          "items": [
+            {
+              "title": "Other",
+              "description": "fix"
+            },
+            {
+              "title": "Other",
+              "description": "Refactor locale handling and improve login functionality"
+            },
+            {
+              "title": "Other",
+              "description": "Refactor code structure for improved readability and maintainability"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.1",
+      "releaseDate": "2026-12-30",
+      "title": "Mulverse Safe v0.1.1",
+      "subtitle": "Initial public release of Mulverse Safe featuring Zero-Knowledge Mulverse Pass, 2-of-3 Shamir Digital Legacy, on-device scam/link/QR shield, VPN server map, and the Rust defense API server.",
+      "sections": [
+        {
+          "type": "feature",
+          "title": "Added",
+          "items": [
+            {
+              "title": "Added",
+              "description": "add readiness check endpoint and improve health routes (api)"
+            },
+            {
+              "title": "Added",
+              "description": "implement legacy vault API and mobile UI for digital legacy management"
+            },
+            {
+              "title": "Added",
+              "description": "update English translations for vault and security features, add new review rules and test cases"
+            },
+            {
+              "title": "Added",
+              "description": "implement message generation and localization engine (i18n)"
+            },
+            {
+              "title": "Added",
+              "description": "remove safe-preview.html file and associated styles and scripts"
+            },
+            {
+              "title": "Added",
+              "description": "implement native detection for Linux and macOS, including process and connection handling"
+            },
+            {
+              "title": "Added",
+              "description": "add response handling and telemetry for agent actions"
+            },
+            {
+              "title": "Added",
+              "description": "add incident history and update incident functionality to SDK"
+            },
+            {
+              "title": "Added",
+              "description": "implement scam analysis and telemetry event handling"
+            },
+            {
+              "title": "Added",
+              "description": "add utility functions and local storage management for table views"
+            },
+            {
+              "title": "Added",
+              "description": "update .gitignore to include 'some/' directory"
+            },
+            {
+              "title": "Added",
+              "description": "add scripts for version management and release process (release)"
+            },
+            {
+              "title": "Added",
+              "description": "add OrbisStorageUploader for file uploads with progress tracking"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixed",
+          "items": [
+            {
+              "title": "Fixed",
+              "description": "improve handling of SAFE_DATA_DIR and fallback directory creation"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Changed",
+          "items": [
+            {
+              "title": "Changed",
+              "description": "streamline support drawer input fields and adjust layout styles"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Build",
+          "items": [
+            {
+              "title": "Build",
+              "description": "add Orbis-style release and versioning scripts (release)"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Other",
+          "items": [
+            {
+              "title": "Other",
+              "description": "Add new image assets for web application"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

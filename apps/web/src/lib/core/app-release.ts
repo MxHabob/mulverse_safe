@@ -1,5 +1,5 @@
 import { invokeDesktop, isDesktopRuntime } from "#lib/api/client";
-import releaseNotesFallback from "../../../../desktop/src-tauri/release-notes.json";
+import releaseNotesFallback from "./release-notes.json";
 
 export type ReleaseNoteItem = {
   title: string;
