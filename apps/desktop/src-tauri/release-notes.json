@@ -2,6 +2,108 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.1.2",
+      "releaseDate": "2026-12-30",
+      "title": "Mulverse Safe v0.1.2",
+      "subtitle": "Discover what's new in this release.",
+      "sections": [
+        {
+          "type": "feature",
+          "title": "Added",
+          "items": [
+            {
+              "title": "Added",
+              "description": "enhance vault synchronization with signed vault head and additional properties"
+            },
+            {
+              "title": "Added",
+              "description": "add new authentication and organization related strings for Arabic and English (i18n)"
+            },
+            {
+              "title": "Added",
+              "description": "add ms-pqv crypto crate and integrate hybrid mqv1 agent policy verification"
+            },
+            {
+              "title": "Added",
+              "description": "implement ms-pqv v1 rust core, benchmarks, and fuzzing suite"
+            },
+            {
+              "title": "Added",
+              "description": "complete MS-PQV v1 Python reference oracle and conformance vector suite"
+            },
+            {
+              "title": "Added",
+              "description": "refactor settings view and SOC tools to use TanStack Query for data fetching"
+            },
+            {
+              "title": "Added",
+              "description": "add login and onboarding views (auth)"
+            },
+            {
+              "title": "Added",
+              "description": "add policies sandbox, records table, SOC tools, status bar, and title bar components"
+            },
+            {
+              "title": "Added",
+              "description": "update review rules and enhance QR payload classification"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Changed",
+          "items": [
+            {
+              "title": "Changed",
+              "description": "structure hybrid post-quantum vault protocol package with spec, reference implementation, and benchmarks"
+            },
+            {
+              "title": "Changed",
+              "description": "Improve code formatting and readability in runtime files"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Documentation",
+          "items": [
+            {
+              "title": "Documentation",
+              "description": "update README and specification for Batch 2 completion"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Maintenance",
+          "items": [
+            {
+              "title": "Maintenance",
+              "description": "temporarily pause automatic staging builds on push"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Other",
+          "items": [
+            {
+              "title": "Other",
+              "description": "fix"
+            },
+            {
+              "title": "Other",
+              "description": "Refactor locale handling and improve login functionality"
+            },
+            {
+              "title": "Other",
+              "description": "Refactor code structure for improved readability and maintainability"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.1.1",
       "releaseDate": "2026-12-30",
       "title": "Mulverse Safe v0.1.1",
