@@ -2,30 +2,22 @@
   "schemaVersion": 1,
   "releases": [
     {
-      "version": "0.1.3",
+      "version": "0.1.4",
       "releaseDate": "2026-12-31",
-      "title": "Mulverse Safe v0.1.3",
-      "subtitle": "Zero-touch agent deployment, 2FA, organization RBAC, and Orbis-aligned UI.",
+      "title": "Mulverse Safe v0.1.4",
+      "subtitle": "Red/Blue Team workspace themes with dynamic logo switching, separate user account & 2FA console, OrbisGrid members management with Sheets & Zod validation, toast error reporting, dynamic changelog & updater checks, and Android Play Protect sideloading compatibility.",
       "sections": [
         {
-          "type": "feature",
-          "title": "Added",
+          "type": "improvement",
+          "title": "Maintenance",
           "items": [
             {
-              "title": "Added",
-              "description": "zero-touch agent deployment center with MS-PQV1 trust pinning"
+              "title": "Maintenance",
+              "description": "sync bun.lock to 0.1.3"
             },
             {
-              "title": "Added",
-              "description": "passwordless email OTP, TOTP 2FA challenge, and active session management"
-            },
-            {
-              "title": "Added",
-              "description": "organization members and role-based permissions management"
-            },
-            {
-              "title": "Added",
-              "description": "standalone licensing, resizable settings sub-sidebar, changelog, and status bar updates"
+              "title": "Maintenance",
+              "description": "bump web and api-rust versions to 0.1.3"
             }
           ]
         }
@@ -33,9 +25,9 @@
     },
     {
       "version": "0.1.2",
-      "releaseDate": "2026-12-30",
+      "releaseDate": "2026-12-31",
       "title": "Mulverse Safe v0.1.2",
-      "subtitle": "Discover what's new in this release.",
+      "subtitle": "Mulverse Safe v0.1.2 introduces MS-PQV v1 hybrid post-quantum vault encryption, local mobile VPN DNS shield, call screening, notification guard, app SHA-256 audit, Digital Legacy 2-of-3 recovery, and unified auth/licensing across web, desktop, and mobile.",
       "sections": [
         {
           "type": "feature",
