@@ -19,6 +19,7 @@ import {
   type LicenseSummary,
 } from "#lib/api/client";
 import { queryClient } from "#lib/core/query-client";
+import { safeQueries, safeQueryKeys } from "#lib/core/queries";
 import { l } from "#lib/i18n.svelte";
 import {
   dailyCounts,
@@ -45,9 +46,10 @@ const STORAGE_KEYS = {
 } as const;
 
 export const SECTION_CAPABILITIES: Partial<Record<Section, string>> = {
-  sessions: "pcap",
-  policies: "policies",
-  compliance: "compliance",
+  alerts: "network_zeek",
+  sessions: "packet_capture",
+  policies: "core",
+  compliance: "core",
 };
 
 export type ConnectionMode = "api" | "local";
@@ -209,11 +211,19 @@ export function createAppContext() {
     if (refreshPromise) return refreshPromise;
     refreshPromise = (async () => {
       try {
-        const refRes = await api.refresh({
-          body: { refresh_token: refreshToken },
-          throwOnError: true,
+        const res = await fetch(`${getServerUrl()}/api/v1/auth/refresh`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: refreshToken }),
         });
-        const next = refRes.data as unknown as AuthSession | undefined;
+        if (res.status === 401) {
+          signOut({ revokeServer: false });
+          return false;
+        }
+        if (!res.ok) {
+          return false;
+        }
+        const next = (await res.json()) as AuthSession | undefined;
         if (next?.access_token) {
           persistSession({
             accessKey: next.access_token,
@@ -227,9 +237,8 @@ export function createAppContext() {
           return true;
         }
       } catch {
-        // refresh failed or token revoked
+        // Keep current session on transient network/server errors
       }
-      signOut({ revokeServer: false });
       return false;
     })().finally(() => {
       refreshPromise = undefined;
@@ -247,11 +256,12 @@ export function createAppContext() {
     if (!accessKey && !refreshToken) return;
     if (accessKey && !isJwtExpiringSoon(accessKey, 30)) {
       try {
-        const meRes = await api.me({
+        const res = await fetch(`${getServerUrl()}/api/v1/auth/me`, {
           headers: { Authorization: `Bearer ${accessKey}` },
+          cache: "no-store",
         });
-        if (meRes.data) {
-          const me = meRes.data as unknown as {
+        if (res.ok) {
+          const me = (await res.json()) as {
             organization_id?: string;
             role?: string;
             display_name?: string;
@@ -267,8 +277,13 @@ export function createAppContext() {
           await refreshEntitlements();
           return;
         }
+        if (res.status !== 401) {
+          // Transient server error: keep valid local accessKey without forcing logout
+          return;
+        }
       } catch {
-        // fall through to refresh token
+        // Network offline / transient error: keep valid local accessKey
+        return;
       }
     }
 
@@ -292,38 +307,39 @@ export function createAppContext() {
       const ok = await ensureFreshSession();
       if (!ok) return;
     }
-    request?.abort();
     failed = false;
-    const controller = new AbortController();
-    request = controller;
     loading = true;
-    const timeout = setTimeout(() => controller.abort(), 10000);
     try {
-      const data = await loadSnapshot(controller.signal, accessKey);
-      if (request === controller) {
-        snapshot = data.snapshot;
-        truncated = data.truncated;
-        now = new Date();
-      }
+      const key = safeQueryKeys.snapshot(accessKey);
+      const data = await queryClient.fetchQuery({
+        queryKey: key,
+        queryFn: ({ signal }) => safeQueries.snapshot(signal, accessKey),
+        staleTime: 10_000,
+      });
+      snapshot = data.snapshot;
+      truncated = data.truncated;
+      now = new Date();
     } catch {
-      if (request === controller) {
-        failed = true;
-        truncated = false;
-      }
+      failed = true;
+      truncated = false;
     } finally {
-      clearTimeout(timeout);
-      if (request === controller) loading = false;
+      loading = false;
     }
   }
 
   function updateIncident(incident: SecurityIncident) {
     if (!snapshot) return;
-    snapshot = {
+    const nextSnapshot: Snapshot = {
       ...snapshot,
       incidents: snapshot.incidents.map((item) =>
         item.id === incident.id ? incident : item,
       ),
     };
+    snapshot = nextSnapshot;
+    queryClient.setQueryData(safeQueryKeys.snapshot(accessKey), {
+      snapshot: nextSnapshot,
+      truncated,
+    });
   }
 
   function addPcapResult(res: {
@@ -332,12 +348,17 @@ export function createAppContext() {
     incidents: Snapshot["incidents"];
   }) {
     if (!snapshot) return;
-    snapshot = {
+    const nextSnapshot: Snapshot = {
       ...snapshot,
       sessions: [res.session, ...snapshot.sessions],
       alerts: [...res.alerts, ...snapshot.alerts],
       incidents: [...res.incidents, ...snapshot.incidents],
     };
+    snapshot = nextSnapshot;
+    queryClient.setQueryData(safeQueryKeys.snapshot(accessKey), {
+      snapshot: nextSnapshot,
+      truncated,
+    });
   }
 
   registerAuthHooks({

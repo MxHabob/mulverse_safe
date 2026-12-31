@@ -1,8 +1,12 @@
 import {
   api,
-  apiUrl,
+  fetchAgentBundleInfo,
   fetchLicenseSummary,
+  get2faStatus,
+  getServerUrl,
   invokeDesktop,
+  listActiveSessions,
+  listUserOrganizations,
 } from "#lib/api/client";
 import { loadSnapshot } from "#lib/monitoring";
 
@@ -13,6 +17,14 @@ export const safeQueryKeys = {
   rules: (accessKey: string) => ["soc-rules", accessKey || "local"] as const,
   compliance: (accessKey: string) =>
     ["compliance-audit", accessKey || "local"] as const,
+  organizations: (accessKey: string) =>
+    ["user-organizations", accessKey] as const,
+  twoFaStatus: (accessKey: string) => ["auth-2fa-status", accessKey] as const,
+  sessions: (accessKey: string) => ["auth-sessions", accessKey] as const,
+  members: (accessKey: string, orgId: string) =>
+    ["org-members", accessKey, orgId] as const,
+  agentBundle: (accessKey: string, serverUrl: string) =>
+    ["agent-bundle-info", accessKey, serverUrl] as const,
 };
 
 export type AuditReport = {
@@ -76,7 +88,7 @@ export const safeQueries = {
       undefined;
     let rules = localStatus?.rules ?? [];
     if (accessKey) {
-      const res = await fetch(`${apiUrl}/api/v1/desktop/rules`, {
+      const res = await fetch(`${getServerUrl()}/api/v1/desktop/rules`, {
         headers: { Authorization: `Bearer ${accessKey}` },
       });
       if (res.ok) {
@@ -85,6 +97,10 @@ export const safeQueries = {
     }
     return { localStatus, rules };
   },
+  organizations: () => listUserOrganizations(),
+  twoFaStatus: (accessKey: string) => get2faStatus(accessKey),
+  sessions: (accessKey: string) => listActiveSessions(accessKey),
+  agentBundle: (accessKey: string) => fetchAgentBundleInfo(accessKey),
   compliance: async (accessKey: string): Promise<AuditReport> => {
     if (!accessKey) {
       const localReport = await invokeDesktop<AuditReport>(
@@ -95,9 +111,11 @@ export const safeQueries = {
     }
     const software =
       (await invokeDesktop<unknown[]>("list_installed_software")) ?? [];
-    const res = await fetch(`${apiUrl}/api/v1/desktop/compliance/audit`, {
-      method: "POST",
-      headers: {
+    const res = await fetch(
+      `${getServerUrl()}/api/v1/desktop/compliance/audit`,
+      {
+        method: "POST",
+        headers: {
         Authorization: `Bearer ${accessKey}`,
         "Content-Type": "application/json",
       },

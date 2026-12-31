@@ -321,17 +321,27 @@ export async function verifyEmailOtpCode(input: {
   code: string;
   displayName?: string;
   organizationName?: string;
+  totpCode?: string;
 }): Promise<AuthSession> {
-  const res = await api.verifyEmailCode({
-    body: {
+  const res = await fetch(`${getServerUrl()}/api/v1/auth/email/verify-code`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
       email: input.email,
       code: input.code,
       display_name: input.displayName ?? null,
       organization_name: input.organizationName ?? null,
-    },
-    throwOnError: true,
+      ...(input.totpCode ? { totp_code: input.totpCode } : {}),
+    }),
   });
-  return res.data as unknown as AuthSession;
+  const body = (await res.json().catch(() => ({}))) as {
+    message?: string;
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new Error(body.message || body.error || `HTTP ${res.status}`);
+  }
+  return body as unknown as AuthSession;
 }
 
 export async function listUserOrganizations(): Promise<OrganizationSummary[]> {
@@ -401,12 +411,25 @@ export async function registerOrganizationAndAdmin(input: {
 export async function loginSaasAccount(
   email: string,
   password: string,
+  totpCode?: string,
 ): Promise<AuthSession> {
-  const res = await api.login({
-    body: { email, password },
-    throwOnError: true,
+  const res = await fetch(`${getServerUrl()}/api/v1/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email,
+      password,
+      ...(totpCode ? { totp_code: totpCode } : {}),
+    }),
   });
-  return res.data as unknown as AuthSession;
+  const body = (await res.json().catch(() => ({}))) as {
+    message?: string;
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new Error(body.message || body.error || `HTTP ${res.status}`);
+  }
+  return body as unknown as AuthSession;
 }
 
 export type AutonomousDecision = {
@@ -459,7 +482,7 @@ export function subscribeSocStream(
   const controller = new AbortController();
   void (async () => {
     try {
-      const res = await fetch(`${apiUrl}/api/v1/desktop/stream`, {
+      const res = await fetch(`${getServerUrl()}/api/v1/desktop/stream`, {
         headers: { Authorization: `Bearer ${accessToken}` },
         signal: controller.signal,
       });
@@ -495,4 +518,159 @@ export function subscribeSocStream(
     }
   })();
   return () => controller.abort();
+}
+
+export type AgentBundleInfo = {
+  organization_id: string;
+  minimum_policy_version: number;
+  policy_public_key: string;
+  policy_public_key_mqv1?: string | null;
+  release_manifest_url: string;
+};
+
+export async function fetchAgentBundleInfo(
+  accessKey: string,
+): Promise<AgentBundleInfo | null> {
+  if (!accessKey) return null;
+  const res = await fetch(`${getServerUrl()}/api/v1/desktop/agent/bundle-info`, {
+    headers: { Authorization: `Bearer ${accessKey}` },
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  return (await res.json()) as AgentBundleInfo;
+}
+
+export type TotpSetupInfo = {
+  secret: string;
+  otpauth_url: string;
+};
+
+export type ActiveSessionItem = {
+  id: string;
+  organization_id: string;
+  device_name: string | null;
+  created_at: string;
+  expires_at: string;
+  is_current: boolean;
+};
+
+async function authJson<T>(
+  path: string,
+  accessKey: string,
+  init?: RequestInit,
+): Promise<T> {
+  const res = await fetch(`${getServerUrl()}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessKey}`,
+      ...(init?.headers ?? {}),
+    },
+    cache: "no-store",
+  });
+  const body = (await res.json().catch(() => ({}))) as {
+    message?: string;
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new Error(body.message || body.error || `HTTP ${res.status}`);
+  }
+  return body as T;
+}
+
+export function get2faStatus(accessKey: string) {
+  return authJson<{ enabled: boolean }>("/api/v1/auth/2fa/status", accessKey);
+}
+
+export function setup2fa(accessKey: string) {
+  return authJson<TotpSetupInfo>("/api/v1/auth/2fa/setup", accessKey, {
+    method: "POST",
+  });
+}
+
+export function enable2fa(accessKey: string, code: string) {
+  return authJson<{ enabled: boolean }>("/api/v1/auth/2fa/enable", accessKey, {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function disable2fa(accessKey: string, code: string) {
+  return authJson<{ enabled: boolean }>("/api/v1/auth/2fa/disable", accessKey, {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function listActiveSessions(accessKey: string) {
+  return authJson<ActiveSessionItem[]>("/api/v1/auth/sessions", accessKey);
+}
+
+export function revokeActiveSession(accessKey: string, sessionId: string) {
+  return authJson<{ revoked: boolean }>(
+    `/api/v1/auth/sessions/${encodeURIComponent(sessionId)}`,
+    accessKey,
+    { method: "DELETE" },
+  );
+}
+
+export function revokeOtherActiveSessions(accessKey: string) {
+  return authJson<{ revoked_count: number }>(
+    "/api/v1/auth/sessions/revoke-others",
+    accessKey,
+    { method: "POST" },
+  );
+}
+
+export type OrganizationMember = {
+  user_id: string;
+  email: string;
+  display_name: string;
+  role: string;
+  created_at: string;
+};
+
+export function listOrganizationMembers(accessKey: string) {
+  return authJson<OrganizationMember[]>(
+    "/api/v1/auth/organizations/members",
+    accessKey,
+  );
+}
+
+export function addOrganizationMember(
+  accessKey: string,
+  email: string,
+  role: string,
+) {
+  return authJson<OrganizationMember>(
+    "/api/v1/auth/organizations/members",
+    accessKey,
+    {
+      method: "POST",
+      body: JSON.stringify({ email, role }),
+    },
+  );
+}
+
+export function updateOrganizationMemberRole(
+  accessKey: string,
+  userId: string,
+  role: string,
+) {
+  return authJson<{ updated: boolean }>(
+    `/api/v1/auth/organizations/members/${encodeURIComponent(userId)}`,
+    accessKey,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    },
+  );
+}
+
+export function removeOrganizationMember(accessKey: string, userId: string) {
+  return authJson<{ removed: boolean }>(
+    `/api/v1/auth/organizations/members/${encodeURIComponent(userId)}`,
+    accessKey,
+    { method: "DELETE" },
+  );
 }

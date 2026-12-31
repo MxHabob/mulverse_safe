@@ -1,5 +1,9 @@
 <script lang="ts">
+import { LockClosed, Refresh } from "@safe/icons/svelte";
+import { toast } from "@safe/ui";
+import { invokeDesktop } from "#lib/api/client";
 import { l } from "#lib/i18n.svelte";
+
 let {
   ar,
   dark,
@@ -9,7 +13,10 @@ let {
   incidentsCount,
   lastUpdated,
   panelOpen,
+  planLabel = "",
   onTogglePanel,
+  onOpenLicensing,
+  onOpenChangelog,
 }: {
   ar: boolean;
   dark: boolean;
@@ -19,8 +26,34 @@ let {
   incidentsCount: number;
   lastUpdated: Date;
   panelOpen: boolean;
+  planLabel?: string;
   onTogglePanel: (tab?: "problems" | "output" | "terminal" | "ports") => void;
+  onOpenLicensing?: () => void;
+  onOpenChangelog?: () => void;
 } = $props();
+
+let checkingUpdate = $state(false);
+
+async function handleCheckUpdates() {
+  checkingUpdate = true;
+  try {
+    const update = await invokeDesktop<{ available?: boolean; version?: string }>(
+      "plugin:updater|check",
+    );
+    if (update?.available) {
+      toast.info(`${l("safe_console_update_available")}: v${update.version ?? ""}`);
+      onOpenChangelog?.();
+    } else if (update) {
+      toast.success(l("safe_console_up_to_date"));
+    } else {
+      toast.info(l("safe_console_updates_desktop_only"));
+    }
+  } catch {
+    toast.info(l("safe_console_updates_desktop_only"));
+  } finally {
+    checkingUpdate = false;
+  }
+}
 </script>
 
 <footer
@@ -70,7 +103,30 @@ let {
     </button>
   </div>
 
-  <div class="flex items-center gap-2.5 px-1.5">
+  <div class="flex items-center gap-2 px-1.5">
+    {#if onOpenLicensing}
+      <button
+        type="button"
+        onclick={onOpenLicensing}
+        class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
+        title={l("safe_settings_nav_licensing")}
+      >
+        <LockClosed size={11} />
+        <span class="hidden sm:inline">{planLabel || l("safe_settings_nav_licensing")}</span>
+      </button>
+    {/if}
+
+    <button
+      type="button"
+      disabled={checkingUpdate}
+      onclick={() => void handleCheckUpdates()}
+      class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground disabled:opacity-50"
+      title={l("safe_console_check_updates")}
+    >
+      <Refresh size={11} class={checkingUpdate ? "animate-spin" : ""} />
+      <span class="hidden md:inline">{l("safe_console_check_updates")}</span>
+    </button>
+
     <button
       type="button"
       onclick={() => onTogglePanel("ports")}
@@ -89,6 +145,18 @@ let {
     <span>{dark ? l("safe_console_dark") : l("safe_console_light")}</span>
     <span>·</span>
     <span>{l("safe_console_lang_code")}</span>
-    <span class="hidden font-mono text-[10.5px] sm:inline">v0.1.1</span>
+
+    {#if onOpenChangelog}
+      <button
+        type="button"
+        onclick={onOpenChangelog}
+        class="hidden rounded px-1.5 py-0.5 font-mono text-[10.5px] hover:bg-muted hover:text-foreground sm:inline"
+        title={l("safe_console_changelog")}
+      >
+        v0.1.2
+      </button>
+    {:else}
+      <span class="hidden font-mono text-[10.5px] sm:inline">v0.1.2</span>
+    {/if}
   </div>
 </footer>

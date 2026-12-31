@@ -50,7 +50,7 @@ const pageTitle = $derived.by(() => {
 
 const targetRoute = $derived.by(() => {
   if (!app.onboarded) return "/onboarding";
-  if (app.connectionMode === "api" && !app.accessKey) return "/login";
+  if (!app.accessKey) return "/login";
   return null;
 });
 
@@ -92,7 +92,7 @@ $effect(() => {
     }
     return;
   }
-  if (app.connectionMode === "api" && !app.accessKey) {
+  if (!app.accessKey) {
     if (path !== "/login" && path !== "/onboarding") {
       void goto("/login", { replaceState: true });
     }

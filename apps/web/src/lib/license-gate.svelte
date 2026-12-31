@@ -61,13 +61,18 @@ const error = $derived(
       : "",
 );
 
-const authorized = $derived(
-  license !== null &&
-    license.is_operational !== false &&
-    (!requiredFeature ||
-      entitlements.length === 0 ||
-      entitlements.includes(requiredFeature)),
+const licenseOperational = $derived(
+  license !== null && license.is_operational === true,
 );
+
+const featureAllowed = $derived(
+  !requiredFeature ||
+    entitlements.length === 0 ||
+    entitlements.includes(requiredFeature) ||
+    (license?.enabled_features?.includes(requiredFeature) ?? false),
+);
+
+const authorized = $derived(licenseOperational && featureAllowed);
 
 function deactivate() {
   if (!window.confirm(l("safe_license_deactivate_confirm"))) return;
@@ -96,7 +101,9 @@ onMount(() => {
     <section class="w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8" aria-labelledby="license-gate-title">
       <div class="grid gap-1.5">
         <h1 id="license-gate-title" class="text-xl font-semibold text-foreground">
-          {l("safe_license_gate_title")}
+          {licenseOperational
+            ? (requiredFeature ?? l("safe_license_gate_title"))
+            : l("safe_license_gate_title")}
         </h1>
         <p class="text-sm text-muted-foreground">
           {l("safe_license_gate_desc")}

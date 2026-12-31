@@ -7,6 +7,7 @@ import {
   Grid,
   Computer,
   GlobeAlt,
+  LockClosed,
   ShieldCheck,
   Clock,
 } from "@safe/icons/svelte";
@@ -74,12 +75,19 @@ const screens = $derived([
     name: l("safe_console_compliance_publishers"),
     icon: Computer,
   },
+  {
+    id: "licensing",
+    name: l("safe_settings_nav_licensing"),
+    icon: LockClosed,
+  },
 ] as const);
 
 const title = $derived(
   section === "settings"
     ? l("safe_console_settings")
-    : screens.find((s) => s.id === section)?.name,
+    : section === "changelog"
+      ? l("safe_console_changelog")
+      : screens.find((s) => s.id === section)?.name,
 );
 
 function navigate(next: Section) {
@@ -135,6 +143,12 @@ function toggleBottomPanel(tab?: "problems" | "output" | "terminal" | "ports") {
 
 $effect(() => {
   return app.connectStream();
+});
+
+$effect(() => {
+  if (section === "settings") {
+    sidebarPane?.collapse();
+  }
 });
 
 onMount(() => {
@@ -219,16 +233,22 @@ onMount(() => {
 
           <Resizable.PaneGroup direction="vertical" class="h-full w-full min-h-0">
             <Resizable.Pane defaultSize={100} minSize={25}>
-              <div bind:this={contentEl} class="h-full w-full overflow-y-auto overscroll-contain">
-                <div class="mx-auto flex max-w-[1680px] flex-col gap-3 p-3 sm:p-4 lg:px-5 lg:py-4">
-                  {#if app.truncated}
-                    <p role="status" class="rounded-md border border-warning/30 bg-warning-light px-3.5 py-2 text-xs text-warning">
-                      {l("safe_console_only_the_latest_1_000_records_per_catego")}
-                    </p>
-                  {/if}
+              {#if section === "settings"}
+                <div bind:this={contentEl} class="h-full w-full overflow-hidden">
                   {@render children()}
                 </div>
-              </div>
+              {:else}
+                <div bind:this={contentEl} class="h-full w-full overflow-y-auto overscroll-contain">
+                  <div class="mx-auto flex max-w-[1680px] flex-col gap-3 p-3 sm:p-4 lg:px-5 lg:py-4">
+                    {#if app.truncated}
+                      <p role="status" class="rounded-md border border-warning/30 bg-warning-light px-3.5 py-2 text-xs text-warning">
+                        {l("safe_console_only_the_latest_1_000_records_per_catego")}
+                      </p>
+                    {/if}
+                    {@render children()}
+                  </div>
+                </div>
+              {/if}
             </Resizable.Pane>
 
             <Resizable.Handle withHandle={bottomPanelOpen} />
@@ -283,6 +303,9 @@ onMount(() => {
     incidentsCount={app.recent?.incidents.length ?? 0}
     lastUpdated={app.now}
     panelOpen={bottomPanelOpen}
+    planLabel={app.license?.plan_code || app.license?.state || ""}
     onTogglePanel={(tab) => toggleBottomPanel(tab)}
+    onOpenLicensing={() => navigate("licensing")}
+    onOpenChangelog={() => navigate("changelog")}
   />
 </div>

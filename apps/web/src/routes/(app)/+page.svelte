@@ -79,4 +79,15 @@ let status = $state(app.filterStatus);
       showAll={() => void goto(getSectionPath("incidents"))}
     />
   {/key}
+{:else if app.loading}
+  <div class="grid min-h-48 place-content-center text-sm text-muted-foreground" role="status">
+    {l("safe_console_loading")}
+  </div>
+{:else if app.failed}
+  <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 text-sm">
+    <span class="text-muted-foreground">{l("safe_console_unable_to_refresh_agent_status")}</span>
+    <Button variant="outline" size="sm" onclick={() => void app.refreshSnapshot()}>
+      {l("safe_license_refresh")}
+    </Button>
+  </div>
 {/if}

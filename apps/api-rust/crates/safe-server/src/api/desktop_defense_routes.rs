@@ -107,10 +107,8 @@ pub async fn ingest_event(
 
 pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
     let standard = Router::new()
-        .route(
-            "/desktop/incidents/:id/response",
-            get(response_panel).post(request_response),
-        )
+        .route("/desktop/incidents/:id/response", get(response_panel).post(request_response))
+        .route("/desktop/agent/bundle-info", get(agent_bundle_info))
         .route("/endpoint/sync", post(sync_endpoint))
         .route("/desktop/agents", get(list_agents))
         .route("/desktop/devices", get(list_devices))
@@ -500,6 +498,39 @@ pub async fn request_response(
             .await
             .map_err(store_status)?,
     )
+}
+
+#[derive(serde::Serialize)]
+pub struct AgentBundleInfo {
+    pub organization_id: uuid::Uuid,
+    pub minimum_policy_version: u32,
+    pub policy_public_key: String,
+    pub policy_public_key_mqv1: Option<String>,
+    pub release_manifest_url: &'static str,
+}
+
+pub async fn agent_bundle_info(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+) -> Result<Json<AgentBundleInfo>, StatusCode> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let access = service.authorize(&headers, true)?;
+    let policy_public_key = service
+        .signer
+        .as_ref()
+        .map(|s| hex::encode(s.verifying_key().to_bytes()))
+        .unwrap_or_default();
+    let policy_public_key_mqv1 = service
+        .hybrid_signer
+        .as_ref()
+        .map(|h| hex::encode(h.verification_blob()));
+    Ok(Json(AgentBundleInfo {
+        organization_id: access.organization,
+        minimum_policy_version: access.policy.version.max(1),
+        policy_public_key,
+        policy_public_key_mqv1,
+        release_manifest_url: "https://updates.mulverse.com/mulverse-safe/releases/latest-agent.json",
+    }))
 }
 
 #[utoipa::path(post,path="/api/v1/endpoint/sync",security(("monitoring_key"=[])),request_body=SyncRequest,responses(

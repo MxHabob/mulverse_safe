@@ -1,19 +1,24 @@
 <script lang="ts">
 import { createMutation, useQueryClient } from "@tanstack/svelte-query";
 import { toast } from "@safe/ui";
+import { Button } from "@safe/ui/button";
+import { Label } from "@safe/ui/label";
+import { OtpInput } from "@safe/ui/otp-input";
 import {
   extractApiError,
   getSessionOrganizationId,
   getSessionUserName,
-  registerOrganizationAndAdmin,
+  requestEmailOtpCode,
   setLastEmail,
   startLicenseTrial,
+  verifyEmailOtpCode,
 } from "#lib/api/client";
 import { safeQueryKeys } from "#lib/core/queries";
 import { detectDeviceGeo } from "#lib/features/auth/device-locale";
 import OnboardingAdminStep from "#lib/features/auth/onboarding-admin-step.svelte";
 import OnboardingBrandPanel from "#lib/features/auth/onboarding-brand-panel.svelte";
 import OnboardingOrgStep from "#lib/features/auth/onboarding-org-step.svelte";
+import OtpChallengeDialog from "#lib/features/auth/otp-challenge-dialog.svelte";
 import { l, localeState } from "#lib/i18n.svelte";
 import AnimatedLogo from "#lib/shared/animated-logo.svelte";
 
@@ -35,7 +40,8 @@ let {
 const qc = useQueryClient();
 const initialGeo = detectDeviceGeo();
 
-let step = $state<1 | 2>(1);
+let step = $state<1 | 2 | 3>(1);
+let challengeOpen = $state(false);
 let organizationName = $state("");
 let institutionType = $state("enterprise");
 let organizationSize = $state("11-50");
@@ -46,16 +52,31 @@ let city = $state(initialGeo.city);
 let displayName = $state("");
 let adminPhone = $state("");
 let email = $state("");
-let password = $state("");
+let otpCode = $state("");
+let totpCode = $state("");
 
-const registerMutation = createMutation(() => ({
+const sendCodeMutation = createMutation(() => ({
   mutationFn: async () => {
+    const cleanEmail = email.trim();
+    setLastEmail(cleanEmail);
+    return await requestEmailOtpCode(cleanEmail);
+  },
+  onSuccess: () => {
+    otpCode = "";
+    step = 3;
+    toast.success(l("safe_auth_otp_sent"));
+  },
+}));
+
+const verifyMutation = createMutation(() => ({
+  mutationFn: async (mfaCode?: string) => {
     const trimmedOrg = organizationName.trim();
-    const res = await registerOrganizationAndAdmin({
-      organizationName: trimmedOrg,
-      displayName: displayName.trim(),
+    const res = await verifyEmailOtpCode({
       email: email.trim(),
-      password,
+      code: otpCode.trim(),
+      displayName: displayName.trim(),
+      organizationName: trimmedOrg,
+      totpCode: mfaCode,
     });
     const orgId = getSessionOrganizationId(res);
     const orgName = res.organization?.name ?? trimmedOrg;
@@ -82,7 +103,9 @@ const registerMutation = createMutation(() => ({
     return { res, orgId, orgName };
   },
   onSuccess: ({ res, orgId, orgName }) => {
-    password = "";
+    otpCode = "";
+    totpCode = "";
+    challengeOpen = false;
     onComplete({
       connectionMode: "api",
       accessKey: res.access_token,
@@ -94,20 +117,23 @@ const registerMutation = createMutation(() => ({
   },
   onError: (err) => {
     const msg = extractApiError(err, "");
-    if (msg.toLowerCase().includes("already") || msg.includes("409")) {
-      setLastEmail(email.trim());
-      toast.info(l("safe_auth_email_exists"));
-      onGoToLogin();
+    if (msg.toLowerCase().includes("mfa_required")) {
+      totpCode = "";
+      challengeOpen = true;
     }
   },
 }));
 
-const authError = $derived.by(() => {
-  if (!registerMutation.error) return "";
-  const msg = extractApiError(registerMutation.error, "Registration failed");
-  if (msg.toLowerCase().includes("already") || msg.includes("409")) {
-    return l("safe_auth_email_exists");
-  }
+const sendError = $derived(
+  sendCodeMutation.error
+    ? extractApiError(sendCodeMutation.error, "Failed to send verification code")
+    : "",
+);
+
+const verifyError = $derived.by(() => {
+  if (!verifyMutation.error) return "";
+  const msg = extractApiError(verifyMutation.error, "Verification failed");
+  if (msg.toLowerCase().includes("mfa_required")) return "";
   return msg;
 });
 </script>
@@ -120,7 +146,7 @@ const authError = $derived.by(() => {
         <span>Mulverse <strong class="text-brand-accent">Safe</strong></span>
       </div>
 
-      <div class="grid grid-cols-2 gap-2" aria-label={l("safe_onboarding_title")}>
+      <div class="grid grid-cols-3 gap-2" aria-label={l("safe_onboarding_title")}>
         <button
           type="button"
           disabled={step === 1}
@@ -128,8 +154,15 @@ const authError = $derived.by(() => {
           aria-label="1"
           class={["h-1 w-full rounded-full transition-colors", step >= 1 ? "bg-brand-accent" : "bg-border"]}
         ></button>
-        <div
+        <button
+          type="button"
+          disabled={step <= 2}
+          onclick={() => (step = 2)}
+          aria-label="2"
           class={["h-1 w-full rounded-full transition-colors", step >= 2 ? "bg-brand-accent" : "bg-border"]}
+        ></button>
+        <div
+          class={["h-1 w-full rounded-full transition-colors", step >= 3 ? "bg-brand-accent" : "bg-border"]}
         ></div>
       </div>
 
@@ -145,27 +178,89 @@ const authError = $derived.by(() => {
           onNext={() => (step = 2)}
           {onGoToLogin}
         />
-      {:else}
+      {:else if step === 2}
         <OnboardingAdminStep
           bind:displayName
           bind:adminPhone
           bind:email
-          bind:password
-          busy={registerMutation.isPending}
-          error={authError}
+          busy={sendCodeMutation.isPending}
+          error={sendError}
           onBack={() => (step = 1)}
-          onSubmit={() => registerMutation.mutate()}
+          onSubmit={() => sendCodeMutation.mutate()}
         />
+      {:else}
+        <form
+          class="grid gap-4"
+          onsubmit={(e) => {
+            e.preventDefault();
+            if (otpCode.trim().length < 6) return;
+            verifyMutation.mutate(undefined);
+          }}
+        >
+          <p class="text-center text-xs text-muted-foreground">
+            {l("safe_auth_otp_sent")} (<span dir="ltr" class="font-mono text-foreground">{email.trim()}</span>)
+          </p>
+
+          <div class="grid justify-items-center gap-2">
+            <Label class="text-xs">{l("safe_auth_otp_code")}</Label>
+            <OtpInput
+              bind:value={otpCode}
+              length={6}
+              groupLength={3}
+              autofocus
+              invalid={Boolean(verifyError)}
+              disabled={verifyMutation.isPending}
+              onComplete={() => {
+                if (!verifyMutation.isPending) verifyMutation.mutate(undefined);
+              }}
+              onSubmit={() => {
+                if (!verifyMutation.isPending && otpCode.trim().length >= 6) {
+                  verifyMutation.mutate(undefined);
+                }
+              }}
+            />
+          </div>
+
+          {#if verifyError && !challengeOpen}
+            <p class="text-center text-xs text-error" role="alert">{verifyError}</p>
+          {/if}
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+            <Button type="button" variant="ghost" size="sm" onclick={() => (step = 2)}>
+              {l("safe_onboarding_back")}
+            </Button>
+            <div class="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={sendCodeMutation.isPending}
+                onclick={() => sendCodeMutation.mutate()}
+              >
+                {l("safe_auth_send_code")}
+              </Button>
+              <Button type="submit" disabled={verifyMutation.isPending || otpCode.trim().length < 6}>
+                {verifyMutation.isPending ? l("safe_onboarding_creating") : l("safe_onboarding_create_org")}
+              </Button>
+            </div>
+          </div>
+        </form>
       {/if}
+
+      <div class="text-center">
+        <Button type="button" variant="link" size="sm" onclick={onGoToLogin}>
+          {l("safe_onboarding_login_tab")}
+        </Button>
+      </div>
     </div>
 
-    <p class="text-center text-xs text-muted-foreground">
+    <p class="mx-auto max-w-md pt-6 text-center text-[11px] leading-relaxed text-muted-foreground">
       {l("safe_auth_terms_prefix")}
       <a
         href="https://www.mulverse.com/p/safe/terms"
         target="_blank"
         rel="noreferrer"
-        class="underline hover:text-foreground"
+        class="underline underline-offset-2 hover:text-foreground"
       >
         {l("safe_auth_terms")}
       </a>
@@ -174,7 +269,7 @@ const authError = $derived.by(() => {
         href="https://www.mulverse.com/p/safe/privacy"
         target="_blank"
         rel="noreferrer"
-        class="underline hover:text-foreground"
+        class="underline underline-offset-2 hover:text-foreground"
       >
         {l("safe_auth_privacy")}
       </a>
@@ -183,3 +278,13 @@ const authError = $derived.by(() => {
 
   <OnboardingBrandPanel />
 </div>
+
+<OtpChallengeDialog
+  bind:open={challengeOpen}
+  bind:code={totpCode}
+  verifying={verifyMutation.isPending}
+  error={challengeOpen ? verifyError : ""}
+  submitLabel={l("safe_onboarding_create_org")}
+  submittingLabel={l("safe_onboarding_creating")}
+  onVerify={() => verifyMutation.mutate(totpCode.trim())}
+/>
