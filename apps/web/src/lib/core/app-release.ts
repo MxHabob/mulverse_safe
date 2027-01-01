@@ -60,9 +60,9 @@ export async function checkDesktopAppUpdate(): Promise<DesktopUpdateCheckResult>
   try {
     const update = await invokeDesktop<{
       available?: boolean;
-      version?: string;
-      body?: string;
-    }>("plugin:updater|check");
+      version?: string | null;
+      notes?: string | null;
+    }>("check_desktop_update");
     if (!update) {
       return { status: "not_desktop" };
     }
@@ -70,7 +70,7 @@ export async function checkDesktopAppUpdate(): Promise<DesktopUpdateCheckResult>
       return {
         status: "available",
         version: update.version ?? "",
-        notes: update.body ?? "",
+        notes: update.notes ?? "",
       };
     }
     return { status: "up_to_date" };
@@ -86,8 +86,7 @@ export async function checkDesktopAppUpdate(): Promise<DesktopUpdateCheckResult>
 }
 
 export async function installDesktopAppUpdate(): Promise<void> {
-  await invokeDesktop("plugin:updater|download_and_install");
-  await invokeDesktop("plugin:process|restart");
+  await invokeDesktop("install_desktop_update");
 }
 
 export function shouldShowPostUpdateChangelog(currentVersion: string): boolean {

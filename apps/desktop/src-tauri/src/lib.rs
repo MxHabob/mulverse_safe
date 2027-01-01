@@ -798,6 +798,47 @@ async fn prepare_agent_bundle(
 }
 
 #[tauri::command]
+async fn check_desktop_update(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let updater = app
+        .updater()
+        .map_err(|e| format!("Updater unavailable: {e}"))?;
+    match updater.check().await {
+        Ok(Some(update)) => Ok(serde_json::json!({
+            "available": true,
+            "version": update.version,
+            "notes": update.body.unwrap_or_default(),
+        })),
+        Ok(None) => Ok(serde_json::json!({
+            "available": false,
+            "version": serde_json::Value::Null,
+            "notes": serde_json::Value::Null,
+        })),
+        Err(err) => Err(format!("Update check failed: {err}")),
+    }
+}
+
+#[tauri::command]
+async fn install_desktop_update(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let updater = app
+        .updater()
+        .map_err(|e| format!("Updater unavailable: {e}"))?;
+    let update = updater
+        .check()
+        .await
+        .map_err(|e| format!("Update check failed: {e}"))?;
+    let Some(update) = update else {
+        return Ok(());
+    };
+    update
+        .download_and_install(|_, _| {}, || {})
+        .await
+        .map_err(|e| format!("Update install failed: {e}"))?;
+    app.restart();
+}
+
+#[tauri::command]
 fn send_desktop_notification(
     app: tauri::AppHandle,
     title: String,
@@ -850,6 +891,8 @@ pub fn run() {
             refresh_license,
             deactivate_license,
             get_app_release_info,
+            check_desktop_update,
+            install_desktop_update,
             save_text_file,
             prepare_agent_bundle,
             get_embedded_org_server_info,
