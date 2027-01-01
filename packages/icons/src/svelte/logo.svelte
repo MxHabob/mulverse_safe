@@ -30,9 +30,9 @@ let { class: klass = "", className = "", size, ...restProps }: Props = $props();
       y2="377.916"
       gradientUnits="userSpaceOnUse"
     >
-      <stop stop-color="#E53935" />
-      <stop offset="0.5" stop-color="#D32F2F" />
-      <stop offset="1" stop-color="#B71C1C" />
+      <stop style="stop-color: var(--primary-light, #E53935)" />
+      <stop offset="0.5" style="stop-color: var(--primary, #D32F2F)" />
+      <stop offset="1" style="stop-color: var(--primary-dark, #B71C1C)" />
     </linearGradient>
     <linearGradient
       id="safe_logo_grad_1"
@@ -42,9 +42,9 @@ let { class: klass = "", className = "", size, ...restProps }: Props = $props();
       y2="376.864"
       gradientUnits="userSpaceOnUse"
     >
-      <stop stop-color="#E53935" />
-      <stop offset="0.5" stop-color="#D32F2F" />
-      <stop offset="1" stop-color="#B71C1C" />
+      <stop style="stop-color: var(--primary-light, #E53935)" />
+      <stop offset="0.5" style="stop-color: var(--primary, #D32F2F)" />
+      <stop offset="1" style="stop-color: var(--primary-dark, #B71C1C)" />
     </linearGradient>
   </defs>
   <path

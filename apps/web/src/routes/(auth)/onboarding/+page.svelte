@@ -11,6 +11,9 @@ const app = getAppContext();
     void goto("/login");
   }}
   onComplete={(result) => {
+    if (result.teamMode) {
+      app.setTeamMode(result.teamMode);
+    }
     app.completeOnboarding(result);
     void goto("/");
   }}

@@ -18,6 +18,7 @@ import { Button } from "@safe/ui/button";
 let {
   ar,
   dark,
+  teamMode = "red",
   title,
   connected,
   loading,
@@ -25,11 +26,13 @@ let {
   onToggleSidebar,
   onRefresh,
   onToggleTheme,
+  onChangeTeamMode,
   onToggleLanguage,
   onOpenActivation,
 }: {
   ar: boolean;
   dark: boolean;
+  teamMode?: "red" | "blue";
   title: string;
   connected: boolean;
   loading: boolean;
@@ -37,6 +40,7 @@ let {
   onToggleSidebar?: () => void;
   onRefresh?: () => void;
   onToggleTheme: () => void;
+  onChangeTeamMode?: (mode: "red" | "blue") => void;
   onToggleLanguage: () => void;
   onOpenActivation?: () => void;
 } = $props();
@@ -106,6 +110,41 @@ async function winCmd(cmd: string) {
   </div>
 
   <div class="flex items-center gap-1.5">
+    {#if onChangeTeamMode}
+      <div
+        role="group"
+        aria-label={ar ? "وضع الفريق" : "Team mode"}
+        class="flex h-7 items-center gap-0.5 rounded-md border border-border bg-muted/40 p-0.5"
+      >
+        <button
+          type="button"
+          onclick={() => onChangeTeamMode("blue")}
+          class={[
+            "inline-flex h-full items-center gap-1.5 rounded px-2 text-[11px] font-medium transition-all",
+            teamMode === "blue"
+              ? "bg-card text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground",
+          ]}
+        >
+          <span class="size-1.5 rounded-full bg-blue-500"></span>
+          <span>{ar ? "الأزرق" : "Blue"}</span>
+        </button>
+        <button
+          type="button"
+          onclick={() => onChangeTeamMode("red")}
+          class={[
+            "inline-flex h-full items-center gap-1.5 rounded px-2 text-[11px] font-medium transition-all",
+            teamMode === "red"
+              ? "bg-card text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground",
+          ]}
+        >
+          <span class="size-1.5 rounded-full bg-red-500"></span>
+          <span>{ar ? "الأحمر" : "Red"}</span>
+        </button>
+      </div>
+    {/if}
+
     <button
       type="button"
       onclick={() => onOpenActivation?.()}

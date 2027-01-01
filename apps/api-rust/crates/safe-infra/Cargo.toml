@@ -26,6 +26,7 @@ aes-gcm = "0.10"
 hkdf = "0.12"
 tracing = { workspace = true }
 sha2 = { workspace = true }
+sha1 = "0.10"
 hex = { workspace = true }
 hmac = { workspace = true }
 ed25519-dalek = { version = "2", features = ["std"] }

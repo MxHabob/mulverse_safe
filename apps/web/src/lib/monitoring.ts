@@ -5,7 +5,12 @@ import type {
   ThreatSeverity,
   ZeekAlert,
 } from "@safe/sdk";
-import { api, apiUrl, invokeDesktop } from "./api/client";
+import {
+  getOrgDataHeaders,
+  getOrgDataUrl,
+  invokeDesktop,
+  orgApi,
+} from "./api/client";
 
 export type SocPosture = {
   engines: string[];
@@ -34,6 +39,9 @@ export type Section =
   | "sessions"
   | "policies"
   | "compliance"
+  | "licensing"
+  | "changelog"
+  | "account"
   | "settings";
 
 export function getSectionPath(section: Section): string {
@@ -49,6 +57,9 @@ export function getSectionFromPath(pathname: string): Section {
     case "sessions":
     case "policies":
     case "compliance":
+    case "licensing":
+    case "changelog":
+    case "account":
     case "settings":
       return seg;
     default:
@@ -59,7 +70,8 @@ export function getSectionFromPath(pathname: string): Section {
 export const levels: ThreatSeverity[] = ["critical", "high", "medium", "low"];
 
 export async function loadSnapshot(signal: AbortSignal, authToken = "") {
-  if (!authToken.trim()) {
+  const headers = getOrgDataHeaders(authToken);
+  if (!headers.Authorization) {
     const local = await invokeDesktop<Snapshot>("get_local_soc_snapshot");
     if (local) {
       return { snapshot: local, truncated: false };
@@ -80,42 +92,65 @@ export async function loadSnapshot(signal: AbortSignal, authToken = "") {
     throwOnError: true,
     redirect: "error",
     cache: "no-store",
-    headers: { Authorization: "Bearer " + authToken },
+    headers,
   } as const;
 
-  const [devices, incidents, alerts, sessions, postureRes] = await Promise.all([
-    api.listDevices(options),
-    api.listIncidents(options),
-    api.listZeekAlerts(options),
-    api.listPcapSessions(options),
-    fetch(`${apiUrl}/api/v1/desktop/posture`, {
-      signal,
-      headers: { Authorization: "Bearer " + authToken },
-    }),
-  ]);
+  const baseUrl = getOrgDataUrl();
+  const [devicesRes, incidentsRes, alertsRes, sessionsRes, postureRes] =
+    await Promise.allSettled([
+      orgApi.listDevices(options),
+      orgApi.listIncidents(options),
+      orgApi.listZeekAlerts(options),
+      orgApi.listPcapSessions(options),
+      fetch(`${baseUrl}/api/v1/desktop/posture`, {
+        signal,
+        headers,
+      }),
+    ]);
 
-  const posture = postureRes.ok
-    ? ((await postureRes.json()) as SocPosture)
-    : undefined;
+  const devicesOk =
+    devicesRes.status === "fulfilled" && Array.isArray(devicesRes.value.data);
+  const incidentsOk =
+    incidentsRes.status === "fulfilled" &&
+    Array.isArray(incidentsRes.value.data);
+  const alertsOk =
+    alertsRes.status === "fulfilled" && Array.isArray(alertsRes.value.data);
+  const sessionsOk =
+    sessionsRes.status === "fulfilled" && Array.isArray(sessionsRes.value.data);
+
+  if (!devicesOk && !incidentsOk && !alertsOk && !sessionsOk) {
+    const local = await invokeDesktop<Snapshot>("get_local_soc_snapshot");
+    if (local) {
+      return { snapshot: local, truncated: false };
+    }
+    return {
+      snapshot: {
+        devices: [],
+        incidents: [],
+        alerts: [],
+        sessions: [],
+      } satisfies Snapshot,
+      truncated: false,
+    };
+  }
+
+  const posture =
+    postureRes.status === "fulfilled" && postureRes.value.ok
+      ? ((await postureRes.value.json()) as SocPosture)
+      : undefined;
 
   const snapshot: Snapshot = {
-    devices: devices.data,
-    incidents: incidents.data,
-    alerts: alerts.data,
-    sessions: sessions.data,
+    devices: devicesOk ? devicesRes.value.data : [],
+    incidents: incidentsOk ? incidentsRes.value.data : [],
+    alerts: alertsOk ? alertsRes.value.data : [],
+    sessions: sessionsOk ? sessionsRes.value.data : [],
     posture,
   };
 
-  if (
-    ![devices.data, incidents.data, alerts.data, sessions.data].every(
-      Array.isArray,
-    )
-  ) {
-    throw new Error("Unexpected response");
-  }
-
-  const truncated = [devices, incidents, alerts, sessions].some(
-    (result) => result.response.headers.get("x-safe-truncated") === "true",
+  const truncated = [devicesRes, incidentsRes, alertsRes, sessionsRes].some(
+    (result) =>
+      result.status === "fulfilled" &&
+      result.value.response.headers.get("x-safe-truncated") === "true",
   );
   return { snapshot, truncated };
 }

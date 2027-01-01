@@ -1,4 +1,7 @@
 <script lang="ts">
+import { Download } from "@safe/icons/svelte";
+import { Button } from "@safe/ui/button";
+import AgentDeployDialog from "#lib/agent-deploy-dialog.svelte";
 import AgentHealth from "#lib/agent-health.svelte";
 import { getAppContext } from "#lib/core/app-context.svelte";
 import { l, localeState } from "#lib/i18n.svelte";
@@ -10,9 +13,14 @@ let ar = $derived(localeState.locale === "ar");
 let records = $state<Records>();
 let level = $state(app.filterLevel);
 let status = $state(app.filterStatus);
+let deployOpen = $state(false);
 </script>
 
-<div class="flex flex-wrap items-center justify-end gap-2">
+<div class="flex flex-wrap items-center justify-between gap-2">
+  <Button size="sm" onclick={() => (deployOpen = true)}>
+    <Download size={14} class="me-1.5" />
+    {l("safe_agent_deploy_button")}
+  </Button>
   <PeriodToolbar
     period={app.period}
     exportLabel={l("safe_console_export_report")}
@@ -21,6 +29,13 @@ let status = $state(app.filterStatus);
     onExport={() => records?.exportRows()}
   />
 </div>
+
+<AgentDeployDialog
+  bind:open={deployOpen}
+  accessKey={app.accessKey}
+  organizationId={app.organizationId}
+  serverUrl={app.serverUrl}
+/>
 
 {#if app.recent}
   {#key app.accessKey}

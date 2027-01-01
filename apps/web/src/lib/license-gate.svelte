@@ -5,6 +5,7 @@ import {
   createQuery,
   useQueryClient,
 } from "@tanstack/svelte-query";
+import { toast } from "@safe/ui";
 import { Button } from "@safe/ui/button";
 import { Input } from "@safe/ui/input";
 import {
@@ -49,25 +50,39 @@ const actionMutation = createMutation(() => ({
     qc.setQueryData(safeQueryKeys.license(), next);
     productKey = "";
   },
+  onError: (err) => {
+    toast.error(extractApiError(err, String(err)));
+  },
 }));
 
 const license = $derived(licenseQuery.data ?? null);
 const busy = $derived(actionMutation.isPending);
-const error = $derived(
-  actionMutation.error
-    ? extractApiError(actionMutation.error, String(actionMutation.error))
-    : licenseQuery.error
-      ? extractApiError(licenseQuery.error, String(licenseQuery.error))
-      : "",
+
+let lastLicenseError = "";
+$effect(() => {
+  if (licenseQuery.error) {
+    const msg = extractApiError(licenseQuery.error, String(licenseQuery.error));
+    if (msg !== lastLicenseError) {
+      lastLicenseError = msg;
+      toast.error(msg);
+    }
+  } else {
+    lastLicenseError = "";
+  }
+});
+
+const licenseOperational = $derived(
+  license !== null && license.is_operational === true,
 );
 
-const authorized = $derived(
-  license !== null &&
-    license.is_operational !== false &&
-    (!requiredFeature ||
-      entitlements.length === 0 ||
-      entitlements.includes(requiredFeature)),
+const featureAllowed = $derived(
+  !requiredFeature ||
+    entitlements.length === 0 ||
+    entitlements.includes(requiredFeature) ||
+    (license?.enabled_features?.includes(requiredFeature) ?? false),
 );
+
+const authorized = $derived(licenseOperational && featureAllowed);
 
 function deactivate() {
   if (!window.confirm(l("safe_license_deactivate_confirm"))) return;
@@ -96,7 +111,9 @@ onMount(() => {
     <section class="w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8" aria-labelledby="license-gate-title">
       <div class="grid gap-1.5">
         <h1 id="license-gate-title" class="text-xl font-semibold text-foreground">
-          {l("safe_license_gate_title")}
+          {licenseOperational
+            ? (requiredFeature ?? l("safe_license_gate_title"))
+            : l("safe_license_gate_title")}
         </h1>
         <p class="text-sm text-muted-foreground">
           {l("safe_license_gate_desc")}
@@ -122,14 +139,6 @@ onMount(() => {
             </p>
           {/if}
         </div>
-      {/if}
-
-      {#if error}
-        <p class="mt-4 text-xs text-error" role="alert">{error}</p>
-      {:else if !license}
-        <p class="mt-4 text-xs text-error" role="alert">
-          {l("safe_license_unavailable_error")}
-        </p>
       {/if}
 
       <form

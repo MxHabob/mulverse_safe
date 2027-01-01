@@ -13,6 +13,10 @@ const desktopReleaseNotesPath = path.join(
   rootDir,
   "apps/desktop/src-tauri/release-notes.json",
 );
+const webReleaseNotesPath = path.join(
+  rootDir,
+  "apps/web/src/lib/core/release-notes.json",
+);
 const releasesDir = path.join(rootDir, "releases");
 
 function git(args) {
@@ -275,10 +279,9 @@ export function syncDesktopReleaseNotes() {
     schemaVersion: 1,
     releases,
   };
-  fs.writeFileSync(
-    desktopReleaseNotesPath,
-    `${JSON.stringify(payload, null, 2)}\n`,
-  );
+  const serialized = `${JSON.stringify(payload, null, 2)}\n`;
+  fs.writeFileSync(desktopReleaseNotesPath, serialized);
+  fs.writeFileSync(webReleaseNotesPath, serialized);
   return releases.length;
 }
 

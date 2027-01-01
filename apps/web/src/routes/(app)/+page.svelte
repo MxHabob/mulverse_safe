@@ -1,6 +1,7 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { Settings } from "@safe/icons/svelte";
+import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import Activity from "#lib/activity-chart.svelte";
 import { getAppContext } from "#lib/core/app-context.svelte";
@@ -19,7 +20,18 @@ let status = $state(app.filterStatus);
 </script>
 
 <header class="flex min-h-10 flex-wrap items-center justify-between gap-3">
-  <DashboardGreeting name={app.userName} />
+  <div class="flex flex-wrap items-center gap-2.5">
+    <DashboardGreeting name={app.userName} />
+    <Badge variant="default">
+      {app.teamMode === "blue"
+        ? ar
+          ? "الفريق الأزرق · الدفاع"
+          : "Blue Team · Defense"
+        : ar
+          ? "الفريق الأحمر · المحاكاة"
+          : "Red Team · Adversarial"}
+    </Badge>
+  </div>
   <div class="flex flex-wrap items-center gap-2">
     <Button
       variant="outline"
@@ -79,4 +91,15 @@ let status = $state(app.filterStatus);
       showAll={() => void goto(getSectionPath("incidents"))}
     />
   {/key}
+{:else if app.loading}
+  <div class="grid min-h-48 place-content-center text-sm text-muted-foreground" role="status">
+    {l("safe_console_loading")}
+  </div>
+{:else if app.failed}
+  <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 text-sm">
+    <span class="text-muted-foreground">{l("safe_console_unable_to_refresh_agent_status")}</span>
+    <Button variant="outline" size="sm" onclick={() => void app.refreshSnapshot()}>
+      {l("safe_license_refresh")}
+    </Button>
+  </div>
 {/if}

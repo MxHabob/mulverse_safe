@@ -2,13 +2,13 @@
   "expo": {
     "name": "Mulverse Safe",
     "slug": "mulverse-safe",
-    "version": "0.1.2",
+    "version": "0.1.8",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "mulverse-safe",
     "userInterfaceStyle": "automatic",
     "android": {
-      "versionCode": 3,
+      "versionCode": 8,
       "permissions": [
         "android.permission.ACCESS_LOCAL_NETWORK",
         "android.permission.CAMERA"

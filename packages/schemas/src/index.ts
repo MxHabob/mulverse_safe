@@ -52,3 +52,28 @@ export const ActivateLicenseSchema = z.object({
   organization_id: z.string().uuid().optional(),
 });
 export type ActivateLicenseInput = z.infer<typeof ActivateLicenseSchema>;
+
+export const OrganizationMemberRoleSchema = z.enum([
+  "admin",
+  "analyst",
+  "responder",
+  "viewer",
+]);
+export type OrganizationMemberRole = z.infer<
+  typeof OrganizationMemberRoleSchema
+>;
+
+export const AddOrganizationMemberSchema = z.object({
+  email: z.string().trim().email(),
+  role: OrganizationMemberRoleSchema,
+});
+export type AddOrganizationMemberInput = z.infer<
+  typeof AddOrganizationMemberSchema
+>;
+
+export const UpdateOrganizationMemberRoleSchema = z.object({
+  role: OrganizationMemberRoleSchema,
+});
+export type UpdateOrganizationMemberRoleInput = z.infer<
+  typeof UpdateOrganizationMemberRoleSchema
+>;

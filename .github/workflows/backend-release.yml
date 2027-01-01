@@ -392,9 +392,80 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  build-agent:
+    name: Build Mulverse Safe Agent (${{ matrix.target_name }})
+    needs: validate
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target_name: linux-x86_64
+            runner: ubuntu-latest
+          - target_name: windows-x86_64
+            runner: windows-latest
+          - target_name: macos-aarch64
+            runner: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.tag }}
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Agent Rust build outputs
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/api-rust -> target
+          shared-key: safe-agent-${{ matrix.target_name }}
+
+      - name: Install Linux native dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --yes --no-install-recommends pkg-config libdbus-1-dev
+
+      - name: Build Mulverse Safe Agent
+        working-directory: apps/api-rust
+        run: cargo build --locked --release -p safe-agent --bin safe-agent
+
+      - name: Package Agent archive (Unix)
+        if: runner.os != 'Windows'
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          TARGET: ${{ matrix.target_name }}
+        run: |
+          mkdir -p agent-release
+          cp apps/api-rust/target/release/safe-agent agent-release/safe-agent
+          chmod +x agent-release/safe-agent
+          printf '%s\n' "$VERSION" > agent-release/VERSION
+          tar -czf "Mulverse-Safe-Agent-${VERSION}-${TARGET}.tar.gz" -C agent-release .
+
+      - name: Package Agent archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          TARGET: ${{ matrix.target_name }}
+        run: |
+          New-Item -ItemType Directory -Force -Path agent-release | Out-Null
+          Copy-Item apps/api-rust/target/release/safe-agent.exe agent-release/safe-agent.exe
+          Set-Content -Path agent-release/VERSION -Value $env:VERSION
+          Compress-Archive -Path agent-release/* -DestinationPath "Mulverse-Safe-Agent-$env:VERSION-$env:TARGET.zip" -Force
+
+      - name: Upload Agent artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-${{ needs.validate.outputs.version }}-${{ matrix.target_name }}
+          path: Mulverse-Safe-Agent-${{ needs.validate.outputs.version }}-${{ matrix.target_name }}.*
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     name: Publish API release
-    needs: [validate, build, build-cli, docker-manifest]
+    needs: [validate, build, build-cli, build-agent, docker-manifest]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout R2 upload script
@@ -417,6 +488,13 @@ jobs:
         with:
           pattern: cli-${{ needs.validate.outputs.version }}-*
           path: cli-artifacts
+          merge-multiple: true
+
+      - name: Download Agent artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: agent-${{ needs.validate.outputs.version }}-*
+          path: agent-artifacts
           merge-multiple: true
 
       - name: Download Docker deployment bundle
@@ -443,7 +521,8 @@ jobs:
           node apps/desktop/scripts/upload-tauri-updater-r2.mjs \
             --component api:api-artifacts \
             --component docker:docker-artifacts \
-            --component cli:cli-artifacts
+            --component cli:cli-artifacts \
+            --component agent:agent-artifacts
 
       - name: Ensure GitHub Release exists (artifacts hosted in R2)
         uses: softprops/action-gh-release@v2

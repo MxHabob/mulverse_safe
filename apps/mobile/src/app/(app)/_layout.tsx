@@ -1,9 +1,26 @@
+import Constants from "expo-constants";
 import { Stack } from "expo-router";
-import React from "react";
+import React, { useEffect } from "react";
+import { Alert } from "react-native";
+import { checkPostUpdateNotice } from "@/lib/app-updates";
 import { useI18n } from "@/lib/i18n";
 
 export default function AppStackLayout() {
   const { isArabic } = useI18n();
+
+  useEffect(() => {
+    const version = Constants.expoConfig?.version ?? "";
+    if (!version) return;
+    void checkPostUpdateNotice(version).then((updatedVersion) => {
+      if (!updatedVersion) return;
+      Alert.alert(
+        isArabic ? "تم تحديث التطبيق" : "App Updated",
+        isArabic
+          ? `تم التحديث بنجاح إلى الإصدار v${updatedVersion}.`
+          : `Successfully updated to v${updatedVersion}.`,
+      );
+    });
+  }, [isArabic]);
 
   return (
     <Stack

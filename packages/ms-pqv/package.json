@@ -1,7 +1,7 @@
 {
   "name": "@mulverse/ms-pqv",
   "version": "0.1.0",
-  "license": "MIT OR Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "description": "MS-PQV v1 — Mulverse Safe Post-Quantum Vault Protocol (standalone Rust + WASM/TypeScript SDK)",
   "repository": {
@@ -25,8 +25,7 @@
     "dist",
     "wasm-pkg",
     "README.md",
-    "LICENSE-MIT",
-    "LICENSE-APACHE"
+    "LICENSE"
   ],
   "scripts": {
     "build:wasm": "cargo build --manifest-path rust/Cargo.toml -p ms-pqv-wasm --target wasm32-unknown-unknown --release && wasm-bindgen --target web --out-dir wasm-pkg rust/target/wasm32-unknown-unknown/release/ms_pqv_wasm.wasm",

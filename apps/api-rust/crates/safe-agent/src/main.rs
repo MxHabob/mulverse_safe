@@ -83,7 +83,9 @@ impl Config {
     }
     fn endpoint(&self) -> Result<Url, ()> {
         let url = Url::parse(&self.api_url).map_err(|_| ())?;
-        let local = self.management_ip.is_loopback() && !self.enforce && url.scheme() == "http";
+        let private_lan = matches!(self.management_ip, IpAddr::V4(v4) if v4.is_private());
+        let local = ((self.management_ip.is_loopback() && !self.enforce) || private_lan)
+            && url.scheme() == "http";
         if !(url.scheme() == "https" || local)
             || url.host_str().is_none()
             || !url.username().is_empty()

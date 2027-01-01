@@ -21,10 +21,11 @@ pub async fn connect_database(database_url: &str) -> Result<DatabaseConnection, 
             .clamp(4, 200);
         options
             .max_connections(max_conns)
-            .min_connections(4.min(max_conns))
+            .min_connections(0)
             .acquire_timeout(Duration::from_secs(5))
-            .idle_timeout(Duration::from_secs(300))
-            .max_lifetime(Duration::from_secs(1800));
+            .idle_timeout(Duration::from_secs(30))
+            .max_lifetime(Duration::from_secs(300))
+            .test_before_acquire(true);
     }
 
     let db = Database::connect(options).await?;

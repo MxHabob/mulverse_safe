@@ -202,6 +202,15 @@ impl AuthRepository {
     }
 
     pub async fn login(&self, email: &str, password: &str) -> Result<AuthSessionResult, RepoError> {
+        self.login_with_2fa(email, password, None).await
+    }
+
+    pub async fn login_with_2fa(
+        &self,
+        email: &str,
+        password: &str,
+        totp_code: Option<&str>,
+    ) -> Result<AuthSessionResult, RepoError> {
         let email = email.trim().to_lowercase();
         let user = users::Entity::find()
             .filter(users::Column::Email.eq(&email))
@@ -213,6 +222,20 @@ impl AuthRepository {
             .map_err(|e| RepoError::Internal(e.to_string()))?;
         if !valid {
             return Err(RepoError::Unauthorized("Invalid credentials".into()));
+        }
+
+        if user.mfa_enabled != 0 {
+            let secret_b32 = user
+                .mfa_secret_enc
+                .as_deref()
+                .ok_or_else(|| RepoError::Internal("MFA secret missing".into()))?;
+            let code = totp_code
+                .map(str::trim)
+                .filter(|c| !c.is_empty())
+                .ok_or_else(|| RepoError::Unauthorized("mfa_required".into()))?;
+            if !Self::verify_totp(secret_b32, code) {
+                return Err(RepoError::Unauthorized("Invalid 2FA code".into()));
+            }
         }
 
         let membership = memberships::Entity::find()
@@ -449,6 +472,18 @@ impl AuthRepository {
         display_name: Option<&str>,
         organization_name: Option<&str>,
     ) -> Result<AuthSessionResult, RepoError> {
+        self.verify_email_code_with_2fa(email, code, display_name, organization_name, None)
+            .await
+    }
+
+    pub async fn verify_email_code_with_2fa(
+        &self,
+        email: &str,
+        code: &str,
+        display_name: Option<&str>,
+        organization_name: Option<&str>,
+        totp_code: Option<&str>,
+    ) -> Result<AuthSessionResult, RepoError> {
         let email = email.trim().to_lowercase();
         let code = code.trim();
         if !email.contains('@') || code.len() != 6 {
@@ -484,15 +519,32 @@ impl AuthRepository {
             return Err(RepoError::Unauthorized("Invalid verification code".into()));
         }
 
+        let existing_user = users::Entity::find()
+            .filter(users::Column::Email.eq(&email))
+            .one(&self.db)
+            .await?;
+
+        if let Some(ref user) = existing_user
+            && user.mfa_enabled != 0
+        {
+            let secret_b32 = user
+                .mfa_secret_enc
+                .as_deref()
+                .ok_or_else(|| RepoError::Internal("MFA secret missing".into()))?;
+            let mfa_code = totp_code
+                .map(str::trim)
+                .filter(|c| !c.is_empty())
+                .ok_or_else(|| RepoError::Unauthorized("mfa_required".into()))?;
+            if !Self::verify_totp(secret_b32, mfa_code) {
+                return Err(RepoError::Unauthorized("Invalid 2FA code".into()));
+            }
+        }
+
         let mut active: email_otp_challenges::ActiveModel = challenge.into();
         active.consumed = Set(1);
         active.update(&self.db).await?;
 
-        if let Some(user) = users::Entity::find()
-            .filter(users::Column::Email.eq(&email))
-            .one(&self.db)
-            .await?
-        {
+        if let Some(user) = existing_user {
             let membership = memberships::Entity::find()
                 .filter(memberships::Column::UserId.eq(&user.id))
                 .one(&self.db)
@@ -721,4 +773,443 @@ impl AuthRepository {
         )
         .await
     }
+
+    pub async fn get_2fa_status(&self, user_id: Uuid) -> Result<bool, RepoError> {
+        let user = users::Entity::find_by_id(user_id.to_string())
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| RepoError::NotFound("User not found".into()))?;
+        Ok(user.mfa_enabled != 0)
+    }
+
+    pub async fn setup_2fa(&self, user_id: Uuid) -> Result<(String, String), RepoError> {
+        use rand::RngCore;
+        let user = users::Entity::find_by_id(user_id.to_string())
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| RepoError::NotFound("User not found".into()))?;
+
+        let mut raw = [0u8; 20];
+        rand::rngs::OsRng.fill_bytes(&mut raw);
+        let secret = Self::base32_encode(&raw);
+        let label = format!("Mulverse%20Safe:{}", user.email);
+        let otpauth_url = format!(
+            "otpauth://totp/{label}?secret={secret}&issuer=Mulverse%20Safe&digits=6&period=30"
+        );
+
+        let mut active: users::ActiveModel = user.into();
+        active.mfa_secret_enc = Set(Some(secret.clone()));
+        active.updated_at = Set(Some(Utc::now().to_rfc3339()));
+        active.update(&self.db).await?;
+
+        Ok((secret, otpauth_url))
+    }
+
+    pub async fn enable_2fa(&self, user_id: Uuid, code: &str) -> Result<(), RepoError> {
+        let user = users::Entity::find_by_id(user_id.to_string())
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| RepoError::NotFound("User not found".into()))?;
+        let secret = user
+            .mfa_secret_enc
+            .as_deref()
+            .ok_or_else(|| RepoError::Validation("2FA setup must be initiated first".into()))?;
+        if !Self::verify_totp(secret, code.trim()) {
+            return Err(RepoError::Unauthorized(
+                "Invalid 2FA verification code".into(),
+            ));
+        }
+        let mut active: users::ActiveModel = user.into();
+        active.mfa_enabled = Set(1);
+        active.updated_at = Set(Some(Utc::now().to_rfc3339()));
+        active.update(&self.db).await?;
+        Ok(())
+    }
+
+    pub async fn disable_2fa(&self, user_id: Uuid, code: &str) -> Result<(), RepoError> {
+        let user = users::Entity::find_by_id(user_id.to_string())
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| RepoError::NotFound("User not found".into()))?;
+        if user.mfa_enabled != 0 {
+            let secret = user
+                .mfa_secret_enc
+                .as_deref()
+                .ok_or_else(|| RepoError::Internal("MFA secret missing".into()))?;
+            if !Self::verify_totp(secret, code.trim()) {
+                return Err(RepoError::Unauthorized(
+                    "Invalid 2FA verification code".into(),
+                ));
+            }
+        }
+        let mut active: users::ActiveModel = user.into();
+        active.mfa_enabled = Set(0);
+        active.mfa_secret_enc = Set(None);
+        active.updated_at = Set(Some(Utc::now().to_rfc3339()));
+        active.update(&self.db).await?;
+        Ok(())
+    }
+
+    pub async fn list_sessions(
+        &self,
+        user_id: Uuid,
+        current_sid: Uuid,
+    ) -> Result<Vec<UserSessionSummary>, RepoError> {
+        let rows = user_sessions::Entity::find()
+            .filter(user_sessions::Column::UserId.eq(user_id.to_string()))
+            .filter(user_sessions::Column::Revoked.eq(0))
+            .all(&self.db)
+            .await?;
+        let now = Utc::now();
+        let current_str = current_sid.to_string();
+        let mut out = Vec::new();
+        for row in rows {
+            if let Ok(exp) = chrono::DateTime::parse_from_rfc3339(&row.expires_at)
+                && exp.with_timezone(&Utc) <= now
+            {
+                continue;
+            }
+            out.push(UserSessionSummary {
+                id: row.id.clone(),
+                organization_id: row.organization_id,
+                device_name: row.device_name,
+                created_at: row.created_at,
+                expires_at: row.expires_at,
+                is_current: row.id == current_str,
+            });
+        }
+        out.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        Ok(out)
+    }
+
+    pub async fn revoke_session(&self, user_id: Uuid, target_sid: Uuid) -> Result<(), RepoError> {
+        let Some(row) = user_sessions::Entity::find_by_id(target_sid.to_string())
+            .one(&self.db)
+            .await?
+        else {
+            return Err(RepoError::NotFound("Session not found".into()));
+        };
+        if row.user_id != user_id.to_string() {
+            return Err(RepoError::Unauthorized(
+                "Cannot revoke another user's session".into(),
+            ));
+        }
+        let mut active: user_sessions::ActiveModel = row.into();
+        active.revoked = Set(1);
+        active.revoked_at = Set(Some(Utc::now().to_rfc3339()));
+        active.update(&self.db).await?;
+        Ok(())
+    }
+
+    pub async fn revoke_other_sessions(
+        &self,
+        user_id: Uuid,
+        current_sid: Uuid,
+    ) -> Result<u64, RepoError> {
+        let rows = user_sessions::Entity::find()
+            .filter(user_sessions::Column::UserId.eq(user_id.to_string()))
+            .filter(user_sessions::Column::Revoked.eq(0))
+            .filter(user_sessions::Column::Id.ne(current_sid.to_string()))
+            .all(&self.db)
+            .await?;
+        let count = rows.len() as u64;
+        let now_str = Utc::now().to_rfc3339();
+        for row in rows {
+            let mut active: user_sessions::ActiveModel = row.into();
+            active.revoked = Set(1);
+            active.revoked_at = Set(Some(now_str.clone()));
+            active.update(&self.db).await?;
+        }
+        Ok(count)
+    }
+
+    fn base32_encode(data: &[u8]) -> String {
+        const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+        let mut out = String::new();
+        let mut bits = 0u32;
+        let mut val = 0u32;
+        for &b in data {
+            val = (val << 8) | u32::from(b);
+            bits += 8;
+            while bits >= 5 {
+                bits -= 5;
+                out.push(ALPHABET[((val >> bits) & 0x1f) as usize] as char);
+            }
+        }
+        if bits > 0 {
+            out.push(ALPHABET[((val << (5 - bits)) & 0x1f) as usize] as char);
+        }
+        out
+    }
+
+    fn base32_decode(s: &str) -> Option<Vec<u8>> {
+        let mut out = Vec::new();
+        let mut bits = 0u32;
+        let mut val = 0u32;
+        for ch in s.bytes() {
+            if ch == b'=' || ch.is_ascii_whitespace() {
+                continue;
+            }
+            let v = match ch.to_ascii_uppercase() {
+                b'A'..=b'Z' => u32::from(ch.to_ascii_uppercase() - b'A'),
+                b'2'..=b'7' => u32::from(ch - b'2' + 26),
+                _ => return None,
+            };
+            val = (val << 5) | v;
+            bits += 5;
+            if bits >= 8 {
+                bits -= 8;
+                out.push(((val >> bits) & 0xff) as u8);
+            }
+        }
+        Some(out)
+    }
+
+    fn totp_at(secret: &[u8], step: u64) -> Option<u32> {
+        use hmac::{Hmac, Mac};
+        use sha1::Sha1;
+        let mut mac = Hmac::<Sha1>::new_from_slice(secret).ok()?;
+        mac.update(&step.to_be_bytes());
+        let hash = mac.finalize().into_bytes();
+        let offset = (hash[19] & 0x0f) as usize;
+        let bin = ((u32::from(hash[offset]) & 0x7f) << 24)
+            | (u32::from(hash[offset + 1]) << 16)
+            | (u32::from(hash[offset + 2]) << 8)
+            | u32::from(hash[offset + 3]);
+        Some(bin % 1_000_000)
+    }
+
+    fn verify_totp(secret_b32: &str, code: &str) -> bool {
+        if code.len() != 6 || !code.bytes().all(|b| b.is_ascii_digit()) {
+            return false;
+        }
+        let Ok(parsed) = code.parse::<u32>() else {
+            return false;
+        };
+        let Some(secret) = Self::base32_decode(secret_b32) else {
+            return false;
+        };
+        let now_step = (Utc::now().timestamp().max(0) as u64) / 30;
+        for delta in [-1i64, 0, 1] {
+            let step = (now_step as i64 + delta).max(0) as u64;
+            if Self::totp_at(&secret, step) == Some(parsed) {
+                return true;
+            }
+        }
+        false
+    }
+
+    pub async fn list_organization_members(
+        &self,
+        org_id: Uuid,
+        requester_id: Uuid,
+    ) -> Result<Vec<OrganizationMemberSummary>, RepoError> {
+        let org_str = org_id.to_string();
+        let req_str = requester_id.to_string();
+        memberships::Entity::find_by_id((org_str.clone(), req_str))
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| RepoError::Unauthorized("Not a member of this organization".into()))?;
+
+        let rows = memberships::Entity::find()
+            .filter(memberships::Column::OrganizationId.eq(&org_str))
+            .all(&self.db)
+            .await?;
+
+        let mut out = Vec::with_capacity(rows.len());
+        for m in rows {
+            if let Some(u) = users::Entity::find_by_id(&m.user_id).one(&self.db).await? {
+                out.push(OrganizationMemberSummary {
+                    user_id: u.id,
+                    email: u.email,
+                    display_name: u.display_name,
+                    role: m.role,
+                    created_at: m.created_at,
+                });
+            }
+        }
+        out.sort_by(|a, b| a.created_at.cmp(&b.created_at));
+        Ok(out)
+    }
+
+    fn normalize_member_role(role: &str) -> Result<&'static str, RepoError> {
+        match role.trim().to_lowercase().as_str() {
+            "admin" => Ok("admin"),
+            "analyst" => Ok("analyst"),
+            "responder" => Ok("responder"),
+            "viewer" => Ok("viewer"),
+            _ => Err(RepoError::Validation(
+                "Role must be admin, analyst, responder, or viewer".into(),
+            )),
+        }
+    }
+
+    async fn require_org_manager(&self, org_id: &str, requester_id: &str) -> Result<(), RepoError> {
+        let membership =
+            memberships::Entity::find_by_id((org_id.to_string(), requester_id.to_string()))
+                .one(&self.db)
+                .await?
+                .ok_or_else(|| {
+                    RepoError::Unauthorized("Not a member of this organization".into())
+                })?;
+        if membership.role != "owner" && membership.role != "admin" {
+            return Err(RepoError::Unauthorized(
+                "Owner or admin role required".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub async fn add_organization_member(
+        &self,
+        org_id: Uuid,
+        requester_id: Uuid,
+        email: &str,
+        role: &str,
+    ) -> Result<OrganizationMemberSummary, RepoError> {
+        let org_str = org_id.to_string();
+        let req_str = requester_id.to_string();
+        self.require_org_manager(&org_str, &req_str).await?;
+        let clean_role = Self::normalize_member_role(role)?;
+        let clean_email = email.trim().to_lowercase();
+        if !clean_email.contains('@') || clean_email.len() < 5 {
+            return Err(RepoError::Validation("Valid email address required".into()));
+        }
+
+        let now = Utc::now().to_rfc3339();
+        let user = if let Some(existing) = users::Entity::find()
+            .filter(users::Column::Email.eq(&clean_email))
+            .one(&self.db)
+            .await?
+        {
+            existing
+        } else {
+            let new_uid = Uuid::new_v4().to_string();
+            let fallback_name = clean_email
+                .split('@')
+                .next()
+                .unwrap_or("Member")
+                .to_string();
+            let random_pw = Self::generate_refresh_token();
+            let pw_hash = bcrypt::hash(&random_pw, bcrypt::DEFAULT_COST)
+                .map_err(|e| RepoError::Internal(e.to_string()))?;
+            users::ActiveModel {
+                id: Set(new_uid.clone()),
+                email: Set(clean_email.clone()),
+                password_hash: Set(pw_hash),
+                display_name: Set(fallback_name),
+                avatar_url: Set(None),
+                locale: Set("ar".to_string()),
+                mfa_enabled: Set(0),
+                mfa_secret_enc: Set(None),
+                email_verified_at: Set(None),
+                status: Set("active".to_string()),
+                last_login_at: Set(None),
+                created_at: Set(now.clone()),
+                updated_at: Set(Some(now.clone())),
+                deleted_at: Set(None),
+            }
+            .insert(&self.db)
+            .await?
+        };
+
+        if memberships::Entity::find_by_id((org_str.clone(), user.id.clone()))
+            .one(&self.db)
+            .await?
+            .is_some()
+        {
+            return Err(RepoError::Conflict(
+                "User is already a member of this organization".into(),
+            ));
+        }
+
+        memberships::ActiveModel {
+            organization_id: Set(org_str),
+            user_id: Set(user.id.clone()),
+            role: Set(clean_role.to_string()),
+            invited_by: Set(Some(req_str)),
+            created_at: Set(now.clone()),
+            updated_at: Set(Some(now.clone())),
+        }
+        .insert(&self.db)
+        .await?;
+
+        Ok(OrganizationMemberSummary {
+            user_id: user.id,
+            email: user.email,
+            display_name: user.display_name,
+            role: clean_role.to_string(),
+            created_at: now,
+        })
+    }
+
+    pub async fn update_organization_member_role(
+        &self,
+        org_id: Uuid,
+        requester_id: Uuid,
+        target_user_id: Uuid,
+        role: &str,
+    ) -> Result<(), RepoError> {
+        let org_str = org_id.to_string();
+        let req_str = requester_id.to_string();
+        self.require_org_manager(&org_str, &req_str).await?;
+        let clean_role = Self::normalize_member_role(role)?;
+
+        let membership = memberships::Entity::find_by_id((org_str, target_user_id.to_string()))
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| RepoError::NotFound("Member not found".into()))?;
+        if membership.role == "owner" {
+            return Err(RepoError::Validation(
+                "Cannot change the organization owner's role".into(),
+            ));
+        }
+        let mut active: memberships::ActiveModel = membership.into();
+        active.role = Set(clean_role.to_string());
+        active.updated_at = Set(Some(Utc::now().to_rfc3339()));
+        active.update(&self.db).await?;
+        Ok(())
+    }
+
+    pub async fn remove_organization_member(
+        &self,
+        org_id: Uuid,
+        requester_id: Uuid,
+        target_user_id: Uuid,
+    ) -> Result<(), RepoError> {
+        let org_str = org_id.to_string();
+        let req_str = requester_id.to_string();
+        self.require_org_manager(&org_str, &req_str).await?;
+        let membership = memberships::Entity::find_by_id((org_str, target_user_id.to_string()))
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| RepoError::NotFound("Member not found".into()))?;
+        if membership.role == "owner" {
+            return Err(RepoError::Validation(
+                "Cannot remove the organization owner".into(),
+            ));
+        }
+        let active: memberships::ActiveModel = membership.into();
+        active.delete(&self.db).await?;
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct OrganizationMemberSummary {
+    pub user_id: String,
+    pub email: String,
+    pub display_name: String,
+    pub role: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct UserSessionSummary {
+    pub id: String,
+    pub organization_id: String,
+    pub device_name: Option<String>,
+    pub created_at: String,
+    pub expires_at: String,
+    pub is_current: bool,
 }

@@ -1,9 +1,15 @@
 <script lang="ts">
+import { toast } from "@safe/ui";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Card from "@safe/ui/card";
 import type { ZeekAlert } from "@safe/sdk";
-import { apiUrl, invokeDesktop } from "#lib/api/client";
+import {
+  getOrgDataHeaders,
+  getOrgDataUrl,
+  invokeDesktop,
+  isDesktopRuntime,
+} from "#lib/api/client";
 import { l } from "#lib/i18n.svelte";
 import StatCard from "#lib/shared/stat-card.svelte";
 
@@ -21,7 +27,6 @@ type BacktestSummary = {
 let { accessKey }: { accessKey: string } = $props();
 
 let running = $state(false);
-let error = $state("");
 let summary = $state<BacktestSummary | null>(null);
 let policyJson = $state(
   JSON.stringify(
@@ -54,9 +59,9 @@ let policyJson = $state(
 
 async function runBacktest() {
   running = true;
-  error = "";
   try {
-    if (!accessKey) {
+    const orgHeaders = getOrgDataHeaders(accessKey);
+    if (!orgHeaders.Authorization) {
       const localSummary = await invokeDesktop<BacktestSummary>(
         "run_local_backtest",
         { policyJson },
@@ -67,10 +72,23 @@ async function runBacktest() {
     }
 
     const parsedPolicy = JSON.parse(policyJson);
-    const alertsRes = await fetch(`${apiUrl}/api/v1/desktop/zeek/alerts`, {
-      headers: { Authorization: `Bearer ${accessKey}` },
+    const orgUrl = getOrgDataUrl();
+    const alertsRes = await fetch(`${orgUrl}/api/v1/desktop/zeek/alerts`, {
+      headers: orgHeaders,
     });
-    if (!alertsRes.ok) throw new Error(`HTTP ${alertsRes.status}`);
+    if (!alertsRes.ok) {
+      if (isDesktopRuntime()) {
+        const localSummary = await invokeDesktop<BacktestSummary>(
+          "run_local_backtest",
+          { policyJson },
+        );
+        if (localSummary) {
+          summary = localSummary;
+          return;
+        }
+      }
+      throw new Error(`HTTP ${alertsRes.status}`);
+    }
     const alerts = (await alertsRes.json()) as ZeekAlert[];
 
     const events = alerts.map((a) => ({
@@ -84,18 +102,30 @@ async function runBacktest() {
       },
     }));
 
-    const res = await fetch(`${apiUrl}/api/v1/desktop/policies/backtest`, {
+    const res = await fetch(`${orgUrl}/api/v1/desktop/policies/backtest`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${accessKey}`,
+        ...orgHeaders,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ policy: parsedPolicy, events }),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      if (isDesktopRuntime()) {
+        const localSummary = await invokeDesktop<BacktestSummary>(
+          "run_local_backtest",
+          { policyJson },
+        );
+        if (localSummary) {
+          summary = localSummary;
+          return;
+        }
+      }
+      throw new Error(`HTTP ${res.status}`);
+    }
     summary = (await res.json()) as BacktestSummary;
   } catch (err) {
-    error = err instanceof Error ? err.message : "Backtest failed";
+    toast.error(err instanceof Error ? err.message : "Backtest failed");
   } finally {
     running = false;
   }
@@ -122,9 +152,6 @@ async function runBacktest() {
       spellcheck="false"
       class="w-full rounded-md border border-input bg-background p-3 font-mono text-xs text-foreground outline-none focus:border-ring"
     ></textarea>
-    {#if error}
-      <p role="alert" class="mt-2 text-xs text-destructive">{error}</p>
-    {/if}
   </Card.Root>
 
   {#if summary}

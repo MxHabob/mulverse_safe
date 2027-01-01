@@ -9,7 +9,13 @@
 	"/": [
 		"src/routes/+layout.ts"
 	],
+	"/(app)/account": [
+		"src/routes/+layout.ts"
+	],
 	"/(app)/alerts": [
+		"src/routes/+layout.ts"
+	],
+	"/(app)/changelog": [
 		"src/routes/+layout.ts"
 	],
 	"/(app)/compliance": [
@@ -19,6 +25,9 @@
 		"src/routes/+layout.ts"
 	],
 	"/(app)/incidents": [
+		"src/routes/+layout.ts"
+	],
+	"/(app)/licensing": [
 		"src/routes/+layout.ts"
 	],
 	"/(auth)/login": [
@@ -34,6 +43,25 @@
 		"src/routes/+layout.ts"
 	],
 	"/(app)/settings": [
+		"src/routes/+layout.ts",
+		"src/routes/+layout.ts"
+	],
+	"/(app)/settings/agents": [
+		"src/routes/+layout.ts"
+	],
+	"/(app)/settings/general": [
+		"src/routes/+layout.ts"
+	],
+	"/(app)/settings/licensing": [
+		"src/routes/+layout.ts"
+	],
+	"/(app)/settings/members": [
+		"src/routes/+layout.ts"
+	],
+	"/(app)/settings/organization": [
+		"src/routes/+layout.ts"
+	],
+	"/(app)/settings/security": [
 		"src/routes/+layout.ts"
 	]
 }

@@ -25,6 +25,8 @@ pub struct RegisterRequest {
 pub struct LoginRequest {
     pub email: String,
     pub password: String,
+    #[serde(default)]
+    pub totp_code: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -60,6 +62,8 @@ pub struct EmailVerifyRequest {
     pub code: String,
     pub display_name: Option<String>,
     pub organization_name: Option<String>,
+    #[serde(default)]
+    pub totp_code: Option<String>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -162,26 +166,20 @@ pub fn extract_claims(
     path = "/api/v1/auth/register",
     request_body = RegisterRequest,
     responses(
-        (status = 200, description = "Registered organization and owner session", body = AuthSessionResponse),
-        (status = 409, description = "Email already registered")
+        (status = 403, description = "Direct unverified registration is disabled; use email OTP verification")
     )
 )]
 pub async fn register(
-    State(state): State<AppState>,
-    Json(payload): Json<RegisterRequest>,
+    State(_state): State<AppState>,
+    Json(_payload): Json<RegisterRequest>,
 ) -> Result<Json<AuthSessionResponse>, (StatusCode, Json<serde_json::Value>)> {
-    state
-        .auth
-        .register(
-            &payload.email,
-            &payload.password,
-            &payload.display_name,
-            &payload.organization_name,
-        )
-        .await
-        .map(Into::into)
-        .map(Json)
-        .map_err(map_repo_error)
+    Err((
+        StatusCode::FORBIDDEN,
+        Json(serde_json::json!({
+            "code": "direct_registration_disabled",
+            "message": "Direct registration is disabled. Verify your email via /api/v1/auth/email/request-code and /api/v1/auth/email/verify-code."
+        })),
+    ))
 }
 
 #[utoipa::path(
@@ -199,7 +197,11 @@ pub async fn login(
 ) -> Result<Json<AuthSessionResponse>, (StatusCode, Json<serde_json::Value>)> {
     state
         .auth
-        .login(&payload.email, &payload.password)
+        .login_with_2fa(
+            &payload.email,
+            &payload.password,
+            payload.totp_code.as_deref(),
+        )
         .await
         .map(Into::into)
         .map(Json)
@@ -304,7 +306,7 @@ pub async fn request_email_code(
                 StatusCode::BAD_GATEWAY,
                 Json(serde_json::json!({
                     "error": "email_delivery_failed",
-                    "message": "Failed to deliver verification email"
+                    "message": format!("Failed to deliver verification email: {err}")
                 })),
             ));
         }
@@ -328,11 +330,12 @@ pub async fn verify_email_code(
 ) -> Result<Json<AuthSessionResponse>, (StatusCode, Json<serde_json::Value>)> {
     state
         .auth
-        .verify_email_code(
+        .verify_email_code_with_2fa(
             &payload.email,
             &payload.code,
             payload.display_name.as_deref(),
             payload.organization_name.as_deref(),
+            payload.totp_code.as_deref(),
         )
         .await
         .map(Into::into)
@@ -410,6 +413,232 @@ pub async fn switch_organization(
         .map_err(map_repo_error)
 }
 
+#[derive(Deserialize)]
+pub struct TotpCodeRequest {
+    pub code: String,
+}
+
+#[derive(Serialize)]
+pub struct TotpStatusResponse {
+    pub enabled: bool,
+}
+
+#[derive(Serialize)]
+pub struct TotpSetupResponse {
+    pub secret: String,
+    pub otpauth_url: String,
+}
+
+#[derive(Serialize)]
+pub struct UserSessionDto {
+    pub id: String,
+    pub organization_id: String,
+    pub device_name: Option<String>,
+    pub created_at: String,
+    pub expires_at: String,
+    pub is_current: bool,
+}
+
+pub async fn get_2fa_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<TotpStatusResponse>, (StatusCode, Json<serde_json::Value>)> {
+    let claims = extract_claims(&state, &headers)?;
+    let enabled = state
+        .auth
+        .get_2fa_status(claims.sub)
+        .await
+        .map_err(map_repo_error)?;
+    Ok(Json(TotpStatusResponse { enabled }))
+}
+
+pub async fn setup_2fa(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<TotpSetupResponse>, (StatusCode, Json<serde_json::Value>)> {
+    let claims = extract_claims(&state, &headers)?;
+    let (secret, otpauth_url) = state
+        .auth
+        .setup_2fa(claims.sub)
+        .await
+        .map_err(map_repo_error)?;
+    Ok(Json(TotpSetupResponse {
+        secret,
+        otpauth_url,
+    }))
+}
+
+pub async fn enable_2fa(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(payload): Json<TotpCodeRequest>,
+) -> Result<Json<TotpStatusResponse>, (StatusCode, Json<serde_json::Value>)> {
+    let claims = extract_claims(&state, &headers)?;
+    state
+        .auth
+        .enable_2fa(claims.sub, &payload.code)
+        .await
+        .map_err(map_repo_error)?;
+    Ok(Json(TotpStatusResponse { enabled: true }))
+}
+
+pub async fn disable_2fa(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(payload): Json<TotpCodeRequest>,
+) -> Result<Json<TotpStatusResponse>, (StatusCode, Json<serde_json::Value>)> {
+    let claims = extract_claims(&state, &headers)?;
+    state
+        .auth
+        .disable_2fa(claims.sub, &payload.code)
+        .await
+        .map_err(map_repo_error)?;
+    Ok(Json(TotpStatusResponse { enabled: false }))
+}
+
+pub async fn list_sessions(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<UserSessionDto>>, (StatusCode, Json<serde_json::Value>)> {
+    let claims = extract_claims(&state, &headers)?;
+    let rows = state
+        .auth
+        .list_sessions(claims.sub, claims.sid)
+        .await
+        .map_err(map_repo_error)?;
+    Ok(Json(
+        rows.into_iter()
+            .map(|r| UserSessionDto {
+                id: r.id,
+                organization_id: r.organization_id,
+                device_name: r.device_name,
+                created_at: r.created_at,
+                expires_at: r.expires_at,
+                is_current: r.is_current,
+            })
+            .collect(),
+    ))
+}
+
+pub async fn revoke_session(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    axum::extract::Path(id): axum::extract::Path<Uuid>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    let claims = extract_claims(&state, &headers)?;
+    state
+        .auth
+        .revoke_session(claims.sub, id)
+        .await
+        .map_err(map_repo_error)?;
+    Ok(Json(serde_json::json!({ "revoked": true })))
+}
+
+pub async fn revoke_other_sessions(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    let claims = extract_claims(&state, &headers)?;
+    let revoked_count = state
+        .auth
+        .revoke_other_sessions(claims.sub, claims.sid)
+        .await
+        .map_err(map_repo_error)?;
+    Ok(Json(serde_json::json!({ "revoked_count": revoked_count })))
+}
+
+#[derive(Serialize)]
+pub struct OrganizationMemberDto {
+    pub user_id: String,
+    pub email: String,
+    pub display_name: String,
+    pub role: String,
+    pub created_at: String,
+}
+
+#[derive(Deserialize)]
+pub struct AddMemberRequest {
+    pub email: String,
+    pub role: String,
+}
+
+#[derive(Deserialize)]
+pub struct UpdateMemberRoleRequest {
+    pub role: String,
+}
+
+pub async fn list_organization_members(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<OrganizationMemberDto>>, (StatusCode, Json<serde_json::Value>)> {
+    let claims = extract_claims(&state, &headers)?;
+    let rows = state
+        .auth
+        .list_organization_members(claims.org_id, claims.sub)
+        .await
+        .map_err(map_repo_error)?;
+    Ok(Json(
+        rows.into_iter()
+            .map(|r| OrganizationMemberDto {
+                user_id: r.user_id,
+                email: r.email,
+                display_name: r.display_name,
+                role: r.role,
+                created_at: r.created_at,
+            })
+            .collect(),
+    ))
+}
+
+pub async fn add_organization_member(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(payload): Json<AddMemberRequest>,
+) -> Result<Json<OrganizationMemberDto>, (StatusCode, Json<serde_json::Value>)> {
+    let claims = extract_claims(&state, &headers)?;
+    let m = state
+        .auth
+        .add_organization_member(claims.org_id, claims.sub, &payload.email, &payload.role)
+        .await
+        .map_err(map_repo_error)?;
+    Ok(Json(OrganizationMemberDto {
+        user_id: m.user_id,
+        email: m.email,
+        display_name: m.display_name,
+        role: m.role,
+        created_at: m.created_at,
+    }))
+}
+
+pub async fn update_organization_member_role(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    axum::extract::Path(user_id): axum::extract::Path<Uuid>,
+    Json(payload): Json<UpdateMemberRoleRequest>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    let claims = extract_claims(&state, &headers)?;
+    state
+        .auth
+        .update_organization_member_role(claims.org_id, claims.sub, user_id, &payload.role)
+        .await
+        .map_err(map_repo_error)?;
+    Ok(Json(serde_json::json!({ "updated": true })))
+}
+
+pub async fn remove_organization_member(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    axum::extract::Path(user_id): axum::extract::Path<Uuid>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    let claims = extract_claims(&state, &headers)?;
+    state
+        .auth
+        .remove_organization_member(claims.org_id, claims.sub, user_id)
+        .await
+        .map_err(map_repo_error)?;
+    Ok(Json(serde_json::json!({ "removed": true })))
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/auth/register", post(register))
@@ -419,6 +648,22 @@ pub fn router() -> Router<AppState> {
         .route("/auth/me", get(me))
         .route("/auth/email/request-code", post(request_email_code))
         .route("/auth/email/verify-code", post(verify_email_code))
+        .route("/auth/2fa/status", get(get_2fa_status))
+        .route("/auth/2fa/setup", post(setup_2fa))
+        .route("/auth/2fa/enable", post(enable_2fa))
+        .route("/auth/2fa/disable", post(disable_2fa))
+        .route("/auth/sessions", get(list_sessions))
+        .route("/auth/sessions/revoke-others", post(revoke_other_sessions))
+        .route("/auth/sessions/:id", axum::routing::delete(revoke_session))
+        .route(
+            "/auth/organizations/members",
+            get(list_organization_members).post(add_organization_member),
+        )
+        .route(
+            "/auth/organizations/members/:user_id",
+            axum::routing::patch(update_organization_member_role)
+                .delete(remove_organization_member),
+        )
         .route(
             "/auth/organizations",
             get(list_organizations).post(create_organization),

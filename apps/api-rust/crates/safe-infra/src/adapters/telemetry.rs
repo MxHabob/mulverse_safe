@@ -81,7 +81,66 @@ impl TelemetryStore {
         )
         .await?;
         db.execute_unprepared("CREATE INDEX IF NOT EXISTS actions_by_incident ON device_actions(org,incident,seq DESC)").await?;
+        db.execute_unprepared(
+            "CREATE TABLE IF NOT EXISTS enrolled_endpoints (
+            org TEXT NOT NULL, device_id TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE,
+            enforce INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL,
+            PRIMARY KEY(org,device_id))",
+        )
+        .await?;
         Ok(Self(db))
+    }
+
+    pub async fn enroll_endpoint(
+        &self,
+        org: Uuid,
+        device_id: Uuid,
+        key_hash: &str,
+        enforce: bool,
+    ) -> Result<(), DbErr> {
+        let now = Utc::now().timestamp_millis();
+        self.0
+            .execute(sql(
+                "INSERT INTO enrolled_endpoints (org, device_id, key_hash, enforce, created)
+                 VALUES (?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT(org, device_id) DO UPDATE SET
+                   key_hash = excluded.key_hash,
+                   enforce = excluded.enforce,
+                   created = excluded.created",
+                vec![
+                    org.to_string().into(),
+                    device_id.to_string().into(),
+                    key_hash.to_string().into(),
+                    (if enforce { 1i64 } else { 0i64 }).into(),
+                    now.into(),
+                ],
+            ))
+            .await?;
+        Ok(())
+    }
+
+    pub async fn lookup_endpoint(
+        &self,
+        key_hash: &str,
+    ) -> Result<Option<(Uuid, Uuid, bool)>, DbErr> {
+        let row = self
+            .0
+            .query_one(sql(
+                "SELECT org, device_id, enforce FROM enrolled_endpoints WHERE key_hash = ?1 LIMIT 1",
+                vec![key_hash.to_string().into()],
+            ))
+            .await?;
+        let Some(row) = row else {
+            return Ok(None);
+        };
+        let org_str: String = row.try_get("", "org")?;
+        let dev_str: String = row.try_get("", "device_id")?;
+        let enforce_int: i64 = row.try_get("", "enforce")?;
+        let org =
+            Uuid::parse_str(&org_str).map_err(|_| DbErr::Custom("Invalid org uuid".into()))?;
+        let dev =
+            Uuid::parse_str(&dev_str).map_err(|_| DbErr::Custom("Invalid device uuid".into()))?;
+        Ok(Some((org, dev, enforce_int != 0)))
     }
 
     pub async fn purge(&self, org: Uuid, days: u16) -> Result<(), DbErr> {

@@ -22,6 +22,7 @@ jobs:
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
       version: ${{ steps.meta.outputs.version }}
+      already_released: ${{ steps.meta.outputs.already_released }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,6 +33,7 @@ jobs:
         id: meta
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
+          TAURI_UPDATER_ENDPOINT: ${{ vars.TAURI_UPDATER_ENDPOINT }}
         run: |
           set -euo pipefail
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -49,12 +51,23 @@ jobs:
             exit 1
           fi
           VERSION="${TAG#v}"
+          already_released="false"
+          if [[ -n "${TAURI_UPDATER_ENDPOINT:-}" ]]; then
+            base="${TAURI_UPDATER_ENDPOINT%/*}"
+            code="$(curl -sS -o /dev/null -w '%{http_code}' "${base}/releases/v${VERSION}/web/mulverse.json" || true)"
+            if [[ "$code" == "200" ]]; then
+              echo "::notice::Web UI release v${VERSION} already exists at ${base}/releases/v${VERSION}/web/mulverse.json; skipping rebuild."
+              already_released="true"
+            fi
+          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "already_released=$already_released" >> "$GITHUB_OUTPUT"
 
   docker-build:
     name: Build & publish Web UI image (${{ matrix.arch }})
     needs: validate
+    if: needs.validate.outputs.already_released != 'true'
     strategy:
       matrix:
         include:
@@ -117,6 +130,7 @@ jobs:
   docker-manifest:
     name: Publish multi-architecture Web UI Docker image
     needs: [validate, docker-build]
+    if: needs.validate.outputs.already_released != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -182,6 +196,7 @@ jobs:
   sync-mulverse:
     name: Sync web release to Mulverse
     needs: [validate, docker-manifest]
+    if: needs.validate.outputs.already_released != 'true'
     permissions:
       contents: read
       actions: read

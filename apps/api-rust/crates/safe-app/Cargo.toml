@@ -1,6 +1,6 @@
 [package]
 name = "safe-app"
-version = "0.1.2"
+version = "0.1.8"
 edition = "2024"
 
 [dependencies]

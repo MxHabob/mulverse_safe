@@ -42,7 +42,9 @@ export function assertIsLocale(value) {
 
 function readCookieLocale() {
   if (typeof document === "undefined") return undefined;
-  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${cookieName}=([^;]+)`));
+  const match = document.cookie.match(
+    new RegExp(`(?:^|;\\s*)${cookieName}=([^;]+)`),
+  );
   const raw = match?.[1] ? decodeURIComponent(match[1]) : undefined;
   return isLocale(raw) ? raw : undefined;
 }
@@ -108,13 +110,17 @@ export function localizeHref(href, _options) {
 
 /** @param {string | URL} url @returns {URL} */
 export function deLocalizeUrl(url) {
-  return url instanceof URL ? new URL(url.href) : new URL(url, "http://localhost");
+  return url instanceof URL
+    ? new URL(url.href)
+    : new URL(url, "http://localhost");
 }
 
 /** @param {Request} request @returns {"ar" | "en"} */
 export function extractLocaleFromRequest(request) {
   const cookieHeader = request.headers.get("cookie") ?? "";
-  const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${cookieName}=([^;]+)`));
+  const match = cookieHeader.match(
+    new RegExp(`(?:^|;\\s*)${cookieName}=([^;]+)`),
+  );
   const raw = match?.[1] ? decodeURIComponent(match[1]) : undefined;
   if (isLocale(raw)) return raw;
   return baseLocale;

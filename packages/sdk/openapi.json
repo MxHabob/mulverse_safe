@@ -218,15 +218,9 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "Registered organization and owner session",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/AuthSessionResponse" }
-              }
-            }
-          },
-          "409": { "description": "Email already registered" }
+          "403": {
+            "description": "Direct unverified registration is disabled; use email OTP verification"
+          }
         }
       }
     },
@@ -1166,7 +1160,8 @@
           "code": { "type": "string" },
           "display_name": { "type": "string", "nullable": true },
           "email": { "type": "string" },
-          "organization_name": { "type": "string", "nullable": true }
+          "organization_name": { "type": "string", "nullable": true },
+          "totp_code": { "type": "string", "nullable": true }
         }
       },
       "EvidenceKind": {
@@ -1483,7 +1478,8 @@
         "required": ["email", "password"],
         "properties": {
           "email": { "type": "string" },
-          "password": { "type": "string" }
+          "password": { "type": "string" },
+          "totp_code": { "type": "string", "nullable": true }
         }
       },
       "NetworkDevice": {

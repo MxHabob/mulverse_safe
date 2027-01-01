@@ -1,6 +1,11 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
+import {
+  acknowledgePostUpdateChangelog,
+  fetchAppReleaseInfo,
+  shouldShowPostUpdateChangelog,
+} from "#lib/core/app-release";
 import { onMount } from "svelte";
 import * as Resizable from "@safe/ui/resizable";
 import {
@@ -46,40 +51,76 @@ let shellEl = $state<HTMLDivElement>();
 let contentEl = $state<HTMLDivElement>();
 let socLogs = $state<string[]>([]);
 
-const screens = $derived([
-  { id: "overview", name: l("safe_console_overview"), icon: Grid },
-  {
-    id: "incidents",
-    name: l("safe_console_security_incidents"),
-    icon: ShieldCheck,
-  },
-  { id: "devices", name: l("safe_console_devices"), icon: Computer },
-  {
-    id: "alerts",
-    name: l("safe_console_network_alerts"),
-    icon: GlobeAlt,
-  },
-  {
-    id: "sessions",
-    name: l("safe_console_pcap_analysis"),
-    icon: Clock,
-  },
-  {
-    id: "policies",
-    name: l("safe_console_policies_sandbox"),
-    icon: ShieldCheck,
-  },
-  {
-    id: "compliance",
-    name: l("safe_console_compliance_publishers"),
-    icon: Computer,
-  },
-] as const);
+const screens = $derived(
+  app.teamMode === "blue"
+    ? ([
+        { id: "overview", name: l("safe_console_overview"), icon: Grid },
+        {
+          id: "incidents",
+          name: l("safe_console_security_incidents"),
+          icon: ShieldCheck,
+        },
+        { id: "devices", name: l("safe_console_devices"), icon: Computer },
+        {
+          id: "alerts",
+          name: l("safe_console_network_alerts"),
+          icon: GlobeAlt,
+        },
+        {
+          id: "sessions",
+          name: l("safe_console_pcap_analysis"),
+          icon: Clock,
+        },
+        {
+          id: "compliance",
+          name: l("safe_console_compliance_publishers"),
+          icon: Computer,
+        },
+        {
+          id: "policies",
+          name: l("safe_console_policies_sandbox"),
+          icon: ShieldCheck,
+        },
+      ] as const)
+    : ([
+        { id: "overview", name: l("safe_console_overview"), icon: Grid },
+        {
+          id: "incidents",
+          name: l("safe_console_security_incidents"),
+          icon: ShieldCheck,
+        },
+        { id: "devices", name: l("safe_console_devices"), icon: Computer },
+        {
+          id: "alerts",
+          name: l("safe_console_network_alerts"),
+          icon: GlobeAlt,
+        },
+        {
+          id: "sessions",
+          name: l("safe_console_pcap_analysis"),
+          icon: Clock,
+        },
+        {
+          id: "policies",
+          name: l("safe_console_policies_sandbox"),
+          icon: ShieldCheck,
+        },
+        {
+          id: "compliance",
+          name: l("safe_console_compliance_publishers"),
+          icon: Computer,
+        },
+      ] as const),
+);
 
 const title = $derived(
   section === "settings"
     ? l("safe_console_settings")
-    : screens.find((s) => s.id === section)?.name,
+    : section === "account"
+      ? app.userName || (ar ? "الحساب" : "Account")
+      : section === "changelog"
+        ? l("safe_console_changelog")
+        : screens.find((s) => s.id === section)?.name,
 );
 
 function navigate(next: Section) {
@@ -137,10 +178,25 @@ $effect(() => {
   return app.connectStream();
 });
 
+$effect(() => {
+  if (!bottomPanelOpen) {
+    bottomPane?.collapse();
+  }
+});
+
+let appVersion = $state("");
+
 onMount(() => {
   if (!app.snapshot) {
     void app.refreshSnapshot();
   }
+  void fetchAppReleaseInfo().then((info) => {
+    appVersion = info.version;
+    if (shouldShowPostUpdateChangelog(info.version)) {
+      acknowledgePostUpdateChangelog(info.version);
+      navigate("changelog");
+    }
+  });
   const handleSidebarToggle = () => {
     if (matchMedia("(max-width: 940px)").matches) sidebarOpen = !sidebarOpen;
     else app.setCompact(!app.compact);
@@ -195,7 +251,9 @@ onMount(() => {
             {screens}
             criticalCount={app.recent ? app.severity.critical : 0}
             criticalLabel={app.severityLabels.critical}
+            userName={app.userName}
             onNavigate={(id) => navigate(id)}
+            onOpenAccount={() => navigate("account")}
             onOpenSettings={() => navigate("settings")}
             onCloseMobile={() => (sidebarOpen = false)}
           />
@@ -211,7 +269,9 @@ onMount(() => {
               {screens}
               criticalCount={app.recent ? app.severity.critical : 0}
               criticalLabel={app.severityLabels.critical}
+              userName={app.userName}
               onNavigate={(id) => navigate(id)}
+              onOpenAccount={() => navigate("account")}
               onOpenSettings={() => navigate("settings")}
               onCloseMobile={() => (sidebarOpen = false)}
             />
@@ -219,16 +279,22 @@ onMount(() => {
 
           <Resizable.PaneGroup direction="vertical" class="h-full w-full min-h-0">
             <Resizable.Pane defaultSize={100} minSize={25}>
-              <div bind:this={contentEl} class="h-full w-full overflow-y-auto overscroll-contain">
-                <div class="mx-auto flex max-w-[1680px] flex-col gap-3 p-3 sm:p-4 lg:px-5 lg:py-4">
-                  {#if app.truncated}
-                    <p role="status" class="rounded-md border border-warning/30 bg-warning-light px-3.5 py-2 text-xs text-warning">
-                      {l("safe_console_only_the_latest_1_000_records_per_catego")}
-                    </p>
-                  {/if}
+              {#if section === "settings"}
+                <div bind:this={contentEl} class="h-full w-full overflow-hidden">
                   {@render children()}
                 </div>
-              </div>
+              {:else}
+                <div bind:this={contentEl} class="h-full w-full overflow-y-auto overscroll-contain">
+                  <div class="mx-auto flex max-w-[1680px] flex-col gap-3 p-3 sm:p-4 lg:px-5 lg:py-4">
+                    {#if app.truncated}
+                      <p role="status" class="rounded-md border border-warning/30 bg-warning-light px-3.5 py-2 text-xs text-warning">
+                        {l("safe_console_only_the_latest_1_000_records_per_catego")}
+                      </p>
+                    {/if}
+                    {@render children()}
+                  </div>
+                </div>
+              {/if}
             </Resizable.Pane>
 
             <Resizable.Handle withHandle={bottomPanelOpen} />
@@ -249,11 +315,18 @@ onMount(() => {
               <BottomPanel
                 bind:open={bottomPanelOpen}
                 bind:activeTab={bottomPanelTab}
-                problems={(app.recent?.incidents ?? []).slice(0, 20).map((i) => ({
-                  title: i.title,
-                  severity: i.severity,
-                  source: i.source,
-                }))}
+                problems={[
+                  ...(app.recent?.incidents ?? []).slice(0, 15).map((i) => ({
+                    title: i.title,
+                    severity: i.severity,
+                    source: i.source,
+                  })),
+                  ...(app.recent?.alerts ?? []).slice(0, 15).map((a) => ({
+                    title: a.signature || `${a.protocol} ${a.destination_ip}:${a.destination_port}`,
+                    severity: a.severity,
+                    source: a.source_ip || "zeek",
+                  })),
+                ]}
                 logs={socLogs}
               />
             </Resizable.Pane>
@@ -283,6 +356,10 @@ onMount(() => {
     incidentsCount={app.recent?.incidents.length ?? 0}
     lastUpdated={app.now}
     panelOpen={bottomPanelOpen}
+    planLabel={app.license?.plan_code || app.license?.state || ""}
+    version={appVersion}
     onTogglePanel={(tab) => toggleBottomPanel(tab)}
+    onOpenLicensing={() => navigate("licensing")}
+    onOpenChangelog={() => navigate("changelog")}
   />
 </div>

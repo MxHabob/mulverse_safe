@@ -311,9 +311,9 @@ function openRow(row: GridRow) {
 }
 </script>
 
-<section class="overflow-hidden rounded-lg border border-border bg-card">
+<section class="grid gap-2">
   {#if overview}
-    <div class="flex items-center justify-between border-b border-border px-4 py-3">
+    <div class="flex items-center justify-between px-1 py-1">
       <h2 class="text-sm font-semibold text-foreground">
         {l("safe_console_recent_incidents")}
       </h2>
@@ -342,7 +342,10 @@ function openRow(row: GridRow) {
       visibleLimit += 50;
     }}
     onrefresh={refresh}
-    onaction={(ev) => openRow(ev.row)}
+    onaction={(ev) => {
+      if (ev.actionId === "select") return;
+      openRow(ev.row);
+    }}
     emptyTitle={l("safe_console_no_matching_records_in_this_period")}
   >
     {#snippet toolbarFilters()}

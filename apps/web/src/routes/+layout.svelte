@@ -3,9 +3,10 @@ import { onMount } from "svelte";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import { QueryClientProvider } from "@tanstack/svelte-query";
-import { Toaster } from "@safe/ui";
+import { Toaster, toastStore } from "@safe/ui";
 import ActivationDialog from "#lib/activation-dialog.svelte";
 import { createAppContext } from "#lib/core/app-context.svelte";
+import { playToastSound, sendSystemNotification } from "#lib/core/feedback";
 import { queryClient } from "#lib/core/query-client";
 import { changeAppLocale, l, localeState } from "#lib/i18n.svelte";
 import { getSectionFromPath } from "#lib/monitoring";
@@ -50,7 +51,7 @@ const pageTitle = $derived.by(() => {
 
 const targetRoute = $derived.by(() => {
   if (!app.onboarded) return "/onboarding";
-  if (app.connectionMode === "api" && !app.accessKey) return "/login";
+  if (!app.accessKey) return "/login";
   return null;
 });
 
@@ -79,6 +80,11 @@ $effect.pre(() => {
 $effect.pre(() => {
   if (typeof document !== "undefined") {
     document.documentElement.classList.toggle("dark", app.dark);
+    document.documentElement.classList.toggle(
+      "blue-team",
+      app.teamMode === "blue",
+    );
+    document.documentElement.dataset.team = app.teamMode;
     document.documentElement.style.colorScheme = app.dark ? "dark" : "light";
   }
 });
@@ -92,7 +98,7 @@ $effect(() => {
     }
     return;
   }
-  if (app.connectionMode === "api" && !app.accessKey) {
+  if (!app.accessKey) {
     if (path !== "/login" && path !== "/onboarding") {
       void goto("/login", { replaceState: true });
     }
@@ -110,6 +116,16 @@ onMount(() => {
   media.addEventListener("change", syncTheme);
 
   void app.initialize();
+  toastStore.setOnToastListener((item) => {
+    playToastSound(item.variant);
+    if (
+      (item.variant === "error" || item.variant === "warning") &&
+      typeof item.title === "string" &&
+      document.hidden
+    ) {
+      void sendSystemNotification("Mulverse Safe", item.title);
+    }
+  });
   const isDesktop = Boolean(
     (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__,
   );
@@ -130,6 +146,7 @@ onMount(() => {
 
   document.addEventListener("contextmenu", handleContextMenu, true);
   return () => {
+    toastStore.setOnToastListener(null);
     media.removeEventListener("change", syncTheme);
     document.removeEventListener("contextmenu", handleContextMenu, true);
   };
@@ -142,6 +159,7 @@ onMount(() => {
   <TitleBar
     {ar}
     dark={app.dark}
+    teamMode={app.teamMode}
     title={pageTitle}
     connected={Boolean(app.accessKey)}
     loading={app.loading}
@@ -151,6 +169,7 @@ onMount(() => {
     }}
     onRefresh={!inAuthRoute && routeReady ? () => void app.refreshSnapshot() : undefined}
     onToggleTheme={() => app.setThemeMode(app.dark ? "light" : "dark")}
+    onChangeTeamMode={(mode) => app.setTeamMode(mode)}
     onToggleLanguage={() => void changeAppLocale(ar ? "en" : "ar")}
     onOpenActivation={!inAuthRoute && routeReady ? () => (activationOpen = true) : undefined}
   />

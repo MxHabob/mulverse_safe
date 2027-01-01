@@ -194,6 +194,33 @@ pub fn build_router(state: AppState) -> Router {
         .layer(cors)
         .with_state(state)
 }
+
+/// Builds a pure Organization Data Plane router (SOC, telemetry, agents, policy signing)
+/// without SaaS user/auth/licensing state, ensuring full organizational data sovereignty.
+pub fn build_org_router(monitor: crate::access::Monitor) -> Router {
+    let cors = CorsLayer::new()
+        .expose_headers([axum::http::HeaderName::from_static("x-safe-truncated")])
+        .allow_origin(Any)
+        .allow_methods(Any)
+        .allow_headers(Any);
+
+    Router::new()
+        .nest("/api/v1", api::desktop_defense_routes::router())
+        .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
+        .layer(PropagateRequestIdLayer::x_request_id())
+        .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
+        .layer(axum::Extension(monitor))
+        .layer(cors)
+}
+
+/// Serves the pure Organization Data Plane router on the given TCP listener.
+pub async fn serve_org_router(
+    listener: tokio::net::TcpListener,
+    monitor: crate::access::Monitor,
+) -> std::io::Result<()> {
+    let router = build_org_router(monitor);
+    axum::serve(listener, router).await
+}
 pub mod access;
 
 struct MonitoringSecurity;
