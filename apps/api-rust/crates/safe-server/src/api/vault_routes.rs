@@ -183,7 +183,7 @@ pub async fn get_vault_state(
     let claims = extract_claims(&state, &headers)?;
     let synced = state
         .vault
-        .get_vault_state(claims.sub)
+        .get_vault_state(claims.sub, claims.org_id)
         .await
         .map_err(map_repo_error)?;
     Ok(Json(map_sync_response(synced)))

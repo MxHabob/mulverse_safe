@@ -99,7 +99,12 @@ pub fn verify_offline_license(
     public_key_base64: &str,
     current_installation_id: &str,
 ) -> Result<bool, LicenseVerificationError> {
-    verify_offline_license_with_policy(signed_doc, public_key_base64, current_installation_id, false)
+    verify_offline_license_with_policy(
+        signed_doc,
+        public_key_base64,
+        current_installation_id,
+        false,
+    )
 }
 
 /// Verifies a signed license offline while optionally enforcing a monotonic
@@ -956,8 +961,7 @@ impl LicenseRuntime for MulverseLicenseRuntime {
             installation_id,
             app_version: self.app_version.clone(),
             organization_profile: cached_org_profile,
-            require_hybrid_mqg1: prev_latch
-                || response.signed_entitlement.alg == "MS-PQV-v1-MQG1",
+            require_hybrid_mqg1: prev_latch || response.signed_entitlement.alg == "MS-PQV-v1-MQG1",
         };
 
         self.evaluate_state(&mut snapshot);

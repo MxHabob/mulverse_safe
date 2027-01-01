@@ -13,7 +13,10 @@ async fn setup_test_state() -> AppState {
     let db_path = temp_dir.join("test.db");
     unsafe {
         std::env::set_var("SAFE_DATA_DIR", &temp_dir);
-        std::env::set_var("DATABASE_URL", format!("sqlite://{}?mode=rwc", db_path.display()));
+        std::env::set_var(
+            "DATABASE_URL",
+            format!("sqlite://{}?mode=rwc", db_path.display()),
+        );
         std::env::set_var("SAFE_SERVER_MODE", "saas");
     }
     AppState::from_env().await
@@ -26,7 +29,11 @@ async fn issue_token_for(state: &AppState, email: &str, org_name: &str) -> (Stri
         .verify_email_code(email, &code, Some("Test User"), Some(org_name))
         .await
         .unwrap();
-    (session.access_token, session.user_id, session.organization_id)
+    (
+        session.access_token,
+        session.user_id,
+        session.organization_id,
+    )
 }
 
 #[tokio::test]
@@ -76,7 +83,10 @@ async fn license_and_entitlement_routes_require_auth_and_admin_role() {
     assert_eq!(resp.status(), StatusCode::OK);
     let bytes = to_bytes(resp.into_body(), 16_384).await.unwrap();
     let payload: Value = serde_json::from_slice(&bytes).unwrap();
-    assert_eq!(payload["organization_id"].as_str(), Some(org_id.to_string().as_str()));
+    assert_eq!(
+        payload["organization_id"].as_str(),
+        Some(org_id.to_string().as_str())
+    );
     assert_ne!(
         payload["organization_id"].as_str(),
         Some(Uuid::nil().to_string().as_str())
@@ -135,13 +145,19 @@ async fn license_and_entitlement_routes_require_auth_and_admin_role() {
         .header("authorization", format!("Bearer {member_token}"))
         .body(Body::empty())
         .unwrap();
-    assert_eq!(app.clone().oneshot(req).await.unwrap().status(), StatusCode::OK);
+    assert_eq!(
+        app.clone().oneshot(req).await.unwrap().status(),
+        StatusCode::OK
+    );
 
     let req = Request::get("/api/v1/entitlements")
         .header("authorization", format!("Bearer {member_token}"))
         .body(Body::empty())
         .unwrap();
-    assert_eq!(app.clone().oneshot(req).await.unwrap().status(), StatusCode::OK);
+    assert_eq!(
+        app.clone().oneshot(req).await.unwrap().status(),
+        StatusCode::OK
+    );
 
     for (uri, body) in [
         (
@@ -151,7 +167,8 @@ async fn license_and_entitlement_routes_require_auth_and_admin_role() {
         ("/api/v1/license/refresh", Some(json!({}))),
         ("/api/v1/license/deactivate", None),
     ] {
-        let mut builder = Request::post(uri).header("authorization", format!("Bearer {member_token}"));
+        let mut builder =
+            Request::post(uri).header("authorization", format!("Bearer {member_token}"));
         let req = if let Some(b) = body {
             builder = builder.header("content-type", "application/json");
             builder.body(Body::from(b.to_string())).unwrap()
@@ -159,6 +176,10 @@ async fn license_and_entitlement_routes_require_auth_and_admin_role() {
             builder.body(Body::empty()).unwrap()
         };
         let resp = app.clone().oneshot(req).await.unwrap();
-        assert_eq!(resp.status(), StatusCode::FORBIDDEN, "member mutation {uri}");
+        assert_eq!(
+            resp.status(),
+            StatusCode::FORBIDDEN,
+            "member mutation {uri}"
+        );
     }
 }

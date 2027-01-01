@@ -16,6 +16,10 @@ import {
 } from "@mulverse/ms-pqv-mobile";
 
 export const SUITE_MQG1_ED25519_MLDSA65 = 0x0301;
+export const SUITE_MQP1_PORTABLE_AES256GCM = 0x0401;
+export const MQP1_ARGON2_MEMORY_KIB = 32768;
+export const MQP1_ARGON2_TIME_COST = 3;
+export const MQP1_ARGON2_PARALLELISM = 1;
 export const KEM_FAMILY_XWING = 0x01;
 export const DOMAIN_VAULT_STATE_HEAD = "vault.state.head";
 export const DOMAIN_LEGACY_MANIFEST = "legacy.policy.manifest";
@@ -748,4 +752,100 @@ export async function verifyLegacyManifest(params: {
     throw new Error("Legacy manifest signature counter mismatch");
   }
   return manifest;
+}
+
+// ---------------------------------------------------------------------------
+// MQP1 Portable Recovery Kit (Master Password + optional ASK)
+// ---------------------------------------------------------------------------
+
+export interface ExportedVaultRecoveryKit {
+  recoveryEnvelopeB64: string;
+  vaultId: string;
+  keyVersion: number;
+  identityMqv1Hex: string;
+}
+
+export async function exportVaultRootKitNative(params: {
+  bundle: VaultRootBundle;
+  masterPassword: string;
+  accountSecretKey?: Uint8Array | null;
+  orgId: string;
+  userId: string;
+}): Promise<ExportedVaultRecoveryKit> {
+  if (params.masterPassword.length < 12) {
+    throw new Error(
+      "Master password must be at least 12 characters to export a recovery kit",
+    );
+  }
+  const native = requireNativeMsPqv("MQP1 recovery kit export");
+  const vaultId = bytesToUuid(params.bundle.vaultId);
+  const derived = await deriveVaultKeysNative(params.bundle);
+  const aad = buildVaultRootAad({
+    orgId: params.orgId,
+    userId: params.userId,
+    vaultId,
+    keyVersion: params.bundle.keyVersion,
+  });
+  const encodedBundle = encodeVaultRootBundle(params.bundle);
+  const askB64 = params.accountSecretKey
+    ? bytesToBase64(params.accountSecretKey)
+    : null;
+
+  const recoveryEnvelopeB64 = await native.sealPortable(
+    params.masterPassword,
+    bytesToBase64(encodedBundle),
+    askB64,
+    bytesToBase64(aad),
+    {
+      suiteId: SUITE_MQP1_PORTABLE_AES256GCM,
+      memoryKib: MQP1_ARGON2_MEMORY_KIB,
+      timeCost: MQP1_ARGON2_TIME_COST,
+      parallelism: MQP1_ARGON2_PARALLELISM,
+      bucketPadding: true,
+    },
+  );
+  return {
+    recoveryEnvelopeB64,
+    vaultId,
+    keyVersion: params.bundle.keyVersion,
+    identityMqv1Hex: bytesToHex(derived.identityVerificationBlob),
+  };
+}
+
+export async function importVaultRootKitNative(params: {
+  recoveryEnvelopeB64: string;
+  masterPassword: string;
+  accountSecretKey?: Uint8Array | null;
+  orgId: string;
+  userId: string;
+  vaultId: string;
+  keyVersion: number;
+}): Promise<VaultRootBundle> {
+  const native = requireNativeMsPqv("MQP1 recovery kit import");
+  const aad = buildVaultRootAad({
+    orgId: params.orgId,
+    userId: params.userId,
+    vaultId: params.vaultId,
+    keyVersion: params.keyVersion,
+  });
+  const askB64 = params.accountSecretKey
+    ? bytesToBase64(params.accountSecretKey)
+    : null;
+  const plainB64 = await native.openPortable(
+    params.masterPassword,
+    params.recoveryEnvelopeB64.trim(),
+    askB64,
+    bytesToBase64(aad),
+    "mulverse_vault",
+  );
+  const bundle = decodeVaultRootBundle(base64ToBytes(plainB64));
+  if (
+    bytesToUuid(bundle.vaultId).toLowerCase() !== params.vaultId.toLowerCase()
+  ) {
+    throw new Error("Recovery kit vault_id does not match expected vault");
+  }
+  if (bundle.keyVersion !== params.keyVersion) {
+    throw new Error("Recovery kit key_version does not match expected version");
+  }
+  return bundle;
 }

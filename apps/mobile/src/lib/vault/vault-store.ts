@@ -257,6 +257,96 @@ export async function getOrCreateDerivedVaultKeys(): Promise<{
   return { rootBundle, derived };
 }
 
+/**
+ * Persist a restored `VaultRootBundle` (from an `MQP1` Recovery Kit) in
+ * OS-backed SecureStore, clear in-memory caches, and reset the rollback anchor
+ * so the subsequent verified fetch re-pins the signed server head.
+ */
+export async function replaceVaultRootBundle(
+  bundle: VaultRootBundle,
+): Promise<void> {
+  const encoded = bytesToBase64(encodeVaultRootBundle(bundle));
+  const secureAvailable = await SecureStore.isAvailableAsync().catch(
+    () => false,
+  );
+  if (secureAvailable) {
+    await SecureStore.setItemAsync(VAULT_ROOT_BUNDLE_STORAGE, encoded, {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
+    await SecureStore.setItemAsync(VAULT_SYNC_EPOCH_STORAGE, "0", {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
+  }
+  cachedRootBundle = bundle;
+  cachedDerivedKeys = null;
+}
+
+export async function upsertTotpAccountWithId(
+  item: TotpAccount,
+): Promise<void> {
+  const db = await getVaultDb();
+  if (!db) {
+    const idx = memoryTotp.findIndex((i) => i.id === item.id);
+    if (idx !== -1) memoryTotp[idx] = item;
+    else memoryTotp.unshift(item);
+    return;
+  }
+  await db.runAsync(
+    "INSERT OR REPLACE INTO totp_accounts (id, issuer, account, secret, digits, period, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [
+      item.id,
+      item.issuer,
+      item.account,
+      item.secret,
+      item.digits,
+      item.period,
+      item.created_at,
+    ],
+  );
+}
+
+export async function upsertCredentialWithId(
+  item: VaultCredential,
+): Promise<void> {
+  const db = await getVaultDb();
+  if (!db) {
+    const idx = memoryCreds.findIndex((i) => i.id === item.id);
+    if (idx !== -1) memoryCreds[idx] = item;
+    else memoryCreds.unshift(item);
+    void syncCredentialsToSystemAutofill(memoryCreds);
+    return;
+  }
+  await db.runAsync(
+    "INSERT OR REPLACE INTO vault_credentials (id, service, domain, username, password, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    [
+      item.id,
+      item.service,
+      item.domain,
+      item.username,
+      item.password,
+      item.created_at,
+    ],
+  );
+  const all = await db.getAllAsync<VaultCredential>(
+    "SELECT id, service, domain, username, password, created_at FROM vault_credentials ORDER BY created_at DESC",
+  );
+  void syncCredentialsToSystemAutofill(all);
+}
+
+export async function upsertVaultNoteWithId(note: VaultNote): Promise<void> {
+  const db = await getVaultDb();
+  if (!db) {
+    const idx = memoryNotes.findIndex((i) => i.id === note.id);
+    if (idx !== -1) memoryNotes[idx] = note;
+    else memoryNotes.unshift(note);
+    return;
+  }
+  await db.runAsync(
+    "INSERT OR REPLACE INTO vault_notes (id, title, content, created_at) VALUES (?, ?, ?, ?)",
+    [note.id, note.title, note.content, note.created_at],
+  );
+}
+
 export async function listVaultTombstones(): Promise<VaultTombstone[]> {
   const secureAvailable = await SecureStore.isAvailableAsync().catch(
     () => false,
@@ -498,8 +588,19 @@ export async function generateStrongPassword(
   const alphaNum = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
   const symbols = "!@#$%^&*-_=+";
   const charset = includeSymbols ? `${alphaNum}${symbols}` : alphaNum;
-  const bytes = await Crypto.getRandomBytesAsync(length);
-  return Array.from(bytes, (b) => charset[b % charset.length]).join("");
+  const maxUnbiased = Math.floor(256 / charset.length) * charset.length;
+  const out: string[] = [];
+  while (out.length < length) {
+    const chunk = await Crypto.getRandomBytesAsync(
+      Math.max(16, (length - out.length) * 2),
+    );
+    for (const byte of chunk) {
+      if (byte >= maxUnbiased) continue;
+      out.push(charset[byte % charset.length] ?? "");
+      if (out.length === length) break;
+    }
+  }
+  return out.join("");
 }
 
 export function isStrongPassword(password: string): boolean {

@@ -30,6 +30,13 @@ import {
   listTotpAccounts,
   listVaultNotes,
   listVaultTombstones,
+  replaceVaultRootBundle,
+  upsertCredentialWithId,
+  upsertTotpAccountWithId,
+  upsertVaultNoteWithId,
+  type TotpAccount,
+  type VaultCredential,
+  type VaultNote,
 } from "./vault-store";
 import {
   DOMAIN_VAULT_STATE_HEAD,
@@ -40,6 +47,9 @@ import {
   bytesToHex,
   bytesToUuid,
   computeVaultMerkleRoot,
+  deriveVaultKeysNative,
+  importVaultRootKitNative,
+  openVaultItemNative,
   sealVaultItemNative,
   signMqg1Hex,
   verifyMqg1Hex,
@@ -404,6 +414,19 @@ export async function syncVaultSnapshot(params: {
     // The server head now commits to every tombstone in this snapshot;
     // drop them from SecureStore so the 2 KiB item cap cannot fill up.
     await clearVaultTombstones(tombstones.map((t) => t.id));
+    // Decrypt and persist server-only items so multi-device changes appear locally.
+    const serverOnly = serverState.items.filter(
+      (item) => !localItems.has(item.id) && !item.deleted,
+    );
+    if (serverOnly.length > 0) {
+      await importServerItemsLocally({
+        items: serverOnly,
+        derived,
+        orgId,
+        userId,
+        keyVersion: rootBundle.keyVersion,
+      });
+    }
     return {
       serverEpoch: response.server_epoch,
       headEpoch: returnedHead.vault_epoch,
@@ -417,4 +440,117 @@ export async function syncVaultSnapshot(params: {
   throw lastConflict instanceof Error
     ? lastConflict
     : new Error("Vault sync failed after epoch conflict retry");
+}
+
+async function importServerItemsLocally(params: {
+  items: VaultItemDto[];
+  derived: DerivedVaultKeys;
+  orgId: string;
+  userId: string;
+  keyVersion: number;
+}): Promise<{ importedCount: number; skippedCount: number }> {
+  const decoder = new TextDecoder();
+  let importedCount = 0;
+  let skippedCount = 0;
+
+  for (const item of params.items) {
+    if (item.deleted || item.ciphertext === "MQC1:TOMBSTONE") {
+      skippedCount += 1;
+      continue;
+    }
+    try {
+      const aad = buildVaultItemAad({
+        orgId: params.orgId,
+        userId: params.userId,
+        itemId: item.id,
+        itemKind: item.kind,
+        keyVersion: params.keyVersion,
+        itemVersion: item.version,
+      });
+      const plainBytes = await openVaultItemNative({
+        derived: params.derived,
+        ciphertext: item.ciphertext,
+        aad,
+        policy: "mulverse_vault",
+      });
+      const parsed = JSON.parse(decoder.decode(plainBytes)) as unknown;
+      if (item.kind === "password") {
+        await upsertCredentialWithId(parsed as VaultCredential);
+        importedCount += 1;
+      } else if (item.kind === "note") {
+        await upsertVaultNoteWithId(parsed as VaultNote);
+        importedCount += 1;
+      } else if (item.kind === "totp") {
+        await upsertTotpAccountWithId(parsed as TotpAccount);
+        importedCount += 1;
+      } else {
+        skippedCount += 1;
+      }
+    } catch {
+      skippedCount += 1;
+    }
+  }
+  return { importedCount, skippedCount };
+}
+
+/**
+ * Restore an encrypted vault onto a new device from an `MQP1` portable Recovery Kit
+ * (Master Password + optional Account Secret Key), verify the server's pinned `MQV1`
+ * identity, `SignedVaultHead`, and Merkle root, import active items locally, and
+ * pin the monotonic rollback anchor.
+ */
+export async function restoreVaultFromRecoveryKit(params: {
+  recoveryEnvelopeB64: string;
+  masterPassword: string;
+  accountSecretKey?: Uint8Array | null;
+  orgId: string;
+  userId: string;
+  vaultId: string;
+  keyVersion: number;
+}): Promise<
+  VaultSyncOutcome & { importedCount: number; skippedCount: number }
+> {
+  const bundle = await importVaultRootKitNative(params);
+  const derived = await deriveVaultKeysNative(bundle);
+  const identityHex = bytesToHex(derived.identityVerificationBlob);
+
+  const stateResponse: VaultSyncResponse = await unwrap(api.getVaultState());
+  const verified = await verifyServerState({
+    response: stateResponse,
+    derived,
+    identityHex,
+    orgId: params.orgId,
+    userId: params.userId,
+    vaultId: params.vaultId,
+    keyVersion: bundle.keyVersion,
+    localAnchor: 0,
+    requireHead: true,
+  });
+  const returnedHead = verified.head;
+  if (!returnedHead) {
+    throw new Error("Server did not return a signed vault state head");
+  }
+
+  await replaceVaultRootBundle(bundle);
+  const { importedCount, skippedCount } = await importServerItemsLocally({
+    items: verified.items,
+    derived,
+    orgId: params.orgId,
+    userId: params.userId,
+    keyVersion: bundle.keyVersion,
+  });
+  await advanceLocalVaultEpochAnchor(
+    Math.max(returnedHead.vault_epoch, stateResponse.server_epoch),
+  );
+
+  return {
+    serverEpoch: stateResponse.server_epoch,
+    headEpoch: returnedHead.vault_epoch,
+    itemCount: returnedHead.item_count,
+    identityMqv1Hex: identityHex,
+    vaultId: params.vaultId,
+    items: verified.items,
+    importedCount,
+    skippedCount,
+  };
 }

@@ -305,7 +305,10 @@ export function createAppContext() {
   async function refreshLicense() {
     try {
       license = await fetchLicenseSummary();
-      if (license?.is_operational === true && license.enabled_features?.length) {
+      if (
+        license?.is_operational === true &&
+        license.enabled_features?.length
+      ) {
         const merged = new Set([...entitlements, ...license.enabled_features]);
         entitlements = [...merged];
       }

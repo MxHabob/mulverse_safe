@@ -124,7 +124,13 @@ pub async fn activate_license(
                 .license
                 .redeem_product_key(&payload.product_key, profile)
                 .await
-                .map_err(|err| api_error(StatusCode::BAD_REQUEST, "activation_failed", err.to_string()))?;
+                .map_err(|err| {
+                    api_error(
+                        StatusCode::BAD_REQUEST,
+                        "activation_failed",
+                        err.to_string(),
+                    )
+                })?;
         }
         Err(err) => {
             return Err(api_error(
@@ -186,11 +192,13 @@ pub async fn deactivate_license(
 ) -> Result<Json<LicenseStateResponse>, ApiError> {
     let claims = extract_claims(&state, &headers)?;
     require_license_admin(&claims)?;
-    state
-        .license
-        .deactivate()
-        .await
-        .map_err(|err| api_error(StatusCode::BAD_REQUEST, "deactivation_failed", err.to_string()))?;
+    state.license.deactivate().await.map_err(|err| {
+        api_error(
+            StatusCode::BAD_REQUEST,
+            "deactivation_failed",
+            err.to_string(),
+        )
+    })?;
 
     let dto = state.license.current_state_dto();
     Ok(Json(LicenseStateResponse {

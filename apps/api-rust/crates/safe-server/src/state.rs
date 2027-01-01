@@ -63,11 +63,9 @@ impl AppState {
                 data_dir.join("safe-saas.db").display()
             )
         });
-        let jwt_secret = resolve_jwt_secret_from(
-            std::env::var("JWT_SECRET").ok(),
-            !cfg!(debug_assertions),
-        )
-        .expect("Invalid JWT_SECRET configuration");
+        let jwt_secret =
+            resolve_jwt_secret_from(std::env::var("JWT_SECRET").ok(), !cfg!(debug_assertions))
+                .expect("Invalid JWT_SECRET configuration");
 
         let db = connect_database(&db_url)
             .await

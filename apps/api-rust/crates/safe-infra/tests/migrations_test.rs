@@ -181,7 +181,10 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
     );
 
     // Read-only vault state endpoint data exposes the persisted signed head/items.
-    let read_only_state = vault.get_vault_state(session.user_id).await.unwrap();
+    let read_only_state = vault
+        .get_vault_state(session.user_id, session.organization_id)
+        .await
+        .unwrap();
     assert_eq!(read_only_state.server_epoch, 2);
     assert_eq!(read_only_state.items.len(), 1);
     assert_eq!(
@@ -281,7 +284,10 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
 
     // A client that recovers from a stale anchor by reading /vault/state can
     // advance cleanly from the verified persisted epoch.
-    let recovered_state = vault.get_vault_state(session.user_id).await.unwrap();
+    let recovered_state = vault
+        .get_vault_state(session.user_id, session.organization_id)
+        .await
+        .unwrap();
     assert_eq!(recovered_state.server_epoch, 2);
     let mut head4 = head2.clone();
     head4.vault_epoch = 4;
@@ -895,4 +901,265 @@ async fn two_fa_and_sessions_work() {
     assert_eq!(remaining.len(), 1);
     assert!(remaining[0].is_current);
     let _ = s2;
+}
+
+#[tokio::test]
+async fn vault_cas_rejects_equal_version_overwrite_and_scopes_org() {
+    use chrono::Utc;
+    use safe_infra::repositories::{RepoError, VaultItemRecord, VaultRepository};
+
+    let db = connect_database("sqlite::memory:").await.unwrap();
+    let auth = AuthRepository::new(db.clone(), "test-jwt-cas".to_string());
+    let vault = VaultRepository::new(db.clone());
+
+    let session = auth
+        .register("cas@mulverse.com", "StrongPass!2026", "Cas User", "OrgA")
+        .await
+        .unwrap();
+    let other_org = auth
+        .create_organization(session.user_id, "OrgB")
+        .await
+        .unwrap();
+
+    let item_v1 = VaultItemRecord {
+        id: "item-cas-1".into(),
+        kind: "password".into(),
+        ciphertext: "MQN1:AAAA".into(),
+        nonce: "mqpv-embedded".into(),
+        version: 1,
+        deleted: false,
+        updated_at: Utc::now(),
+    };
+    vault
+        .sync_vault(
+            session.user_id,
+            session.organization_id,
+            vec![item_v1.clone()],
+        )
+        .await
+        .unwrap();
+
+    // Idempotent retry with identical payload at same version succeeds.
+    vault
+        .sync_vault(
+            session.user_id,
+            session.organization_id,
+            vec![item_v1.clone()],
+        )
+        .await
+        .unwrap();
+
+    // Mutated payload at equal version MUST fail with Conflict (CAS 409).
+    let mut mutated = item_v1.clone();
+    mutated.ciphertext = "MQN1:BBBB".into();
+    assert!(matches!(
+        vault
+            .sync_vault(session.user_id, session.organization_id, vec![mutated])
+            .await,
+        Err(RepoError::Conflict(_))
+    ));
+
+    // Items from OrgA MUST NOT leak when querying OrgB.
+    let other_state = vault
+        .get_vault_state(session.user_id, other_org.organization_id)
+        .await
+        .unwrap();
+    assert!(other_state.items.is_empty());
+    assert!(other_state.signed_vault_head.is_none());
+}
+
+#[tokio::test]
+async fn legacy_enforces_grace_period_quorum_and_atomic_revocation() {
+    use chrono::{Duration, Utc};
+    use safe_crypto::legacy::{LegacyPolicyManifest, sign_legacy_manifest};
+    use safe_crypto::vault_head::{VaultStateHead, sign_vault_head};
+    use safe_infra::entities::legacy_unlock_requests;
+    use safe_infra::repositories::{LegacyHeirInput, LegacyRepository, RepoError};
+    use sea_orm::Statement;
+    use uuid::Uuid;
+
+    let db = connect_database("sqlite::memory:").await.unwrap();
+    let auth = AuthRepository::new(db.clone(), "test-jwt-legacy-grace".to_string());
+    let vault = VaultRepository::new(db.clone());
+    let legacy = LegacyRepository::new(db.clone());
+
+    let owner = auth
+        .register(
+            "grace-owner@mulverse.com",
+            "StrongPass!2026",
+            "Owner",
+            "GOrg",
+        )
+        .await
+        .unwrap();
+    let heir1 = auth
+        .register(
+            "grace-heir1@mulverse.com",
+            "HeirPass!2026",
+            "Heir 1",
+            "HOrg1",
+        )
+        .await
+        .unwrap();
+    let heir2 = auth
+        .register(
+            "grace-heir2@mulverse.com",
+            "HeirPass!2026",
+            "Heir 2",
+            "HOrg2",
+        )
+        .await
+        .unwrap();
+
+    let owner_signer = safe_crypto::ms_pqv::HybridSigner::generate(
+        safe_crypto::ms_pqv::suites::SUITE_MQG1_ED25519_MLDSA65,
+    )
+    .unwrap();
+    let vault_id = Uuid::new_v4();
+    let head = VaultStateHead {
+        org_id: owner.organization_id,
+        user_id: owner.user_id,
+        vault_id,
+        vault_epoch: 1,
+        key_version: 1,
+        item_count: 0,
+        merkle_root: safe_crypto::vault_head::compute_vault_merkle_root(&[]),
+        updated_at_unix: Utc::now().timestamp().max(0) as u64,
+    };
+    let signed_head = sign_vault_head(&owner_signer, head).unwrap();
+    vault
+        .sync_vault_with_head(
+            owner.user_id,
+            owner.organization_id,
+            Some(0),
+            Some(signed_head),
+            Some(hex::encode(owner_signer.verification_blob())),
+            vec![],
+        )
+        .await
+        .unwrap();
+
+    let plan_id = Uuid::new_v4();
+    let manifest = LegacyPolicyManifest {
+        plan_id,
+        org_id: owner.organization_id,
+        owner_user_id: owner.user_id,
+        threshold: 2,
+        total_shares: 3,
+        policy_version: 1,
+        silence_days: 30,
+        grace_hours: 48,
+        revoked: false,
+        share_commitments: [[1u8; 32], [2u8; 32], [3u8; 32]],
+        heir_rids: vec![],
+    };
+    let signed = sign_legacy_manifest(&owner_signer, manifest).unwrap();
+    legacy
+        .setup_plan_with_manifest(
+            owner.user_id,
+            owner.organization_id,
+            "dual_heir".into(),
+            "wrapped-vmk".into(),
+            "nonce".into(),
+            None,
+            30,
+            48,
+            vec![
+                LegacyHeirInput {
+                    email: "grace-heir1@mulverse.com".into(),
+                    name: "Heir 1".into(),
+                    share_index: 1,
+                    role: "primary".into(),
+                },
+                LegacyHeirInput {
+                    email: "grace-heir2@mulverse.com".into(),
+                    name: "Heir 2".into(),
+                    share_index: 2,
+                    role: "secondary".into(),
+                },
+            ],
+            Some(serde_json::to_string(&signed.manifest).unwrap()),
+            Some(signed.mqg1_signature_hex),
+        )
+        .await
+        .unwrap();
+
+    // 1. Even after owner silence exceeds silence_days, request_unlock MUST stay pending
+    // and enforce grace_hours without returning wrapped_vmk.
+    let silent_ts = (Utc::now() - Duration::days(45)).to_rfc3339();
+    db.execute(Statement::from_sql_and_values(
+        db.get_database_backend(),
+        "UPDATE legacy_plans SET last_owner_heartbeat_at = $1 WHERE id = $2",
+        vec![silent_ts.into(), plan_id.to_string().into()],
+    ))
+    .await
+    .unwrap();
+    let req_res = legacy
+        .request_unlock(heir1.user_id, &plan_id.to_string())
+        .await
+        .unwrap();
+    assert_eq!(req_res.status, "pending");
+    assert!(req_res.wrapped_vmk.is_none());
+    let early_claim = legacy
+        .claim_share(heir1.user_id, &plan_id.to_string())
+        .await
+        .unwrap();
+    assert_eq!(early_claim.status, "pending");
+    assert!(early_claim.wrapped_vmk.is_none());
+
+    // 2. Active-owner dual_heir mode requires 2 distinct authorized heirs even after grace elapses.
+    let active_ts = Utc::now().to_rfc3339();
+    db.execute(Statement::from_sql_and_values(
+        db.get_database_backend(),
+        "UPDATE legacy_plans SET last_owner_heartbeat_at = $1 WHERE id = $2",
+        vec![active_ts.into(), plan_id.to_string().into()],
+    ))
+    .await
+    .unwrap();
+    let past_unlock = (Utc::now() - Duration::hours(1)).to_rfc3339();
+    db.execute(Statement::from_sql_and_values(
+        db.get_database_backend(),
+        "UPDATE legacy_unlock_requests SET owner_was_active = 1, unlock_at = $1 WHERE plan_id = $2",
+        vec![past_unlock.into(), plan_id.to_string().into()],
+    ))
+    .await
+    .unwrap();
+
+    // Only 1 heir requested -> MUST stay pending.
+    let single_claim = legacy
+        .claim_share(heir1.user_id, &plan_id.to_string())
+        .await
+        .unwrap();
+    assert_eq!(single_claim.status, "pending");
+    assert!(single_claim.wrapped_vmk.is_none());
+
+    // Second authorized heir joins -> quorum met, claim approves & returns wrapped_vmk.
+    let _req2 = legacy
+        .request_unlock(heir2.user_id, &plan_id.to_string())
+        .await
+        .unwrap();
+    let quorum_claim = legacy
+        .claim_share(heir1.user_id, &plan_id.to_string())
+        .await
+        .unwrap();
+    assert_eq!(quorum_claim.status, "approved");
+    assert_eq!(quorum_claim.wrapped_vmk.as_deref(), Some("wrapped-vmk"));
+
+    // 3. Revoking the plan atomically flips BOTH pending AND approved requests to rejected.
+    legacy
+        .revoke_plan(owner.user_id, &plan_id.to_string())
+        .await
+        .unwrap();
+    let reqs = legacy_unlock_requests::Entity::find()
+        .filter(legacy_unlock_requests::Column::PlanId.eq(plan_id.to_string()))
+        .all(&db)
+        .await
+        .unwrap();
+    assert!(reqs.iter().all(|r| r.status == "rejected"));
+    assert!(matches!(
+        legacy
+            .claim_share(heir1.user_id, &plan_id.to_string())
+            .await,
+        Err(RepoError::Unauthorized(_))
+    ));
 }
