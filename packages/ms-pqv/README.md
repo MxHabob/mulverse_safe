@@ -82,4 +82,4 @@ pip install ./packages/ms-pqv/reference-py
 
 ## License
 
-Dual-licensed under **MIT OR Apache-2.0**. See [`LICENSE-MIT`](./LICENSE-MIT) and [`LICENSE-APACHE`](./LICENSE-APACHE).
+Proprietary software licensed under the **Mulverse Proprietary Software License Agreement**. See [`LICENSE`](./LICENSE).
