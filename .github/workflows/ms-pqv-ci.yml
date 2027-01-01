@@ -182,6 +182,6 @@ jobs:
         working-directory: packages/ms-pqv/rust
         run: |
           cargo install cargo-fuzz --locked
-          for target in fuzz_mqn1_open fuzz_mqg1_verify fuzz_mqp1_open fuzz_mqc1_stream fuzz_mqh1_shamir fuzz_padding; do
+          for target in fuzz_mqn1 fuzz_mqg1 fuzz_mqp1 fuzz_mqc1 fuzz_shamir fuzz_bucket_unpad; do
             cargo +nightly fuzz run "$target" -- -max_total_time=120
           done

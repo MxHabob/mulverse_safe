@@ -3,7 +3,7 @@
 //! Zero manual `unsafe` code is written in this crate; FFI ABI scaffolding is
 //! generated automatically by `uniffi::setup_scaffolding!()`.
 
-use std::io::Cursor;
+use std::io::{Cursor, Write};
 use std::path::Path;
 
 use ms_pqv::{
@@ -536,9 +536,13 @@ pub fn ffi_seal_file_sym(
     let kid = to_arr::<8>(&key_id, "key_id")?;
     let mut src = std::io::BufReader::new(std::fs::File::open(src_path).map_err(Error::Io)?);
     let mut dst = std::io::BufWriter::new(std::fs::File::create(dst_path).map_err(Error::Io)?);
-    Ok(seal_stream_sym(
-        &sk, &kid, &mut src, &mut dst, &aad, suite_id, chunk_size,
-    )?)
+    let written = seal_stream_sym(&sk, &kid, &mut src, &mut dst, &aad, suite_id, chunk_size)?;
+    dst.flush().map_err(Error::Io)?;
+    dst.into_inner()
+        .map_err(|e| Error::Io(e.into_error()))?
+        .sync_all()
+        .map_err(Error::Io)?;
+    Ok(written)
 }
 
 /// True `O(1)` (~64 KiB RAM) transactional file decryption (atomic 0600 staging -> rename).
@@ -575,14 +579,20 @@ pub fn ffi_seal_file_kem(
 ) -> Result<u64, MsPqvError> {
     let mut src = std::io::BufReader::new(std::fs::File::open(src_path).map_err(Error::Io)?);
     let mut dst = std::io::BufWriter::new(std::fs::File::create(dst_path).map_err(Error::Io)?);
-    Ok(seal_stream_kem(
+    let written = seal_stream_kem(
         &recipient_mqk1,
         &mut src,
         &mut dst,
         &aad,
         suite_id,
         chunk_size,
-    )?)
+    )?;
+    dst.flush().map_err(Error::Io)?;
+    dst.into_inner()
+        .map_err(|e| Error::Io(e.into_error()))?
+        .sync_all()
+        .map_err(Error::Io)?;
+    Ok(written)
 }
 
 #[uniffi::export]

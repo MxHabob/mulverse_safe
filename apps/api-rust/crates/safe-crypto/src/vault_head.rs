@@ -199,7 +199,6 @@ pub fn verify_vault_head(
         .map_err(|_| VaultHeadError::InvalidSignature("invalid hex".to_owned()))?;
     let payload = signed.head.to_canonical_bytes();
 
-    let min_counter = local_anchor_epoch.unwrap_or(0);
     let ctx = VerifyContext {
         expected_domain: DOMAIN_VAULT_STATE_HEAD,
         now_unix: None,
@@ -207,7 +206,7 @@ pub fn verify_vault_head(
         require_time_bounds: false,
         allow_unchecked_time_bounds: false,
         expected_nonce: None,
-        min_counter: Some(min_counter),
+        min_counter: None,
     };
 
     let meta = verify(identity_mqv1, &sig_bytes, &payload, &ctx, policy)

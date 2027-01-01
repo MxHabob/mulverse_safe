@@ -126,6 +126,8 @@ pub struct LegacyClaimResponse {
     pub manifest_json: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub manifest_mqg1: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub owner_identity_mqv1_hex: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
@@ -201,6 +203,7 @@ fn map_claim(c: LegacyClaimPayload) -> LegacyClaimResponse {
         share_c_ciphertext: c.share_c_ciphertext,
         manifest_json: c.manifest_json,
         manifest_mqg1: c.manifest_mqg1,
+        owner_identity_mqv1_hex: c.owner_identity_mqv1_hex,
     }
 }
 

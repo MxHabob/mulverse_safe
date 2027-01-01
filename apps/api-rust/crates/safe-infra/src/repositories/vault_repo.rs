@@ -1,6 +1,8 @@
 use chrono::{DateTime, Utc};
-use safe_crypto::ms_pqv::LocalPolicy;
-use safe_crypto::vault_head::{SignedVaultHead, VaultStateHead};
+use safe_crypto::ms_pqv::{LocalPolicy, kdf};
+use safe_crypto::vault_head::{
+    SignedVaultHead, VaultMerkleLeaf, VaultStateHead, compute_vault_merkle_root,
+};
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
     QueryOrder, TransactionTrait,
@@ -33,6 +35,17 @@ pub struct VaultSyncResult {
 #[derive(Clone)]
 pub struct VaultRepository {
     db: DatabaseConnection,
+}
+
+fn vault_leaves_from_rows(rows: &[vault_items::Model]) -> Vec<VaultMerkleLeaf> {
+    rows.iter()
+        .map(|row| VaultMerkleLeaf {
+            item_id: row.id.clone(),
+            item_version: row.version.max(0) as u64,
+            deleted: row.deleted != 0,
+            ciphertext_sha256: kdf::sha256(row.ciphertext.as_bytes()),
+        })
+        .collect()
 }
 
 impl VaultRepository {
@@ -109,105 +122,43 @@ impl VaultRepository {
             .map_err(|e| RepoError::Conflict(e.to_string()))?;
         }
 
-        if let Some(ref signed) = signed_vault_head {
-            if signed.head.user_id != user_id || signed.head.org_id != org_id {
+        let has_pinned_identity = existing_head
+            .as_ref()
+            .and_then(|h| h.identity_mqv1_hex.as_deref())
+            .is_some();
+        if signed_vault_head.is_none() && (has_pinned_identity || identity_mqv1_hex.is_some()) {
+            return Err(RepoError::Validation(
+                "signed_vault_head is required once a vault identity is pinned or supplied"
+                    .to_string(),
+            ));
+        }
+
+        let mut seen_item_ids = std::collections::HashSet::with_capacity(incoming.len());
+        for item in &incoming {
+            if item.id.trim().is_empty() {
                 return Err(RepoError::Validation(
-                    "signed_vault_head user_id/org_id does not match authenticated caller"
-                        .to_string(),
+                    "vault item id must not be empty".to_string(),
                 ));
             }
-            if signed.head.key_version == 0 {
-                return Err(RepoError::Validation(
-                    "signed_vault_head key_version must be >= 1".to_string(),
-                ));
+            if !seen_item_ids.insert(item.id.as_str()) {
+                return Err(RepoError::Validation(format!(
+                    "duplicate vault item id {} in sync payload",
+                    item.id
+                )));
             }
-
-            // Pin identity_mqv1_hex on first head write; forbid silent key swaps later.
-            let pinned_identity_hex = match (
-                existing_head
-                    .as_ref()
-                    .and_then(|h| h.identity_mqv1_hex.clone()),
-                identity_mqv1_hex.as_ref(),
-            ) {
-                (Some(existing_id), Some(supplied_id)) => {
-                    if !existing_id.eq_ignore_ascii_case(supplied_id.trim()) {
-                        return Err(RepoError::Conflict(
-                            "vault identity_mqv1_hex mismatch against pinned vault identity"
-                                .to_string(),
-                        ));
-                    }
-                    Some(existing_id)
-                }
-                (Some(existing_id), None) => Some(existing_id),
-                (None, Some(supplied_id)) => Some(supplied_id.trim().to_lowercase()),
-                (None, None) => None,
-            };
-
-            // Verify mandatory hybrid MQG1 signature whenever the vault identity key is pinned/supplied.
-            if let Some(ref mqv1_hex) = pinned_identity_hex {
-                let mqv1_bytes = hex::decode(mqv1_hex).map_err(|_| {
-                    RepoError::Validation("invalid hex in identity_mqv1_hex".to_string())
-                })?;
-                let anchor = existing_head.as_ref().map(|h| h.vault_epoch.max(0) as u64);
-                safe_crypto::vault_head::verify_vault_head(
-                    &mqv1_bytes,
-                    signed,
-                    anchor,
-                    None,
-                    &LocalPolicy::mulverse_vault(),
-                )
-                .map_err(|e| {
-                    RepoError::Validation(format!("signed_vault_head verification failed: {e}"))
-                })?;
-            } else {
-                // Even without a server-side pinned MQV1 key, ensure valid MQG1 wire framing.
-                let sig_bytes = hex::decode(&signed.mqg1_signature_hex).map_err(|_| {
-                    RepoError::Validation("invalid hex in mqg1_signature_hex".to_string())
-                })?;
-                if sig_bytes.len() < 4 || &sig_bytes[0..4] != b"MQG1" {
-                    return Err(RepoError::Validation(
-                        "signed_vault_head signature must carry MQG1 magic".to_string(),
-                    ));
-                }
+            if item.version < 1 {
+                return Err(RepoError::Validation(format!(
+                    "vault item {} version must be >= 1",
+                    item.id
+                )));
             }
-
-            let head_json = serde_json::to_string(&signed.head)
-                .map_err(|e| RepoError::Internal(e.to_string()))?;
-            let merkle_root_hex = hex::encode(signed.head.merkle_root);
-            let now_str = Utc::now().to_rfc3339();
-
-            match existing_head {
-                Some(model) => {
-                    let mut active: vault_heads::ActiveModel = model.into();
-                    active.organization_id = Set(org_id_str.clone());
-                    active.vault_id = Set(signed.head.vault_id.to_string());
-                    active.vault_epoch = Set(signed.head.vault_epoch as i64);
-                    active.key_version = Set(signed.head.key_version as i32);
-                    active.item_count = Set(signed.head.item_count as i64);
-                    active.merkle_root_hex = Set(merkle_root_hex);
-                    active.head_json = Set(head_json);
-                    active.mqg1_signature_hex = Set(signed.mqg1_signature_hex.clone());
-                    active.identity_mqv1_hex = Set(pinned_identity_hex);
-                    active.updated_at = Set(now_str);
-                    active.update(&txn).await?;
-                }
-                None => {
-                    vault_heads::ActiveModel {
-                        user_id: Set(user_id_str.clone()),
-                        organization_id: Set(org_id_str.clone()),
-                        vault_id: Set(signed.head.vault_id.to_string()),
-                        vault_epoch: Set(signed.head.vault_epoch as i64),
-                        key_version: Set(signed.head.key_version as i32),
-                        item_count: Set(signed.head.item_count as i64),
-                        merkle_root_hex: Set(merkle_root_hex),
-                        head_json: Set(head_json),
-                        mqg1_signature_hex: Set(signed.mqg1_signature_hex.clone()),
-                        identity_mqv1_hex: Set(pinned_identity_hex),
-                        updated_at: Set(now_str),
-                    }
-                    .insert(&txn)
-                    .await?;
-                }
+            if let Some(ref signed) = signed_vault_head
+                && (item.version as u64) > signed.head.vault_epoch
+            {
+                return Err(RepoError::Validation(format!(
+                    "vault item {} version exceeds signed head vault_epoch",
+                    item.id
+                )));
             }
         }
 
@@ -256,8 +207,144 @@ impl VaultRepository {
             }
         }
 
+        if let Some(ref signed) = signed_vault_head {
+            if signed.head.user_id != user_id || signed.head.org_id != org_id {
+                return Err(RepoError::Validation(
+                    "signed_vault_head user_id/org_id does not match authenticated caller"
+                        .to_string(),
+                ));
+            }
+            if signed.head.key_version == 0 {
+                return Err(RepoError::Validation(
+                    "signed_vault_head key_version must be >= 1".to_string(),
+                ));
+            }
+            if let Some(existing) = existing_head.as_ref()
+                && existing.vault_id != signed.head.vault_id.to_string()
+            {
+                return Err(RepoError::Conflict(
+                    "vault_id is immutable for an established vault".to_string(),
+                ));
+            }
+
+            // Pin identity_mqv1_hex on first head write; forbid silent key swaps later.
+            let supplied_identity = identity_mqv1_hex
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_lowercase);
+            let pinned_identity_hex = match (
+                existing_head
+                    .as_ref()
+                    .and_then(|h| h.identity_mqv1_hex.as_deref()),
+                supplied_identity.as_deref(),
+            ) {
+                (Some(existing_id), Some(supplied_id)) => {
+                    if !existing_id.eq_ignore_ascii_case(supplied_id) {
+                        return Err(RepoError::Conflict(
+                            "vault identity_mqv1_hex mismatch against pinned vault identity"
+                                .to_string(),
+                        ));
+                    }
+                    Some(existing_id.to_string())
+                }
+                (Some(existing_id), None) => Some(existing_id.to_string()),
+                (None, Some(supplied_id)) => Some(supplied_id.to_string()),
+                (None, None) => {
+                    return Err(RepoError::Validation(
+                        "signed_vault_head requires identity_mqv1_hex on first use".to_string(),
+                    ));
+                }
+            };
+            let mqv1_hex = pinned_identity_hex
+                .as_deref()
+                .expect("pinned identity resolved above");
+            let mqv1_bytes = hex::decode(mqv1_hex).map_err(|_| {
+                RepoError::Validation("invalid hex in identity_mqv1_hex".to_string())
+            })?;
+            let anchor = existing_head.as_ref().map(|h| h.vault_epoch.max(0) as u64);
+            safe_crypto::vault_head::verify_vault_head(
+                &mqv1_bytes,
+                signed,
+                anchor,
+                None,
+                &LocalPolicy::mulverse_vault(),
+            )
+            .map_err(|e| {
+                RepoError::Validation(format!("signed_vault_head verification failed: {e}"))
+            })?;
+
+            // Server-side Merkle commitment over the post-merge encrypted vault state.
+            let merged_rows = vault_items::Entity::find()
+                .filter(vault_items::Column::UserId.eq(&user_id_str))
+                .all(&txn)
+                .await?;
+            let leaves = vault_leaves_from_rows(&merged_rows);
+            let computed_root = compute_vault_merkle_root(&leaves);
+            if !kdf::ct_eq(&computed_root, &signed.head.merkle_root)
+                || leaves.len() as u64 != signed.head.item_count
+            {
+                return Err(RepoError::Validation(
+                    "signed_vault_head merkle_root/item_count does not match synced vault items"
+                        .to_string(),
+                ));
+            }
+
+            let head_json = serde_json::to_string(&signed.head)
+                .map_err(|e| RepoError::Internal(e.to_string()))?;
+            let merkle_root_hex = hex::encode(signed.head.merkle_root);
+            let now_str = Utc::now().to_rfc3339();
+
+            match existing_head {
+                Some(model) => {
+                    let mut active: vault_heads::ActiveModel = model.into();
+                    active.organization_id = Set(org_id_str.clone());
+                    active.vault_id = Set(signed.head.vault_id.to_string());
+                    active.vault_epoch = Set(signed.head.vault_epoch as i64);
+                    active.key_version = Set(signed.head.key_version as i32);
+                    active.item_count = Set(signed.head.item_count as i64);
+                    active.merkle_root_hex = Set(merkle_root_hex);
+                    active.head_json = Set(head_json);
+                    active.mqg1_signature_hex = Set(signed.mqg1_signature_hex.clone());
+                    active.identity_mqv1_hex = Set(pinned_identity_hex);
+                    active.updated_at = Set(now_str);
+                    active.update(&txn).await?;
+                }
+                None => {
+                    vault_heads::ActiveModel {
+                        user_id: Set(user_id_str.clone()),
+                        organization_id: Set(org_id_str.clone()),
+                        vault_id: Set(signed.head.vault_id.to_string()),
+                        vault_epoch: Set(signed.head.vault_epoch as i64),
+                        key_version: Set(signed.head.key_version as i32),
+                        item_count: Set(signed.head.item_count as i64),
+                        merkle_root_hex: Set(merkle_root_hex),
+                        head_json: Set(head_json),
+                        mqg1_signature_hex: Set(signed.mqg1_signature_hex.clone()),
+                        identity_mqv1_hex: Set(pinned_identity_hex),
+                        updated_at: Set(now_str),
+                    }
+                    .insert(&txn)
+                    .await?;
+                }
+            }
+        }
+
         txn.commit().await?;
 
+        self.load_vault_state(user_id).await
+    }
+
+    /// Read-only view of the persisted encrypted vault state and signed head.
+    ///
+    /// Clients fetch this before a sync to reconcile rollback-anchor lag and
+    /// server-side items from earlier sessions without silently overwriting them.
+    pub async fn get_vault_state(&self, user_id: Uuid) -> Result<VaultSyncResult, RepoError> {
+        self.load_vault_state(user_id).await
+    }
+
+    async fn load_vault_state(&self, user_id: Uuid) -> Result<VaultSyncResult, RepoError> {
+        let user_id_str = user_id.to_string();
         let rows = vault_items::Entity::find()
             .filter(vault_items::Column::UserId.eq(&user_id_str))
             .order_by_asc(vault_items::Column::UpdatedAt)

@@ -358,7 +358,7 @@ function encodeMqh1Blob(
   );
 }
 
-function decodeMqh1Blob(blob: Uint8Array): {
+export function decodeMqh1Blob(blob: Uint8Array): {
   threshold: number;
   totalShares: number;
   shareIndex: number;
@@ -419,7 +419,7 @@ async function encodeShareCode(mqh1Blob: Uint8Array): Promise<string> {
   return `MSPQV-SH1-${groups.join("-")}`;
 }
 
-async function decodeShareCode(code: string): Promise<Uint8Array> {
+export async function decodeShareCode(code: string): Promise<Uint8Array> {
   const normalized = code.replace(/[\s-]+/g, "").toUpperCase();
   if (!normalized.startsWith("MSPQVSH1")) {
     throw new Error("Invalid MSPQV-SH1 share prefix");
@@ -806,13 +806,17 @@ export async function openMqn1Sym(
 const LEGACY_KEY_ID = new Uint8Array([
   0x4d, 0x53, 0x4c, 0x47, 0x00, 0x00, 0x00, 0x01,
 ]);
-const LEGACY_PAYLOAD_AAD = ENC.encode("mulverse-safe|legacy-snapshot|v1");
+// Legacy pre-canonical-AAD snapshot context retained ONLY for read-only migration.
+const LEGACY_PAYLOAD_AAD_V0 = ENC.encode("mulverse-safe|legacy-snapshot|v1");
 
 export async function wrapLegacyPayload(
   plaintextJson: string,
   legacyKey: Uint8Array,
-  aad: Uint8Array = LEGACY_PAYLOAD_AAD,
+  aad: Uint8Array,
 ): Promise<{ ciphertext: string; nonce: string }> {
+  if (aad.length === 0) {
+    throw new Error("Canonical legacy snapshot AAD is required");
+  }
   const plainBytes = ENC.encode(plaintextJson);
   const useBucketPadding = plainBytes.length <= MAX_BUCKET_PLAINTEXT;
   const envelope = await sealMqn1Sym(
@@ -830,21 +834,114 @@ export async function wrapLegacyPayload(
 
 /**
  * Unwraps a Digital Legacy snapshot. Supports MS-PQV v1 `MQN1:...` envelopes
- * and retains a **read-only decrypt-only** migration path for legacy v0 packages
- * created prior to MS-PQV v1 so existing heirs can never lose access.
+ * bound to the canonical `LegacySnapshotAad` (with a read-only migration
+ * fallback for old fixed-AAD `MQN1` objects), and retains a read-only
+ * decrypt-only migration path for legacy v0 packages.
  */
 export async function unwrapLegacyPayload(
   ciphertextField: string,
   nonce: string,
   legacyKey: Uint8Array,
-  aad: Uint8Array = LEGACY_PAYLOAD_AAD,
+  aad: Uint8Array,
 ): Promise<string> {
   if (ciphertextField.startsWith("MQN1:")) {
     const envelope = fromBase64(ciphertextField.slice("MQN1:".length));
-    const plain = await openMqn1Sym(legacyKey, envelope, aad, LEGACY_KEY_ID);
-    return DEC.decode(plain);
+    try {
+      const plain = await openMqn1Sym(legacyKey, envelope, aad, LEGACY_KEY_ID);
+      return DEC.decode(plain);
+    } catch (err) {
+      // Read-only migration fallback for pre-canonical-AAD snapshots.
+      if (ctEqual(aad, LEGACY_PAYLOAD_AAD_V0)) throw err;
+      try {
+        const plain = await openMqn1Sym(
+          legacyKey,
+          envelope,
+          LEGACY_PAYLOAD_AAD_V0,
+          LEGACY_KEY_ID,
+        );
+        return DEC.decode(plain);
+      } catch {
+        throw err;
+      }
+    }
   }
   return unwrapLegacyV0ForMigrationOnly(ciphertextField, nonce, legacyKey);
+}
+
+/**
+ * Decode and verify entered recovery shares against the owner-signed manifest
+ * commitments before combining them. Rejects duplicate indices, wrong share
+ * set metadata, and any server-side share substitution.
+ */
+export async function verifyLegacyShareCommitments(
+  codes: string[],
+  manifestThreshold: number,
+  manifestTotalShares: number,
+  shareCommitments: number[][],
+): Promise<Array<{ index: number; blob: Uint8Array }>> {
+  if (codes.length < manifestThreshold) {
+    throw new Error(
+      `At least ${manifestThreshold} recovery shares are required`,
+    );
+  }
+  if (
+    shareCommitments.length !== manifestTotalShares ||
+    shareCommitments.some((c) => c.length !== 32)
+  ) {
+    throw new Error("Manifest share commitments are malformed");
+  }
+  const decoded: Uint8Array[] = [];
+  for (const code of codes) {
+    const trimmed = code.trim();
+    if (!trimmed) throw new Error("Recovery share is empty");
+    decoded.push(
+      trimmed.startsWith("MVL1-")
+        ? (() => {
+            throw new Error(
+              "Legacy MVL1 shares are not commitment-verifiable; provide MSPQV-SH1 shares",
+            );
+          })()
+        : await decodeShareCode(trimmed),
+    );
+  }
+  const result: Array<{ index: number; blob: Uint8Array }> = [];
+  const seen = new Set<number>();
+  for (const blob of decoded) {
+    const parsed = decodeMqh1Blob(blob);
+    if (
+      parsed.threshold !== manifestThreshold ||
+      parsed.totalShares !== manifestTotalShares
+    ) {
+      throw new Error("Recovery share threshold/total does not match manifest");
+    }
+    if (parsed.shareIndex < 1 || parsed.shareIndex > manifestTotalShares) {
+      throw new Error("Recovery share index out of range");
+    }
+    if (seen.has(parsed.shareIndex)) {
+      throw new Error(`Duplicate recovery share index ${parsed.shareIndex}`);
+    }
+    seen.add(parsed.shareIndex);
+    const commitmentHex = await computeShareCommitmentHex(blob);
+    const expected = Uint8Array.from(
+      shareCommitments[parsed.shareIndex - 1] ?? [],
+    );
+    if (!ctEqual(fromHex(commitmentHex), expected)) {
+      throw new Error(
+        "Recovery share commitment mismatch against signed manifest",
+      );
+    }
+    result.push({ index: parsed.shareIndex, blob });
+  }
+  return result;
+}
+
+function fromHex(hex: string): Uint8Array {
+  if (hex.length % 2 !== 0) throw new Error("Invalid hex string");
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i += 1) {
+    out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
 }
 
 /**

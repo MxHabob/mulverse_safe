@@ -2,11 +2,11 @@ use axum::{
     Json, Router,
     extract::State,
     http::{HeaderMap, StatusCode},
-    routing::post,
+    routing::{get, post},
 };
 use chrono::{DateTime, Utc};
 use safe_crypto::vault_head::{SignedVaultHead, VaultStateHead};
-use safe_infra::repositories::VaultItemRecord;
+use safe_infra::repositories::{VaultItemRecord, VaultSyncResult};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -165,7 +165,32 @@ pub async fn sync_vault(
         .await
         .map_err(map_repo_error)?;
 
-    Ok(Json(VaultSyncResponse {
+    Ok(Json(map_sync_response(synced)))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/vault/state",
+    responses(
+        (status = 200, description = "Read-only encrypted vault state and signed monotonic head", body = VaultSyncResponse),
+        (status = 401, description = "Unauthorized")
+    )
+)]
+pub async fn get_vault_state(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<VaultSyncResponse>, (StatusCode, Json<serde_json::Value>)> {
+    let claims = extract_claims(&state, &headers)?;
+    let synced = state
+        .vault
+        .get_vault_state(claims.sub)
+        .await
+        .map_err(map_repo_error)?;
+    Ok(Json(map_sync_response(synced)))
+}
+
+fn map_sync_response(synced: VaultSyncResult) -> VaultSyncResponse {
+    VaultSyncResponse {
         server_epoch: synced.server_epoch,
         signed_vault_head: synced.signed_vault_head.map(SignedVaultHeadDto::from),
         identity_mqv1_hex: synced.identity_mqv1_hex,
@@ -182,9 +207,11 @@ pub async fn sync_vault(
                 updated_at: i.updated_at,
             })
             .collect(),
-    }))
+    }
 }
 
 pub fn router() -> Router<AppState> {
-    Router::new().route("/vault/sync", post(sync_vault))
+    Router::new()
+        .route("/vault/sync", post(sync_vault))
+        .route("/vault/state", get(get_vault_state))
 }

@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/api";
 import {
   legacyApi,
   type HeirGrantSummaryResponse,
+  type LegacyClaimResponse,
   type LegacyMode,
   type LegacyPlanResponse,
 } from "@/lib/api/legacy";
@@ -14,10 +15,23 @@ import {
   combineShareCodes,
   splitSecret,
   unwrapLegacyPayload,
+  verifyLegacyShareCommitments,
   wrapLegacyPayload,
 } from "@/lib/vault/legacy-crypto";
 import {
+  DOMAIN_LEGACY_MANIFEST,
+  type LegacyPolicyManifestWire,
+  buildLegacyManifestCanonicalBytes,
+  buildLegacySnapshotAad,
+  bytesToHex,
+  hexToBytes,
+  signMqg1Hex,
+  verifyLegacyManifest,
+} from "@/lib/vault/vault-crypto";
+import { syncVaultSnapshot } from "@/lib/vault/vault-sync";
+import {
   authenticateVault,
+  getOrCreateDerivedVaultKeys,
   listCredentials,
   listTotpAccounts,
   listVaultNotes,
@@ -28,27 +42,84 @@ export const LEGACY_QUERY_KEYS = {
   grants: ["vault", "legacy", "grants"] as const,
 };
 
-export interface GeneratedLegacyBundle {
+export interface LegacyRecoveryBundle {
+  planId: string;
+  policyVersion: number;
+  orgId: string;
+  ownerUserId: string;
+  wrappedVmk: string;
+  wrappedVmkNonce: string;
+  manifest: LegacyPolicyManifestWire;
+  manifestMqg1: string;
+  ownerIdentityMqv1Hex: string;
+}
+
+export interface GeneratedLegacyBundle extends LegacyRecoveryBundle {
   mode: LegacyMode;
   shareA: string;
   shareB: string;
   shareC: string;
   shareCommitments: [string, string, string];
-  wrappedVmk: string;
-  wrappedVmkNonce: string;
 }
 
-export interface ClaimedLegacyPayload {
-  planId: string;
-  wrappedVmk: string;
-  wrappedVmkNonce: string;
+export type ClaimedLegacyPayload = LegacyRecoveryBundle;
+
+const LEGACY_GRACE_HOURS = 72;
+
+function canonicalEqual(
+  a: LegacyPolicyManifestWire,
+  b: LegacyPolicyManifestWire,
+): boolean {
+  return (
+    bytesToHex(buildLegacyManifestCanonicalBytes(a)) ===
+    bytesToHex(buildLegacyManifestCanonicalBytes(b))
+  );
+}
+
+async function decodeClaimedPackage(
+  res: LegacyClaimResponse,
+  expectedPlanId: string,
+): Promise<ClaimedLegacyPayload | null> {
+  if (res.status !== "approved") return null;
+  if (res.plan_id !== expectedPlanId) {
+    throw new Error("Legacy claim response plan_id mismatch");
+  }
+  if (!res.wrapped_vmk || !res.wrapped_vmk_nonce) {
+    throw new Error("Approved legacy package is missing wrapped vault key");
+  }
+  if (
+    !res.manifest_json ||
+    !res.manifest_mqg1 ||
+    !res.owner_identity_mqv1_hex
+  ) {
+    throw new Error(
+      "Approved legacy package is missing the signed manifest or owner identity key",
+    );
+  }
+  const manifest = await verifyLegacyManifest({
+    manifestJson: res.manifest_json,
+    signatureHex: res.manifest_mqg1,
+    ownerIdentityMqv1Hex: res.owner_identity_mqv1_hex,
+    expectedPlanId: res.plan_id,
+  });
+  return {
+    planId: res.plan_id,
+    policyVersion: manifest.policy_version,
+    orgId: manifest.org_id,
+    ownerUserId: manifest.owner_user_id,
+    wrappedVmk: res.wrapped_vmk,
+    wrappedVmkNonce: res.wrapped_vmk_nonce,
+    manifest,
+    manifestMqg1: res.manifest_mqg1,
+    ownerIdentityMqv1Hex: res.owner_identity_mqv1_hex,
+  };
 }
 
 export function useDigitalLegacy() {
   const { t } = useI18n();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, userId, orgId } = useAuth();
 
   const [mode, setMode] = useState<LegacyMode>("single_paper");
   const [heirName, setHeirName] = useState("");
@@ -92,6 +163,9 @@ export function useDigitalLegacy() {
       if (!isAuthenticated) {
         throw new Error(t("safe_auth_sign_in_title"));
       }
+      if (!userId || !orgId) {
+        throw new Error(t("safe_auth_sign_in_title"));
+      }
       if (!heirName.trim() || !heirEmail.trim()) {
         throw new Error(t("safe_legacy_missing_heir"));
       }
@@ -110,24 +184,71 @@ export function useDigitalLegacy() {
         listTotpAccounts(),
       ]);
 
+      const legacyKey = Crypto.getRandomBytes(32);
+      const shares = await splitSecret(legacyKey, 3, 2);
+      const byIndex = new Map(shares.map((share) => [share.index, share]));
+      const shareOne = byIndex.get(1);
+      const shareTwo = byIndex.get(2);
+      const shareThree = byIndex.get(3);
+      if (!shareOne || !shareTwo || !shareThree) {
+        throw new Error("Failed to generate 2-of-3 recovery shares");
+      }
+      const shareCommitments: [string, string, string] = [
+        shareOne.commitmentHex,
+        shareTwo.commitmentHex,
+        shareThree.commitmentHex,
+      ];
+
+      // Ensure the owner vault head/identity is pinned on the server first;
+      // setup with a signed manifest rejects an unpinned vault identity.
+      await syncVaultSnapshot({ userId, orgId });
+      const { derived } = await getOrCreateDerivedVaultKeys();
+      const ownerIdentityHex = bytesToHex(derived.identityVerificationBlob);
+
+      const latestPlan = await legacyApi.getPlan();
+      const policyVersion = (latestPlan.plan?.key_version ?? 0) + 1;
+      const planId = Crypto.randomUUID();
+      const clampedSilence = Math.min(365, Math.max(7, silenceDays));
+      const manifest: LegacyPolicyManifestWire = {
+        plan_id: planId,
+        org_id: orgId,
+        owner_user_id: userId,
+        threshold: 2,
+        total_shares: 3,
+        policy_version: policyVersion,
+        silence_days: clampedSilence,
+        grace_hours: LEGACY_GRACE_HOURS,
+        revoked: false,
+        share_commitments: shareCommitments.map((hex) =>
+          Array.from(hexToBytes(hex)),
+        ),
+        heir_rids: [],
+      };
+      const canonicalManifest = buildLegacyManifestCanonicalBytes(manifest);
+      const manifestMqg1 = await signMqg1Hex({
+        signingBlob: derived.identitySigningBlob,
+        payload: canonicalManifest,
+        domain: DOMAIN_LEGACY_MANIFEST,
+        counter: policyVersion,
+      });
+
       const snapshotJson = JSON.stringify({
         exportedAt: new Date().toISOString(),
         credentials,
         notes,
         totp,
       });
-
-      const legacyKey = Crypto.getRandomBytes(32);
-      const wrapped = await wrapLegacyPayload(snapshotJson, legacyKey);
-      const shares = await splitSecret(legacyKey, 3, 2);
-      const shareA = shares[0]?.code ?? "";
-      const shareB = shares[1]?.code ?? "";
-      const shareC = shares[2]?.code ?? "";
-      const shareCommitments: [string, string, string] = [
-        shares[0]?.commitmentHex ?? "",
-        shares[1]?.commitmentHex ?? "",
-        shares[2]?.commitmentHex ?? "",
-      ];
+      const snapshotAad = buildLegacySnapshotAad({
+        orgId,
+        ownerUserId: userId,
+        planId,
+        policyVersion,
+      });
+      const wrapped = await wrapLegacyPayload(
+        snapshotJson,
+        legacyKey,
+        snapshotAad,
+      );
 
       const heirs = [
         {
@@ -148,24 +269,54 @@ export function useDigitalLegacy() {
           : []),
       ];
 
-      await legacyApi.setupPlan({
+      const response = await legacyApi.setupPlan({
         mode,
         wrapped_vmk: wrapped.ciphertext,
         wrapped_vmk_nonce: wrapped.nonce,
         share_c_ciphertext: null,
-        silence_days: silenceDays,
-        grace_hours: 72,
+        silence_days: clampedSilence,
+        grace_hours: LEGACY_GRACE_HOURS,
         heirs,
+        manifest_json: JSON.stringify(manifest),
+        manifest_mqg1: manifestMqg1,
       });
+      if (
+        response.id !== planId ||
+        response.key_version !== policyVersion ||
+        !response.manifest_json ||
+        !response.manifest_mqg1
+      ) {
+        throw new Error("Server legacy plan does not match signed manifest");
+      }
+      const returnedManifest = await verifyLegacyManifest({
+        manifestJson: response.manifest_json,
+        signatureHex: response.manifest_mqg1,
+        ownerIdentityMqv1Hex: ownerIdentityHex,
+        expectedPlanId: planId,
+        expectedOrgId: orgId,
+        expectedOwnerUserId: userId,
+      });
+      if (!canonicalEqual(returnedManifest, manifest)) {
+        throw new Error(
+          "Server returned a different legacy manifest than signed",
+        );
+      }
 
       setGeneratedBundle({
         mode,
-        shareA,
-        shareB,
-        shareC,
+        planId,
+        policyVersion,
+        orgId,
+        ownerUserId: userId,
+        shareA: shareOne.code,
+        shareB: shareTwo.code,
+        shareC: shareThree.code,
         shareCommitments,
         wrappedVmk: wrapped.ciphertext,
         wrappedVmkNonce: wrapped.nonce,
+        manifest: returnedManifest,
+        manifestMqg1: response.manifest_mqg1,
+        ownerIdentityMqv1Hex: ownerIdentityHex,
       });
     },
     onSuccess: () => {
@@ -181,6 +332,8 @@ export function useDigitalLegacy() {
     mutationFn: (planId: string) => legacyApi.revokePlan(planId),
     onSuccess: () => {
       setGeneratedBundle(null);
+      setClaimedPayload(null);
+      setUnlockedExportJson(null);
       toast.success(t("safe_legacy_revoked"));
       void queryClient.invalidateQueries({ queryKey: LEGACY_QUERY_KEYS.plan });
     },
@@ -197,16 +350,9 @@ export function useDigitalLegacy() {
   const requestUnlockMutation = useMutation({
     mutationFn: async (planId: string) => {
       const res = await legacyApi.requestUnlock(planId);
-      if (
-        res.status === "approved" &&
-        res.wrapped_vmk &&
-        res.wrapped_vmk_nonce
-      ) {
-        setClaimedPayload({
-          planId: res.plan_id,
-          wrappedVmk: res.wrapped_vmk,
-          wrappedVmkNonce: res.wrapped_vmk_nonce,
-        });
+      const payload = await decodeClaimedPackage(res, planId);
+      if (payload) {
+        setClaimedPayload(payload);
       }
       return res;
     },
@@ -228,16 +374,9 @@ export function useDigitalLegacy() {
   const claimShareMutation = useMutation({
     mutationFn: async (planId: string) => {
       const res = await legacyApi.claimShare(planId);
-      if (
-        res.status === "approved" &&
-        res.wrapped_vmk &&
-        res.wrapped_vmk_nonce
-      ) {
-        setClaimedPayload({
-          planId: res.plan_id,
-          wrappedVmk: res.wrapped_vmk,
-          wrappedVmkNonce: res.wrapped_vmk_nonce,
-        });
+      const payload = await decodeClaimedPackage(res, planId);
+      if (payload) {
+        setClaimedPayload(payload);
       }
       return res;
     },
@@ -247,16 +386,56 @@ export function useDigitalLegacy() {
       } else {
         toast.info(t("safe_legacy_unlock_pending"));
       }
+      void queryClient.invalidateQueries({
+        queryKey: LEGACY_QUERY_KEYS.grants,
+      });
     },
     onError: (err) => {
       toast.error(err instanceof Error ? err.message : t("common_error"));
     },
   });
 
-  const combineOffline = async (wrappedVmk: string, nonce: string) => {
+  const combineOffline = async (target: LegacyRecoveryBundle) => {
     try {
-      const key = await combineShareCodes([shareInputOne, shareInputTwo]);
-      const json = await unwrapLegacyPayload(wrappedVmk, nonce, key);
+      const codes = [shareInputOne.trim(), shareInputTwo.trim()];
+      if (codes.some((code) => !code)) {
+        throw new Error("Enter two recovery shares");
+      }
+      if (target.manifest.revoked) {
+        throw new Error("Legacy plan has been revoked");
+      }
+      // Re-verify the signed manifest at recovery time before trusting its
+      // share commitments or decrypting the snapshot.
+      const verifiedManifest = await verifyLegacyManifest({
+        manifestJson: JSON.stringify(target.manifest),
+        signatureHex: target.manifestMqg1,
+        ownerIdentityMqv1Hex: target.ownerIdentityMqv1Hex,
+        expectedPlanId: target.planId,
+        expectedOrgId: target.orgId,
+        expectedOwnerUserId: target.ownerUserId,
+      });
+      if (!canonicalEqual(verifiedManifest, target.manifest)) {
+        throw new Error("Legacy manifest verification mismatch");
+      }
+      await verifyLegacyShareCommitments(
+        codes,
+        target.manifest.threshold,
+        target.manifest.total_shares,
+        target.manifest.share_commitments,
+      );
+      const key = await combineShareCodes(codes);
+      const aad = buildLegacySnapshotAad({
+        orgId: target.orgId,
+        ownerUserId: target.ownerUserId,
+        planId: target.planId,
+        policyVersion: target.policyVersion,
+      });
+      const json = await unwrapLegacyPayload(
+        target.wrappedVmk,
+        target.wrappedVmkNonce,
+        key,
+        aad,
+      );
       setUnlockedExportJson(json);
       toast.success(t("safe_legacy_unlock_ready"));
     } catch (err) {

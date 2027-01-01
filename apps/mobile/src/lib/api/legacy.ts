@@ -19,6 +19,8 @@ export interface SetupLegacyRequest {
   silence_days?: number;
   grace_hours?: number;
   heirs: LegacyHeirSetupItem[];
+  manifest_json?: string | null;
+  manifest_mqg1?: string | null;
 }
 
 export interface LegacyHeirResponse {
@@ -51,6 +53,8 @@ export interface LegacyPlanResponse {
   last_owner_heartbeat_at: string;
   status: string;
   key_version: number;
+  manifest_json?: string | null;
+  manifest_mqg1?: string | null;
   heirs: LegacyHeirResponse[];
   pending_requests: LegacyUnlockRequestResponse[];
   created_at: string;
@@ -76,6 +80,9 @@ export interface LegacyClaimResponse {
   wrapped_vmk?: string | null;
   wrapped_vmk_nonce?: string | null;
   share_c_ciphertext?: string | null;
+  manifest_json?: string | null;
+  manifest_mqg1?: string | null;
+  owner_identity_mqv1_hex?: string | null;
 }
 
 async function legacyFetch<T>(path: string, init?: RequestInit): Promise<T> {

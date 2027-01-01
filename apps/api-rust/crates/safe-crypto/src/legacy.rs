@@ -26,6 +26,10 @@ pub enum LegacyCryptoError {
     InvalidSignature(String),
     #[error("share commitment mismatch (possible server share substitution attack)")]
     ShareCommitmentMismatch,
+    #[error("insufficient MQH1 shares: provided {provided}, required {required}")]
+    InsufficientShares { provided: usize, required: usize },
+    #[error("duplicate MQH1 share index {index}")]
+    DuplicateShareIndex { index: u8 },
 }
 
 /// Allowed Digital Legacy distribution modes (ZERO plaintext shares on server).
@@ -71,9 +75,10 @@ pub fn reject_plaintext_share_on_server(
             if decoded_hex.len() >= 4 && decoded_hex[..4] == suites::MAGIC_MQH1 {
                 return Err(LegacyCryptoError::PlaintextShareRejected);
             }
-            // Server MAY only accept an MQN1-KEM wrapped envelope (never raw shares)
-            if decoded_hex.len() < 4 || decoded_hex[..4] != suites::MAGIC_MQN1 {
-                return Err(LegacyCryptoError::PlaintextShareRejected);
+            // Server MAY only accept a structurally valid MQN1-KEM envelope (never raw shares or MQN1-Sym)
+            match ms_pqv::inspect_envelope(&decoded_hex) {
+                Ok(info) if info.mode == ms_pqv::EnvelopeMode::Kem => {}
+                _ => return Err(LegacyCryptoError::PlaintextShareRejected),
             }
         } else {
             // Non-MQN1 opaque strings in share_c_ciphertext are rejected to prevent
@@ -177,17 +182,20 @@ pub fn sign_legacy_manifest(
     })
 }
 
-/// Verify a [`SignedLegacyManifest`] AND verify that each presented `MQH1` share
-/// matches its committed digest in the signed manifest (prevents share substitution).
-pub fn verify_legacy_manifest_and_shares(
+/// Verify only the owner-signed [`SignedLegacyManifest`] (no share material needed).
+pub fn verify_legacy_manifest(
     owner_identity_mqv1: &[u8],
     signed: &SignedLegacyManifest,
-    candidate_mqh1_shares: &[&[u8]],
     min_policy_version: u32,
     policy: &LocalPolicy,
 ) -> Result<(), LegacyCryptoError> {
     if signed.manifest.revoked {
         return Err(LegacyCryptoError::InvalidManifest("legacy plan is revoked"));
+    }
+    if signed.manifest.policy_version < min_policy_version {
+        return Err(LegacyCryptoError::InvalidManifest(
+            "policy_version is below minimum",
+        ));
     }
     let payload = signed.manifest.to_canonical_bytes()?;
     let sig_bytes = hex::decode(&signed.mqg1_signature_hex)
@@ -201,16 +209,55 @@ pub fn verify_legacy_manifest_and_shares(
         expected_nonce: None,
         min_counter: Some(u64::from(min_policy_version)),
     };
-    verify(owner_identity_mqv1, &sig_bytes, &payload, &ctx, policy)
+    let meta = verify(owner_identity_mqv1, &sig_bytes, &payload, &ctx, policy)
         .map_err(|e| LegacyCryptoError::InvalidSignature(e.to_string()))?;
+    if meta.counter != Some(u64::from(signed.manifest.policy_version)) {
+        return Err(LegacyCryptoError::InvalidSignature(
+            "MQG1 counter does not match manifest policy_version".to_owned(),
+        ));
+    }
+    Ok(())
+}
 
+/// Verify a [`SignedLegacyManifest`] AND verify that each presented `MQH1` share
+/// matches its committed digest in the signed manifest (prevents share substitution).
+pub fn verify_legacy_manifest_and_shares(
+    owner_identity_mqv1: &[u8],
+    signed: &SignedLegacyManifest,
+    candidate_mqh1_shares: &[&[u8]],
+    min_policy_version: u32,
+    policy: &LocalPolicy,
+) -> Result<(), LegacyCryptoError> {
+    verify_legacy_manifest(owner_identity_mqv1, signed, min_policy_version, policy)?;
+
+    let threshold = usize::from(signed.manifest.threshold);
+    let total_shares = usize::from(signed.manifest.total_shares);
+    if candidate_mqh1_shares.len() < threshold {
+        return Err(LegacyCryptoError::InsufficientShares {
+            provided: candidate_mqh1_shares.len(),
+            required: threshold,
+        });
+    }
+    if candidate_mqh1_shares.len() > total_shares {
+        return Err(LegacyCryptoError::InvalidManifest(
+            "too many MQH1 candidate shares",
+        ));
+    }
+
+    let mut seen_indices = [false; 3];
     for share_blob in candidate_mqh1_shares {
         let parsed = shamir::ShamirShare::decode(share_blob)
             .map_err(|_| LegacyCryptoError::ShareCommitmentMismatch)?;
         let idx = usize::from(parsed.share_index);
-        if !(1..=3).contains(&idx) {
+        if !(1..=total_shares).contains(&idx) {
             return Err(LegacyCryptoError::ShareCommitmentMismatch);
         }
+        if seen_indices[idx - 1] {
+            return Err(LegacyCryptoError::DuplicateShareIndex {
+                index: parsed.share_index,
+            });
+        }
+        seen_indices[idx - 1] = true;
         let actual_commit = shamir::share_commitment(share_blob)
             .map_err(|_| LegacyCryptoError::ShareCommitmentMismatch)?;
         if !kdf::ct_eq(&actual_commit, &signed.manifest.share_commitments[idx - 1]) {

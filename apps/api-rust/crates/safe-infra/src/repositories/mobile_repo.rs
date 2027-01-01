@@ -2,12 +2,14 @@ use std::path::Path;
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use safe_crypto::ms_pqv::HybridSigner;
-use safe_crypto::signing_domains::{load_or_create_mobile_rules_signer, sign_mobile_rules_bundle};
+use safe_crypto::ms_pqv::{HybridSigner, LocalPolicy};
+use safe_crypto::signing_domains::{
+    load_or_create_mobile_rules_signer, sign_mobile_rules_bundle, verify_mobile_rules_bundle,
+};
 use safe_domain::entities::security::SignedRuleBundle;
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
-    QueryOrder,
+    QueryOrder, TransactionTrait,
 };
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
@@ -44,12 +46,61 @@ impl MobileRepository {
     }
 
     pub async fn ensure_default_rule_bundle(&self) -> Result<(), RepoError> {
-        let existing = rule_bundles::Entity::find().one(&self.db).await?;
-        if existing.is_some() {
-            return Ok(());
+        let now = Utc::now();
+        let now_unix = now.timestamp().max(0) as u64;
+        let verification_blob = self.rule_signer.verification_blob();
+        let active_row = rule_bundles::Entity::find()
+            .filter(rule_bundles::Column::IsActive.eq(1))
+            .order_by_desc(rule_bundles::Column::PublishedAt)
+            .order_by_desc(rule_bundles::Column::Version)
+            .one(&self.db)
+            .await?;
+
+        if let Some(row) = active_row {
+            let decoded = hex::decode(row.signature_ed25519.trim()).ok();
+            let is_mqg1 = decoded
+                .as_ref()
+                .is_some_and(|raw| raw.len() > 4 && raw[..4] == *b"MQG1");
+            let version_matches = serde_json::from_str::<serde_json::Value>(&row.rules_json)
+                .ok()
+                .and_then(|v| v.get("version").and_then(|x| x.as_str()).map(str::to_owned))
+                .is_none_or(|v| v == row.version);
+            let signature_valid = decoded.is_some_and(|signature| {
+                verify_mobile_rules_bundle(
+                    &verification_blob,
+                    &signature,
+                    row.rules_json.as_bytes(),
+                    now_unix,
+                    Some(1),
+                    &LocalPolicy::standard(),
+                )
+                .is_ok()
+            });
+            if is_mqg1
+                && row.public_key_id.eq_ignore_ascii_case(&self.rule_key_id)
+                && version_matches
+                && signature_valid
+            {
+                return Ok(());
+            }
         }
 
-        let version = "2026.12.31.1".to_string();
+        // No currently valid MQG1 bundle (fresh DB, legacy Ed25519 row, rotated key,
+        // or expired time bounds): deactivate old rows and publish a fresh bundle.
+        let txn = self.db.begin().await?;
+        let base_version = now.format("%Y.%m.%d").to_string();
+        let mut revision = 1u32;
+        let version = loop {
+            let candidate = format!("{base_version}.{revision}");
+            if rule_bundles::Entity::find_by_id(candidate.clone())
+                .one(&txn)
+                .await?
+                .is_none()
+            {
+                break candidate;
+            }
+            revision = revision.saturating_add(1);
+        };
         let rules_json = serde_json::json!({
             "version": version,
             "blocked_domains": ["login-verify-security.example", "paypa1-support.example"],
@@ -57,8 +108,6 @@ impl MobileRepository {
         })
         .to_string();
 
-        let now = Utc::now();
-        let now_unix = now.timestamp().max(0) as u64;
         let mqg1_sig = sign_mobile_rules_bundle(
             &self.rule_signer,
             rules_json.as_bytes(),
@@ -67,10 +116,19 @@ impl MobileRepository {
             Some(now_unix.saturating_add(30 * 86_400)),
         )
         .map_err(|e| RepoError::Internal(e.to_string()))?;
-
         let signature_hex = hex::encode(&mqg1_sig);
         let checksum_sha256 = hex::encode(Sha256::digest(rules_json.as_bytes()));
         let now_str = now.to_rfc3339();
+
+        let existing_active = rule_bundles::Entity::find()
+            .filter(rule_bundles::Column::IsActive.eq(1))
+            .all(&txn)
+            .await?;
+        for row in existing_active {
+            let mut active: rule_bundles::ActiveModel = row.into();
+            active.is_active = Set(0);
+            active.update(&txn).await?;
+        }
 
         rule_bundles::ActiveModel {
             version: Set(version),
@@ -85,15 +143,20 @@ impl MobileRepository {
             published_at: Set(now_str.clone()),
             created_at: Set(Some(now_str)),
         }
-        .insert(&self.db)
+        .insert(&txn)
         .await?;
+        txn.commit().await?;
         Ok(())
     }
 
     pub async fn latest_rule_bundle(&self) -> Result<SignedRuleBundle, RepoError> {
+        // Refresh expired/legacy seed rows so clients enforcing MQG1 time bounds
+        // never receive an unusable bundle after 30-day expiry or DB migration.
+        self.ensure_default_rule_bundle().await?;
         let row = rule_bundles::Entity::find()
             .filter(rule_bundles::Column::IsActive.eq(1))
             .order_by_desc(rule_bundles::Column::PublishedAt)
+            .order_by_desc(rule_bundles::Column::Version)
             .one(&self.db)
             .await?
             .ok_or_else(|| RepoError::NotFound("No active rule bundle available".into()))?;
@@ -102,13 +165,23 @@ impl MobileRepository {
             .map_err(|e| RepoError::Internal(e.to_string()))?
             .with_timezone(&Utc);
 
-        let is_mqg1 = row.signature_ed25519.starts_with("4d514731")
-            || row.signature_ed25519.starts_with("4D514731");
+        let decoded_sig = hex::decode(row.signature_ed25519.trim()).ok();
+        let is_mqg1 = decoded_sig
+            .as_deref()
+            .is_some_and(|raw| raw.len() > 4 && raw[..4] == *b"MQG1");
+        if decoded_sig.is_some() && !is_mqg1 && row.signature_ed25519.len() >= 8 {
+            // Legacy Ed25519 bundle rows remain readable, but never mislabeled as MQG1.
+            tracing::debug!(
+                bundle_version = %row.version,
+                "active rule bundle uses legacy non-MQG1 signature"
+            );
+        }
 
         Ok(SignedRuleBundle {
             version: row.version,
+            rules_json: row.rules_json,
             signature_mqg1: if is_mqg1 {
-                Some(row.signature_ed25519.clone())
+                Some(row.signature_ed25519.trim().to_lowercase())
             } else {
                 None
             },

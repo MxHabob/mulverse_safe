@@ -30,7 +30,7 @@ from standardized, widely analyzed primitives:
 [dependencies]
 ms-pqv = { version = "0.1.0", path = "packages/ms-pqv/rust/crates/ms-pqv" }
 ```
-- `#![forbid(unsafe_code)]`, `zeroize`, `secrecy`, `subtle`, true `O(1)` (~64 KiB) `MQC1` streaming (`open_stream_one_pass_transactional` and `open_stream_two_pass`).
+- `#![forbid(unsafe_code)]`, `zeroize`, `secrecy`, `subtle`, true `O(1)` (~64 KiB) `MQC1` streaming (`open_stream_transactional` and `open_stream_two_pass`).
 
 ### 2. Web / Node.js / Bun / MV3 Extension (`@mulverse/ms-pqv`)
 ```bash
@@ -38,11 +38,14 @@ npm install ./packages/ms-pqv
 # or inside a monorepo: "@mulverse/ms-pqv": "workspace:*"
 ```
 ```ts
-import { initMsPqv, kemGenerate, sealKem, openKem, suites } from "@mulverse/ms-pqv";
+import { initMsPqv, KemFamily, kemGenerate, sealKem, openKem, Suites } from "@mulverse/ms-pqv";
 
 await initMsPqv();
-const kp = kemGenerate("xwing");
-const env = sealKem(kp.publicBlob, new TextEncoder().encode("secret"), new Uint8Array(), suites.MQN1_XWING_AES256GCM);
+const kp = kemGenerate(KemFamily.XWing);
+const env = sealKem(kp.publicBlob, new TextEncoder().encode("secret"), {
+  aad: new Uint8Array(),
+  suiteId: Suites.MQN1_XWING_AES256GCM,
+});
 const plain = openKem(kp.secretBlob, env);
 ```
 > **WASM Security Note:** Browser/JS/WASM linear memory cannot guarantee OS-level

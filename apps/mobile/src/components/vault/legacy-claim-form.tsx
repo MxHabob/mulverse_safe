@@ -6,7 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { useZodForm } from "@/hooks/use-form-validation";
-import type { GeneratedLegacyBundle } from "@/hooks/queries/use-digital-legacy";
+import type {
+  ClaimedLegacyPayload,
+  GeneratedLegacyBundle,
+  LegacyRecoveryBundle,
+} from "@/hooks/queries/use-digital-legacy";
 import type { HeirGrantSummaryResponse } from "@/lib/api/legacy";
 import { useI18n } from "@/lib/i18n";
 
@@ -17,8 +21,10 @@ export function LegacyClaimForm({
   shareInputTwo,
   setShareInputTwo,
   generatedBundle,
+  claimedPayload,
   hasUnlockedExport,
   onRequestUnlock,
+  onClaimApprovedPackage,
   onCombineOffline,
   onOpenUnlockedSheet,
 }: {
@@ -28,9 +34,11 @@ export function LegacyClaimForm({
   shareInputTwo: string;
   setShareInputTwo: (v: string) => void;
   generatedBundle: GeneratedLegacyBundle | null;
+  claimedPayload: ClaimedLegacyPayload | null;
   hasUnlockedExport: boolean;
   onRequestUnlock: (planId: string) => void;
-  onCombineOffline: (wrappedVmk: string, nonce: string) => void;
+  onClaimApprovedPackage: (planId: string) => void;
+  onCombineOffline: (target: LegacyRecoveryBundle) => void;
   onOpenUnlockedSheet: () => void;
 }) {
   const { t } = useI18n();
@@ -49,12 +57,12 @@ export function LegacyClaimForm({
     initialValues: { shareOne: shareInputOne, shareTwo: shareInputTwo },
   });
 
+  const recoveryTarget: LegacyRecoveryBundle | null =
+    claimedPayload ?? generatedBundle;
+
   function submitCombine() {
-    if (!generatedBundle || !form.validateAll()) return;
-    onCombineOffline(
-      generatedBundle.wrappedVmk,
-      generatedBundle.wrappedVmkNonce,
-    );
+    if (!recoveryTarget || !form.validateAll()) return;
+    onCombineOffline(recoveryTarget);
   }
 
   return (
@@ -83,13 +91,22 @@ export function LegacyClaimForm({
                 {t("safe_legacy_request_unlock")}
               </Text>
             </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              onPress={() => onClaimApprovedPackage(g.plan_id)}
+            >
+              <Text className="text-base font-semibold text-foreground">
+                {t("safe_legacy_claim_package")}
+              </Text>
+            </Button>
           </View>
         ))
       )}
 
       <Input
         label={t("safe_legacy_share_one_ph")}
-        placeholder="MVL1-1-..."
+        placeholder="MSPQV-SH1-..."
         autoCapitalize="none"
         inputDirection="ltr"
         value={shareInputOne}
@@ -103,7 +120,7 @@ export function LegacyClaimForm({
 
       <Input
         label={t("safe_legacy_share_two_ph")}
-        placeholder="MVL1-2-..."
+        placeholder="MSPQV-SH1-..."
         autoCapitalize="none"
         inputDirection="ltr"
         value={shareInputTwo}
@@ -115,7 +132,7 @@ export function LegacyClaimForm({
         error={form.touched.shareTwo ? form.errors.shareTwo : undefined}
       />
 
-      {generatedBundle ? (
+      {recoveryTarget ? (
         <Button size="lg" onPress={submitCombine}>
           <Text className="text-base font-semibold text-primary-foreground">
             {t("safe_legacy_combine_btn")}

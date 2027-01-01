@@ -78,6 +78,7 @@ pub fn compiled_module_registry() -> ModuleRegistry {
         api::auth_routes::create_organization,
         api::auth_routes::switch_organization,
         api::vault_routes::sync_vault,
+        api::vault_routes::get_vault_state,
         api::legacy_routes::get_legacy_plan,
         api::legacy_routes::setup_legacy_plan,
         api::legacy_routes::legacy_heartbeat,

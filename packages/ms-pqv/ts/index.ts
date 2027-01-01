@@ -189,7 +189,10 @@ export async function initMsPqv(
       } else {
         await initWasm({ module_or_path: wasmUrl });
       }
-    })();
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
   }
   return initPromise;
 }

@@ -4,11 +4,25 @@ import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import * as SQLite from "expo-sqlite";
 import { syncCredentialsToSystemAutofill } from "./autofill-bridge";
+import {
+  type DerivedVaultKeys,
+  type VaultRootBundle,
+  base64ToBytes,
+  bytesToBase64,
+  createVaultRootBundle,
+  decodeVaultRootBundle,
+  deriveVaultKeysNative,
+  encodeVaultRootBundle,
+} from "./vault-crypto";
 
 const VAULT_DB_NAME = "safe-vault.db";
 const VAULT_KEY_STORAGE = "safe_vault_sqlcipher_key";
 const VAULT_SYNC_KEY_STORAGE = "safe_vault_ms_pqv_item_key_v1";
 const VAULT_SYNC_EPOCH_STORAGE = "safe_vault_monotonic_epoch_v1";
+const VAULT_ROOT_BUNDLE_STORAGE = "safe_vault_root_bundle_v1";
+const VAULT_TOMBSTONES_STORAGE = "safe_vault_tombstones_v1";
+let cachedRootBundle: VaultRootBundle | null = null;
+let cachedDerivedKeys: DerivedVaultKeys | null = null;
 const isExpoGo =
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
@@ -43,6 +57,12 @@ export interface VaultHealthSummary {
   totalCount: number;
   weakCount: number;
   reusedCount: number;
+}
+
+export interface VaultTombstone {
+  id: string;
+  kind: string;
+  deleted_at: number;
 }
 
 const memoryTotp: TotpAccount[] = [];
@@ -177,6 +197,107 @@ export async function getOrCreateVaultItemSyncKey(): Promise<{
   return { key: bytes, keyId };
 }
 
+/**
+ * Load or create the device's canonical 53-byte `VaultRootBundle` in
+ * OS-backed SecureStore (`safe_vault_root_bundle_v1`). The root bundle derives
+ * the deterministic `MQV1` vault identity signer and item/stream keys.
+ */
+export async function getOrCreateVaultRootBundle(): Promise<VaultRootBundle> {
+  if (cachedRootBundle) return cachedRootBundle;
+  const secureAvailable = await SecureStore.isAvailableAsync().catch(
+    () => false,
+  );
+  if (secureAvailable) {
+    const stored = await SecureStore.getItemAsync(VAULT_ROOT_BUNDLE_STORAGE);
+    if (stored) {
+      try {
+        const decoded = decodeVaultRootBundle(base64ToBytes(stored));
+        cachedRootBundle = decoded;
+        cachedDerivedKeys = null;
+        return decoded;
+      } catch {
+        // Corrupted root bundle: never silently reuse malformed material.
+        await SecureStore.deleteItemAsync(VAULT_ROOT_BUNDLE_STORAGE).catch(
+          () => {},
+        );
+      }
+    }
+  }
+  const created = await createVaultRootBundle();
+  cachedRootBundle = created;
+  cachedDerivedKeys = null;
+  if (secureAvailable) {
+    await SecureStore.setItemAsync(
+      VAULT_ROOT_BUNDLE_STORAGE,
+      bytesToBase64(encodeVaultRootBundle(created)),
+      { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY },
+    );
+  }
+  return created;
+}
+
+/**
+ * Derive the complete operational vault key hierarchy (`MQV1` identity signer,
+ * item key, stream key, and user KEM) from the persisted `VaultRootBundle`.
+ */
+export async function getOrCreateDerivedVaultKeys(): Promise<{
+  rootBundle: VaultRootBundle;
+  derived: DerivedVaultKeys;
+}> {
+  const rootBundle = await getOrCreateVaultRootBundle();
+  if (
+    cachedDerivedKeys &&
+    cachedRootBundle &&
+    cachedRootBundle === rootBundle
+  ) {
+    return { rootBundle, derived: cachedDerivedKeys };
+  }
+  const derived = await deriveVaultKeysNative(rootBundle);
+  cachedDerivedKeys = derived;
+  return { rootBundle, derived };
+}
+
+export async function listVaultTombstones(): Promise<VaultTombstone[]> {
+  const secureAvailable = await SecureStore.isAvailableAsync().catch(
+    () => false,
+  );
+  if (!secureAvailable) return [];
+  const raw = await SecureStore.getItemAsync(VAULT_TOMBSTONES_STORAGE);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is VaultTombstone =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as VaultTombstone).id === "string" &&
+        typeof (item as VaultTombstone).kind === "string" &&
+        typeof (item as VaultTombstone).deleted_at === "number",
+    );
+  } catch {
+    return [];
+  }
+}
+
+export async function recordVaultTombstone(
+  id: string,
+  kind: string,
+): Promise<void> {
+  const secureAvailable = await SecureStore.isAvailableAsync().catch(
+    () => false,
+  );
+  if (!secureAvailable) return;
+  const existing = await listVaultTombstones();
+  if (existing.some((t) => t.id === id)) return;
+  const next = [...existing, { id, kind, deleted_at: Date.now() }];
+  await SecureStore.setItemAsync(
+    VAULT_TOMBSTONES_STORAGE,
+    JSON.stringify(next),
+    { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY },
+  );
+}
+
 export async function getLocalVaultEpochAnchor(): Promise<number> {
   if (!(await SecureStore.isAvailableAsync())) return 0;
   const raw = await SecureStore.getItemAsync(VAULT_SYNC_EPOCH_STORAGE);
@@ -237,9 +358,11 @@ export async function deleteTotpAccount(id: string): Promise<void> {
   if (!db) {
     const idx = memoryTotp.findIndex((i) => i.id === id);
     if (idx !== -1) memoryTotp.splice(idx, 1);
+    await recordVaultTombstone(id, "totp");
     return;
   }
   await db.runAsync("DELETE FROM totp_accounts WHERE id = ?", [id]);
+  await recordVaultTombstone(id, "totp");
 }
 
 export async function listCredentials(): Promise<VaultCredential[]> {
@@ -290,10 +413,12 @@ export async function deleteCredential(id: string): Promise<void> {
   if (!db) {
     const idx = memoryCreds.findIndex((i) => i.id === id);
     if (idx !== -1) memoryCreds.splice(idx, 1);
+    await recordVaultTombstone(id, "password");
     void syncCredentialsToSystemAutofill(memoryCreds);
     return;
   }
   await db.runAsync("DELETE FROM vault_credentials WHERE id = ?", [id]);
+  await recordVaultTombstone(id, "password");
   const all = await db.getAllAsync<VaultCredential>(
     "SELECT id, service, domain, username, password, created_at FROM vault_credentials ORDER BY created_at DESC",
   );
@@ -333,9 +458,11 @@ export async function deleteVaultNote(id: string): Promise<void> {
   if (!db) {
     const idx = memoryNotes.findIndex((i) => i.id === id);
     if (idx !== -1) memoryNotes.splice(idx, 1);
+    await recordVaultTombstone(id, "note");
     return;
   }
   await db.runAsync("DELETE FROM vault_notes WHERE id = ?", [id]);
+  await recordVaultTombstone(id, "note");
 }
 
 export async function generateStrongPassword(

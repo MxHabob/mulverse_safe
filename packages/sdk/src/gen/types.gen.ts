@@ -201,6 +201,7 @@ export type IncidentUpdate = {
 export type LegacyClaimResponse = {
   manifest_json?: string | null;
   manifest_mqg1?: string | null;
+  owner_identity_mqv1_hex?: string | null;
   owner_was_active: boolean;
   plan_id: string;
   share_c_ciphertext?: string | null;
@@ -434,6 +435,10 @@ export type SignedRuleBundle = {
   public_key_id: string;
   published_at: string;
   rules_count: number;
+  /**
+   * Canonical UTF-8 rules JSON payload covered by `signature_mqg1`.
+   */
+  rules_json: string;
   signature_ed25519: string;
   signature_mqg1?: string | null;
   verification_key_mqv1?: string | null;
@@ -1389,6 +1394,30 @@ export type SetupLegacyPlanResponses = {
 
 export type SetupLegacyPlanResponse =
   SetupLegacyPlanResponses[keyof SetupLegacyPlanResponses];
+
+export type GetVaultStateData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/vault/state";
+};
+
+export type GetVaultStateErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+};
+
+export type GetVaultStateResponses = {
+  /**
+   * Read-only encrypted vault state and signed monotonic head
+   */
+  200: VaultSyncResponse;
+};
+
+export type GetVaultStateResponse =
+  GetVaultStateResponses[keyof GetVaultStateResponses];
 
 export type SyncVaultData = {
   body: VaultSyncRequest;

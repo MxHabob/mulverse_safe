@@ -8,21 +8,18 @@ import { useToast } from "@/components/ui/toast";
 import { queryKeys, useAuth } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { reviewContent } from "@/lib/local-review";
-import { sealMqn1Sym } from "@/lib/vault/legacy-crypto";
 import { parseOtpAuthUri } from "@/lib/vault/totp";
+import { syncVaultSnapshot } from "@/lib/vault/vault-sync";
 import {
   addCredential,
   addTotpAccount,
   addVaultNote,
-  advanceLocalVaultEpochAnchor,
   analyzeVaultHealth,
   authenticateVault,
   deleteCredential,
   deleteTotpAccount,
   deleteVaultNote,
   generateStrongPassword,
-  getLocalVaultEpochAnchor,
-  getOrCreateVaultItemSyncKey,
   isStrongPassword,
   listCredentials,
   listTotpAccounts,
@@ -31,8 +28,6 @@ import {
   type VaultCredential,
   type VaultNote,
 } from "@/lib/vault/vault-store";
-import { useSyncVaultMutation } from "./use-mobile-shield";
-
 export type VaultSection = "passwords" | "totp" | "notes" | "health";
 
 const VAULT_UNLOCKED_KEY = ["vault", "unlocked"] as const;
@@ -42,7 +37,7 @@ export function useVaultShield(options?: { section?: VaultSection }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, userId, orgId } = useAuth();
   const [permission, requestPermission] = useCameraPermissions();
   const params = useLocalSearchParams<{ create?: string; ts?: string }>();
 
@@ -96,7 +91,7 @@ export function useVaultShield(options?: { section?: VaultSection }) {
     staleTime: Infinity,
   });
 
-  const syncMutation = useSyncVaultMutation();
+  const [isSyncing, setIsSyncing] = useState(false);
 
   const totpItems = useMemo(() => {
     const all = totpQuery.data ?? [];
@@ -279,82 +274,22 @@ export function useVaultShield(options?: { section?: VaultSection }) {
   );
 
   const syncCloudVault = useCallback(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || isSyncing) return;
     void (async () => {
+      setIsSyncing(true);
       try {
-        const [{ key, keyId }, anchorEpoch, allCreds, allNotes, allTotp] =
-          await Promise.all([
-            getOrCreateVaultItemSyncKey(),
-            getLocalVaultEpochAnchor(),
-            listCredentials(),
-            listVaultNotes(),
-            listTotpAccounts(),
-          ]);
-
-        const nextVersion = anchorEpoch + 1;
-        const enc = new TextEncoder();
-        const toB64 = (bytes: Uint8Array) => {
-          let bin = "";
-          for (let i = 0; i < bytes.length; i += 1) {
-            bin += String.fromCharCode(bytes[i] ?? 0);
-          }
-          return btoa(bin);
-        };
-
-        const rawRecords: Array<{
-          id: string;
-          kind: string;
-          payload: unknown;
-        }> = [
-          ...allCreds.map((c) => ({ id: c.id, kind: "password", payload: c })),
-          ...allNotes.map((n) => ({ id: n.id, kind: "note", payload: n })),
-          ...allTotp.map((a) => ({ id: a.id, kind: "totp", payload: a })),
-        ];
-
-        const nowIso = new Date().toISOString();
-        const encryptedItems = await Promise.all(
-          rawRecords.map(async (rec) => {
-            const aad = enc.encode(
-              `mulverse-safe|vault-item|v1|${rec.id}|${rec.kind}|${nextVersion}`,
-            );
-            const env = await sealMqn1Sym(
-              key,
-              keyId,
-              enc.encode(JSON.stringify(rec.payload)),
-              aad,
-              true,
-            );
-            return {
-              id: rec.id,
-              kind: rec.kind,
-              ciphertext: `MQN1:${toB64(env)}`,
-              nonce: "mqn1-embedded",
-              version: nextVersion,
-              deleted: false,
-              updated_at: nowIso,
-            };
-          }),
-        );
-
-        syncMutation.mutate(
-          { items: encryptedItems },
-          {
-            onSuccess: () => {
-              void advanceLocalVaultEpochAnchor(nextVersion);
-              toast.success(t("safe_vault_sync_done"));
-            },
-            onError: (err) => {
-              toast.error(
-                err instanceof Error ? err.message : t("common_error"),
-              );
-            },
-          },
-        );
+        await syncVaultSnapshot({ userId, orgId });
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.vault.items(userId),
+        });
+        toast.success(t("safe_vault_sync_done"));
       } catch (err) {
         toast.error(err instanceof Error ? err.message : t("common_error"));
+      } finally {
+        setIsSyncing(false);
       }
     })();
-  }, [isAuthenticated, syncMutation, t, toast]);
+  }, [isAuthenticated, isSyncing, orgId, queryClient, t, toast, userId]);
 
   const copyValue = useCallback(
     async (value: string) => {
@@ -467,7 +402,7 @@ export function useVaultShield(options?: { section?: VaultSection }) {
     removeNote,
     health,
     isAuthenticated,
-    isSyncing: syncMutation.isPending,
+    isSyncing,
     syncCloudVault,
     copyValue,
   };
