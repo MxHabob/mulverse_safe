@@ -10,7 +10,48 @@ const CARD_RE = /\b(?:\d[ -]*?){13,19}\b/gu;
 const IBAN_RE = /\b[A-Z]{2}\d{2}[A-Z0-9]{11,28}\b/giu;
 const PHONE_RE = /(?:\+?\d[\d\s\-()]{7,16}\d)/gu;
 const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/giu;
-const OTP_RE = /((?:otp|code|pin|رمز|كود)\s*[:#-]?\s*)(\d{4,8})\b/giu;
+const OTP_RE =
+  /((?:verification\s*code|otp|code|pin|(?:رمز|كود)(?:\s+(?:التحقق|التفعيل|السري|الدخول))?)\s*[:#-]?\s*)(\d{4,8})\b/giu;
+
+const SENSITIVE_QUERY_KEYS = new Set([
+  "token",
+  "access_token",
+  "refresh_token",
+  "otp",
+  "code",
+  "auth",
+  "key",
+  "api_key",
+  "secret",
+  "password",
+  "pwd",
+  "email",
+  "phone",
+  "session",
+  "sid",
+  "sig",
+  "signature",
+]);
+
+/**
+ * Strips sensitive query parameter values from a URL before any optional
+ * user-consented cloud link check.
+ */
+export function redactUrlQuerySecrets(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    let changed = false;
+    for (const key of Array.from(parsed.searchParams.keys())) {
+      if (SENSITIVE_QUERY_KEYS.has(key.trim().toLowerCase())) {
+        parsed.searchParams.set(key, "[REDACTED]");
+        changed = true;
+      }
+    }
+    return changed ? parsed.toString() : rawUrl.trim();
+  } catch {
+    return rawUrl.trim();
+  }
+}
 
 export function extractEntitiesLocally(text: string): {
   urls: string[];

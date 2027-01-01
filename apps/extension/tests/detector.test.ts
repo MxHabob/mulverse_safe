@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   detectLookalikeDomain,
   inspectFormSubmission,
@@ -6,6 +8,19 @@ import {
 } from "../src/detector.js";
 
 describe("Mulverse Safe browser extension detector", () => {
+  it("parses both detector.js and content.js as classic MV3 content scripts", () => {
+    const detectorSrc = readFileSync(
+      resolve(import.meta.dir, "../src/detector.js"),
+      "utf8",
+    );
+    const contentSrc = readFileSync(
+      resolve(import.meta.dir, "../src/content.js"),
+      "utf8",
+    );
+    expect(() => new Function(detectorSrc)).not.toThrow();
+    expect(() => new Function(contentSrc)).not.toThrow();
+  });
+
   it("detects lookalike homograph domains against Mulverse Pass vault hosts", () => {
     const res = detectLookalikeDomain("paypa1.com", [
       "paypal.com",

@@ -10,7 +10,7 @@ import {
   reviewContent,
 } from "@/lib/local-review";
 import { getNetworkStatus } from "@/lib/network/online-manager";
-import { redactPiiLocally } from "@/lib/pii-redactor";
+import { redactPiiLocally, redactUrlQuerySecrets } from "@/lib/pii-redactor";
 import {
   type BehavioralAssessment,
   evaluateBehavioralScam,
@@ -25,11 +25,13 @@ export type ScanSourceChannel = "link" | "sms" | "qr";
 
 export interface LatestScanState {
   content: string;
+  redactedPreview: string;
   channel: ScanSourceChannel;
   qrMeta: QrPayloadMeta | null;
   local: LocalReviewResult;
   behavioral: BehavioralAssessment;
   redactionCount: number;
+  cloudConsentGranted: boolean;
   remote: ScamAnalysisResult | null;
   remoteError: boolean;
   offline: boolean;
@@ -49,6 +51,122 @@ export function useLatestScanResult() {
     staleTime: Infinity,
   });
   return query.data;
+}
+
+/**
+ * Triggers an optional cloud verification request ONLY after explicit user
+ * consent on the scan result screen, sending redacted content/URLs.
+ */
+export function useCloudScanConsent() {
+  const queryClient = useQueryClient();
+  const analyzeMutation = useAnalyzeScamMutation();
+  const checkLinkMutation = useCheckLinkMutation();
+
+  const requestCloudVerification = useCallback(() => {
+    const current = queryClient.getQueryData<LatestScanState | null>(
+      LATEST_SCAN_KEY,
+    );
+    if (!current || current.isAnalyzingRemote || current.remote) return;
+
+    const net = getNetworkStatus();
+    if (net.isKnown && !net.isConnected) {
+      queryClient.setQueryData<LatestScanState | null>(
+        LATEST_SCAN_KEY,
+        (prev) =>
+          prev && prev.scannedAt === current.scannedAt
+            ? { ...prev, offline: true, remoteError: true }
+            : prev,
+      );
+      return;
+    }
+
+    const scanTimestamp = current.scannedAt;
+    const isPureUrl = /^https?:\/\/[^\s]+$/i.test(current.content);
+
+    queryClient.setQueryData<LatestScanState | null>(LATEST_SCAN_KEY, (prev) =>
+      prev && prev.scannedAt === scanTimestamp
+        ? {
+            ...prev,
+            cloudConsentGranted: true,
+            isAnalyzingRemote: true,
+            remoteError: false,
+            offline: false,
+          }
+        : prev,
+    );
+
+    const onSuccess = (remoteData: ScamAnalysisResult) => {
+      queryClient.setQueryData<LatestScanState | null>(
+        LATEST_SCAN_KEY,
+        (prev) =>
+          prev && prev.scannedAt === scanTimestamp
+            ? {
+                ...prev,
+                remote: remoteData,
+                remoteError: false,
+                offline: false,
+                isAnalyzingRemote: false,
+              }
+            : prev,
+      );
+    };
+    const onError = () => {
+      const latestNet = getNetworkStatus();
+      queryClient.setQueryData<LatestScanState | null>(
+        LATEST_SCAN_KEY,
+        (prev) =>
+          prev && prev.scannedAt === scanTimestamp
+            ? {
+                ...prev,
+                remoteError: true,
+                offline: latestNet.isKnown ? !latestNet.isConnected : true,
+                isAnalyzingRemote: false,
+              }
+            : prev,
+      );
+    };
+
+    if (isPureUrl) {
+      const safeUrl = redactUrlQuerySecrets(current.content);
+      checkLinkMutation.mutate(
+        { url: safeUrl, consent: true },
+        { onSuccess, onError },
+      );
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      void fetch(current.content, {
+        method: "HEAD",
+        redirect: "follow",
+        signal: controller.signal,
+      })
+        .then((res) => {
+          queryClient.setQueryData<LatestScanState | null>(
+            LATEST_SCAN_KEY,
+            (prev) =>
+              prev && prev.scannedAt === scanTimestamp
+                ? {
+                    ...prev,
+                    redirectedTo: res.url || null,
+                    httpStatus: res.status || null,
+                  }
+                : prev,
+          );
+        })
+        .catch(() => {})
+        .finally(() => clearTimeout(timer));
+    } else {
+      analyzeMutation.mutate(
+        {
+          channel: current.channel === "qr" ? "qr" : "sms",
+          content: current.redactedPreview,
+          consent: true,
+        },
+        { onSuccess, onError },
+      );
+    }
+  }, [analyzeMutation, checkLinkMutation, queryClient]);
+
+  return { requestCloudVerification };
 }
 
 export function useHomeShield() {
@@ -73,21 +191,26 @@ export function useHomeShield() {
       const local = reviewContent(trimmed);
       const behavioral = evaluateBehavioralScam(trimmed);
       const redacted = redactPiiLocally(trimmed);
+      const redactedPreview = isPureUrl
+        ? redactUrlQuerySecrets(trimmed)
+        : redacted.redactedText;
       const net = getNetworkStatus();
       const isOfflineNow = net.isKnown && !net.isConnected;
       const initialState: LatestScanState = {
         content: trimmed,
+        redactedPreview,
         channel,
         qrMeta,
         local,
         behavioral,
         redactionCount: redacted.redactedCount,
+        cloudConsentGranted: false,
         remote: null,
-        remoteError: isOfflineNow,
+        remoteError: false,
         offline: isOfflineNow,
         redirectedTo: null,
         httpStatus: null,
-        isAnalyzingRemote: !isOfflineNow,
+        isAnalyzingRemote: false,
         scannedAt: Date.now(),
       };
 
@@ -96,79 +219,8 @@ export function useHomeShield() {
         initialState,
       );
       router.push("/(app)/scan-result" as never);
-
-      if (isOfflineNow) return;
-
-      const onSuccess = (remoteData: ScamAnalysisResult) => {
-        queryClient.setQueryData<LatestScanState | null>(
-          LATEST_SCAN_KEY,
-          (prev) =>
-            prev && prev.scannedAt === initialState.scannedAt
-              ? {
-                  ...prev,
-                  remote: remoteData,
-                  remoteError: false,
-                  offline: false,
-                  isAnalyzingRemote: false,
-                }
-              : prev,
-        );
-      };
-      const onError = () => {
-        const latestNet = getNetworkStatus();
-        queryClient.setQueryData<LatestScanState | null>(
-          LATEST_SCAN_KEY,
-          (prev) =>
-            prev && prev.scannedAt === initialState.scannedAt
-              ? {
-                  ...prev,
-                  remoteError: true,
-                  offline: latestNet.isKnown ? !latestNet.isConnected : true,
-                  isAnalyzingRemote: false,
-                }
-              : prev,
-        );
-      };
-
-      if (isPureUrl) {
-        checkLinkMutation.mutate(
-          { url: trimmed, consent: true },
-          { onSuccess, onError },
-        );
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 3500);
-        void fetch(trimmed, {
-          method: "HEAD",
-          redirect: "follow",
-          signal: controller.signal,
-        })
-          .then((res) => {
-            queryClient.setQueryData<LatestScanState | null>(
-              LATEST_SCAN_KEY,
-              (prev) =>
-                prev && prev.scannedAt === initialState.scannedAt
-                  ? {
-                      ...prev,
-                      redirectedTo: res.url || null,
-                      httpStatus: res.status || null,
-                    }
-                  : prev,
-            );
-          })
-          .catch(() => {})
-          .finally(() => clearTimeout(timer));
-      } else {
-        analyzeMutation.mutate(
-          {
-            channel: channel === "qr" ? "qr" : "sms",
-            content: redacted.redactedText,
-            consent: true,
-          },
-          { onSuccess, onError },
-        );
-      }
     },
-    [analyzeMutation, checkLinkMutation, queryClient, router],
+    [queryClient, router],
   );
 
   const openScanner = useCallback(async () => {

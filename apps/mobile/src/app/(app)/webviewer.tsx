@@ -40,10 +40,20 @@ export default function WebViewerScreen() {
   const initialUrl =
     (requestedUrl ? normalizeWebUrl(requestedUrl, urlOptions) : null) ??
     MULVERSE_WEB_URL;
+  const initialReview = !isAppWebPage ? reviewContent(initialUrl) : null;
+  const initialBlocked =
+    initialReview &&
+    (initialReview.risk_score >= 65 || initialReview.verdict === "high_risk")
+      ? initialReview.reasons[0]?.join(" — ") || t("safe_browser_blocked_desc")
+      : null;
 
   const [addressInput, setAddressInput] = useState(initialUrl);
-  const [activeUrl, setActiveUrl] = useState<string | null>(initialUrl);
-  const [blockedReason, setBlockedReason] = useState<string | null>(null);
+  const [activeUrl, setActiveUrl] = useState<string | null>(
+    initialBlocked ? null : initialUrl,
+  );
+  const [blockedReason, setBlockedReason] = useState<string | null>(
+    initialBlocked,
+  );
   const [retryKey, setRetryKey] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [loadProgress, setLoadProgress] = useState(0);
@@ -65,7 +75,7 @@ export default function WebViewerScreen() {
     }
 
     const review = reviewContent(normalized);
-    if (review.risk_score >= 70) {
+    if (review.risk_score >= 65 || review.verdict === "high_risk") {
       setBlockedReason(
         review.reasons[0]?.join(" — ") || t("safe_browser_blocked_desc"),
       );
@@ -184,7 +194,7 @@ export default function WebViewerScreen() {
               onShouldStartLoadWithRequest={(req) => {
                 if (isAppWebPage) return true;
                 const review = reviewContent(req.url);
-                if (review.risk_score >= 70) {
+                if (review.risk_score >= 65 || review.verdict === "high_risk") {
                   setBlockedReason(
                     review.reasons[0]?.join(" — ") ||
                       t("safe_browser_blocked_desc"),

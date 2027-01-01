@@ -1,8 +1,11 @@
-import {
-  detectLookalikeDomain,
-  inspectFormSubmission,
-  isSensitiveActionElement,
-} from "./detector.js";
+(function () {
+  const detector = globalThis.__MULVERSE_SAFE_DETECTOR__;
+  if (!detector) return;
+  const {
+    detectLookalikeDomain,
+    inspectFormSubmission,
+    isSensitiveActionElement,
+  } = detector;
 
 const LOGO_SVG = `<svg width="22" height="24" viewBox="0 0 384 442" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M192 0L362 77C376.667 83.6667 384 95.3333 384 112V228C384 262.667 372 293.667 348 321L347 228V118L192 48L37 118V228L36 321C12 293.667 0 262.667 0 228V112C0 95.3333 7.33333 83.6667 22 77L192 0Z" fill="#D32F2F"/><path d="M64 142C64 125.333 71.6667 122 87 132L192 210L297 132C312.333 122 320 125.333 320 142V317L270 357V206L192 263L114 206V304C114 320 120 333.667 132 345L248 410L192 442L94 375C74 361 64 342.333 64 319V142Z" fill="#EF5350"/></svg>`;
 
@@ -97,7 +100,10 @@ function showShadowWarning(titleAr, titleEn, message, targetDomain, onProceed) {
     "style",
     "padding:9px 14px;border-radius:6px;border:none;background:#d32f2f;color:#fff;font-weight:600;cursor:pointer;font-size:12px;",
   );
-  cancelBtn.onclick = () => host.remove();
+  cancelBtn.onclick = () => {
+    resetHold();
+    host.remove();
+  };
 
   // 3-second hold panic-breaker to proceed
   const holdBtn = document.createElement("button");
@@ -128,6 +134,7 @@ function showShadowWarning(titleAr, titleEn, message, targetDomain, onProceed) {
   };
   holdBtn.onpointerup = resetHold;
   holdBtn.onpointerleave = resetHold;
+  holdBtn.onpointercancel = resetHold;
 
   row.append(holdBtn, cancelBtn);
   card.append(brandRow, h, domainPill, p, row);
@@ -194,3 +201,4 @@ document.addEventListener(
   },
   true,
 );
+})();

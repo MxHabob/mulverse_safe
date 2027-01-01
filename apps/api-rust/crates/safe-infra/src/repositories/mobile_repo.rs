@@ -101,10 +101,28 @@ impl MobileRepository {
             }
             revision = revision.saturating_add(1);
         };
+        let blocked_domains = [
+            "login-verify-security.example",
+            "paypa1-support.example",
+            "secure-bank-alert.com",
+            "login-verify-update.com",
+            "anydesk-support-help.com",
+        ];
+        let scam_keywords = [
+            "otp",
+            "pin",
+            "urgent transfer",
+            "anydesk",
+            "teamviewer",
+            "تحويل فوري",
+            "مشاركة الشاشة",
+            "رمز التحقق",
+        ];
+        let rules_count = (blocked_domains.len() + scam_keywords.len()) as i32;
         let rules_json = serde_json::json!({
             "version": version,
-            "blocked_domains": ["login-verify-security.example", "paypa1-support.example"],
-            "scam_keywords": ["otp", "pin", "urgent transfer"]
+            "blocked_domains": blocked_domains,
+            "scam_keywords": scam_keywords
         })
         .to_string();
 
@@ -136,7 +154,7 @@ impl MobileRepository {
             rules_json: Set(rules_json),
             signature_ed25519: Set(signature_hex),
             public_key_id: Set(self.rule_key_id.clone()),
-            rules_count: Set(5),
+            rules_count: Set(rules_count),
             checksum_sha256: Set(Some(checksum_sha256)),
             min_app_version: Set(None),
             is_active: Set(1),

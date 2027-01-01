@@ -41,6 +41,14 @@ export interface BehavioralAssessment {
   rescueTrigger: boolean;
 }
 
+export function normalizeArabicForMatching(input: string): string {
+  return input
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
+    .replace(/[\u064B-\u065F\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا");
+}
+
 export const BEHAVIORAL_SIGNALS: BehavioralSignal[] = [
   {
     id: "screen_share",
@@ -72,7 +80,7 @@ export const BEHAVIORAL_SIGNALS: BehavioralSignal[] = [
     titleAr: "انتحال صفة بنك أو إيقاف حساب",
     titleEn: "Bank impersonation or account freeze claim",
     pattern:
-      /تجميد\s*الحساب|إيقاف\s*البطاقة|تحديث\s*(?:بيانات|الهوية|kyc)|البنك\s*المركزي|account\s*(?:frozen|suspended)|verify\s*kyc/iu,
+      /تجميد\s*الحساب|[إا]يقاف\s*البطاقة|تحديث\s*(?:بيانات|الهوية|kyc)|البنك\s*المركزي|account\s*(?:frozen|suspended)|verify\s*kyc/iu,
   },
   {
     id: "money_amount_hook",
@@ -88,7 +96,7 @@ export const BEHAVIORAL_SIGNALS: BehavioralSignal[] = [
     titleAr: "ضغط زمني أو تهديد بإجراء فوري",
     titleEn: "Urgency, countdown, or legal threat",
     pattern:
-      /خلال\s*(?:\d+\s*)?(?:ساعة|ساعات|دقائق)|فورًا|عاجل\s*جدًا|إجراء\s*قانوني|غرامة|within\s*\d+\s*(?:minutes|hours)|urgent\s*action|legal\s*action/iu,
+      /خلال\s*(?:\d+\s*)?(?:ساعة|ساعات|دقائق)|فور[اًا]|عاجل\s*جد[اًا]|[إا]جراء\s*قانوني|غرامة|within\s*\d+\s*(?:minutes|hours)|urgent\s*action|legal\s*action/iu,
   },
   {
     id: "otp_credential_harvest",
@@ -258,12 +266,15 @@ export function evaluateBehavioralScam(text: string): BehavioralAssessment {
     };
   }
 
-  const signals = BEHAVIORAL_SIGNALS.filter((sig) => sig.pattern.test(trimmed));
+  const normalized = normalizeArabicForMatching(trimmed);
+  const signals = BEHAVIORAL_SIGNALS.filter((sig) =>
+    sig.pattern.test(normalized),
+  );
   const rawScore = signals.reduce((sum, sig) => sum + sig.weight, 0);
   const score = Math.min(100, rawScore);
-  const highlights = highlightDangerPhrases(trimmed);
-  const ragCase = matchScamPlaybookCase(trimmed, signals);
-  const rescueTrigger = RESCUE_PATTERNS.test(trimmed);
+  const highlights = highlightDangerPhrases(normalized);
+  const ragCase = matchScamPlaybookCase(normalized, signals);
+  const rescueTrigger = RESCUE_PATTERNS.test(normalized);
 
   return {
     score,
