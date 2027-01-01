@@ -15,6 +15,7 @@ import {
   type NativeMsPqvModule,
 } from "@mulverse/ms-pqv-mobile";
 
+export const SUITE_MQN1_XWING_AES256GCM = 0x0101;
 export const SUITE_MQG1_ED25519_MLDSA65 = 0x0301;
 export const SUITE_MQP1_PORTABLE_AES256GCM = 0x0401;
 export const MQP1_ARGON2_MEMORY_KIB = 32768;
@@ -51,6 +52,8 @@ export interface VaultStateHeadWire {
   org_id: string;
   user_id: string;
   vault_id: string;
+  device_id?: string;
+  parent_head_hash_hex?: string;
   vault_epoch: number;
   key_version: number;
   item_count: number;
@@ -239,6 +242,23 @@ export function buildLegacySnapshotAad(params: {
   out.push(...uuidToBytes(params.ownerUserId));
   out.push(...uuidToBytes(params.planId));
   out.push(...u32Be(params.policyVersion, "policyVersion"));
+  return new Uint8Array(out);
+}
+
+export function buildLegacyShareKemAad(params: {
+  orgId: string;
+  ownerUserId: string;
+  planId: string;
+  policyVersion: number;
+  shareIndex: number;
+}): Uint8Array {
+  const out: number[] = [];
+  out.push(...ENC.encode("mulverse-safe|aad|legacy-share-kem|"), AAD_VERSION);
+  out.push(...uuidToBytes(params.orgId));
+  out.push(...uuidToBytes(params.ownerUserId));
+  out.push(...uuidToBytes(params.planId));
+  out.push(...u32Be(params.policyVersion, "policyVersion"));
+  out.push(...u8(params.shareIndex, "shareIndex"));
   return new Uint8Array(out);
 }
 
@@ -555,6 +575,9 @@ export async function computeVaultMerkleRoot(
   );
 }
 
+const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+const ZERO_HASH_HEX = "0".repeat(64);
+
 export async function buildVaultStateHeadBytes(
   head: VaultStateHeadWire,
 ): Promise<Uint8Array> {
@@ -562,18 +585,32 @@ export async function buildVaultStateHeadBytes(
   if (merkleRoot.length !== 32) {
     throw new Error("merkle_root_hex must be 32 bytes");
   }
+  const parentHex = head.parent_head_hash_hex?.trim() || ZERO_HASH_HEX;
+  const parentHash = hexToBytes(parentHex);
+  if (parentHash.length !== 32) {
+    throw new Error("parent_head_hash_hex must be 32 bytes");
+  }
+  const deviceId = head.device_id?.trim() || NIL_UUID;
   return concatBytes(
     ENC.encode("MSVH"),
-    new Uint8Array([0x01]),
+    new Uint8Array([0x02]),
     uuidToBytes(head.org_id),
     uuidToBytes(head.user_id),
     uuidToBytes(head.vault_id),
+    uuidToBytes(deviceId),
+    parentHash,
     u64Be(head.vault_epoch, "vault_epoch"),
     u32Be(head.key_version, "key_version"),
     u64Be(head.item_count, "item_count"),
     merkleRoot,
     u64Be(head.updated_at_unix, "updated_at_unix"),
   );
+}
+
+export async function computeVaultStateHeadHashHex(
+  head: VaultStateHeadWire,
+): Promise<string> {
+  return bytesToHex(await sha256Bytes(await buildVaultStateHeadBytes(head)));
 }
 
 // ---------------------------------------------------------------------------
@@ -848,4 +885,58 @@ export async function importVaultRootKitNative(params: {
     throw new Error("Recovery kit key_version does not match expected version");
   }
   return bundle;
+}
+
+export async function computeMqk1RecipientId(
+  mqk1Bytes: Uint8Array,
+): Promise<Uint8Array> {
+  if (
+    mqk1Bytes.length < 4 ||
+    mqk1Bytes[0] !== 0x4d ||
+    mqk1Bytes[1] !== 0x51 ||
+    mqk1Bytes[2] !== 0x4b ||
+    mqk1Bytes[3] !== 0x31
+  ) {
+    throw new Error("Invalid MQK1 public key blob");
+  }
+  const digest = await sha256Bytes(
+    concatBytes(ENC.encode("MS-PQV-v1|rid|"), mqk1Bytes),
+  );
+  return digest.slice(0, 8);
+}
+
+export async function sealLegacyShareForHeirKem(params: {
+  heirMqk1Hex: string;
+  shareMqh1Bytes: Uint8Array;
+  aad: Uint8Array;
+}): Promise<{ envelopeHex: string; recipientId: Uint8Array }> {
+  const native = requireNativeMsPqv("legacy heir KEM share sealing");
+  const mqk1Bytes = hexToBytes(params.heirMqk1Hex);
+  const recipientId = await computeMqk1RecipientId(mqk1Bytes);
+  const envelopeB64 = await native.sealKem(
+    bytesToBase64(mqk1Bytes),
+    bytesToBase64(params.shareMqh1Bytes),
+    bytesToBase64(params.aad),
+    SUITE_MQN1_XWING_AES256GCM,
+    true,
+  );
+  return {
+    envelopeHex: bytesToHex(base64ToBytes(envelopeB64)),
+    recipientId,
+  };
+}
+
+export async function openLegacyShareFromHeirKem(params: {
+  secretMqd1Blob: Uint8Array;
+  envelopeHex: string;
+  aad: Uint8Array;
+}): Promise<Uint8Array> {
+  const native = requireNativeMsPqv("legacy heir KEM share opening");
+  const ptB64 = await native.openKem(
+    bytesToBase64(params.secretMqd1Blob),
+    bytesToBase64(hexToBytes(params.envelopeHex)),
+    bytesToBase64(params.aad),
+    "mulverse_vault",
+  );
+  return base64ToBytes(ptB64);
 }

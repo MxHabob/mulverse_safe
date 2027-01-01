@@ -176,8 +176,13 @@ class SafeAutofillService : AutofillService() {
     val user = fields.usernameValue?.trim().orEmpty()
     val pass = fields.passwordValue.orEmpty()
     if (user.isNotEmpty() && pass.isNotEmpty()) {
-      val pkg = structure.activityComponent?.packageName.orEmpty()
-      val domain = fields.webDomain?.takeIf { it.isNotBlank() } ?: pkg
+      val pkg = structure.activityComponent?.packageName?.trim()?.lowercase().orEmpty()
+      val normalizedDomain = fields.webDomain?.trim()?.lowercase()?.takeIf { it.isNotBlank() }
+      val domain = normalizedDomain ?: pkg
+      if (domain.isBlank()) {
+        callback.onSuccess()
+        return
+      }
       val label = domain.removePrefix("www.").substringBefore(".").replaceFirstChar { it.uppercase() }
       AutofillVaultStore.upsert(this, label.ifBlank { "App" }, domain, user, pass)
     }

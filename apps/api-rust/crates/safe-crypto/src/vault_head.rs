@@ -11,9 +11,12 @@ use uuid::Uuid;
 
 pub const DOMAIN_VAULT_STATE_HEAD: &str = "vault.state.head";
 const HEAD_MAGIC: &[u8; 4] = b"MSVH";
-const HEAD_VERSION: u8 = 0x01;
-// magic(4) + ver(1) + org(16) + user(16) + vault(16) + epoch(8) + kv(4) + count(8) + merkle(32) + ts(8) = 113 B
-const HEAD_CANONICAL_LEN: usize = 113;
+const HEAD_VERSION_V1: u8 = 0x01;
+const HEAD_VERSION: u8 = 0x02;
+// v1: magic(4) + ver(1) + org(16) + user(16) + vault(16) + epoch(8) + kv(4) + count(8) + merkle(32) + ts(8) = 113 B
+const HEAD_CANONICAL_LEN_V1: usize = 113;
+// v2: v1 + device_id(16) + parent_head_hash(32) = 161 B
+const HEAD_CANONICAL_LEN: usize = 161;
 
 #[derive(Debug, Error)]
 pub enum VaultHeadError {
@@ -35,6 +38,8 @@ pub enum VaultHeadError {
         expected_epoch: u64,
         server_epoch: u64,
     },
+    #[error("vault head parent_head_hash mismatch (fork or stale parent)")]
+    ParentHeadMismatch,
     #[error("merkle root mismatch against synced ciphertext items")]
     MerkleMismatch,
 }
@@ -96,6 +101,10 @@ pub struct VaultStateHead {
     pub org_id: Uuid,
     pub user_id: Uuid,
     pub vault_id: Uuid,
+    #[serde(default)]
+    pub device_id: Uuid,
+    #[serde(default)]
+    pub parent_head_hash: [u8; 32],
     pub vault_epoch: u64,
     pub key_version: u32,
     pub item_count: u64,
@@ -104,7 +113,7 @@ pub struct VaultStateHead {
 }
 
 impl VaultStateHead {
-    /// Canonical 113-byte binary encoding signed under `MQG1`.
+    /// Canonical 161-byte binary encoding (v2) signed under `MQG1`.
     #[must_use]
     pub fn to_canonical_bytes(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(HEAD_CANONICAL_LEN);
@@ -113,6 +122,8 @@ impl VaultStateHead {
         out.extend_from_slice(self.org_id.as_bytes());
         out.extend_from_slice(self.user_id.as_bytes());
         out.extend_from_slice(self.vault_id.as_bytes());
+        out.extend_from_slice(self.device_id.as_bytes());
+        out.extend_from_slice(&self.parent_head_hash);
         out.extend_from_slice(&self.vault_epoch.to_be_bytes());
         out.extend_from_slice(&self.key_version.to_be_bytes());
         out.extend_from_slice(&self.item_count.to_be_bytes());
@@ -121,34 +132,77 @@ impl VaultStateHead {
         out
     }
 
+    /// SHA-256 hash over this head's canonical bytes (used as `parent_head_hash` for its successor).
+    #[must_use]
+    pub fn head_hash(&self) -> [u8; 32] {
+        kdf::sha256(&self.to_canonical_bytes())
+    }
+
     pub fn from_canonical_bytes(bytes: &[u8]) -> Result<Self, VaultHeadError> {
-        if bytes.len() != HEAD_CANONICAL_LEN
-            || &bytes[0..4] != HEAD_MAGIC
-            || bytes[4] != HEAD_VERSION
-        {
+        if bytes.len() < 5 || &bytes[0..4] != HEAD_MAGIC {
             return Err(VaultHeadError::InvalidEncoding);
         }
-        let org_id = Uuid::from_bytes(bytes[5..21].try_into().expect("16"));
-        let user_id = Uuid::from_bytes(bytes[21..37].try_into().expect("16"));
-        let vault_id = Uuid::from_bytes(bytes[37..53].try_into().expect("16"));
-        let vault_epoch = u64::from_be_bytes(bytes[53..61].try_into().expect("8"));
-        let key_version = u32::from_be_bytes(bytes[61..65].try_into().expect("4"));
-        let item_count = u64::from_be_bytes(bytes[65..73].try_into().expect("8"));
-        let merkle_root: [u8; 32] = bytes[73..105].try_into().expect("32");
-        let updated_at_unix = u64::from_be_bytes(bytes[105..113].try_into().expect("8"));
-        if key_version == 0 {
-            return Err(VaultHeadError::InvalidEncoding);
+        match bytes[4] {
+            HEAD_VERSION_V1 => {
+                if bytes.len() != HEAD_CANONICAL_LEN_V1 {
+                    return Err(VaultHeadError::InvalidEncoding);
+                }
+                let org_id = Uuid::from_bytes(bytes[5..21].try_into().expect("16"));
+                let user_id = Uuid::from_bytes(bytes[21..37].try_into().expect("16"));
+                let vault_id = Uuid::from_bytes(bytes[37..53].try_into().expect("16"));
+                let vault_epoch = u64::from_be_bytes(bytes[53..61].try_into().expect("8"));
+                let key_version = u32::from_be_bytes(bytes[61..65].try_into().expect("4"));
+                let item_count = u64::from_be_bytes(bytes[65..73].try_into().expect("8"));
+                let merkle_root: [u8; 32] = bytes[73..105].try_into().expect("32");
+                let updated_at_unix = u64::from_be_bytes(bytes[105..113].try_into().expect("8"));
+                if key_version == 0 {
+                    return Err(VaultHeadError::InvalidEncoding);
+                }
+                Ok(Self {
+                    org_id,
+                    user_id,
+                    vault_id,
+                    device_id: Uuid::nil(),
+                    parent_head_hash: [0u8; 32],
+                    vault_epoch,
+                    key_version,
+                    item_count,
+                    merkle_root,
+                    updated_at_unix,
+                })
+            }
+            HEAD_VERSION => {
+                if bytes.len() != HEAD_CANONICAL_LEN {
+                    return Err(VaultHeadError::InvalidEncoding);
+                }
+                let org_id = Uuid::from_bytes(bytes[5..21].try_into().expect("16"));
+                let user_id = Uuid::from_bytes(bytes[21..37].try_into().expect("16"));
+                let vault_id = Uuid::from_bytes(bytes[37..53].try_into().expect("16"));
+                let device_id = Uuid::from_bytes(bytes[53..69].try_into().expect("16"));
+                let parent_head_hash: [u8; 32] = bytes[69..101].try_into().expect("32");
+                let vault_epoch = u64::from_be_bytes(bytes[101..109].try_into().expect("8"));
+                let key_version = u32::from_be_bytes(bytes[109..113].try_into().expect("4"));
+                let item_count = u64::from_be_bytes(bytes[113..121].try_into().expect("8"));
+                let merkle_root: [u8; 32] = bytes[121..153].try_into().expect("32");
+                let updated_at_unix = u64::from_be_bytes(bytes[153..161].try_into().expect("8"));
+                if key_version == 0 {
+                    return Err(VaultHeadError::InvalidEncoding);
+                }
+                Ok(Self {
+                    org_id,
+                    user_id,
+                    vault_id,
+                    device_id,
+                    parent_head_hash,
+                    vault_epoch,
+                    key_version,
+                    item_count,
+                    merkle_root,
+                    updated_at_unix,
+                })
+            }
+            _ => Err(VaultHeadError::InvalidEncoding),
         }
-        Ok(Self {
-            org_id,
-            user_id,
-            vault_id,
-            vault_epoch,
-            key_version,
-            item_count,
-            merkle_root,
-            updated_at_unix,
-        })
     }
 }
 
@@ -237,6 +291,17 @@ pub fn verify_vault_head(
     }
 
     Ok(signed.head.vault_epoch)
+}
+
+/// Verify that a newly submitted signed vault head chains directly onto `expected_parent_hash`.
+pub fn verify_vault_head_ancestry(
+    expected_parent_hash: [u8; 32],
+    signed: &SignedVaultHead,
+) -> Result<(), VaultHeadError> {
+    if !kdf::ct_eq(&signed.head.parent_head_hash, &expected_parent_hash) {
+        return Err(VaultHeadError::ParentHeadMismatch);
+    }
+    Ok(())
 }
 
 /// Server-side monotonic epoch comparison for optimistic concurrency (`409 Conflict`).

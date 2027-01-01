@@ -1,8 +1,10 @@
 package com.mulverse.safe.deviceapps
 
 import android.content.Context
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.security.keystore.StrongBoxUnavailableException
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
@@ -28,22 +30,41 @@ object AutofillVaultStore {
   private const val AES_MODE = "AES/GCM/NoPadding"
   private val STORE_AAD = "mulverse-safe|android-autofill-store|v2".toByteArray(Charsets.UTF_8)
 
+  private var cachedEntries: List<AutofillCredentialEntry>? = null
+
+  private fun buildKeySpec(useStrongBox: Boolean): KeyGenParameterSpec {
+    val builder = KeyGenParameterSpec.Builder(
+      KEYSTORE_ALIAS,
+      KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+    )
+      .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+      .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+      .setRandomizedEncryptionRequired(true)
+      .setKeySize(256)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+      builder.setUnlockedDeviceRequired(true)
+      if (useStrongBox) {
+        builder.setIsStrongBoxBacked(true)
+      }
+    }
+    return builder.build()
+  }
+
   private fun getOrCreateKey(): SecretKey {
     val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
     val existing = keyStore.getKey(KEYSTORE_ALIAS, null) as? SecretKey
     if (existing != null) return existing
 
     val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-    generator.init(
-      KeyGenParameterSpec.Builder(
-        KEYSTORE_ALIAS,
-        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-      )
-        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-        .setKeySize(256)
-        .build(),
-    )
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+      try {
+        generator.init(buildKeySpec(useStrongBox = true))
+        return generator.generateKey()
+      } catch (_: StrongBoxUnavailableException) {
+        // Fall back to standard TEE-backed Keystore on devices without StrongBox.
+      }
+    }
+    generator.init(buildKeySpec(useStrongBox = false))
     return generator.generateKey()
   }
 
@@ -77,10 +98,22 @@ object AutofillVaultStore {
       .putString(KEY_PAYLOAD, encrypted)
       .remove(KEY_PAYLOAD_LEGACY_V1)
       .apply()
+    cachedEntries = null
+  }
+
+  @Synchronized
+  fun clear(context: Context) {
+    cachedEntries = null
+    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .edit()
+      .remove(KEY_PAYLOAD)
+      .remove(KEY_PAYLOAD_LEGACY_V1)
+      .apply()
   }
 
   @Synchronized
   fun loadAll(context: Context): List<AutofillCredentialEntry> {
+    cachedEntries?.let { return it }
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     val rawV2 = prefs.getString(KEY_PAYLOAD, null)
     val decrypted = if (rawV2 != null) {
@@ -108,6 +141,7 @@ object AutofillVaultStore {
         ),
       )
     }
+    cachedEntries = list
     return list
   }
 
@@ -119,10 +153,11 @@ object AutofillVaultStore {
 
   private fun hostMatches(targetHost: String, storedDomain: String): Boolean {
     if (targetHost.isEmpty() || storedDomain.isEmpty()) return false
-    // Strict registrable-suffix matching only — NEVER substring contains (prevents evil-bank.com matching bank.com)
-    return targetHost == storedDomain || targetHost.endsWith(".$storedDomain")
+    // Exact normalized host match only — prevents wildcard subdomain or phishing-host leaks.
+    return targetHost == storedDomain
   }
 
+  @Synchronized
   fun findMatches(
     context: Context,
     packageName: String?,
@@ -134,15 +169,19 @@ object AutofillVaultStore {
     val host = normalizeHost(webDomain)
     if (pkg.isEmpty() && host.isEmpty()) return emptyList()
 
-    // SECURITY FIX: NEVER fall back to `all.take(5)` on no match — leaking unrelated credentials
-    // to unmatched apps or phishing domains is strictly prohibited.
+    // SECURITY FIX: NEVER fall back to `all.take(5)` on no match, and when webDomain
+    // is present NEVER match by browser packageName.
     return all.filter { entry ->
       val d = normalizeHost(entry.domain)
-      (host.isNotEmpty() && hostMatches(host, d)) ||
-        (pkg.isNotEmpty() && d.isNotEmpty() && pkg == d)
+      if (host.isNotEmpty()) {
+        hostMatches(host, d)
+      } else {
+        pkg.isNotEmpty() && d.isNotEmpty() && pkg == d
+      }
     }
   }
 
+  @Synchronized
   fun upsert(context: Context, service: String, domain: String, username: String, password: String) {
     val existing = loadAll(context).toMutableList()
     existing.removeAll { it.username == username && it.domain == domain }

@@ -20,9 +20,12 @@ const VAULT_KEY_STORAGE = "safe_vault_sqlcipher_key";
 const VAULT_SYNC_KEY_STORAGE = "safe_vault_ms_pqv_item_key_v1";
 const VAULT_SYNC_EPOCH_STORAGE = "safe_vault_monotonic_epoch_v1";
 const VAULT_ROOT_BUNDLE_STORAGE = "safe_vault_root_bundle_v1";
+const VAULT_DEVICE_ID_STORAGE = "safe_vault_device_id_v1";
 const VAULT_TOMBSTONES_STORAGE = "safe_vault_tombstones_v1";
 let cachedRootBundle: VaultRootBundle | null = null;
 let cachedDerivedKeys: DerivedVaultKeys | null = null;
+let cachedDeviceId: string | null = null;
+let vaultSessionUnlocked = false;
 const isExpoGo =
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
@@ -70,7 +73,52 @@ const memoryCreds: VaultCredential[] = [];
 const memoryNotes: VaultNote[] = [];
 let dbPromise: Promise<SQLite.SQLiteDatabase> | undefined;
 
+export function isVaultSessionUnlocked(): boolean {
+  return vaultSessionUnlocked;
+}
+
+export async function lockVaultSession(): Promise<void> {
+  vaultSessionUnlocked = false;
+  cachedRootBundle = null;
+  cachedDerivedKeys = null;
+  const pending = dbPromise;
+  dbPromise = undefined;
+  if (pending) {
+    try {
+      const db = await pending;
+      await db.closeAsync();
+    } catch {
+      // Ignore close errors when locking.
+    }
+  }
+}
+
+export async function getOrCreateVaultDeviceId(): Promise<string> {
+  if (cachedDeviceId) return cachedDeviceId;
+  if (await SecureStore.isAvailableAsync()) {
+    const existing = await SecureStore.getItemAsync(VAULT_DEVICE_ID_STORAGE);
+    if (existing && existing.length >= 16) {
+      cachedDeviceId = existing;
+      return existing;
+    }
+    const fresh = Crypto.randomUUID();
+    await SecureStore.setItemAsync(VAULT_DEVICE_ID_STORAGE, fresh, {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
+    cachedDeviceId = fresh;
+    return fresh;
+  }
+  const ephemeral = Crypto.randomUUID();
+  cachedDeviceId = ephemeral;
+  return ephemeral;
+}
+
 async function openVaultDatabase(): Promise<SQLite.SQLiteDatabase> {
+  if (!vaultSessionUnlocked) {
+    throw new Error(
+      "Vault is locked; authenticate before opening encrypted storage.",
+    );
+  }
   if (isExpoGo) {
     throw new Error("SQLCipher unavailable in Expo Go");
   }
@@ -152,6 +200,7 @@ export async function authenticateVault(
     const enrolledLevel = await LocalAuthentication.getEnrolledLevelAsync();
     if (enrolledLevel === LocalAuthentication.SecurityLevel.NONE) {
       // Fail closed: require OS lockscreen / biometric enrollment before unlocking secrets.
+      vaultSessionUnlocked = false;
       return false;
     }
     const res = await LocalAuthentication.authenticateAsync({
@@ -159,8 +208,10 @@ export async function authenticateVault(
       fallbackLabel: "PIN",
       disableDeviceFallback: false,
     });
+    vaultSessionUnlocked = res.success;
     return res.success;
   } catch {
+    vaultSessionUnlocked = false;
     return false;
   }
 }

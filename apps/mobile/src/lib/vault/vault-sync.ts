@@ -26,6 +26,7 @@ import {
   clearVaultTombstones,
   getLocalVaultEpochAnchor,
   getOrCreateDerivedVaultKeys,
+  getOrCreateVaultDeviceId,
   listCredentials,
   listTotpAccounts,
   listVaultNotes,
@@ -47,6 +48,7 @@ import {
   bytesToHex,
   bytesToUuid,
   computeVaultMerkleRoot,
+  computeVaultStateHeadHashHex,
   deriveVaultKeysNative,
   importVaultRootKitNative,
   openVaultItemNative,
@@ -162,6 +164,12 @@ async function verifyServerState(params: {
   }
   const normalizedHead: VaultStateHeadWire = {
     ...returned.head,
+    device_id:
+      returned.head.device_id?.trim().toLowerCase() ||
+      "00000000-0000-0000-0000-000000000000",
+    parent_head_hash_hex:
+      returned.head.parent_head_hash_hex?.trim().toLowerCase() ||
+      "0".repeat(64),
     merkle_root_hex: returned.head.merkle_root_hex.trim().toLowerCase(),
   };
   const returnedHeadBytes = await buildVaultStateHeadBytes(normalizedHead);
@@ -325,10 +333,16 @@ export async function syncVaultSnapshot(params: {
     }
 
     const currentEpoch = serverState.currentEpoch;
+    const deviceId = await getOrCreateVaultDeviceId();
+    const parentHeadHashHex = serverState.head
+      ? await computeVaultStateHeadHashHex(serverState.head)
+      : "0".repeat(64);
     const head: VaultStateHeadWire = {
       org_id: orgId,
       user_id: userId,
       vault_id: vaultId,
+      device_id: deviceId,
+      parent_head_hash_hex: parentHeadHashHex,
       vault_epoch: nextEpoch,
       key_version: rootBundle.keyVersion,
       item_count: mergedItems.length,
@@ -360,6 +374,8 @@ export async function syncVaultSnapshot(params: {
           org_id: head.org_id,
           user_id: head.user_id,
           vault_id: head.vault_id,
+          device_id: head.device_id,
+          parent_head_hash_hex: head.parent_head_hash_hex,
           vault_epoch: head.vault_epoch,
           key_version: head.key_version,
           item_count: head.item_count,

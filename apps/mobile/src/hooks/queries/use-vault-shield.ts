@@ -3,7 +3,7 @@ import { useCameraPermissions } from "expo-camera";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { useToast } from "@/components/ui/toast";
 import { queryKeys, useAuth } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -29,9 +29,11 @@ import {
   generateStrongPassword,
   getOrCreateVaultRootBundle,
   isStrongPassword,
+  isVaultSessionUnlocked,
   listCredentials,
   listTotpAccounts,
   listVaultNotes,
+  lockVaultSession,
   type TotpAccount,
   type VaultCredential,
   type VaultNote,
@@ -58,17 +60,33 @@ export function useVaultShield(options?: { section?: VaultSection }) {
 
   const unlockedQuery = useQuery<boolean>({
     queryKey: VAULT_UNLOCKED_KEY,
-    queryFn: () => false,
-    initialData: false,
+    queryFn: () => isVaultSessionUnlocked(),
+    initialData: () => isVaultSessionUnlocked(),
     staleTime: Infinity,
   });
-  const unlocked = unlockedQuery.data;
+  const unlocked = unlockedQuery.data && isVaultSessionUnlocked();
   const setUnlocked = useCallback(
     (value: boolean) => {
       queryClient.setQueryData<boolean>(VAULT_UNLOCKED_KEY, value);
     },
     [queryClient],
   );
+
+  const lockVault = useCallback(async () => {
+    await lockVaultSession();
+    setUnlocked(false);
+  }, [setUnlocked]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next !== "active") {
+        void lockVaultSession().then(() => setUnlocked(false));
+      }
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [setUnlocked]);
   const [addingCred, setAddingCred] = useState(false);
   const [service, setService] = useState("");
   const [domain, setDomain] = useState("");
@@ -448,6 +466,7 @@ export function useVaultShield(options?: { section?: VaultSection }) {
     removeTotp,
     unlocked,
     unlockVault,
+    lockVault,
     creds,
     addingCred,
     setAddingCred,

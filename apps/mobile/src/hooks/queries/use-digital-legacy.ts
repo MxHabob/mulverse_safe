@@ -22,9 +22,13 @@ import {
   DOMAIN_LEGACY_MANIFEST,
   type LegacyPolicyManifestWire,
   buildLegacyManifestCanonicalBytes,
+  buildLegacyShareKemAad,
   buildLegacySnapshotAad,
   bytesToHex,
+  computeMqk1RecipientId,
   hexToBytes,
+  openLegacyShareFromHeirKem,
+  sealLegacyShareForHeirKem,
   signMqg1Hex,
   verifyLegacyManifest,
 } from "@/lib/vault/vault-crypto";
@@ -60,6 +64,7 @@ export interface GeneratedLegacyBundle extends LegacyRecoveryBundle {
   shareB: string;
   shareC: string;
   shareCommitments: [string, string, string];
+  sealedShareCEnvelopeHex: string | null;
 }
 
 export type ClaimedLegacyPayload = LegacyRecoveryBundle;
@@ -126,6 +131,8 @@ export function useDigitalLegacy() {
   const [heirEmail, setHeirEmail] = useState("");
   const [coHeirName, setCoHeirName] = useState("");
   const [coHeirEmail, setCoHeirEmail] = useState("");
+  const [heirKemPublicHex, setHeirKemPublicHex] = useState("");
+  const [coHeirKemPublicHex, setCoHeirKemPublicHex] = useState("");
   const [silenceDays, setSilenceDays] = useState(60);
   const [generatedBundle, setGeneratedBundle] =
     useState<GeneratedLegacyBundle | null>(null);
@@ -209,6 +216,42 @@ export function useDigitalLegacy() {
       const policyVersion = (latestPlan.plan?.key_version ?? 0) + 1;
       const planId = Crypto.randomUUID();
       const clampedSilence = Math.min(365, Math.max(7, silenceDays));
+
+      const primaryMqk1Hex = heirKemPublicHex.trim();
+      const coMqk1Hex = coHeirKemPublicHex.trim();
+      if (mode === "heir_kem_2of3" && !primaryMqk1Hex) {
+        throw new Error(
+          "Heir MQK1 public key is required for heir_kem_2of3 mode",
+        );
+      }
+
+      const heirRids: number[][] = [];
+      if (primaryMqk1Hex) {
+        const rid = await computeMqk1RecipientId(hexToBytes(primaryMqk1Hex));
+        heirRids.push(Array.from(rid));
+      }
+      if (coMqk1Hex) {
+        const rid = await computeMqk1RecipientId(hexToBytes(coMqk1Hex));
+        heirRids.push(Array.from(rid));
+      }
+
+      let sealedShareCEnvelopeHex: string | null = null;
+      if (mode === "heir_kem_2of3" || primaryMqk1Hex) {
+        const shareAad = buildLegacyShareKemAad({
+          orgId,
+          ownerUserId: userId,
+          planId,
+          policyVersion,
+          shareIndex: 3,
+        });
+        const sealed = await sealLegacyShareForHeirKem({
+          heirMqk1Hex: primaryMqk1Hex,
+          shareMqh1Bytes: shareThree.mqh1Blob,
+          aad: shareAad,
+        });
+        sealedShareCEnvelopeHex = sealed.envelopeHex;
+      }
+
       const manifest: LegacyPolicyManifestWire = {
         plan_id: planId,
         org_id: orgId,
@@ -222,7 +265,7 @@ export function useDigitalLegacy() {
         share_commitments: shareCommitments.map((hex) =>
           Array.from(hexToBytes(hex)),
         ),
-        heir_rids: [],
+        heir_rids: heirRids,
       };
       const canonicalManifest = buildLegacyManifestCanonicalBytes(manifest);
       const manifestMqg1 = await signMqg1Hex({
@@ -273,7 +316,7 @@ export function useDigitalLegacy() {
         mode,
         wrapped_vmk: wrapped.ciphertext,
         wrapped_vmk_nonce: wrapped.nonce,
-        share_c_ciphertext: null,
+        share_c_ciphertext: sealedShareCEnvelopeHex,
         silence_days: clampedSilence,
         grace_hours: LEGACY_GRACE_HOURS,
         heirs,
@@ -312,6 +355,7 @@ export function useDigitalLegacy() {
         shareB: shareTwo.code,
         shareC: shareThree.code,
         shareCommitments,
+        sealedShareCEnvelopeHex,
         wrappedVmk: wrapped.ciphertext,
         wrappedVmkNonce: wrapped.nonce,
         manifest: returnedManifest,
@@ -443,6 +487,29 @@ export function useDigitalLegacy() {
     }
   };
 
+  const decryptHeirKemShare = async (
+    envelopeHex: string,
+    shareIndex: number,
+  ): Promise<Uint8Array> => {
+    const target = claimedPayload;
+    if (!target) {
+      throw new Error("No claimed legacy package available");
+    }
+    const { derived } = await getOrCreateDerivedVaultKeys();
+    const aad = buildLegacyShareKemAad({
+      orgId: target.orgId,
+      ownerUserId: target.ownerUserId,
+      planId: target.planId,
+      policyVersion: target.policyVersion,
+      shareIndex,
+    });
+    return openLegacyShareFromHeirKem({
+      secretMqd1Blob: derived.userKemSecretBlob,
+      envelopeHex,
+      aad,
+    });
+  };
+
   return {
     isAuthenticated,
     mode,
@@ -455,6 +522,10 @@ export function useDigitalLegacy() {
     setCoHeirName,
     coHeirEmail,
     setCoHeirEmail,
+    heirKemPublicHex,
+    setHeirKemPublicHex,
+    coHeirKemPublicHex,
+    setCoHeirKemPublicHex,
     silenceDays,
     setSilenceDays,
     generatedBundle,
@@ -471,6 +542,7 @@ export function useDigitalLegacy() {
     rejectRequest: (requestId: string) => rejectMutation.mutate(requestId),
     requestUnlock: (planId: string) => requestUnlockMutation.mutate(planId),
     claimApprovedPackage: (planId: string) => claimShareMutation.mutate(planId),
+    decryptHeirKemShare,
     shareInputOne,
     setShareInputOne,
     shareInputTwo,

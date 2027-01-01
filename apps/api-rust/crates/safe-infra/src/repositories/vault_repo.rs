@@ -305,6 +305,20 @@ impl VaultRepository {
                 RepoError::Validation(format!("signed_vault_head verification failed: {e}"))
             })?;
 
+            // Enforce hash-chained ancestry to prevent forks and stale-parent overwrites.
+            if let Some(ref prev) = existing_head {
+                let prev_head: VaultStateHead =
+                    serde_json::from_str(&prev.head_json).map_err(|e| {
+                        RepoError::Internal(format!("corrupt persisted vault head JSON: {e}"))
+                    })?;
+                safe_crypto::vault_head::verify_vault_head_ancestry(prev_head.head_hash(), signed)
+                    .map_err(|e| RepoError::Conflict(e.to_string()))?;
+            } else if signed.head.parent_head_hash != [0u8; 32] {
+                return Err(RepoError::Validation(
+                    "genesis vault head must have zero parent_head_hash".to_string(),
+                ));
+            }
+
             // Server-side Merkle commitment over the post-merge encrypted vault state.
             let merged_rows = vault_items::Entity::find()
                 .filter(vault_items::Column::UserId.eq(&user_id_str))

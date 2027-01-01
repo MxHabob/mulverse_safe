@@ -153,6 +153,8 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
         org_id: session.organization_id,
         user_id: session.user_id,
         vault_id,
+        device_id: uuid::Uuid::new_v4(),
+        parent_head_hash: [0u8; 32],
         vault_epoch: 2,
         key_version: 1,
         item_count: 1,
@@ -179,6 +181,37 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
         synced_with_head.identity_mqv1_hex.as_deref(),
         Some(id_mqv1_hex.as_str())
     );
+
+    // Forked head with wrong parent_head_hash MUST be rejected with Conflict (409).
+    let forked_head3 = safe_crypto::vault_head::VaultStateHead {
+        org_id: session.organization_id,
+        user_id: session.user_id,
+        vault_id,
+        device_id: head2.device_id,
+        parent_head_hash: [0xBB; 32],
+        vault_epoch: 3,
+        key_version: 1,
+        item_count: 1,
+        merkle_root: expected_root,
+        updated_at_unix: 1_798_000_001,
+    };
+    let signed_forked3 =
+        safe_crypto::vault_head::sign_vault_head(&vault_signer, forked_head3).unwrap();
+    let fork_err = vault
+        .sync_vault_with_head(
+            session.user_id,
+            session.organization_id,
+            Some(2),
+            Some(signed_forked3),
+            Some(id_mqv1_hex.clone()),
+            vec![],
+        )
+        .await
+        .unwrap_err();
+    assert!(matches!(
+        fork_err,
+        safe_infra::repositories::RepoError::Conflict(_)
+    ));
 
     // Read-only vault state endpoint data exposes the persisted signed head/items.
     let read_only_state = vault
@@ -219,6 +252,7 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
     .unwrap();
     let mut head3 = head2.clone();
     head3.vault_epoch = 3;
+    head3.parent_head_hash = head2.head_hash();
     let rogue_head3 =
         safe_crypto::vault_head::sign_vault_head(&rogue_signer, head3.clone()).unwrap();
     assert!(matches!(
@@ -238,6 +272,7 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
     // Tampered Merkle root MUST be rejected (no head persisted, items rolled back).
     let mut tampered_head = head2.clone();
     tampered_head.vault_epoch = 3;
+    tampered_head.parent_head_hash = head2.head_hash();
     tampered_head.merkle_root = [0xCD; 32];
     let tampered_signed =
         safe_crypto::vault_head::sign_vault_head(&vault_signer, tampered_head).unwrap();
@@ -291,6 +326,12 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
     assert_eq!(recovered_state.server_epoch, 2);
     let mut head4 = head2.clone();
     head4.vault_epoch = 4;
+    head4.parent_head_hash = recovered_state
+        .signed_vault_head
+        .as_ref()
+        .unwrap()
+        .head
+        .head_hash();
     head4.updated_at_unix = 1_798_000_100;
     let signed_head4 =
         safe_crypto::vault_head::sign_vault_head(&vault_signer, head4.clone()).unwrap();
@@ -561,6 +602,8 @@ async fn legacy_signed_manifest_and_owner_identity_binding_work() {
         org_id: session.organization_id,
         user_id: session.user_id,
         vault_id,
+        device_id: Uuid::new_v4(),
+        parent_head_hash: [0u8; 32],
         vault_epoch: 1,
         key_version: 1,
         item_count: 0,
@@ -1020,6 +1063,8 @@ async fn legacy_enforces_grace_period_quorum_and_atomic_revocation() {
         org_id: owner.organization_id,
         user_id: owner.user_id,
         vault_id,
+        device_id: Uuid::new_v4(),
+        parent_head_hash: [0u8; 32],
         vault_epoch: 1,
         key_version: 1,
         item_count: 0,

@@ -488,6 +488,7 @@ export type VaultItemDto = {
 };
 
 export type VaultStateHeadDto = {
+  device_id?: string;
   item_count: number;
   key_version: number;
   /**
@@ -495,6 +496,10 @@ export type VaultStateHeadDto = {
    */
   merkle_root_hex: string;
   org_id: string;
+  /**
+   * 64-char hex-encoded SHA-256 hash of parent canonical head (all zeros for genesis).
+   */
+  parent_head_hash_hex?: string;
   updated_at_unix: number;
   user_id: string;
   vault_epoch: number;
