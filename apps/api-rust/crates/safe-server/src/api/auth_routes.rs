@@ -144,6 +144,20 @@ pub fn map_repo_error(err: RepoError) -> (StatusCode, Json<serde_json::Value>) {
     )
 }
 
+async fn acquire_kdf_permit(
+    state: &AppState,
+) -> Result<safe_crypto::admission::AdmissionPermit, (StatusCode, Json<serde_json::Value>)> {
+    state.kdf_admission.acquire().await.map_err(|err| {
+        (
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(serde_json::json!({
+                "code": "kdf_busy",
+                "message": err.to_string(),
+            })),
+        )
+    })
+}
+
 pub fn extract_claims(
     state: &AppState,
     headers: &HeaderMap,
@@ -166,13 +180,15 @@ pub fn extract_claims(
     path = "/api/v1/auth/register",
     request_body = RegisterRequest,
     responses(
-        (status = 403, description = "Direct unverified registration is disabled; use email OTP verification")
+        (status = 403, description = "Direct unverified registration is disabled; use email OTP verification"),
+        (status = 429, description = "Server KDF queue full; retry later")
     )
 )]
 pub async fn register(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     Json(_payload): Json<RegisterRequest>,
 ) -> Result<Json<AuthSessionResponse>, (StatusCode, Json<serde_json::Value>)> {
+    let _permit = acquire_kdf_permit(&state).await?;
     Err((
         StatusCode::FORBIDDEN,
         Json(serde_json::json!({
@@ -188,13 +204,15 @@ pub async fn register(
     request_body = LoginRequest,
     responses(
         (status = 200, description = "Authenticated session", body = AuthSessionResponse),
-        (status = 401, description = "Invalid credentials")
+        (status = 401, description = "Invalid credentials"),
+        (status = 429, description = "Server KDF queue full; retry later")
     )
 )]
 pub async fn login(
     State(state): State<AppState>,
     Json(payload): Json<LoginRequest>,
 ) -> Result<Json<AuthSessionResponse>, (StatusCode, Json<serde_json::Value>)> {
+    let _permit = acquire_kdf_permit(&state).await?;
     state
         .auth
         .login_with_2fa(
@@ -321,13 +339,15 @@ pub async fn request_email_code(
     request_body = EmailVerifyRequest,
     responses(
         (status = 200, description = "Authenticated session", body = AuthSessionResponse),
-        (status = 401, description = "Invalid or expired code")
+        (status = 401, description = "Invalid or expired code"),
+        (status = 429, description = "Server KDF queue full; retry later")
     )
 )]
 pub async fn verify_email_code(
     State(state): State<AppState>,
     Json(payload): Json<EmailVerifyRequest>,
 ) -> Result<Json<AuthSessionResponse>, (StatusCode, Json<serde_json::Value>)> {
+    let _permit = acquire_kdf_permit(&state).await?;
     state
         .auth
         .verify_email_code_with_2fa(

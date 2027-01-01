@@ -233,88 +233,91 @@ impl LegacyRepository {
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty());
-        let verified_manifest: Option<LegacyPolicyManifest> = match (
-            manifest_json_trimmed,
-            manifest_mqg1_trimmed,
-        ) {
-            (None, None) => None,
-            (Some(json), Some(sig_hex)) => {
-                let manifest: LegacyPolicyManifest = serde_json::from_str(json).map_err(|e| {
-                    RepoError::Validation(format!(
-                        "manifest_json is not a valid LegacyPolicyManifest: {e}"
-                    ))
-                })?;
-                manifest
-                    .validate()
-                    .map_err(|e| RepoError::Validation(e.to_string()))?;
-                if manifest.revoked {
-                    return Err(RepoError::Validation(
-                        "manifest_json must not be revoked at setup".to_string(),
-                    ));
-                }
-                if manifest.owner_user_id != owner_user_id {
-                    return Err(RepoError::Validation(
-                        "manifest owner_user_id does not match authenticated owner".to_string(),
-                    ));
-                }
-                if manifest.org_id != org_id {
-                    return Err(RepoError::Validation(
-                        "manifest org_id does not match active organization".to_string(),
-                    ));
-                }
-                if i32::from(manifest.silence_days) != clamped_silence
-                    || i32::from(manifest.grace_hours) != clamped_grace
-                {
-                    return Err(RepoError::Validation(
-                        "manifest silence_days/grace_hours do not match plan request".to_string(),
-                    ));
-                }
-
-                let pinned_identity = vault_heads::Entity::find_by_id(owner_user_id.to_string())
-                    .one(&self.db)
-                    .await?
-                    .and_then(|h| h.identity_mqv1_hex)
-                    .map(|v| v.trim().to_lowercase());
-                let supplied_identity = owner_identity_mqv1_hex
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .map(str::to_lowercase);
-                let identity_hex = match (pinned_identity, supplied_identity) {
-                    (Some(pinned), Some(supplied)) if pinned != supplied => {
-                        return Err(RepoError::Conflict(
-                            "identity_mqv1_hex mismatch against pinned vault identity".to_string(),
-                        ));
-                    }
-                    (Some(pinned), _) => pinned,
-                    (None, Some(supplied)) => supplied,
-                    (None, None) => {
-                        return Err(RepoError::Validation(
-                                "owner vault identity_mqv1_hex is required to verify signed legacy manifest"
-                                    .to_string(),
-                            ));
-                    }
-                };
-                let identity_bytes = hex::decode(&identity_hex).map_err(|_| {
-                    RepoError::Validation("identity_mqv1_hex must be valid hex".to_string())
-                })?;
-                let signed = SignedLegacyManifest {
-                    manifest: manifest.clone(),
-                    mqg1_signature_hex: sig_hex.to_lowercase(),
-                };
-                verify_legacy_manifest(&identity_bytes, &signed, 1, &LocalPolicy::standard())
-                    .map_err(|e| {
-                        RepoError::Validation(format!(
-                            "manifest MQG1 signature verification failed: {e}"
-                        ))
-                    })?;
-                Some(manifest)
+        let (json, sig_hex) = match (manifest_json_trimmed, manifest_mqg1_trimmed) {
+            (Some(json), Some(sig_hex)) => (json, sig_hex),
+            (None, None) => {
+                return Err(RepoError::Validation(
+                    "manifest_json and manifest_mqg1 are required".to_string(),
+                ));
             }
             _ => {
                 return Err(RepoError::Validation(
                     "manifest_json and manifest_mqg1 must be supplied together".to_string(),
                 ));
             }
+        };
+        let verified_manifest: LegacyPolicyManifest = {
+            let manifest: LegacyPolicyManifest = serde_json::from_str(json).map_err(|e| {
+                RepoError::Validation(format!(
+                    "manifest_json is not a valid LegacyPolicyManifest: {e}"
+                ))
+            })?;
+            manifest
+                .validate()
+                .map_err(|e| RepoError::Validation(e.to_string()))?;
+            if manifest.revoked {
+                return Err(RepoError::Validation(
+                    "manifest_json must not be revoked at setup".to_string(),
+                ));
+            }
+            if manifest.owner_user_id != owner_user_id {
+                return Err(RepoError::Validation(
+                    "manifest owner_user_id does not match authenticated owner".to_string(),
+                ));
+            }
+            if manifest.org_id != org_id {
+                return Err(RepoError::Validation(
+                    "manifest org_id does not match active organization".to_string(),
+                ));
+            }
+            if i32::from(manifest.silence_days) != clamped_silence
+                || i32::from(manifest.grace_hours) != clamped_grace
+            {
+                return Err(RepoError::Validation(
+                    "manifest silence_days/grace_hours do not match plan request".to_string(),
+                ));
+            }
+
+            let pinned_identity = vault_heads::Entity::find_by_id(owner_user_id.to_string())
+                .one(&self.db)
+                .await?
+                .and_then(|h| h.identity_mqv1_hex)
+                .map(|v| v.trim().to_lowercase());
+            let supplied_identity = owner_identity_mqv1_hex
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_lowercase);
+            let identity_hex = match (pinned_identity, supplied_identity) {
+                (Some(pinned), Some(supplied)) if pinned != supplied => {
+                    return Err(RepoError::Conflict(
+                        "identity_mqv1_hex mismatch against pinned vault identity".to_string(),
+                    ));
+                }
+                (Some(pinned), _) => pinned,
+                (None, Some(supplied)) => supplied,
+                (None, None) => {
+                    return Err(RepoError::Validation(
+                        "owner vault identity_mqv1_hex is required to verify signed legacy manifest"
+                            .to_string(),
+                    ));
+                }
+            };
+            let identity_bytes = hex::decode(&identity_hex).map_err(|_| {
+                RepoError::Validation("identity_mqv1_hex must be valid hex".to_string())
+            })?;
+            let signed = SignedLegacyManifest {
+                manifest: manifest.clone(),
+                mqg1_signature_hex: sig_hex.to_lowercase(),
+            };
+            verify_legacy_manifest(&identity_bytes, &signed, 1, &LocalPolicy::standard()).map_err(
+                |e| {
+                    RepoError::Validation(format!(
+                        "manifest MQG1 signature verification failed: {e}"
+                    ))
+                },
+            )?;
+            manifest
         };
 
         let owner_id_str = owner_user_id.to_string();
@@ -323,43 +326,40 @@ impl LegacyRepository {
         let now_str = now.to_rfc3339();
         let txn = self.db.begin().await?;
 
-        // Revoke any existing active plan for this owner
+        // Compute monotonic key_version across all historical plans for this owner
+        // and revoke any currently active plan.
         let existing_plans = legacy_plans::Entity::find()
             .filter(legacy_plans::Column::OwnerUserId.eq(&owner_id_str))
-            .filter(legacy_plans::Column::Status.eq("active"))
             .all(&txn)
             .await?;
 
         let mut next_key_version = 1;
         for plan in existing_plans {
             next_key_version = next_key_version.max(plan.key_version + 1);
-            let mut active: legacy_plans::ActiveModel = plan.into();
-            active.status = Set("revoked".to_string());
-            active.updated_at = Set(now_str.clone());
-            active.update(&txn).await?;
+            if plan.status == "active" {
+                let mut active: legacy_plans::ActiveModel = plan.into();
+                active.status = Set("revoked".to_string());
+                active.updated_at = Set(now_str.clone());
+                active.update(&txn).await?;
+            }
         }
 
-        let plan_id = if let Some(ref manifest) = verified_manifest {
-            if i64::from(manifest.policy_version) != i64::from(next_key_version) {
-                return Err(RepoError::Conflict(format!(
-                    "manifest policy_version {} does not match next plan key_version {}",
-                    manifest.policy_version, next_key_version
-                )));
-            }
-            let manifest_plan_id = manifest.plan_id.to_string();
-            if legacy_plans::Entity::find_by_id(manifest_plan_id.clone())
-                .one(&txn)
-                .await?
-                .is_some()
-            {
-                return Err(RepoError::Conflict(
-                    "manifest plan_id already exists".to_string(),
-                ));
-            }
-            manifest_plan_id
-        } else {
-            Uuid::new_v4().to_string()
-        };
+        if i64::from(verified_manifest.policy_version) != i64::from(next_key_version) {
+            return Err(RepoError::Conflict(format!(
+                "manifest policy_version {} does not match next plan key_version {}",
+                verified_manifest.policy_version, next_key_version
+            )));
+        }
+        let plan_id = verified_manifest.plan_id.to_string();
+        if legacy_plans::Entity::find_by_id(plan_id.clone())
+            .one(&txn)
+            .await?
+            .is_some()
+        {
+            return Err(RepoError::Conflict(
+                "manifest plan_id already exists".to_string(),
+            ));
+        }
 
         legacy_plans::ActiveModel {
             id: Set(plan_id.clone()),
@@ -513,7 +513,9 @@ impl LegacyRepository {
                     "legacy plan has incomplete manifest fields".to_string(),
                 ));
             }
-            return Ok(());
+            return Err(RepoError::Internal(
+                "legacy plan is missing required signed manifest".to_string(),
+            ));
         };
         let manifest: LegacyPolicyManifest = serde_json::from_str(json)
             .map_err(|e| RepoError::Internal(format!("stored manifest_json invalid: {e}")))?;

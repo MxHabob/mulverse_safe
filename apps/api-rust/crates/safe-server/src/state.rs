@@ -1,4 +1,5 @@
 use safe_app::ports::license::LicenseRuntime;
+use safe_crypto::admission::Argon2AdmissionGate;
 use safe_infra::adapters::email_service::EmailService;
 use safe_infra::adapters::license_runtime::MulverseLicenseRuntime;
 use safe_infra::db::connect_database;
@@ -24,6 +25,7 @@ pub struct AppState {
     pub audit: Arc<AuditRepository>,
     pub email: Arc<EmailService>,
     pub otp_limiter: Arc<SlidingRateLimiter>,
+    pub kdf_admission: Arc<Argon2AdmissionGate>,
 }
 
 impl AppState {
@@ -79,6 +81,15 @@ impl AppState {
         let audit = Arc::new(AuditRepository::new(db.clone()));
         let email = Arc::new(EmailService::from_env());
         let otp_limiter = Arc::new(SlidingRateLimiter::new(Duration::from_secs(300), 5));
+        let kdf_max_concurrent = std::env::var("SAFE_KDF_MAX_CONCURRENT")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(4);
+        let kdf_max_queue = std::env::var("SAFE_KDF_MAX_QUEUE")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(32);
+        let kdf_admission = Arc::new(Argon2AdmissionGate::new(kdf_max_concurrent, kdf_max_queue));
 
         Self {
             license: runtime,
@@ -91,6 +102,7 @@ impl AppState {
             audit,
             email,
             otp_limiter,
+            kdf_admission,
         }
     }
 }

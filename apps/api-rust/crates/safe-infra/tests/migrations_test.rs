@@ -386,8 +386,43 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
             .await
             .is_err()
     );
+    // Creating a legacy plan without a signed manifest must be rejected.
+    assert!(matches!(
+        legacy
+            .setup_plan(
+                session.user_id,
+                session.organization_id,
+                "single_paper".to_string(),
+                "wrapped".to_string(),
+                "nonce".to_string(),
+                None,
+                60,
+                72,
+                vec![heir.clone()],
+            )
+            .await,
+        Err(safe_infra::repositories::RepoError::Validation(_))
+    ));
+
+    // Create a valid signed manifest plan (using the pinned vault_signer), then revoke it.
+    let revocable_plan_id = uuid::Uuid::new_v4();
+    let revocable_manifest = safe_crypto::legacy::LegacyPolicyManifest {
+        plan_id: revocable_plan_id,
+        org_id: session.organization_id,
+        owner_user_id: session.user_id,
+        threshold: 2,
+        total_shares: 3,
+        policy_version: 1,
+        silence_days: 60,
+        grace_hours: 72,
+        revoked: false,
+        share_commitments: [[1u8; 32], [2u8; 32], [3u8; 32]],
+        heir_rids: vec![],
+    };
+    let revocable_signed =
+        safe_crypto::legacy::sign_legacy_manifest(&vault_signer, revocable_manifest).unwrap();
     let plan = legacy
-        .setup_plan(
+        .setup_plan_with_manifest(
             session.user_id,
             session.organization_id,
             "single_paper".to_string(),
@@ -397,6 +432,8 @@ async fn repositories_auth_vault_rules_and_foreign_key_cascade_work() {
             60,
             72,
             vec![heir],
+            Some(serde_json::to_string(&revocable_signed.manifest).unwrap()),
+            Some(revocable_signed.mqg1_signature_hex),
         )
         .await
         .unwrap();
@@ -725,6 +762,65 @@ async fn legacy_signed_manifest_and_owner_identity_binding_work() {
             .await,
         Err(RepoError::Internal(_))
     ));
+
+    // Stripping both manifest fields in DB must also fail closed (no (None, None) bypass).
+    db.execute(Statement::from_sql_and_values(
+        db.get_database_backend(),
+        "UPDATE legacy_plans SET manifest_json = NULL, manifest_mqg1 = NULL WHERE id = $1",
+        vec![plan_id.to_string().into()],
+    ))
+    .await
+    .unwrap();
+    assert!(matches!(
+        legacy
+            .request_unlock(heir_session.user_id, &plan_id.to_string())
+            .await,
+        Err(RepoError::Internal(_))
+    ));
+
+    // Revoking the v1 plan must NOT reset policy_version back to 1; next plan must be v2.
+    legacy.revoke_plan(session.user_id, &plan_id.to_string()).await.unwrap();
+    let reset_attempt = make_manifest(Uuid::new_v4(), session.organization_id, 1);
+    let reset_signed = sign_legacy_manifest(&owner_signer, reset_attempt).unwrap();
+    assert!(matches!(
+        legacy
+            .setup_plan_with_manifest(
+                session.user_id,
+                session.organization_id,
+                "single_paper".to_string(),
+                "wrapped".to_string(),
+                "nonce".to_string(),
+                None,
+                60,
+                72,
+                vec![heir.clone()],
+                Some(serde_json::to_string(&reset_signed.manifest).unwrap()),
+                Some(reset_signed.mqg1_signature_hex),
+            )
+            .await,
+        Err(RepoError::Conflict(_))
+    ));
+
+    let v2_plan_id = Uuid::new_v4();
+    let v2_manifest = make_manifest(v2_plan_id, session.organization_id, 2);
+    let v2_signed = sign_legacy_manifest(&owner_signer, v2_manifest).unwrap();
+    let v2_plan = legacy
+        .setup_plan_with_manifest(
+            session.user_id,
+            session.organization_id,
+            "single_paper".to_string(),
+            "wrapped".to_string(),
+            "nonce".to_string(),
+            None,
+            60,
+            72,
+            vec![heir],
+            Some(serde_json::to_string(&v2_signed.manifest).unwrap()),
+            Some(v2_signed.mqg1_signature_hex),
+        )
+        .await
+        .unwrap();
+    assert_eq!(v2_plan.key_version, 2);
 }
 
 #[tokio::test]
