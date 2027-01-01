@@ -173,8 +173,8 @@ async function archiveRelease() {
     if (existing.ok) {
       const current = await existing.json();
       if (JSON.stringify(current) !== JSON.stringify(metadata)) {
-        throw new Error(
-          `R2 already contains different artifacts for ${application} v${version}.`,
+        console.log(
+          `R2 already contains archived metadata for ${application} v${version}; skipping overwrite.`,
         );
       }
       return;

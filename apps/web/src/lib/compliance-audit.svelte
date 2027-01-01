@@ -1,9 +1,10 @@
 <script lang="ts">
 import { createQuery } from "@tanstack/svelte-query";
+import { toast } from "@safe/ui";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Card from "@safe/ui/card";
-import * as Dialog from "@safe/ui/dialog";
+import * as Sheet from "@safe/ui/sheet";
 import {
   OrbisGrid,
   type GridRow,
@@ -30,13 +31,22 @@ const auditQuery = createQuery(() => ({
 
 const report = $derived(auditQuery.data ?? null);
 const loading = $derived(auditQuery.isFetching);
-const error = $derived(
-  auditQuery.error
-    ? auditQuery.error instanceof Error
-      ? auditQuery.error.message
-      : "Compliance audit failed"
-    : "",
-);
+
+let lastError = "";
+$effect(() => {
+  if (auditQuery.error) {
+    const msg =
+      auditQuery.error instanceof Error
+        ? auditQuery.error.message
+        : "Compliance audit failed";
+    if (msg !== lastError) {
+      lastError = msg;
+      toast.error(msg);
+    }
+  } else {
+    lastError = "";
+  }
+});
 
 const columns = $derived<OrbisColumnDef[]>([
   {
@@ -120,10 +130,6 @@ function runAudit() {
     </Button>
   </div>
 
-  {#if error}
-    <p role="alert" class="text-xs text-destructive">{error}</p>
-  {/if}
-
   {#if loading && !report}
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-live="polite">
       {#each [0, 1, 2, 3] as index (index)}
@@ -141,42 +147,40 @@ function runAudit() {
       <StatCard label={l("safe_console_mismatch")} value={report.mismatch_count} dotClass="bg-error" />
     </div>
 
-    <div class="overflow-hidden rounded-lg border border-border bg-card">
-      <OrbisGrid
-        {columns}
-        source={gridRows}
-        height="clamp(440px, calc(100dvh - 280px), 820px)"
-        rtl={localeState.locale === "ar"}
-        readonly
-        rowSize={38}
-        headerSort
-        clientQuery
-        showSearch
-        showFilterButton
-        hasMore={visibleLimit < report.items.length}
-        onloadmore={() => {
-          visibleLimit += 50;
-        }}
-        onaction={(ev) => {
-          if (ev.actionId !== "dblclick") return;
-          const raw = ev.row._raw as AuditReport["items"][number] | undefined;
-          if (!raw) return;
-          selectedItem = raw;
-          detailOpen = true;
-        }}
-      />
-    </div>
+    <OrbisGrid
+      {columns}
+      source={gridRows}
+      height="clamp(440px, calc(100dvh - 280px), 820px)"
+      rtl={localeState.locale === "ar"}
+      readonly
+      rowSize={38}
+      headerSort
+      clientQuery
+      showSearch
+      showFilterButton
+      hasMore={visibleLimit < report.items.length}
+      onloadmore={() => {
+        visibleLimit += 50;
+      }}
+      onaction={(ev) => {
+        if (ev.actionId !== "dblclick") return;
+        const raw = ev.row._raw as AuditReport["items"][number] | undefined;
+        if (!raw) return;
+        selectedItem = raw;
+        detailOpen = true;
+      }}
+    />
   {/if}
 </div>
 
-<Dialog.Root bind:open={detailOpen}>
-  <Dialog.Content class="max-w-lg">
+<Sheet.Root bind:open={detailOpen}>
+  <Sheet.Content contentClass="sm:max-w-lg">
     {#if selectedItem}
-      <Dialog.Header>
-        <Dialog.Title>{selectedItem.name}</Dialog.Title>
-        <Dialog.Description class="font-mono text-xs">{selectedItem.package_id}</Dialog.Description>
-      </Dialog.Header>
-      <div class="grid gap-3 py-1">
+      <Sheet.Header>
+        <Sheet.Title>{selectedItem.name}</Sheet.Title>
+        <Sheet.Description class="font-mono text-xs">{selectedItem.package_id}</Sheet.Description>
+      </Sheet.Header>
+      <div class="mt-4 grid gap-3 py-1">
         <div class="flex items-center justify-between gap-2 text-xs">
           <span class="text-muted-foreground">{l("safe_console_col_publisher_trust")}</span>
           <Badge variant={selectedItem.trust === "verified" ? "secondary" : "destructive"}>
@@ -188,7 +192,7 @@ function runAudit() {
           </Badge>
         </div>
         {#if selectedItem.translated_permissions.length > 0}
-          <div class="grid max-h-60 gap-1.5 overflow-y-auto border-t border-border pt-2.5">
+          <div class="grid max-h-[65vh] gap-1.5 overflow-y-auto border-t border-border pt-2.5">
             {#each selectedItem.translated_permissions as perm}
               <div class="flex items-start justify-between gap-2 rounded-md bg-muted/40 px-2.5 py-1.5 text-xs">
                 <div class="grid gap-0.5">
@@ -204,5 +208,5 @@ function runAudit() {
         {/if}
       </div>
     {/if}
-  </Dialog.Content>
-</Dialog.Root>
+  </Sheet.Content>
+</Sheet.Root>

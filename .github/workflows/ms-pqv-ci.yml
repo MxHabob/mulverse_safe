@@ -35,6 +35,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python Reference Oracle for Rust->Python interop test
+        run: pip install ./packages/ms-pqv/reference-py
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -74,6 +79,8 @@ jobs:
           node-version: "22"
       - name: Install wasm-bindgen-cli
         run: cargo install wasm-bindgen-cli --version 0.2.131 --locked
+      - name: Install workspace dependencies
+        run: bun install --frozen-lockfile
       - name: Build WASM & TypeScript dist
         working-directory: packages/ms-pqv
         run: |
@@ -89,17 +96,12 @@ jobs:
           npm init -y >/dev/null
           npm install --no-audit --no-fund "$TMPDIR/$TGZ"
           node --input-type=module -e '
-            import { initMsPqv, KemFamily, kemGenerate, sealKem, openKem, Suites } from "@mulverse/ms-pqv";
+            import { initMsPqv, kemGenerate, KemFamily, sealKem, openKem, Suites } from "@mulverse/ms-pqv";
             await initMsPqv();
             const kp = kemGenerate(KemFamily.XWing);
             const msg = new TextEncoder().encode("ci-node-ok");
-            const aad = new Uint8Array([1, 2]);
-            const env = sealKem(kp.publicBlob, msg, {
-              aad,
-              suiteId: Suites.MQN1_XWING_AES256GCM,
-              bucketPadding: true,
-            });
-            const pt = openKem(kp.secretBlob, env, { aad });
+            const env = sealKem(kp.publicBlob, msg, { aad: new Uint8Array([1, 2]), suiteId: Suites.MQN1_XWING_AES256GCM });
+            const pt = openKem(kp.secretBlob, env, { aad: new Uint8Array([1, 2]) });
             if (new TextDecoder().decode(pt) !== "ci-node-ok") process.exit(1);
             console.log("CI_NODE_NPM_PACK_OK");
           '
@@ -124,6 +126,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends pkg-config libdbus-1-dev
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy

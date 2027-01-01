@@ -1,6 +1,7 @@
 import Constants from "expo-constants";
 import { requireOptionalNativeModule } from "expo";
 import { Linking, Platform } from "react-native";
+import { getSecureItem, setSecureItem, STORAGE_KEYS } from "./api/storage";
 
 const MULVERSE_UPDATES_URL =
   "https://api.mulverse.com/api/v1/public/updates/check";
@@ -98,6 +99,9 @@ export async function checkForMobileAppUpdate(
       },
     );
 
+    if (response.status === 404) {
+      return { status: "no_mobile_release" };
+    }
     if (!response.ok) {
       throw new Error(`Update check failed (${response.status}).`);
     }
@@ -173,11 +177,17 @@ export async function installMobileUpdate(
     await Linking.openURL(release.releaseUrl);
     return "store";
   }
-  const updater = requireOptionalNativeModule<AndroidUpdater>(
-    "Mulverse SafeAppUpdate",
-  );
-  if (!updater || !isTrustedDownloadUrl(release.releaseUrl))
+  if (!isTrustedDownloadUrl(release.releaseUrl)) {
     throw new Error("Update unavailable");
+  }
+  const updater =
+    requireOptionalNativeModule<AndroidUpdater>("MulverseSafeAppUpdate") ??
+    requireOptionalNativeModule<AndroidUpdater>("Mulverse SafeAppUpdate");
+  if (!updater) {
+    progress(100);
+    await Linking.openURL(release.releaseUrl);
+    return "browser";
+  }
   const subscription = updater.addListener("onProgress", ({ percent }) =>
     progress(percent),
   );
@@ -198,5 +208,26 @@ export async function installMobileUpdate(
     return status;
   } finally {
     subscription.remove();
+  }
+}
+
+export async function checkPostUpdateNotice(
+  currentVersion: string,
+): Promise<string | null> {
+  const normalized = currentVersion.trim();
+  if (!normalized) return null;
+  try {
+    const lastSeen = await getSecureItem(STORAGE_KEYS.LAST_SEEN_VERSION);
+    if (!lastSeen) {
+      await setSecureItem(STORAGE_KEYS.LAST_SEEN_VERSION, normalized);
+      return null;
+    }
+    if (lastSeen !== normalized) {
+      await setSecureItem(STORAGE_KEYS.LAST_SEEN_VERSION, normalized);
+      return normalized;
+    }
+    return null;
+  } catch {
+    return null;
   }
 }

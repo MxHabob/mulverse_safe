@@ -502,18 +502,19 @@ print("RUST_TO_PYTHON_OPENSSL_INTEROP_OK")
         .spawn()
         .expect("spawn python3 for interop verification");
 
-    child
+    let write_res = child
         .stdin
-        .as_mut()
+        .take()
         .unwrap()
-        .write_all(payload.to_string().as_bytes())
-        .unwrap();
+        .write_all(payload.to_string().as_bytes());
     let output = child.wait_with_output().unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
-        output.status.success() && stdout.contains("RUST_TO_PYTHON_OPENSSL_INTEROP_OK"),
-        "Python/OpenSSL interop failed!\nstdout: {stdout}\nstderr: {stderr}"
+        write_res.is_ok()
+            && output.status.success()
+            && stdout.contains("RUST_TO_PYTHON_OPENSSL_INTEROP_OK"),
+        "Python/OpenSSL interop failed! write_res={write_res:?}\nstdout: {stdout}\nstderr: {stderr}"
     );
 }
 

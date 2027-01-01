@@ -172,10 +172,23 @@ export async function downloadDesktopRelease({
   const directory = new URL(`releases/v${version}/desktop/`, endpoint);
   const legacyDirectory = new URL(`releases/v${version}/`, endpoint);
   async function get(url, optional = false) {
-    const response = await fetcher(url, {
+    const isLiveFetch = fetcher === fetch;
+    const requestUrl = isLiveFetch
+      ? (() => {
+          const bust = new URL(url);
+          bust.searchParams.set("_cb", String(Date.now()));
+          return bust;
+        })()
+      : url;
+    const init = {
       redirect: "error",
+      cache: "no-store",
       signal: AbortSignal.timeout(300_000),
-    });
+      ...(isLiveFetch
+        ? { headers: { "Cache-Control": "no-cache", Pragma: "no-cache" } }
+        : {}),
+    };
+    const response = await fetcher(requestUrl, init);
     if (optional && response.status === 404) return null;
     if (!response.ok)
       throw new Error(`R2 returned HTTP ${response.status} for ${url}.`);

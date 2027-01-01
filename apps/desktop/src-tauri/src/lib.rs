@@ -96,6 +96,85 @@ async fn run_terminal_command(
 
 struct LicenseRuntimeState(tokio::sync::OnceCell<std::sync::Arc<MulverseLicenseRuntime>>);
 
+#[derive(Clone, Serialize)]
+struct EmbeddedOrgServerInfo {
+    url: String,
+    lan_url: String,
+    token: String,
+}
+
+struct EmbeddedOrgServerState(tokio::sync::OnceCell<EmbeddedOrgServerInfo>);
+
+fn detect_lan_ipv4() -> Option<String> {
+    let sock = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    sock.connect("8.8.8.8:80").ok()?;
+    let ip = sock.local_addr().ok()?.ip();
+    if ip.is_ipv4() && !ip.is_loopback() {
+        Some(ip.to_string())
+    } else {
+        None
+    }
+}
+
+async fn ensure_embedded_org_server(
+    app: &tauri::AppHandle,
+    state: &EmbeddedOrgServerState,
+) -> Result<EmbeddedOrgServerInfo, String> {
+    state
+        .0
+        .get_or_try_init(|| async {
+            let base_dir = app
+                .path()
+                .app_data_dir()
+                .unwrap_or_else(|_| std::env::temp_dir().join("mulverse-safe"))
+                .join("org-data");
+            let monitoring = safe_server::access::Monitoring::from_data_dir(&base_dir, None)
+                .await
+                .map_err(|e| e.to_string())?;
+            let token = monitoring.console_token.clone().unwrap_or_default();
+
+            let (listener, is_wildcard) = match tokio::net::TcpListener::bind("0.0.0.0:8019").await
+            {
+                Ok(l) => (l, true),
+                Err(_) => (
+                    tokio::net::TcpListener::bind("127.0.0.1:0")
+                        .await
+                        .map_err(|e| e.to_string())?,
+                    false,
+                ),
+            };
+            let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+            let local_url = format!("http://127.0.0.1:{port}");
+            let lan_url = if is_wildcard {
+                detect_lan_ipv4()
+                    .map(|ip| format!("http://{ip}:{port}"))
+                    .unwrap_or_else(|| local_url.clone())
+            } else {
+                local_url.clone()
+            };
+
+            tauri::async_runtime::spawn(async move {
+                let _ = safe_server::serve_org_router(listener, Some(monitoring)).await;
+            });
+
+            Ok(EmbeddedOrgServerInfo {
+                url: local_url,
+                lan_url,
+                token,
+            })
+        })
+        .await
+        .cloned()
+}
+
+#[tauri::command]
+async fn get_embedded_org_server_info(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, EmbeddedOrgServerState>,
+) -> Result<EmbeddedOrgServerInfo, String> {
+    ensure_embedded_org_server(&app, &state).await
+}
+
 fn license_summary_json(runtime: &MulverseLicenseRuntime) -> serde_json::Value {
     let dto = runtime.current_state_dto();
     let state_str = format!("{:?}", dto.state);
@@ -510,11 +589,240 @@ fn list_installed_software() -> Vec<serde_json::Value> {
     items
 }
 
+#[tauri::command]
+fn get_app_release_info() -> serde_json::Value {
+    let notes = serde_json::from_str::<serde_json::Value>(include_str!("../release-notes.json"))
+        .unwrap_or(serde_json::Value::Null);
+    serde_json::json!({
+        "version": env!("CARGO_PKG_VERSION"),
+        "notes": notes
+    })
+}
+
+#[tauri::command]
+fn save_text_file(path: String, content: String) -> Result<(), String> {
+    std::fs::write(&path, content).map_err(|e| format!("Failed to write file: {e}"))
+}
+
+#[tauri::command]
+async fn prepare_agent_bundle(
+    dest_dir: String,
+    manifest_url: String,
+    target_os: String,
+    config_json: String,
+    launcher_script: String,
+    launcher_name: String,
+) -> Result<serde_json::Value, String> {
+    let asset_suffix = match target_os.as_str() {
+        "windows-x86_64" => "windows-x86_64.zip",
+        "macos-aarch64" => "macos-aarch64.tar.gz",
+        _ => "linux-x86_64.tar.gz",
+    };
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(120))
+        .build()
+        .map_err(|e| format!("HTTP client error: {e}"))?;
+
+    let manifest: serde_json::Value = client
+        .get(&manifest_url)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch agent manifest: {e}"))?
+        .error_for_status()
+        .map_err(|e| format!("Manifest server error: {e}"))?
+        .json()
+        .await
+        .map_err(|e| format!("Invalid manifest JSON: {e}"))?;
+
+    let platform_key = match target_os.as_str() {
+        "windows-x86_64" => "windows-x86_64",
+        "macos-aarch64" => "darwin-aarch64",
+        _ => "linux-x86_64",
+    };
+
+    let download_url = manifest
+        .get("platforms")
+        .and_then(|p| p.get(platform_key))
+        .and_then(|entry| entry.get("url"))
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
+        .or_else(|| {
+            manifest
+                .get("artifacts")
+                .and_then(|v| v.as_array())
+                .and_then(|arr| {
+                    arr.iter().find_map(|item| {
+                        let name = item.get("file_name").and_then(|v| v.as_str())?;
+                        if name.ends_with(asset_suffix) {
+                            item.get("download_url")
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.to_string())
+                        } else {
+                            None
+                        }
+                    })
+                })
+        })
+        .ok_or_else(|| format!("No agent binary found for {target_os} in manifest."))?;
+
+    let bytes = client
+        .get(&download_url)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to download agent binary: {e}"))?
+        .error_for_status()
+        .map_err(|e| format!("Download failed: {e}"))?
+        .bytes()
+        .await
+        .map_err(|e| format!("Failed reading download stream: {e}"))?;
+
+    let bundle_dir =
+        std::path::PathBuf::from(&dest_dir).join(format!("mulverse-safe-agent-{target_os}"));
+    std::fs::create_dir_all(&bundle_dir)
+        .map_err(|e| format!("Failed to create bundle folder: {e}"))?;
+
+    let archive_path = bundle_dir.join(asset_suffix);
+    std::fs::write(&archive_path, &bytes).map_err(|e| format!("Failed to write archive: {e}"))?;
+
+    let extract_ok = if asset_suffix.ends_with(".tar.gz") {
+        std::process::Command::new("tar")
+            .arg("-xzf")
+            .arg(&archive_path)
+            .arg("-C")
+            .arg(&bundle_dir)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+    } else if cfg!(windows) {
+        std::process::Command::new("tar")
+            .arg("-xf")
+            .arg(&archive_path)
+            .arg("-C")
+            .arg(&bundle_dir)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+    } else {
+        std::process::Command::new("unzip")
+            .arg("-o")
+            .arg(&archive_path)
+            .arg("-d")
+            .arg(&bundle_dir)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+    };
+    let _ = std::fs::remove_file(&archive_path);
+    if !extract_ok {
+        return Err("Downloaded archive could not be extracted on this OS.".to_string());
+    }
+
+    let mut cfg_val: serde_json::Value = serde_json::from_str(&config_json)
+        .map_err(|e| format!("Invalid agent config JSON: {e}"))?;
+    let resolved_ip = cfg_val
+        .get("api_url")
+        .and_then(|v| v.as_str())
+        .and_then(|raw| reqwest::Url::parse(raw).ok())
+        .and_then(|u| {
+            let host = u.host_str()?;
+            let port = u.port_or_known_default().unwrap_or(443);
+            use std::net::ToSocketAddrs;
+            (host, port)
+                .to_socket_addrs()
+                .ok()?
+                .find(|a| !a.ip().is_loopback())
+                .map(|a| a.ip().to_string())
+        })
+        .unwrap_or_else(|| "127.0.0.1".to_string());
+    if let Some(obj) = cfg_val.as_object_mut() {
+        if obj
+            .get("management_ip")
+            .and_then(|v| v.as_str())
+            .is_none_or(|s| s == "__AUTO_MGMT_IP__" || s == "127.0.0.1")
+        {
+            obj.insert(
+                "management_ip".to_string(),
+                serde_json::Value::String(resolved_ip),
+            );
+        }
+    }
+    let resolved_cfg = serde_json::to_string_pretty(&cfg_val)
+        .map_err(|e| format!("Failed to serialize agent.json: {e}"))?;
+    let cfg_path = bundle_dir.join("agent.json");
+    std::fs::write(&cfg_path, resolved_cfg)
+        .map_err(|e| format!("Failed to write agent.json: {e}"))?;
+
+    let launcher_path = bundle_dir.join(&launcher_name);
+    std::fs::write(&launcher_path, launcher_script)
+        .map_err(|e| format!("Failed to write launcher: {e}"))?;
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&cfg_path, std::fs::Permissions::from_mode(0o600));
+        for bin_name in ["safe-agent", launcher_name.as_str()] {
+            let p = bundle_dir.join(bin_name);
+            if p.exists() {
+                let _ = std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755));
+            }
+        }
+    }
+
+    let version = manifest
+        .get("version")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+
+    let out_str = bundle_dir.to_string_lossy().to_string();
+    Ok(serde_json::json!({
+        "path": out_str,
+        "version": version,
+        "target_os": target_os,
+    }))
+}
+
+#[tauri::command]
+fn send_desktop_notification(
+    app: tauri::AppHandle,
+    title: String,
+    body: String,
+) -> Result<(), String> {
+    use tauri_plugin_notification::NotificationExt;
+    app.notification()
+        .builder()
+        .title(title)
+        .body(body)
+        .show()
+        .map_err(|e| format!("Notification error: {e}"))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .manage(PtyManager::default())
         .manage(LicenseRuntimeState(tokio::sync::OnceCell::new()))
+        .manage(EmbeddedOrgServerState(tokio::sync::OnceCell::new()))
+        .setup(|app| {
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                let state = handle.state::<EmbeddedOrgServerState>();
+                let _ = ensure_embedded_org_server(&handle, &state).await;
+            });
+            Ok(())
+        });
+
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        use tauri::Manager;
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }));
+
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
@@ -527,6 +835,11 @@ pub fn run() {
             start_license_trial,
             refresh_license,
             deactivate_license,
+            get_app_release_info,
+            save_text_file,
+            prepare_agent_bundle,
+            get_embedded_org_server_info,
+            send_desktop_notification,
             get_local_soc_status,
             get_local_soc_snapshot,
             run_local_compliance_audit,

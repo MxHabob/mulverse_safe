@@ -2,10 +2,146 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.1.8",
+      "releaseDate": "2027-01-01",
+      "title": "Mulverse Safe v0.1.8",
+      "subtitle": "Separates the SaaS Control Plane from the Organization Data Plane, embeds the local Organization Data Server into Mulverse Safe Desktop with full data sovereignty, and fixes agent enrollment and `safe-agent` LAN/sudo execution.",
+      "sections": [
+        {
+          "type": "feature",
+          "title": "Added",
+          "items": [
+            {
+              "title": "Added",
+              "description": "Embedded Organization Data Server in Mulverse Safe Desktop (`0.0.0.0:8019`) with automatic Ed25519 + MS-PQV1 policy signing keys and SQLite endpoint enrollment (`enrolled_endpoints`)."
+            },
+            {
+              "title": "Added",
+              "description": "Dynamic agent enrollment (`POST /desktop/agent/enroll`) and automatic separation of SaaS auth/licensing endpoints from organization SOC/telemetry endpoints."
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixed",
+          "items": [
+            {
+              "title": "Fixed",
+              "description": "Improved Agent Deploy Dialog layout, spacing, and UX without overlapping close button."
+            },
+            {
+              "title": "Fixed",
+              "description": "Stopped automatically opening the OS file manager when agent bundle preparation completes; completion now notifies via toast with instructions button."
+            },
+            {
+              "title": "Fixed",
+              "description": "Fixed `safe-agent` configuration checks for private LAN organization servers (`http://192.168.x.x` / `10.x.x.x`) and `sudo ./run-agent.sh` `agent.json` ownership/permissions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.7",
+      "releaseDate": "2027-01-01",
+      "title": "Mulverse Safe v0.1.7",
+      "subtitle": "Fixes the endpoint agent release manifest URL to point to `/safe/releases/latest-agent.json` on R2 so Desktop agent bundle preparation downloads and packages the agent binary cleanly.",
+      "sections": [
+        {
+          "type": "fix",
+          "title": "Fixed",
+          "items": [
+            {
+              "title": "Fixed",
+              "description": "use /safe/releases/latest-agent.json manifest path (agent)"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Changed",
+          "items": [
+            {
+              "title": "Changed",
+              "description": "streamline function signatures and improve regex matching for locale handling"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.6",
+      "releaseDate": "2026-12-31",
+      "title": "Mulverse Safe v0.1.6",
+      "subtitle": "Fixes changelog rendering, local desktop fallback for policy backtesting and compliance auditing, double-click row inspection, ready-to-run agent bundle downloads, native Linux/desktop notifications, toast sound feedback, and organization settings cleanup.",
+      "sections": [
+        {
+          "type": "fix",
+          "title": "Fixed",
+          "items": [
+            {
+              "title": "Fixed",
+              "description": "root-cause fixes for changelog, 503 fallback, agent bundle, notifications, sounds, and dblclick (desktop,web)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.5",
+      "releaseDate": "2026-12-31",
+      "title": "Mulverse Safe v0.1.5",
+      "subtitle": "Bundle release notes directly inside the web application for containerized builds, along with Red/Blue Team themes, separate user account console, and OrbisGrid members management.",
+      "sections": [
+        {
+          "type": "fix",
+          "title": "Fixed",
+          "items": [
+            {
+              "title": "Fixed",
+              "description": "bundle release-notes.json inside apps/web for Docker builds (web)"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Maintenance",
+          "items": [
+            {
+              "title": "Maintenance",
+              "description": "update generated paraglide messages (web)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.4",
+      "releaseDate": "2026-12-31",
+      "title": "Mulverse Safe v0.1.4",
+      "subtitle": "Red/Blue Team workspace themes with dynamic logo switching, separate user account & 2FA console, OrbisGrid members management with Sheets & Zod validation, toast error reporting, dynamic changelog & updater checks, and Android Play Protect sideloading compatibility.",
+      "sections": [
+        {
+          "type": "improvement",
+          "title": "Maintenance",
+          "items": [
+            {
+              "title": "Maintenance",
+              "description": "sync bun.lock to 0.1.3"
+            },
+            {
+              "title": "Maintenance",
+              "description": "bump web and api-rust versions to 0.1.3"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.1.2",
-      "releaseDate": "2026-12-30",
+      "releaseDate": "2026-12-31",
       "title": "Mulverse Safe v0.1.2",
-      "subtitle": "Discover what's new in this release.",
+      "subtitle": "Mulverse Safe v0.1.2 introduces MS-PQV v1 hybrid post-quantum vault encryption, local mobile VPN DNS shield, call screening, notification guard, app SHA-256 audit, Digital Legacy 2-of-3 recovery, and unified auth/licensing across web, desktop, and mobile.",
       "sections": [
         {
           "type": "feature",

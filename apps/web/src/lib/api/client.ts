@@ -5,7 +5,13 @@ export const configuredApi =
   (import.meta as { env?: Record<string, string> }).env?.VITE_API_URL;
 
 const SERVER_URL_KEY = "safe.server_url";
+const ORG_DATA_URL_KEY = "safe.org_data_url";
+const ORG_DATA_TOKEN_KEY = "safe.org_data_token";
 const LAST_EMAIL_KEY = "safe.last_email";
+
+let embeddedOrgUrl = "";
+let embeddedOrgLanUrl = "";
+let embeddedOrgToken = "";
 
 export function readStorage(key: string): string {
   if (typeof localStorage === "undefined") return "";
@@ -61,7 +67,10 @@ export function isJwtExpiringSoon(token: string, skewSeconds = 60): boolean {
 export function getServerUrl(): string {
   const saved = readStorage(SERVER_URL_KEY).trim();
   if (saved) return saved.replace(/\/+$/, "");
-  return (configuredApi || "https://api.mulverse.com").replace(/\/+$/, "");
+  return (configuredApi || "https://p01--safa--6mxqvhvxzltc.code.run").replace(
+    /\/+$/,
+    "",
+  );
 }
 
 type AuthHooks = {
@@ -95,11 +104,82 @@ function buildSafeClient(baseUrl: string) {
 export let apiUrl = getServerUrl();
 export let api = buildSafeClient(apiUrl);
 
+export function getOrgDataUrl(): string {
+  const custom = readStorage(ORG_DATA_URL_KEY).trim();
+  if (custom) return custom.replace(/\/+$/, "");
+  if (embeddedOrgUrl) return embeddedOrgUrl;
+  return getServerUrl();
+}
+
+export function getOrgAgentUrl(): string {
+  const custom = readStorage(ORG_DATA_URL_KEY).trim();
+  if (custom) return custom.replace(/\/+$/, "");
+  if (embeddedOrgLanUrl) return embeddedOrgLanUrl;
+  if (embeddedOrgUrl) return embeddedOrgUrl;
+  return getServerUrl();
+}
+
+export function getOrgDataHeaders(
+  fallbackAccessToken = "",
+  orgId = "",
+): Record<string, string> {
+  const customUrl = readStorage(ORG_DATA_URL_KEY).trim();
+  const customToken = readStorage(ORG_DATA_TOKEN_KEY).trim();
+  const resolvedOrgId = (orgId || readStorage("safe.org_id")).trim();
+  const token =
+    (!customUrl && embeddedOrgToken) ||
+    customToken ||
+    fallbackAccessToken ||
+    readStorage("safe.access_token");
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (resolvedOrgId) headers["X-Safe-Org-Id"] = resolvedOrgId;
+  return headers;
+}
+
+export function buildOrgSafeClient() {
+  return createSafeClient({
+    baseUrl: getOrgDataUrl(),
+    headers: (): Record<string, string> => getOrgDataHeaders(),
+  });
+}
+
+export let orgApi = buildOrgSafeClient();
+
+export function setOrgDataUrl(url: string, token?: string): void {
+  const normalized = url.trim().replace(/\/+$/, "");
+  writeStorage(ORG_DATA_URL_KEY, normalized);
+  if (token !== undefined) {
+    writeStorage(ORG_DATA_TOKEN_KEY, token.trim());
+  }
+  orgApi = buildOrgSafeClient();
+}
+
+export async function initEmbeddedOrgDataPlane(): Promise<void> {
+  if (!isDesktopRuntime()) return;
+  try {
+    const info = await invokeDesktop<{
+      url?: string;
+      lan_url?: string;
+      token?: string;
+    }>("get_embedded_org_server_info");
+    if (info?.url && info?.token) {
+      embeddedOrgUrl = info.url.replace(/\/+$/, "");
+      embeddedOrgLanUrl = (info.lan_url || info.url).replace(/\/+$/, "");
+      embeddedOrgToken = info.token;
+      orgApi = buildOrgSafeClient();
+    }
+  } catch {
+    // Embedded org server unavailable
+  }
+}
+
 export function setServerUrl(url: string): void {
   const normalized = url.trim().replace(/\/+$/, "");
   writeStorage(SERVER_URL_KEY, normalized);
   apiUrl = getServerUrl();
   api = buildSafeClient(apiUrl);
+  orgApi = buildOrgSafeClient();
 }
 
 type TauriGlobal = {
@@ -107,6 +187,11 @@ type TauriGlobal = {
     invoke: <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
   };
 };
+
+export function isDesktopRuntime(): boolean {
+  const tauri = (globalThis as unknown as TauriGlobal).__TAURI_INTERNALS__;
+  return typeof tauri?.invoke === "function";
+}
 
 export async function invokeDesktop<T>(
   cmd: string,
@@ -321,17 +406,27 @@ export async function verifyEmailOtpCode(input: {
   code: string;
   displayName?: string;
   organizationName?: string;
+  totpCode?: string;
 }): Promise<AuthSession> {
-  const res = await api.verifyEmailCode({
-    body: {
+  const res = await fetch(`${getServerUrl()}/api/v1/auth/email/verify-code`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
       email: input.email,
       code: input.code,
       display_name: input.displayName ?? null,
       organization_name: input.organizationName ?? null,
-    },
-    throwOnError: true,
+      ...(input.totpCode ? { totp_code: input.totpCode } : {}),
+    }),
   });
-  return res.data as unknown as AuthSession;
+  const body = (await res.json().catch(() => ({}))) as {
+    message?: string;
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new Error(body.message || body.error || `HTTP ${res.status}`);
+  }
+  return body as unknown as AuthSession;
 }
 
 export async function listUserOrganizations(): Promise<OrganizationSummary[]> {
@@ -401,12 +496,25 @@ export async function registerOrganizationAndAdmin(input: {
 export async function loginSaasAccount(
   email: string,
   password: string,
+  totpCode?: string,
 ): Promise<AuthSession> {
-  const res = await api.login({
-    body: { email, password },
-    throwOnError: true,
+  const res = await fetch(`${getServerUrl()}/api/v1/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email,
+      password,
+      ...(totpCode ? { totp_code: totpCode } : {}),
+    }),
   });
-  return res.data as unknown as AuthSession;
+  const body = (await res.json().catch(() => ({}))) as {
+    message?: string;
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new Error(body.message || body.error || `HTTP ${res.status}`);
+  }
+  return body as unknown as AuthSession;
 }
 
 export type AutonomousDecision = {
@@ -438,10 +546,10 @@ export async function correlateSoc(
   accessToken: string,
   safeIps: string[] = [],
 ): Promise<{ decisions: AutonomousDecision[] }> {
-  const res = await fetch(`${apiUrl}/api/v1/desktop/soc/correlate`, {
+  const res = await fetch(`${getOrgDataUrl()}/api/v1/desktop/soc/correlate`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      ...getOrgDataHeaders(accessToken),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ safe_ips: safeIps }),
@@ -459,8 +567,8 @@ export function subscribeSocStream(
   const controller = new AbortController();
   void (async () => {
     try {
-      const res = await fetch(`${apiUrl}/api/v1/desktop/stream`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
+      const res = await fetch(`${getOrgDataUrl()}/api/v1/desktop/stream`, {
+        headers: getOrgDataHeaders(accessToken),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) return;
@@ -495,4 +603,182 @@ export function subscribeSocStream(
     }
   })();
   return () => controller.abort();
+}
+
+export type AgentBundleInfo = {
+  organization_id: string;
+  minimum_policy_version: number;
+  policy_public_key: string;
+  policy_public_key_mqv1?: string | null;
+  release_manifest_url: string;
+};
+
+export async function fetchAgentBundleInfo(
+  accessKey: string,
+  orgId = "",
+): Promise<AgentBundleInfo | null> {
+  const headers = getOrgDataHeaders(accessKey, orgId);
+  if (!headers.Authorization) return null;
+  const res = await fetch(
+    `${getOrgDataUrl()}/api/v1/desktop/agent/bundle-info`,
+    {
+      headers,
+      cache: "no-store",
+    },
+  );
+  if (!res.ok) return null;
+  return (await res.json()) as AgentBundleInfo;
+}
+
+export async function enrollAgentWithOrgServer(
+  payload: { device_id: string; endpoint_key: string; enforce: boolean },
+  accessKey: string,
+  orgId = "",
+): Promise<boolean> {
+  const headers = getOrgDataHeaders(accessKey, orgId);
+  if (!headers.Authorization) return false;
+  const res = await fetch(`${getOrgDataUrl()}/api/v1/desktop/agent/enroll`, {
+    method: "POST",
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  return res.ok;
+}
+
+export type TotpSetupInfo = {
+  secret: string;
+  otpauth_url: string;
+};
+
+export type ActiveSessionItem = {
+  id: string;
+  organization_id: string;
+  device_name: string | null;
+  created_at: string;
+  expires_at: string;
+  is_current: boolean;
+};
+
+async function authJson<T>(
+  path: string,
+  accessKey: string,
+  init?: RequestInit,
+): Promise<T> {
+  const res = await fetch(`${getServerUrl()}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessKey}`,
+      ...(init?.headers ?? {}),
+    },
+    cache: "no-store",
+  });
+  const body = (await res.json().catch(() => ({}))) as {
+    message?: string;
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new Error(body.message || body.error || `HTTP ${res.status}`);
+  }
+  return body as T;
+}
+
+export function get2faStatus(accessKey: string) {
+  return authJson<{ enabled: boolean }>("/api/v1/auth/2fa/status", accessKey);
+}
+
+export function setup2fa(accessKey: string) {
+  return authJson<TotpSetupInfo>("/api/v1/auth/2fa/setup", accessKey, {
+    method: "POST",
+  });
+}
+
+export function enable2fa(accessKey: string, code: string) {
+  return authJson<{ enabled: boolean }>("/api/v1/auth/2fa/enable", accessKey, {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function disable2fa(accessKey: string, code: string) {
+  return authJson<{ enabled: boolean }>("/api/v1/auth/2fa/disable", accessKey, {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function listActiveSessions(accessKey: string) {
+  return authJson<ActiveSessionItem[]>("/api/v1/auth/sessions", accessKey);
+}
+
+export function revokeActiveSession(accessKey: string, sessionId: string) {
+  return authJson<{ revoked: boolean }>(
+    `/api/v1/auth/sessions/${encodeURIComponent(sessionId)}`,
+    accessKey,
+    { method: "DELETE" },
+  );
+}
+
+export function revokeOtherActiveSessions(accessKey: string) {
+  return authJson<{ revoked_count: number }>(
+    "/api/v1/auth/sessions/revoke-others",
+    accessKey,
+    { method: "POST" },
+  );
+}
+
+export type OrganizationMember = {
+  user_id: string;
+  email: string;
+  display_name: string;
+  role: string;
+  created_at: string;
+};
+
+export function listOrganizationMembers(accessKey: string) {
+  return authJson<OrganizationMember[]>(
+    "/api/v1/auth/organizations/members",
+    accessKey,
+  );
+}
+
+export function addOrganizationMember(
+  accessKey: string,
+  email: string,
+  role: string,
+) {
+  return authJson<OrganizationMember>(
+    "/api/v1/auth/organizations/members",
+    accessKey,
+    {
+      method: "POST",
+      body: JSON.stringify({ email, role }),
+    },
+  );
+}
+
+export function updateOrganizationMemberRole(
+  accessKey: string,
+  userId: string,
+  role: string,
+) {
+  return authJson<{ updated: boolean }>(
+    `/api/v1/auth/organizations/members/${encodeURIComponent(userId)}`,
+    accessKey,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    },
+  );
+}
+
+export function removeOrganizationMember(accessKey: string, userId: string) {
+  return authJson<{ removed: boolean }>(
+    `/api/v1/auth/organizations/members/${encodeURIComponent(userId)}`,
+    accessKey,
+    { method: "DELETE" },
+  );
 }

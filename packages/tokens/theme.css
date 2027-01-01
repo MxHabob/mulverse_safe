@@ -209,3 +209,53 @@
   --brand-rose: #fca5a5;
   color-scheme: dark;
 }
+
+.blue-team {
+  --brand-accent: #1d4ed8;
+  --brand-tint: #eff6ff;
+  --brand-text: #1e40af;
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --primary-active: #1e3a8a;
+  --primary-shadow: #172554;
+  --primary-light: #3b82f6;
+  --primary-dark: #1e3a8a;
+  --ring: #1d4ed8;
+  --chart-1: #1d4ed8;
+  --sidebar-primary: #1d4ed8;
+  --sidebar-accent: #eff6ff;
+  --sidebar-accent-foreground: #1e40af;
+  --sidebar-ring: #1d4ed8;
+  --background-selected: #eff6ff;
+  --btn-shadow-primary: #172554;
+  --tab-bar-active: #1d4ed8;
+  --brand-purple: #1d4ed8;
+  --brand-purple-light: #3b82f6;
+  --brand-purple-dark: #1e3a8a;
+  --brand-pink-light: #93c5fd;
+}
+
+.dark.blue-team {
+  --brand-accent: #60a5fa;
+  --brand-tint: #172554;
+  --brand-text: #93c5fd;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-active: #1e40af;
+  --primary-shadow: #172554;
+  --primary-light: #60a5fa;
+  --primary-dark: #1d4ed8;
+  --ring: #93c5fd;
+  --chart-1: #60a5fa;
+  --sidebar-primary: #2563eb;
+  --sidebar-accent: #172554;
+  --sidebar-accent-foreground: #93c5fd;
+  --sidebar-ring: #93c5fd;
+  --background-selected: #172554;
+  --btn-shadow-primary: #172554;
+  --tab-bar-active: #60a5fa;
+  --brand-purple: #60a5fa;
+  --brand-purple-light: #60a5fa;
+  --brand-purple-dark: #1d4ed8;
+  --brand-pink-light: #93c5fd;
+}

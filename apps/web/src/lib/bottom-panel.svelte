@@ -67,18 +67,24 @@ function getTermTheme() {
   const isDark =
     typeof document !== "undefined" &&
     document.documentElement.classList.contains("dark");
+  const accent =
+    typeof document !== "undefined"
+      ? getComputedStyle(document.documentElement)
+          .getPropertyValue("--brand-accent")
+          .trim()
+      : "";
   return isDark
     ? {
         background: "#0a0a0a",
         foreground: "#fafafa",
-        cursor: "#ef5350",
-        selectionBackground: "#361c20",
+        cursor: accent || "#ef5350",
+        selectionBackground: "#27272a",
       }
     : {
         background: "#ffffff",
         foreground: "#18181b",
-        cursor: "#d32f2f",
-        selectionBackground: "#fef2f2",
+        cursor: accent || "#d32f2f",
+        selectionBackground: "#e4e4e7",
       };
 }
 

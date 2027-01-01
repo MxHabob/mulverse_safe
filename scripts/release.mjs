@@ -24,6 +24,7 @@ const RELEASE_FILES = [
   "apps/desktop/src-tauri/Cargo.toml",
   "apps/desktop/src-tauri/tauri.conf.json",
   "apps/desktop/src-tauri/release-notes.json",
+  "apps/web/src/lib/core/release-notes.json",
   "bun.lock",
 ];
 

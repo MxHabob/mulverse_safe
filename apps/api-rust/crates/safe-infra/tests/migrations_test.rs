@@ -757,3 +757,43 @@ async fn email_otp_and_organization_switching_work() {
         .unwrap();
     assert_eq!(switched.organization_id, session.organization_id);
 }
+
+#[tokio::test]
+async fn two_fa_and_sessions_work() {
+    let db = connect_database("sqlite::memory:").await.unwrap();
+    let auth = AuthRepository::new(db, "test-jwt-secret".to_string());
+
+    let challenge = auth.request_email_code("sec@mulverse.com").await.unwrap();
+    let code = challenge.dev_code.unwrap();
+    let s1 = auth
+        .verify_email_code("sec@mulverse.com", &code, Some("Sec"), Some("SecOrg"))
+        .await
+        .unwrap();
+    let s2 = auth
+        .switch_organization(s1.user_id, s1.organization_id)
+        .await
+        .unwrap();
+
+    assert!(!auth.get_2fa_status(s1.user_id).await.unwrap());
+    let (secret, uri) = auth.setup_2fa(s1.user_id).await.unwrap();
+    assert!(!secret.is_empty());
+    assert!(uri.starts_with("otpauth://totp/"));
+
+    let sessions = auth
+        .list_sessions(s1.user_id, uuid::Uuid::nil())
+        .await
+        .unwrap();
+    assert_eq!(sessions.len(), 2);
+
+    let keep_sid = uuid::Uuid::parse_str(&sessions[0].id).unwrap();
+    let revoked = auth
+        .revoke_other_sessions(s1.user_id, keep_sid)
+        .await
+        .unwrap();
+    assert_eq!(revoked, 1);
+
+    let remaining = auth.list_sessions(s1.user_id, keep_sid).await.unwrap();
+    assert_eq!(remaining.len(), 1);
+    assert!(remaining[0].is_current);
+    let _ = s2;
+}
