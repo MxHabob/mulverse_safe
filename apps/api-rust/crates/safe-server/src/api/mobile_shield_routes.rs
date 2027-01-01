@@ -98,7 +98,7 @@ pub async fn get_latest_rules(
     path = "/api/v1/mobile/feedback",
     request_body = FeedbackRequest,
     responses(
-        (status = 200, description = "Feedback recorded for adaptive engine")
+        (status = 200, description = "Feedback recorded for rule review")
     )
 )]
 pub async fn submit_feedback(

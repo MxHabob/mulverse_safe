@@ -620,7 +620,7 @@
           "required": true
         },
         "responses": {
-          "200": { "description": "Feedback recorded for adaptive engine" }
+          "200": { "description": "Feedback recorded for rule review" }
         }
       }
     },

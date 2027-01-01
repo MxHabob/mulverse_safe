@@ -1043,7 +1043,7 @@ export const ar = {
   safe_nav_entitlements: "الوحدات المفعّلة",
 
   safe_alerts_title: "مركز تنبيهات الاحتيال",
-  safe_alerts_subtitle: "تحليل المخاطر بالذكاء الاصطناعي",
+  safe_alerts_subtitle: "فحص محلي فوري لمؤشرات الاحتيال والتصيد",
   safe_alerts_heading: "افحص رسالة أو رابطًا",
   safe_alerts_subheading: "ابحث عن مؤشرات الاحتيال قبل الرد أو فتح الرابط.",
   safe_alerts_recent_title: "أحدث التنبيهات المرصودة",
@@ -1080,23 +1080,23 @@ export const ar = {
     "تنبيه فوري عند رصد مشاركة شاشة أثناء تطبيقات حساسة.",
   safe_shield_notif_title: "تحليل إشعارات التطبيقات",
   safe_shield_notif_desc: "فحص الإشعارات الواردة لاكتشاف رسائل الاحتيال.",
-  safe_shield_rules_title: "تحديث قواعد الحماية (Ed25519)",
+  safe_shield_rules_title: "قواعد الحماية الموقّعة (MS-PQV v1)",
   safe_shield_rules_desc:
-    "يتم التحقق من التوقيع الرقمي Ed25519 محلياً قبل تطبيق أي تحديث.",
+    "يتم التحقق من التوقيع الهجين MQG1 محلياً قبل تطبيق أي تحديث.",
   safe_shield_rules_sync: "تحديث القواعد الموقعة",
   safe_shield_rules_syncing: "جارٍ التحقق والتحديث...",
 
   safe_vault_title: "الخزنة والتغذية الراجعة",
-  safe_vault_subtitle: "SQLCipher، محرك التعلم، والتراخيص",
+  safe_vault_subtitle: "خزنة مشفّرة بـ SQLCipher وبلاغات الفحص والتراخيص",
   safe_vault_db_title: "قاعدة البيانات المشفرة",
   safe_vault_db_desc:
     "تُحفظ السجلات والتنبيهات محلياً بتشفير SQLCipher ومفتاح SecureStore.",
-  safe_vault_feedback_title: "محرك التغذية الراجعة (Feedback Engine)",
+  safe_vault_feedback_title: "الإبلاغ عن نتيجة الفحص",
   safe_vault_feedback_desc:
-    "ساعد المحرك على التعلم من ملاحظاتك لتحسين دقة الكشف.",
+    "أبلغ عن التهديدات أو الإنذارات الخاطئة لمراجعة قواعد الحماية.",
   safe_vault_feedback_threat: "تأكيد تهديد",
   safe_vault_feedback_fp: "إنذار كاذب",
-  safe_vault_feedback_saved: "تم تسجيل الملاحظة لتدريب المحرك.",
+  safe_vault_feedback_saved: "تم حفظ البلاغ للمراجعة.",
   safe_vault_license_title: "حالة التراخيص والوحدات",
 
   safe_profile_title: "الملف الشخصي والحساب",
@@ -1105,7 +1105,7 @@ export const ar = {
   safe_profile_role_label: "الصلاحية",
   safe_profile_device_title: "هوية الجهاز والحماية المحلية",
   safe_profile_device_desc:
-    "الجهاز محمي ومربوط بتشفير SQLCipher وتوقيع Ed25519.",
+    "الجهاز محمي بتخزين SQLCipher والتحقق التشفيري MS-PQV v1 (MQG1).",
   safe_profile_prefs_title: "تفضيلات الواجهة",
   safe_profile_lang_label: "اللغة",
   safe_profile_theme_label: "المظهر",
@@ -1134,7 +1134,7 @@ export const ar = {
   safe_vision_desc_2:
     "نساعدك وعائلتك على التحقق من الرسائل والروابط والمكالمات قبل اتخاذ أي خطوة، لتبقى دائماً على ثقة واطمئنان.",
   safe_vision_desc_3:
-    "كما تحفظ خزنتك كلمات المرور وبياناتك الخاصة بتشفير MS-PQ V1 الذي بنته مالفيرس خصيصاً لمقاومة هجمات الذكاء الاصطناعي والكوانتم، لتبقى معلوماتك محمية بأمان وخصوصية تامة.",
+    "كما تحفظ خزنتك كلمات المرور وبياناتك الخاصة بتشفير MS-PQV v1 الهجين المقاوم لهجمات الحوسبة الكمية، لتبقى معلوماتك مشفّرة وتحت سيطرتك وحدك.",
   safe_vision_desc_4: "حماية عملية، خصوصية محترمة، وبساطة ترافقك كل يوم.",
   safe_vision_cta: "زيارة منصة مالفيرس",
   safe_vision_later: "إغلاق",
@@ -1160,7 +1160,7 @@ export const ar = {
   safe_result_action_caution: "توخَّ الحذر وتحقق من المصدر",
   safe_result_action_block: "حظر وتجنّب الفتح",
   safe_vpn_local_protected: "محمي محلياً",
-  safe_vpn_local_mode_label: "درع الحماية المحلي (موقعك الحقيقي)",
+  safe_vpn_local_mode_label: "درع DNS المحلي (حظر النطاقات الضارة على الجهاز)",
   safe_vpn_connect_local: "تفعيل درع الحماية",
   safe_vpn_disconnect_local: "إيقاف الدرع",
   safe_vpn_inspected_queries: "الطلبات المفحوصة",
@@ -1286,7 +1286,7 @@ export const ar = {
   safe_vpn_default_conn: "الاتصال الافتراضي",
   safe_vpn_select_country: "اختر الدولة / الخادم",
   safe_vpn_recents: "الأخيرة",
-  safe_nav_vpn: "VPN",
+  safe_nav_vpn: "درع DNS",
   safe_vpn_soon: "قريباً",
   safe_vpn_fastest: "الأسرع",
   safe_settings_autolock: "القفل التلقائي للخزنة",

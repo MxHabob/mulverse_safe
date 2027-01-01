@@ -1240,7 +1240,7 @@ export type SubmitFeedbackData = {
 
 export type SubmitFeedbackResponses = {
   /**
-   * Feedback recorded for adaptive engine
+   * Feedback recorded for rule review
    */
   200: unknown;
 };

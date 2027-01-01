@@ -2,17 +2,14 @@ import { ScrollView, View } from "react-native";
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { LanguageToggle } from "@/components/ui/language-toggle";
-import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useI18n } from "@/lib/i18n";
-import { useProfileSettings } from "@/lib/settings/profile-settings";
 import { saveThemePreference } from "@/lib/theme-preference";
 
 export default function ProfilePreferencesScreen() {
   const { isArabic, t } = useI18n();
   const dark = useColorScheme() === "dark";
-  const { settings, updateSetting } = useProfileSettings();
 
   return (
     <View
@@ -48,38 +45,6 @@ export default function ProfilePreferencesScreen() {
                   : t("safe_profile_theme_dark")}
               </Text>
             </Button>
-          </View>
-        </View>
-
-        <View className="rounded-2xl bg-surface px-5 divide-y divide-border/30">
-          <View className="flex-row items-center justify-between py-4">
-            <Text className="text-base font-medium text-foreground flex-1 pr-3">
-              {t("safe_settings_autolock")}
-            </Text>
-            <Switch
-              value={settings.autoLock}
-              onValueChange={(v) => updateSetting("autoLock", v)}
-            />
-          </View>
-
-          <View className="flex-row items-center justify-between py-4">
-            <Text className="text-base font-medium text-foreground flex-1 pr-3">
-              {t("safe_settings_clipboard")}
-            </Text>
-            <Switch
-              value={settings.clearClipboard}
-              onValueChange={(v) => updateSetting("clearClipboard", v)}
-            />
-          </View>
-
-          <View className="flex-row items-center justify-between py-4">
-            <Text className="text-base font-medium text-foreground flex-1 pr-3">
-              {t("safe_settings_haptics")}
-            </Text>
-            <Switch
-              value={settings.haptics}
-              onValueChange={(v) => updateSetting("haptics", v)}
-            />
           </View>
         </View>
       </ScrollView>
