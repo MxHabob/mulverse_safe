@@ -2,6 +2,34 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.1.7",
+      "releaseDate": "2027-01-01",
+      "title": "Mulverse Safe v0.1.7",
+      "subtitle": "Fixes the endpoint agent release manifest URL to point to `/safe/releases/latest-agent.json` on R2 so Desktop agent bundle preparation downloads and packages the agent binary cleanly.",
+      "sections": [
+        {
+          "type": "fix",
+          "title": "Fixed",
+          "items": [
+            {
+              "title": "Fixed",
+              "description": "use /safe/releases/latest-agent.json manifest path (agent)"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Changed",
+          "items": [
+            {
+              "title": "Changed",
+              "description": "streamline function signatures and improve regex matching for locale handling"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.1.6",
       "releaseDate": "2026-12-31",
       "title": "Mulverse Safe v0.1.6",
