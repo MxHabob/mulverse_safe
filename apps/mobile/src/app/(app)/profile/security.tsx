@@ -54,7 +54,7 @@ export default function ProfileSecurityScreen() {
             <Text className="text-lg font-bold text-foreground">
               {t("safe_profile_device_title")}
             </Text>
-            <Badge variant="success">MS-PQ V1</Badge>
+            <Badge variant="success">MS-PQV v1</Badge>
           </View>
           <Text className="text-sm text-muted-foreground">
             {t("safe_profile_device_desc")}
@@ -65,54 +65,11 @@ export default function ProfileSecurityScreen() {
         <View className="rounded-2xl bg-surface px-5 divide-y divide-border/30">
           <View className="flex-row items-center justify-between py-4">
             <Text className="text-base font-medium text-foreground flex-1 pr-3">
-              {t("safe_settings_biometric")}
-            </Text>
-            <Switch
-              value={settings.biometricLock}
-              onValueChange={(v) => updateSetting("biometricLock", v)}
-            />
-          </View>
-
-          <View className="flex-row items-center justify-between py-4">
-            <Text className="text-base font-medium text-foreground flex-1 pr-3">
               {t("safe_settings_screen_block")}
             </Text>
             <Switch
               value={settings.screenBlock}
               onValueChange={(v) => updateSetting("screenBlock", v)}
-            />
-          </View>
-        </View>
-
-        {/* Shield Protection Controls */}
-        <View className="rounded-2xl bg-surface px-5 divide-y divide-border/30">
-          <View className="flex-row items-center justify-between py-4">
-            <Text className="text-base font-medium text-foreground flex-1 pr-3">
-              {t("safe_shield_dns_title")}
-            </Text>
-            <Switch
-              value={settings.dnsBlocking}
-              onValueChange={(v) => updateSetting("dnsBlocking", v)}
-            />
-          </View>
-
-          <View className="flex-row items-center justify-between py-4">
-            <Text className="text-base font-medium text-foreground flex-1 pr-3">
-              {t("safe_shield_screen_title")}
-            </Text>
-            <Switch
-              value={settings.screenShareGuard}
-              onValueChange={(v) => updateSetting("screenShareGuard", v)}
-            />
-          </View>
-
-          <View className="flex-row items-center justify-between py-4">
-            <Text className="text-base font-medium text-foreground flex-1 pr-3">
-              {t("safe_shield_notif_title")}
-            </Text>
-            <Switch
-              value={settings.notificationAnalysis}
-              onValueChange={(v) => updateSetting("notificationAnalysis", v)}
             />
           </View>
         </View>

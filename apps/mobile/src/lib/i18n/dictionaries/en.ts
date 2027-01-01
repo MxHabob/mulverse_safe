@@ -1094,7 +1094,7 @@ export const en: Record<TranslationKey, string> = {
   safe_nav_entitlements: "Active Entitlements",
 
   safe_alerts_title: "Scam Alert Center",
-  safe_alerts_subtitle: "AI Risk Analysis",
+  safe_alerts_subtitle: "Instant on-device scam & phishing inspection",
   safe_alerts_heading: "Check a message or link",
   safe_alerts_subheading:
     "Look for signs of fraud before replying or opening a link.",
@@ -1132,23 +1132,23 @@ export const en: Record<TranslationKey, string> = {
     "Alerts when screen casting overlaps sensitive apps.",
   safe_shield_notif_title: "App Notification Analysis",
   safe_shield_notif_desc: "Inspects incoming notifications for scam patterns.",
-  safe_shield_rules_title: "Ed25519 Signed Rules",
+  safe_shield_rules_title: "MS-PQV v1 Signed Rules",
   safe_shield_rules_desc:
-    "All rule bundles are cryptographically verified with Ed25519.",
+    "All rule bundles are verified locally with MS-PQV v1 (MQG1) hybrid signatures before applying.",
   safe_shield_rules_sync: "Sync Signed Rules",
   safe_shield_rules_syncing: "Verifying & Updating...",
 
   safe_vault_title: "Vault, Feedback & Settings",
-  safe_vault_subtitle: "Encrypted DB, Adaptive Engine & License",
+  safe_vault_subtitle: "SQLCipher Encrypted Storage, Reports & License",
   safe_vault_db_title: "Encrypted Local Database",
   safe_vault_db_desc:
     "Alerts and feedback are stored in SQLCipher encrypted SQLite.",
-  safe_vault_feedback_title: "Adaptive Feedback Engine",
+  safe_vault_feedback_title: "Scan Result Feedback",
   safe_vault_feedback_desc:
-    "Help the engine learn from your verdicts to improve accuracy.",
+    "Report missed threats or false positives to help review detection rules.",
   safe_vault_feedback_threat: "Confirm Threat",
   safe_vault_feedback_fp: "False Positive",
-  safe_vault_feedback_saved: "Feedback recorded for adaptive engine.",
+  safe_vault_feedback_saved: "Feedback recorded for rule review.",
   safe_vault_license_title: "License & Module Entitlements",
 
   safe_profile_title: "Profile & Account",
@@ -1157,7 +1157,7 @@ export const en: Record<TranslationKey, string> = {
   safe_profile_role_label: "Role",
   safe_profile_device_title: "Device Security & Local Identity",
   safe_profile_device_desc:
-    "Protected with SQLCipher storage and Ed25519 rule verification.",
+    "Protected with SQLCipher storage and MS-PQV v1 (MQG1) rule verification.",
   safe_profile_prefs_title: "Interface Preferences",
   safe_profile_lang_label: "Language",
   safe_profile_theme_label: "Appearance",
@@ -1186,7 +1186,7 @@ export const en: Record<TranslationKey, string> = {
   safe_vision_desc_2:
     "We help you and your family check messages, links, and calls before taking action, so you can move forward with confidence.",
   safe_vision_desc_3:
-    "Your passwords and private records stay protected with MS-PQ V1 encryption—built by Mulverse specifically to resist AI and quantum attacks—keeping your information safe and under your control.",
+    "Your passwords and private records stay protected with MS-PQV v1 hybrid post-quantum encryption, keeping your vault encrypted and under your control.",
   safe_vision_desc_4:
     "Practical protection, respected privacy, and daily simplicity.",
   safe_vision_cta: "Visit Mulverse",
@@ -1214,7 +1214,7 @@ export const en: Record<TranslationKey, string> = {
   safe_result_action_caution: "Proceed with caution",
   safe_result_action_block: "Block and avoid opening",
   safe_vpn_local_protected: "Protected Locally",
-  safe_vpn_local_mode_label: "Local Shield (Real Location)",
+  safe_vpn_local_mode_label: "Local DNS Shield (On-device domain filter)",
   safe_vpn_connect_local: "Enable Protection Shield",
   safe_vpn_disconnect_local: "Disable Shield",
   safe_vpn_inspected_queries: "Inspected",
@@ -1343,7 +1343,7 @@ export const en: Record<TranslationKey, string> = {
   safe_vpn_default_conn: "Default connection",
   safe_vpn_select_country: "Select Country / Server",
   safe_vpn_recents: "Recents",
-  safe_nav_vpn: "VPN",
+  safe_nav_vpn: "DNS Shield",
   safe_vpn_soon: "Soon",
   safe_vpn_fastest: "Fastest",
   safe_settings_autolock: "Vault Auto-Lock",

@@ -30,6 +30,11 @@ pub struct VaultStateHeadDto {
     pub org_id: Uuid,
     pub user_id: Uuid,
     pub vault_id: Uuid,
+    #[serde(default)]
+    pub device_id: Uuid,
+    /// 64-char hex-encoded SHA-256 hash of parent canonical head (all zeros for genesis).
+    #[serde(default)]
+    pub parent_head_hash_hex: String,
     pub vault_epoch: u64,
     pub key_version: u32,
     pub item_count: u64,
@@ -61,11 +66,30 @@ impl TryFrom<SignedVaultHeadDto> for SignedVaultHead {
                 Json(serde_json::json!({ "error": "merkle_root_hex must be 32 bytes" })),
             )
         })?;
+        let parent_trimmed = dto.head.parent_head_hash_hex.trim();
+        let parent_head_hash: [u8; 32] = if parent_trimmed.is_empty() {
+            [0u8; 32]
+        } else {
+            let parent_bytes = hex::decode(parent_trimmed).map_err(|_| {
+                (
+                    StatusCode::BAD_REQUEST,
+                    Json(serde_json::json!({ "error": "invalid parent_head_hash_hex" })),
+                )
+            })?;
+            parent_bytes.try_into().map_err(|_| {
+                (
+                    StatusCode::BAD_REQUEST,
+                    Json(serde_json::json!({ "error": "parent_head_hash_hex must be 32 bytes" })),
+                )
+            })?
+        };
         Ok(Self {
             head: VaultStateHead {
                 org_id: dto.head.org_id,
                 user_id: dto.head.user_id,
                 vault_id: dto.head.vault_id,
+                device_id: dto.head.device_id,
+                parent_head_hash,
                 vault_epoch: dto.head.vault_epoch,
                 key_version: dto.head.key_version,
                 item_count: dto.head.item_count,
@@ -84,6 +108,8 @@ impl From<SignedVaultHead> for SignedVaultHeadDto {
                 org_id: signed.head.org_id,
                 user_id: signed.head.user_id,
                 vault_id: signed.head.vault_id,
+                device_id: signed.head.device_id,
+                parent_head_hash_hex: hex::encode(signed.head.parent_head_hash),
                 vault_epoch: signed.head.vault_epoch,
                 key_version: signed.head.key_version,
                 item_count: signed.head.item_count,
@@ -183,7 +209,7 @@ pub async fn get_vault_state(
     let claims = extract_claims(&state, &headers)?;
     let synced = state
         .vault
-        .get_vault_state(claims.sub)
+        .get_vault_state(claims.sub, claims.org_id)
         .await
         .map_err(map_repo_error)?;
     Ok(Json(map_sync_response(synced)))

@@ -488,6 +488,7 @@ export type VaultItemDto = {
 };
 
 export type VaultStateHeadDto = {
+  device_id?: string;
   item_count: number;
   key_version: number;
   /**
@@ -495,6 +496,10 @@ export type VaultStateHeadDto = {
    */
   merkle_root_hex: string;
   org_id: string;
+  /**
+   * 64-char hex-encoded SHA-256 hash of parent canonical head (all zeros for genesis).
+   */
+  parent_head_hash_hex?: string;
   updated_at_unix: number;
   user_id: string;
   vault_epoch: number;
@@ -1158,6 +1163,13 @@ export type GetEntitlementsData = {
   url: "/api/v1/entitlements";
 };
 
+export type GetEntitlementsErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+};
+
 export type GetEntitlementsResponses = {
   /**
    * Active module entitlements
@@ -1180,6 +1192,14 @@ export type ActivateLicenseErrors = {
    * Activation failed
    */
   400: unknown;
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Forbidden
+   */
+  403: unknown;
 };
 
 export type ActivateLicenseResponses = {
@@ -1197,6 +1217,13 @@ export type GetLicenseStateData = {
   path?: never;
   query?: never;
   url: "/api/v1/license/state";
+};
+
+export type GetLicenseStateErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
 };
 
 export type GetLicenseStateResponses = {
@@ -1218,7 +1245,7 @@ export type SubmitFeedbackData = {
 
 export type SubmitFeedbackResponses = {
   /**
-   * Feedback recorded for adaptive engine
+   * Feedback recorded for rule review
    */
   200: unknown;
 };

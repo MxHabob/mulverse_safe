@@ -331,7 +331,7 @@
       "version": "0.1.1",
       "releaseDate": "2026-12-30",
       "title": "Mulverse Safe v0.1.1",
-      "subtitle": "Initial public release of Mulverse Safe featuring Zero-Knowledge Mulverse Pass, 2-of-3 Shamir Digital Legacy, on-device scam/link/QR shield, VPN server map, and the Rust defense API server.",
+      "subtitle": "Initial public release of Mulverse Safe featuring Zero-Knowledge Mulverse Pass, 2-of-3 Shamir Digital Legacy, on-device scam/link/QR shield, on-device Local DNS Shield, and the Rust defense API server.",
       "sections": [
         {
           "type": "feature",

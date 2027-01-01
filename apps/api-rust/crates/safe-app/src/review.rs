@@ -163,6 +163,25 @@ pub fn analyze(channel: &str, content: &str) -> Option<ScamAnalysisResult> {
 
 fn has_mixed_script(host: &str) -> bool {
     let has_latin = host.chars().any(|c| c.is_ascii_alphabetic());
-    let has_confusable_script = host.chars().any(|c| matches!(c, '\u{0370}'..='\u{04ff}'));
-    has_latin && has_confusable_script
+    let has_confusable_script = host
+        .chars()
+        .any(|c| matches!(c, '\u{0370}'..='\u{04ff}' | '\u{0600}'..='\u{06ff}'));
+    if has_latin && has_confusable_script {
+        return true;
+    }
+    let has_standard_arabic = host.chars().any(|c| matches!(c, '\u{0621}'..='\u{064a}'));
+    let has_persian_confusable = host.chars().any(|c| {
+        matches!(
+            c,
+            '\u{067e}'
+                | '\u{0686}'
+                | '\u{0698}'
+                | '\u{06a9}'
+                | '\u{06af}'
+                | '\u{06cc}'
+                | '\u{06c1}'
+                | '\u{06d2}'
+        )
+    });
+    has_standard_arabic && has_persian_confusable
 }

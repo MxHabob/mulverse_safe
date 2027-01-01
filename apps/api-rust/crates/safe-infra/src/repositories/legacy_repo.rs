@@ -601,7 +601,7 @@ impl LegacyRepository {
 
         let pending = legacy_unlock_requests::Entity::find()
             .filter(legacy_unlock_requests::Column::PlanId.eq(plan_id))
-            .filter(legacy_unlock_requests::Column::Status.eq("pending"))
+            .filter(legacy_unlock_requests::Column::Status.ne("rejected"))
             .all(&txn)
             .await?;
 
@@ -703,23 +703,42 @@ impl LegacyRepository {
                 RepoError::Unauthorized("Not a designated heir for this plan".to_string())
             })?;
 
+        // Idempotency: return existing pending request rather than inserting duplicates.
+        if let Some(existing_req) = legacy_unlock_requests::Entity::find()
+            .filter(legacy_unlock_requests::Column::PlanId.eq(plan_id))
+            .filter(legacy_unlock_requests::Column::HeirEmail.eq(&normalized))
+            .filter(legacy_unlock_requests::Column::Status.eq("pending"))
+            .order_by_desc(legacy_unlock_requests::Column::CreatedAt)
+            .one(&self.db)
+            .await?
+        {
+            return Ok(LegacyClaimPayload {
+                plan_id: plan.id,
+                status: existing_req.status,
+                unlock_at: parse_ts(&existing_req.unlock_at)?,
+                owner_was_active: existing_req.owner_was_active != 0,
+                wrapped_vmk: None,
+                wrapped_vmk_nonce: None,
+                share_c_ciphertext: None,
+                manifest_json: None,
+                manifest_mqg1: None,
+                owner_identity_mqv1_hex: None,
+            });
+        }
+
         let now = Utc::now();
         let last_hb = parse_ts(&plan.last_owner_heartbeat_at)?;
         let silent_days = (now - last_hb).num_days();
         let owner_was_active = silent_days < i64::from(plan.silence_days);
 
-        let (status, unlock_at, verification_method) = if owner_was_active {
-            (
-                "pending".to_string(),
-                now + Duration::hours(i64::from(plan.grace_hours)),
-                "quorum_2of3".to_string(),
-            )
+        // Security invariant: ALWAYS enforce the configured `grace_hours` veto window
+        // before releasing any wrapped key material — even after inactivity silence.
+        let status = "pending".to_string();
+        let unlock_at = now + Duration::hours(i64::from(plan.grace_hours));
+        let verification_method = if owner_was_active {
+            "quorum_2of3".to_string()
         } else {
-            (
-                "approved".to_string(),
-                now,
-                "inactivity_silence".to_string(),
-            )
+            "inactivity_silence_grace".to_string()
         };
 
         let req_id = Uuid::new_v4().to_string();
@@ -732,55 +751,23 @@ impl LegacyRepository {
             status: Set(status.clone()),
             owner_was_active: Set(if owner_was_active { 1 } else { 0 }),
             unlock_at: Set(unlock_at.to_rfc3339()),
-            resolved_at: Set(if owner_was_active {
-                None
-            } else {
-                Some(now_str.clone())
-            }),
+            resolved_at: Set(None),
             created_at: Set(now_str),
         }
         .insert(&self.db)
         .await?;
 
-        let owner_identity = if status == "approved" {
-            vault_heads::Entity::find_by_id(plan.owner_user_id.clone())
-                .one(&self.db)
-                .await?
-                .and_then(|h| h.identity_mqv1_hex)
-        } else {
-            None
-        };
         Ok(LegacyClaimPayload {
             plan_id: plan.id,
-            status: status.clone(),
+            status,
             unlock_at,
             owner_was_active,
-            wrapped_vmk: if status == "approved" {
-                Some(plan.wrapped_vmk)
-            } else {
-                None
-            },
-            wrapped_vmk_nonce: if status == "approved" {
-                Some(plan.wrapped_vmk_nonce)
-            } else {
-                None
-            },
-            share_c_ciphertext: if status == "approved" {
-                plan.share_c_ciphertext
-            } else {
-                None
-            },
-            manifest_json: if status == "approved" {
-                plan.manifest_json
-            } else {
-                None
-            },
-            manifest_mqg1: if status == "approved" {
-                plan.manifest_mqg1
-            } else {
-                None
-            },
-            owner_identity_mqv1_hex: owner_identity,
+            wrapped_vmk: None,
+            wrapped_vmk_nonce: None,
+            share_c_ciphertext: None,
+            manifest_json: None,
+            manifest_mqg1: None,
+            owner_identity_mqv1_hex: None,
         })
     }
 
@@ -865,10 +852,20 @@ impl LegacyRepository {
 
         let now = Utc::now();
         let unlock_at = parse_ts(&req.unlock_at)?;
-        let grace_elapsed = req.status == "approved" || now >= unlock_at;
+        let grace_elapsed = now >= unlock_at;
 
-        // Enforce 2-of-3 quorum in dual_heir mode before releasing wrapped material
-        let quorum_met = if plan.mode == "dual_heir" && req.owner_was_active != 0 {
+        // Enforce 2-of-3 quorum strictly against currently designated heirs before
+        // releasing wrapped material when the owner was recently active.
+        let quorum_met = if (plan.mode == "dual_heir" || plan.mode == "heir_kem_2of3")
+            && req.owner_was_active != 0
+        {
+            let authorized_heirs: std::collections::HashSet<String> = legacy_heirs::Entity::find()
+                .filter(legacy_heirs::Column::PlanId.eq(plan_id))
+                .all(&self.db)
+                .await?
+                .into_iter()
+                .map(|h| h.heir_email.trim().to_lowercase())
+                .collect();
             let active_reqs = legacy_unlock_requests::Entity::find()
                 .filter(legacy_unlock_requests::Column::PlanId.eq(plan_id))
                 .filter(legacy_unlock_requests::Column::Status.ne("rejected"))
@@ -876,7 +873,10 @@ impl LegacyRepository {
                 .await?;
             let mut distinct_heirs = std::collections::HashSet::new();
             for r in active_reqs {
-                distinct_heirs.insert(r.heir_email.to_lowercase());
+                let email = r.heir_email.trim().to_lowercase();
+                if authorized_heirs.contains(&email) {
+                    distinct_heirs.insert(email);
+                }
             }
             distinct_heirs.len() >= (plan.threshold.max(2) as usize)
         } else {

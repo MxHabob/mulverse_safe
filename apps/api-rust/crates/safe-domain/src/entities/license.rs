@@ -478,6 +478,10 @@ pub struct LicenseSnapshot {
     /// Cached organization & admin metadata for fleet telemetry sync.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub organization_profile: Option<TrialOrganizationProfile>,
+    /// Monotonic latch: once a hybrid `MS-PQV-v1-MQG1` license is observed,
+    /// Ed25519-only entitlements are rejected permanently (no-downgrade).
+    #[serde(default)]
+    pub require_hybrid_mqg1: bool,
 }
 
 impl LicenseSnapshot {
@@ -493,6 +497,7 @@ impl LicenseSnapshot {
             installation_id,
             app_version,
             organization_profile: None,
+            require_hybrid_mqg1: false,
         }
     }
 
@@ -508,6 +513,7 @@ impl LicenseSnapshot {
             installation_id,
             app_version,
             organization_profile: None,
+            require_hybrid_mqg1: false,
         }
     }
 
@@ -547,6 +553,9 @@ impl LicenseSnapshot {
 
     /// Check if a boolean entitlement is granted.
     pub fn is_feature_enabled(&self, key: &str) -> bool {
+        if !self.state.is_operational() {
+            return false;
+        }
         match &self.signed_entitlement {
             Some(se) => se
                 .payload
@@ -564,8 +573,12 @@ impl LicenseSnapshot {
     }
 
     /// Get the limit value for a given limit key.
-    /// Returns `None` if no limit is set (unlimited).
+    /// Returns `None` if no limit is set (unlimited) on an operational license,
+    /// and `Some(0)` when the license is non-operational.
     pub fn get_limit(&self, key: &str) -> Option<i64> {
+        if !self.state.is_operational() {
+            return Some(0);
+        }
         match &self.signed_entitlement {
             Some(se)
                 if se
@@ -1130,6 +1143,7 @@ mod tests {
             "inst_windows_abc123".to_string(),
             "1.0.0".to_string(),
         );
+        snapshot.state = LicenseState::Active;
         snapshot.signed_entitlement = Some(SignedEntitlement {
             v: 1,
             kid: "test-key".to_string(),
@@ -1228,5 +1242,69 @@ mod tests {
         assert!(snapshot.check_limit(LIMIT_STUDENTS_MAX, 50, 10).is_ok());
         assert!(snapshot.check_limit(LIMIT_STUDENTS_MAX, 95, 10).is_err());
         assert!(snapshot.check_limit("unknown.max", 999999, 1).is_ok());
+    }
+
+    #[test]
+    fn non_operational_states_deny_features_and_limits() {
+        let now = Utc::now();
+        let entitlement = SignedEntitlement {
+            v: 1,
+            alg: "Ed25519".into(),
+            kid: "kid-1".into(),
+            payload: EntitlementPayload {
+                license_id: "lic-1".into(),
+                installation_id: "inst_1".into(),
+                organization_id: uuid::Uuid::new_v4().to_string(),
+                product_id: CANONICAL_PRODUCT_ID.into(),
+                product_key: "SAFE-PRO".into(),
+                edition_key: Some("ENTERPRISE".into()),
+                plan_key: Some(PLAN_ENTERPRISE.into()),
+                plan_name: Some("Enterprise".into()),
+                activation_id: "act-1".into(),
+                issued_at: now - chrono::Duration::days(2),
+                valid_from: now - chrono::Duration::days(2),
+                valid_until: Some(now + chrono::Duration::days(30)),
+                offline_allowed: true,
+                offline_grace_period_days: Some(7),
+                verification_interval_hours: Some(24),
+                entitlements: vec![EntitlementItem {
+                    key: "network_zeek".into(),
+                    granted: true,
+                    value: None,
+                }],
+                limits: vec![],
+            },
+            sig: "sig".into(),
+        };
+
+        for state in [
+            LicenseState::Expired,
+            LicenseState::Revoked,
+            LicenseState::Suspended,
+            LicenseState::Invalid,
+            LicenseState::Unavailable,
+        ] {
+            let mut snapshot = LicenseSnapshot::new_unavailable("inst_1".into(), "0.1.9".into());
+            snapshot.state = state.clone();
+            snapshot.signed_entitlement = Some(entitlement.clone());
+            assert!(!snapshot.is_feature_enabled("network_zeek"), "{state:?}");
+            assert_eq!(snapshot.get_limit(LIMIT_STAFF_MAX), Some(0), "{state:?}");
+            assert!(
+                snapshot.check_limit(LIMIT_STAFF_MAX, 0, 1).is_err(),
+                "{state:?}"
+            );
+        }
+
+        for state in [LicenseState::Active, LicenseState::OfflineGrace] {
+            let mut snapshot = LicenseSnapshot::new_unavailable("inst_1".into(), "0.1.9".into());
+            snapshot.state = state.clone();
+            snapshot.signed_entitlement = Some(entitlement.clone());
+            assert!(snapshot.is_feature_enabled("network_zeek"), "{state:?}");
+            assert_eq!(snapshot.get_limit(LIMIT_STAFF_MAX), None, "{state:?}");
+            assert!(
+                snapshot.check_limit(LIMIT_STAFF_MAX, 0, 1).is_ok(),
+                "{state:?}"
+            );
+        }
     }
 }

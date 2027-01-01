@@ -95,11 +95,19 @@ impl VaultRepository {
 
         let current_rows = vault_items::Entity::find()
             .filter(vault_items::Column::UserId.eq(&user_id_str))
+            .filter(vault_items::Column::OrganizationId.eq(&org_id_str))
             .all(&txn)
             .await?;
         let existing_head = vault_heads::Entity::find_by_id(&user_id_str)
             .one(&txn)
             .await?;
+        if let Some(ref head) = existing_head
+            && head.organization_id != org_id_str
+        {
+            return Err(RepoError::Conflict(
+                "vault head belongs to a different organization".to_string(),
+            ));
+        }
 
         let items_max_epoch: u64 = current_rows
             .iter()
@@ -162,6 +170,11 @@ impl VaultRepository {
             }
         }
 
+        let resolved_key_version = signed_vault_head
+            .as_ref()
+            .map(|h| h.head.key_version as i32)
+            .unwrap_or(1);
+
         for item in incoming {
             let existing = vault_items::Entity::find_by_id((item.id.clone(), user_id_str.clone()))
                 .one(&txn)
@@ -169,22 +182,40 @@ impl VaultRepository {
 
             match existing {
                 Some(model) => {
+                    if model.organization_id != org_id_str {
+                        return Err(RepoError::Conflict(format!(
+                            "vault item {} belongs to a different organization",
+                            item.id
+                        )));
+                    }
                     if item.version < model.version {
                         return Err(RepoError::Conflict(format!(
                             "vault item {} version rollback/conflict: incoming {} < server {}",
                             item.id, item.version, model.version
                         )));
                     }
-                    if item.version >= model.version {
-                        let mut active: vault_items::ActiveModel = model.into();
-                        active.kind = Set(item.kind);
-                        active.ciphertext = Set(item.ciphertext);
-                        active.nonce = Set(item.nonce);
-                        active.version = Set(item.version);
-                        active.deleted = Set(if item.deleted { 1 } else { 0 });
-                        active.updated_at = Set(item.updated_at.to_rfc3339());
-                        active.update(&txn).await?;
+                    if item.version == model.version {
+                        let same_payload = model.kind == item.kind
+                            && model.ciphertext == item.ciphertext
+                            && model.nonce == item.nonce
+                            && (model.deleted != 0) == item.deleted;
+                        if same_payload {
+                            continue;
+                        }
+                        return Err(RepoError::Conflict(format!(
+                            "vault item {} concurrent overwrite conflict at version {}",
+                            item.id, item.version
+                        )));
                     }
+                    let mut active: vault_items::ActiveModel = model.into();
+                    active.kind = Set(item.kind);
+                    active.ciphertext = Set(item.ciphertext);
+                    active.nonce = Set(item.nonce);
+                    active.key_version = Set(resolved_key_version);
+                    active.version = Set(item.version);
+                    active.deleted = Set(if item.deleted { 1 } else { 0 });
+                    active.updated_at = Set(item.updated_at.to_rfc3339());
+                    active.update(&txn).await?;
                 }
                 None => {
                     let now_str = item.updated_at.to_rfc3339();
@@ -195,7 +226,7 @@ impl VaultRepository {
                         kind: Set(item.kind),
                         ciphertext: Set(item.ciphertext),
                         nonce: Set(item.nonce),
-                        key_version: Set(1),
+                        key_version: Set(resolved_key_version),
                         version: Set(item.version),
                         deleted: Set(if item.deleted { 1 } else { 0 }),
                         updated_at: Set(now_str.clone()),
@@ -274,9 +305,24 @@ impl VaultRepository {
                 RepoError::Validation(format!("signed_vault_head verification failed: {e}"))
             })?;
 
+            // Enforce hash-chained ancestry to prevent forks and stale-parent overwrites.
+            if let Some(ref prev) = existing_head {
+                let prev_head: VaultStateHead =
+                    serde_json::from_str(&prev.head_json).map_err(|e| {
+                        RepoError::Internal(format!("corrupt persisted vault head JSON: {e}"))
+                    })?;
+                safe_crypto::vault_head::verify_vault_head_ancestry(prev_head.head_hash(), signed)
+                    .map_err(|e| RepoError::Conflict(e.to_string()))?;
+            } else if signed.head.parent_head_hash != [0u8; 32] {
+                return Err(RepoError::Validation(
+                    "genesis vault head must have zero parent_head_hash".to_string(),
+                ));
+            }
+
             // Server-side Merkle commitment over the post-merge encrypted vault state.
             let merged_rows = vault_items::Entity::find()
                 .filter(vault_items::Column::UserId.eq(&user_id_str))
+                .filter(vault_items::Column::OrganizationId.eq(&org_id_str))
                 .all(&txn)
                 .await?;
             let leaves = vault_leaves_from_rows(&merged_rows);
@@ -332,28 +378,39 @@ impl VaultRepository {
 
         txn.commit().await?;
 
-        self.load_vault_state(user_id).await
+        self.load_vault_state(user_id, org_id).await
     }
 
     /// Read-only view of the persisted encrypted vault state and signed head.
     ///
     /// Clients fetch this before a sync to reconcile rollback-anchor lag and
     /// server-side items from earlier sessions without silently overwriting them.
-    pub async fn get_vault_state(&self, user_id: Uuid) -> Result<VaultSyncResult, RepoError> {
-        self.load_vault_state(user_id).await
+    pub async fn get_vault_state(
+        &self,
+        user_id: Uuid,
+        org_id: Uuid,
+    ) -> Result<VaultSyncResult, RepoError> {
+        self.load_vault_state(user_id, org_id).await
     }
 
-    async fn load_vault_state(&self, user_id: Uuid) -> Result<VaultSyncResult, RepoError> {
+    async fn load_vault_state(
+        &self,
+        user_id: Uuid,
+        org_id: Uuid,
+    ) -> Result<VaultSyncResult, RepoError> {
         let user_id_str = user_id.to_string();
+        let org_id_str = org_id.to_string();
         let rows = vault_items::Entity::find()
             .filter(vault_items::Column::UserId.eq(&user_id_str))
+            .filter(vault_items::Column::OrganizationId.eq(&org_id_str))
             .order_by_asc(vault_items::Column::UpdatedAt)
             .all(&self.db)
             .await?;
 
         let persisted_head = vault_heads::Entity::find_by_id(&user_id_str)
             .one(&self.db)
-            .await?;
+            .await?
+            .filter(|h| h.organization_id == org_id_str);
 
         let mut server_epoch = persisted_head
             .as_ref()

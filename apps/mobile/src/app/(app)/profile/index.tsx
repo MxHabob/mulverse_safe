@@ -141,13 +141,6 @@ export default function ProfileIndexScreen() {
               onPress={() => router.push("/(app)/profile/preferences")}
               chevronColor={theme.textMuted}
             />
-            <SettingsRow
-              label={t("safe_profile_notifications_title")}
-              onPress={() =>
-                router.push("/(app)/profile/notification-preferences")
-              }
-              chevronColor={theme.textMuted}
-            />
           </View>
         </View>
 

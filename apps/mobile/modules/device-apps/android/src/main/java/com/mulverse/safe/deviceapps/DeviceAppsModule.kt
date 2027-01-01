@@ -111,7 +111,11 @@ class DeviceAppsModule : Module() {
       val svcIntent = Intent(context, SafeLocalVpnService::class.java).apply {
         action = SafeLocalVpnService.ACTION_START
       }
-      context.startService(svcIntent)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        context.startForegroundService(svcIntent)
+      } else {
+        context.startService(svcIntent)
+      }
       mapOf("status" to "started")
     }
 
@@ -134,6 +138,7 @@ class DeviceAppsModule : Module() {
         "running" to SafeLocalVpnService.isRunning.get(),
         "inspectedCount" to SafeLocalVpnService.inspectedCount.get(),
         "blockedCount" to SafeLocalVpnService.blockedCount.get(),
+        "cacheHitsCount" to SafeLocalVpnService.cacheHitsCount.get(),
         "lastBlockedDomain" to (SafeLocalVpnService.lastBlockedDomain ?: "")
       )
     }

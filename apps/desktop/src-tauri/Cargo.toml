@@ -26,6 +26,8 @@ tokio = { version = "1.38", features = ["full"] }
 tracing = "0.1"
 uuid = { version = "1.9.1", features = ["v4"] }
 chrono = "0.4.38"
+sha2 = "0.10"
+hex = "0.4"
 safe-domain = { path = "../../api-rust/crates/safe-domain" }
 safe-app = { path = "../../api-rust/crates/safe-app" }
 safe-infra = { path = "../../api-rust/crates/safe-infra" }

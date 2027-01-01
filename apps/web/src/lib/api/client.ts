@@ -228,16 +228,29 @@ function mapServerLicense(data: {
   state: string;
   installation_id: string;
   plan_code?: string | null;
+  expires_at?: string | null;
+  valid_until?: string | null;
 }): LicenseSummary {
   const lower = data.state.toLowerCase();
+  const validUntil = data.valid_until ?? data.expires_at ?? null;
+  let daysUntilExpiry: number | null = null;
+  if (validUntil) {
+    const parsedMs = Date.parse(validUntil);
+    if (Number.isFinite(parsedMs)) {
+      daysUntilExpiry = Math.ceil((parsedMs - Date.now()) / 86_400_000);
+    }
+  }
   return {
     state: data.state,
     installation_id: data.installation_id,
     plan_code: data.plan_code ?? null,
+    valid_until: validUntil,
+    days_until_expiry: daysUntilExpiry,
     is_trial: lower.includes("trial"),
     is_operational:
       lower.includes("active") ||
       lower.includes("trial") ||
+      lower.includes("expiring") ||
       lower.includes("grace"),
   };
 }
@@ -314,9 +327,13 @@ export async function refreshLicenseState(
     notifyLicenseUpdated();
     return desktop;
   }
+  const token = readStorage("safe.access_token");
   const res = await fetch(`${apiUrl}/api/v1/license/refresh`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: JSON.stringify({ organization_id: organizationId ?? null }),
   });
   if (res.ok) {
@@ -324,6 +341,8 @@ export async function refreshLicenseState(
       state: string;
       installation_id: string;
       plan_code?: string | null;
+      expires_at?: string | null;
+      valid_until?: string | null;
     };
     notifyLicenseUpdated();
     return mapServerLicense(data);
@@ -337,14 +356,18 @@ export async function deactivateLicenseKey(): Promise<LicenseSummary | null> {
     notifyLicenseUpdated();
     return desktop;
   }
+  const token = readStorage("safe.access_token");
   const res = await fetch(`${apiUrl}/api/v1/license/deactivate`, {
     method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
   if (res.ok) {
     const data = (await res.json()) as {
       state: string;
       installation_id: string;
       plan_code?: string | null;
+      expires_at?: string | null;
+      valid_until?: string | null;
     };
     notifyLicenseUpdated();
     return mapServerLicense(data);

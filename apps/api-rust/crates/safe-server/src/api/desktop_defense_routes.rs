@@ -97,12 +97,13 @@ pub async fn ingest_event(
 ) -> Result<Json<Receipt>, StatusCode> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
     let access = service.authorize_async(&headers, false).await?;
-    service
+    let receipt = service
         .store
         .ingest(access.organization, access.principal, access.policy, event)
         .await
-        .map(Json)
-        .map_err(store_status)
+        .map_err(store_status)?;
+    service.notify_telemetry_change(access.organization);
+    Ok(Json(receipt))
 }
 
 pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
@@ -331,6 +332,28 @@ pub async fn audit_compliance_route(
     )))
 }
 
+async fn build_soc_telemetry_event(
+    service: &crate::access::Monitoring,
+    org: Uuid,
+    retention: u16,
+) -> Option<Event> {
+    let (alerts, incidents) = tokio::try_join!(
+        service.store.list::<ZeekAlert>(org, retention),
+        service.store.list::<SecurityIncident>(org, retention),
+    )
+    .ok()?;
+    let decisions = evaluate_autonomous_playbook(&alerts, &default_soc_rules(), &[]);
+    let payload = serde_json::json!({
+        "alerts_count": alerts.len(),
+        "incidents_count": incidents.len(),
+        "decisions": decisions,
+        "ts": chrono::Utc::now().to_rfc3339(),
+    });
+    serde_json::to_string(&payload)
+        .ok()
+        .map(|json| Event::default().event("telemetry").data(json))
+}
+
 pub async fn stream_soc_telemetry(
     Extension(service): Extension<Monitor>,
     headers: HeaderMap,
@@ -339,27 +362,31 @@ pub async fn stream_soc_telemetry(
     let access = service.authorize_async(&headers, true).await?;
     let org = access.organization;
     let retention = access.policy.retention_days;
+    // Subscribe before building the initial snapshot so updates during snapshot read are not lost.
+    let mut rx = service.subscribe_telemetry();
 
     let stream = async_stream::stream! {
-        let mut interval = tokio::time::interval(Duration::from_secs(3));
+        if let Some(initial) = build_soc_telemetry_event(&service, org, retention).await {
+            yield Ok(initial);
+        }
         loop {
-            interval.tick().await;
-            let (alerts, incidents) = match tokio::try_join!(
-                service.store.list::<ZeekAlert>(org, retention),
-                service.store.list::<SecurityIncident>(org, retention),
-            ) {
-                Ok(pair) => pair,
-                Err(_) => continue,
-            };
-            let decisions = evaluate_autonomous_playbook(&alerts, &default_soc_rules(), &[]);
-            let payload = serde_json::json!({
-                "alerts_count": alerts.len(),
-                "incidents_count": incidents.len(),
-                "decisions": decisions,
-                "ts": chrono::Utc::now().to_rfc3339(),
-            });
-            if let Ok(json) = serde_json::to_string(&payload) {
-                yield Ok(Event::default().event("telemetry").data(json));
+            match rx.recv().await {
+                Ok(changed_org) => {
+                    if changed_org != org {
+                        continue;
+                    }
+                    // Coalesce burst updates for the same organization into one DB snapshot read.
+                    while let Ok(_other_org) = rx.try_recv() {}
+                    if let Some(event) = build_soc_telemetry_event(&service, org, retention).await {
+                        yield Ok(event);
+                    }
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
+                    if let Some(event) = build_soc_telemetry_event(&service, org, retention).await {
+                        yield Ok(event);
+                    }
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
             }
         }
     };
@@ -423,7 +450,7 @@ pub async fn update_incident(
     let (Principal::Analyst(actor) | Principal::Responder(actor)) = access.principal else {
         return Err(StatusCode::FORBIDDEN);
     };
-    service
+    let updated = service
         .store
         .change_status(
             access.organization,
@@ -433,8 +460,9 @@ pub async fn update_incident(
             update,
         )
         .await
-        .map(Json)
-        .map_err(store_status)
+        .map_err(store_status)?;
+    service.notify_telemetry_change(access.organization);
+    Ok(Json(updated))
 }
 
 use ed25519_dalek::Signer;
@@ -488,20 +516,20 @@ pub async fn request_response(
     let Principal::Responder(actor) = access.principal else {
         return Err(StatusCode::FORBIDDEN);
     };
-    private(
-        service
-            .store
-            .request_action(
-                access.organization,
-                id,
-                access.policy,
-                service.enabled_devices(access.organization),
-                actor,
-                request,
-            )
-            .await
-            .map_err(store_status)?,
-    )
+    let command = service
+        .store
+        .request_action(
+            access.organization,
+            id,
+            access.policy,
+            service.enabled_devices(access.organization),
+            actor,
+            request,
+        )
+        .await
+        .map_err(store_status)?;
+    service.notify_telemetry_change(access.organization);
+    private(command)
 }
 
 #[derive(serde::Serialize)]
@@ -553,6 +581,7 @@ pub async fn enroll_agent(
         )
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    service.notify_telemetry_change(access.organization);
     Ok(Json(EnrollAgentResponse {
         enrolled: true,
         organization_id: access.organization,
@@ -608,6 +637,7 @@ pub async fn sync_endpoint(
     let enabled = service
         .enabled_devices(access.organization)
         .contains(&device);
+    let had_ack = request.acknowledgement.is_some();
     let policy = service
         .store
         .sync_actions(
@@ -619,6 +649,9 @@ pub async fn sync_endpoint(
         )
         .await
         .map_err(store_status)?;
+    if had_ack {
+        service.notify_telemetry_change(access.organization);
+    }
     let signature = if let Some(ref hybrid) = service.hybrid_signer {
         let issued_unix = policy.issued_at.timestamp().max(0) as u64;
         let mqg1 = safe_crypto::signing_domains::sign_agent_policy(

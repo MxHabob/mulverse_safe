@@ -3,13 +3,20 @@ import { useCameraPermissions } from "expo-camera";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { useToast } from "@/components/ui/toast";
 import { queryKeys, useAuth } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { reviewContent } from "@/lib/local-review";
 import { parseOtpAuthUri } from "@/lib/vault/totp";
-import { syncVaultSnapshot } from "@/lib/vault/vault-sync";
+import {
+  exportVaultRootKitNative,
+  type ExportedVaultRecoveryKit,
+} from "@/lib/vault/vault-crypto";
+import {
+  restoreVaultFromRecoveryKit,
+  syncVaultSnapshot,
+} from "@/lib/vault/vault-sync";
 import {
   addCredential,
   addTotpAccount,
@@ -20,10 +27,13 @@ import {
   deleteTotpAccount,
   deleteVaultNote,
   generateStrongPassword,
+  getOrCreateVaultRootBundle,
   isStrongPassword,
+  isVaultSessionUnlocked,
   listCredentials,
   listTotpAccounts,
   listVaultNotes,
+  lockVaultSession,
   type TotpAccount,
   type VaultCredential,
   type VaultNote,
@@ -50,17 +60,33 @@ export function useVaultShield(options?: { section?: VaultSection }) {
 
   const unlockedQuery = useQuery<boolean>({
     queryKey: VAULT_UNLOCKED_KEY,
-    queryFn: () => false,
-    initialData: false,
+    queryFn: () => isVaultSessionUnlocked(),
+    initialData: () => isVaultSessionUnlocked(),
     staleTime: Infinity,
   });
-  const unlocked = unlockedQuery.data;
+  const unlocked = unlockedQuery.data && isVaultSessionUnlocked();
   const setUnlocked = useCallback(
     (value: boolean) => {
       queryClient.setQueryData<boolean>(VAULT_UNLOCKED_KEY, value);
     },
     [queryClient],
   );
+
+  const lockVault = useCallback(async () => {
+    await lockVaultSession();
+    setUnlocked(false);
+  }, [setUnlocked]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next !== "active") {
+        void lockVaultSession().then(() => setUnlocked(false));
+      }
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [setUnlocked]);
   const [addingCred, setAddingCred] = useState(false);
   const [service, setService] = useState("");
   const [domain, setDomain] = useState("");
@@ -74,6 +100,7 @@ export function useVaultShield(options?: { section?: VaultSection }) {
   const totpQuery = useQuery<TotpAccount[]>({
     queryKey: queryKeys.vault.totp(),
     queryFn: listTotpAccounts,
+    enabled: unlocked,
     staleTime: Infinity,
   });
 
@@ -279,9 +306,16 @@ export function useVaultShield(options?: { section?: VaultSection }) {
       setIsSyncing(true);
       try {
         await syncVaultSnapshot({ userId, orgId });
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.vault.items(userId),
-        });
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.vault.items(userId),
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.vault.totp() }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.vault.credentials(),
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.vault.notes() }),
+        ]);
         toast.success(t("safe_vault_sync_done"));
       } catch (err) {
         toast.error(err instanceof Error ? err.message : t("common_error"));
@@ -319,7 +353,7 @@ export function useVaultShield(options?: { section?: VaultSection }) {
 
   const openSection = useCallback(
     async (target: VaultSection) => {
-      if ((target === "passwords" || target === "notes") && !unlocked) {
+      if (!unlocked) {
         const ok = await authenticateVault(t("safe_vault_unlock_prompt"));
         if (!ok) return;
         setUnlocked(true);
@@ -328,6 +362,62 @@ export function useVaultShield(options?: { section?: VaultSection }) {
       router.push(`/(app)/vault/${target}` as never);
     },
     [router, setUnlocked, t, unlocked],
+  );
+
+  const exportRecoveryKit = useCallback(
+    async (params: {
+      masterPassword: string;
+      accountSecretKey?: Uint8Array | null;
+    }): Promise<ExportedVaultRecoveryKit> => {
+      if (!unlocked) {
+        const ok = await authenticateVault(t("safe_vault_unlock_prompt"));
+        if (!ok) throw new Error("Authentication required");
+        setUnlocked(true);
+      }
+      const bundle = await getOrCreateVaultRootBundle();
+      return exportVaultRootKitNative({
+        bundle,
+        masterPassword: params.masterPassword,
+        accountSecretKey: params.accountSecretKey,
+        orgId,
+        userId,
+      });
+    },
+    [orgId, setUnlocked, t, unlocked, userId],
+  );
+
+  const restoreFromRecoveryKit = useCallback(
+    async (params: {
+      recoveryEnvelopeB64: string;
+      masterPassword: string;
+      accountSecretKey?: Uint8Array | null;
+      vaultId: string;
+      keyVersion: number;
+    }) => {
+      setIsSyncing(true);
+      try {
+        const outcome = await restoreVaultFromRecoveryKit({
+          ...params,
+          orgId,
+          userId,
+        });
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.vault.items(userId),
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.vault.totp() }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.vault.credentials(),
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.vault.notes() }),
+        ]);
+        toast.success(t("safe_vault_sync_done"));
+        return outcome;
+      } finally {
+        setIsSyncing(false);
+      }
+    },
+    [orgId, queryClient, t, toast, userId],
   );
 
   useEffect(() => {
@@ -376,6 +466,7 @@ export function useVaultShield(options?: { section?: VaultSection }) {
     removeTotp,
     unlocked,
     unlockVault,
+    lockVault,
     creds,
     addingCred,
     setAddingCred,
@@ -404,6 +495,8 @@ export function useVaultShield(options?: { section?: VaultSection }) {
     isAuthenticated,
     isSyncing,
     syncCloudVault,
+    exportRecoveryKit,
+    restoreFromRecoveryKit,
     copyValue,
   };
 }

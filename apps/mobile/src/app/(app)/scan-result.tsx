@@ -7,7 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { Text } from "@/components/ui/text";
-import { useLatestScanResult } from "@/hooks/queries";
+import {
+  useCloudScanConsent,
+  useLatestScanResult,
+} from "@/hooks/queries/use-home-shield";
 import { useI18n } from "@/lib/i18n";
 import { useProfileSettings } from "@/lib/settings/profile-settings";
 
@@ -15,6 +18,7 @@ export default function ScanResultScreen() {
   const { isArabic, t } = useI18n();
   const router = useRouter();
   const scan = useLatestScanResult();
+  const { requestCloudVerification } = useCloudScanConsent();
   const { settings } = useProfileSettings();
   const [dismissedWarning, setDismissedWarning] = useState(false);
 
@@ -58,24 +62,24 @@ export default function ScanResultScreen() {
   const unverifiedOffline =
     !scan.isAnalyzingRemote && scan.remoteError && !scan.remote;
 
-  const effectiveVerdict =
+  const effectiveVerdict: "high_risk" | "suspicious" | "inconclusive" =
     scan.remote?.verdict === "high_risk" ||
     scan.local.verdict === "high_risk" ||
-    riskScore >= 70
+    riskScore >= 65
       ? "high_risk"
       : scan.remote?.verdict === "suspicious" ||
           scan.local.verdict === "suspicious" ||
           riskScore >= 30 ||
           (unverifiedOffline && isHttpUrl)
         ? "suspicious"
-        : "safe";
+        : "inconclusive";
 
   const badgeVariant =
     effectiveVerdict === "high_risk"
       ? "destructive"
       : effectiveVerdict === "suspicious"
         ? "warning"
-        : "success";
+        : "neutral";
 
   const verdictLabel =
     unverifiedOffline && effectiveVerdict !== "high_risk"
@@ -84,7 +88,7 @@ export default function ScanResultScreen() {
         ? t("safe_result_verdict_high_risk")
         : effectiveVerdict === "suspicious"
           ? t("safe_result_verdict_suspicious")
-          : t("safe_result_verdict_safe");
+          : t("safe_alerts_inconclusive");
 
   const verdictSummary =
     effectiveVerdict === "high_risk"
@@ -95,16 +99,14 @@ export default function ScanResultScreen() {
           : t("safe_result_offline_msg_summary")
         : effectiveVerdict === "suspicious"
           ? t("safe_alerts_suspicious")
-          : t("safe_result_safe_summary");
+          : t("safe_alerts_inconclusive");
 
   const recommendedActionLabel =
     effectiveVerdict === "high_risk"
       ? t("safe_result_action_block")
       : unverifiedOffline && isHttpUrl
         ? t("safe_result_action_verify_online")
-        : effectiveVerdict === "suspicious"
-          ? t("safe_result_action_caution")
-          : t("safe_result_action_allow");
+        : t("safe_result_action_caution");
 
   const isHttps = /^https:\/\//i.test(scan.content);
 
@@ -210,7 +212,9 @@ export default function ScanResultScreen() {
                 ? t("safe_scanner_analyzing")
                 : scan.remote
                   ? t("safe_result_cloud_done")
-                  : t("safe_result_cloud_failed")}
+                  : scan.remoteError
+                    ? t("safe_result_cloud_failed")
+                    : t("safe_result_cloud_local_only")}
             </Text>
           </View>
 
@@ -223,6 +227,72 @@ export default function ScanResultScreen() {
             </Text>
           </View>
         </View>
+
+        {/* Behavioral Playbook Match (RAG Case) */}
+        {scan.behavioral.ragCase ? (
+          <View className="rounded-2xl bg-surface p-5 gap-2">
+            <Text className="text-sm font-semibold text-muted-foreground">
+              {isArabic
+                ? scan.behavioral.ragCase.titleAr
+                : scan.behavioral.ragCase.titleEn}
+              {` (${scan.behavioral.ragCase.similarity}%)`}
+            </Text>
+            <Text className="text-base text-foreground leading-7">
+              {isArabic
+                ? scan.behavioral.ragCase.tacticAr
+                : scan.behavioral.ragCase.tacticEn}
+            </Text>
+          </View>
+        ) : null}
+
+        {/* Rescue Warning */}
+        {scan.behavioral.rescueTrigger ? (
+          <View className="rounded-2xl border border-error/40 bg-error/10 p-5 gap-2">
+            <Text className="text-base font-bold text-error">
+              {isArabic
+                ? "تنبيه إنقاذ عاجل: تواصل مع بنكك فوراً"
+                : "Urgent Rescue Alert: Contact your bank immediately"}
+            </Text>
+            <Text className="text-sm text-foreground leading-6">
+              {isArabic
+                ? "يبدو أنك شاركت رمزاً أو شاشة أو أجريت تحويلاً. أوقف أي اتصال، جمّد البطاقة من تطبيق البنك، وغيّر كلمات المرور فوراً."
+                : "It looks like you may have shared a code, screen, or transfer. End the call, freeze your card in your official banking app, and rotate passwords immediately."}
+            </Text>
+          </View>
+        ) : null}
+
+        {/* Explicit Cloud Consent Card */}
+        {!scan.cloudConsentGranted &&
+        !scan.remote &&
+        !scan.isAnalyzingRemote &&
+        !scan.offline ? (
+          <View className="rounded-2xl bg-surface p-5 gap-3">
+            <Text className="text-sm font-semibold text-muted-foreground">
+              {t("safe_result_cloud_label")}
+            </Text>
+            <Text className="text-sm text-muted-foreground leading-6">
+              {isArabic
+                ? "تم الفحص محلياً على جهازك فقط. إذا أردت التحقق السحابي، سيُرسل هذا النص المنقّح بعد موافقتك:"
+                : "This scan ran locally on your device only. If you opt in to a cloud check, only this redacted preview will be sent:"}
+            </Text>
+            <View className="rounded-xl bg-background p-3">
+              <Text selectable className="text-xs text-foreground">
+                {scan.redactedPreview}
+              </Text>
+            </View>
+            <Button
+              size="md"
+              variant="secondary"
+              onPress={requestCloudVerification}
+            >
+              <Text className="text-sm font-semibold text-foreground">
+                {isArabic
+                  ? "أوافق — أرسل للتحقق السحابي"
+                  : "I Consent — Run Cloud Check"}
+              </Text>
+            </Button>
+          </View>
+        ) : null}
 
         {/* Signals (only shown when findings exist) */}
         {combinedReasons.length > 0 ? (
@@ -240,7 +310,8 @@ export default function ScanResultScreen() {
 
         {/* Actions */}
         <View className="gap-3 pt-1">
-          {effectiveVerdict === "high_risk" &&
+          {(effectiveVerdict === "high_risk" ||
+            scan.behavioral.rescueTrigger) &&
           settings.guardianContact.trim() ? (
             <Button
               size="lg"

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import cases from "../../../packages/schemas/src/review-cases.json";
-import { reviewContent } from "../src/lib/local-review";
+import { applySignedRuleOverlay, reviewContent } from "../src/lib/local-review";
 
 for (const [text, verdict, indicators, score] of cases) {
   test(text, () => {
@@ -18,4 +18,33 @@ test("displays the actual host only", () => {
   expect(
     reviewContent("https://bank.example@other.example/test").hosts,
   ).toEqual(["other.example"]);
+});
+
+test("applies verified MQG1 signed rule overlay dynamically", () => {
+  applySignedRuleOverlay({
+    version: "2027.01.02.1",
+    blockedDomains: ["bad-bank-check.example"],
+    scamKeywords: ["مشاركة الشاشة"],
+  });
+  try {
+    const blocked = reviewContent("https://sub.bad-bank-check.example/login");
+    expect(blocked.verdict).toBe("high_risk");
+    expect(blocked.indicators).toContain("blocked_domain");
+    expect(blocked.risk_score).toBeGreaterThanOrEqual(80);
+    expect(blocked.rule_version).toContain("2027.01.02.1");
+
+    const kw = reviewContent("يرجى مشاركة الشاشة الآن");
+    expect(kw.indicators).toContain("signed_keyword");
+    expect(kw.verdict).toBe("suspicious");
+  } finally {
+    applySignedRuleOverlay(null);
+  }
+});
+
+test("detects Arabic mixed-script and Persian confusable homographs", () => {
+  const mixed = reviewContent("https://bank\u0627.example/login");
+  expect(mixed.indicators).toContain("identity");
+
+  const persianMix = reviewContent("https://\u0628\u0646\u06A9.example/login");
+  expect(persianMix.indicators).toContain("identity");
 });

@@ -55,6 +55,15 @@ export function useSyncVaultMutation() {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.vault.items(userId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.vault.totp(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.vault.credentials(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.vault.notes(),
+      });
     },
   });
 }

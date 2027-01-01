@@ -4,35 +4,13 @@ import { getSecureItem, setSecureItem } from "@/lib/api/storage";
 const PROFILE_SETTINGS_KEY = "safe.profile_settings";
 
 export interface ProfileSettings {
-  biometricLock: boolean;
   screenBlock: boolean;
-  dnsBlocking: boolean;
-  screenShareGuard: boolean;
-  notificationAnalysis: boolean;
-  autoLock: boolean;
-  clearClipboard: boolean;
-  haptics: boolean;
-  scamAlerts: boolean;
-  appNotifGuard: boolean;
-  screenAlerts: boolean;
-  ruleUpdates: boolean;
   elderMode: boolean;
   guardianContact: string;
 }
 
 export const DEFAULT_PROFILE_SETTINGS: ProfileSettings = {
-  biometricLock: true,
   screenBlock: true,
-  dnsBlocking: true,
-  screenShareGuard: true,
-  notificationAnalysis: true,
-  autoLock: true,
-  clearClipboard: true,
-  haptics: true,
-  scamAlerts: true,
-  appNotifGuard: true,
-  screenAlerts: true,
-  ruleUpdates: true,
   elderMode: false,
   guardianContact: "",
 };
@@ -48,7 +26,20 @@ export function useProfileSettings() {
       if (!active || !raw) return;
       try {
         const parsed = JSON.parse(raw) as Partial<ProfileSettings>;
-        const merged = { ...DEFAULT_PROFILE_SETTINGS, ...parsed };
+        const merged: ProfileSettings = {
+          screenBlock:
+            typeof parsed.screenBlock === "boolean"
+              ? parsed.screenBlock
+              : DEFAULT_PROFILE_SETTINGS.screenBlock,
+          elderMode:
+            typeof parsed.elderMode === "boolean"
+              ? parsed.elderMode
+              : DEFAULT_PROFILE_SETTINGS.elderMode,
+          guardianContact:
+            typeof parsed.guardianContact === "string"
+              ? parsed.guardianContact
+              : DEFAULT_PROFILE_SETTINGS.guardianContact,
+        };
         cachedSettings = merged;
         setSettings(merged);
       } catch {

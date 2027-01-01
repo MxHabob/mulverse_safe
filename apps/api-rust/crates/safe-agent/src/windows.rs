@@ -295,11 +295,16 @@ fn status(
     }
 }
 
+static EXPLICIT_CONFIG: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
 fn serve(handle: SERVICE_STATUS_HANDLE) -> Result<(), ()> {
     status(handle, SERVICE_START_PENDING, 0)?;
-    let path = std::env::current_exe()
-        .map_err(|_| ())?
-        .with_file_name("agent.json");
+    let path = crate::resolve_windows_config_path(
+        EXPLICIT_CONFIG.get().map(std::path::PathBuf::as_path),
+        std::env::current_exe().ok().as_deref(),
+        std::env::var("ProgramData").ok().as_deref(),
+    )
+    .ok_or(())?;
     let config = Config::load(&path)?;
     let url = config.endpoint()?;
     config.trust()?;
@@ -326,7 +331,10 @@ unsafe extern "system" fn service_main(_: u32, _: *mut *mut u16) {
     );
 }
 
-pub fn dispatch() -> Result<(), ()> {
+pub fn dispatch(config_path: Option<std::path::PathBuf>) -> Result<(), ()> {
+    if let Some(path) = config_path {
+        let _ = EXPLICIT_CONFIG.set(path);
+    }
     let mut name = wide(NAME);
     let table = [
         SERVICE_TABLE_ENTRYW {

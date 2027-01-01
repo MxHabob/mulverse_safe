@@ -1,7 +1,7 @@
 import { LockClosed, ShieldCheck } from "@safe/icons/native";
 import * as Localization from "expo-localization";
 import { useEffect, useState } from "react";
-import { AppState, View } from "react-native";
+import { AppState, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
@@ -150,6 +150,7 @@ export default function VpnScreen() {
   const { isArabic, t } = useI18n();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
+  const isAndroid = Platform.OS === "android";
 
   const [networkLocation, setNetworkLocation] = useState<VpnLocation | null>(
     () => cachedNetworkLocation ?? getDeviceRegionFallback(),
@@ -297,10 +298,20 @@ export default function VpnScreen() {
             </Text>
           </View>
 
+          <Text className="text-xs text-muted-foreground leading-4">
+            {isAndroid
+              ? isArabic
+                ? "يعمل درع DNS محلياً على جهازك لحجب النطاقات الضارة فقط — لا يقوم بتغيير عنوان IP أو توجيه الاتصال عبر خادم خارجي."
+                : "Local DNS Shield filters malicious domains on-device only — it does not change your IP or route traffic through a remote VPN server."
+              : isArabic
+                ? "درع DNS المحلي متاح حالياً على Android فقط — لا يقوم بتغيير عنوان IP أو توجيه الاتصال عبر خادم خارجي."
+                : "Local DNS Shield is currently Android-only and filters domains on-device without routing traffic through a remote VPN server."}
+          </Text>
+
           <Button
             size="lg"
             variant={vpnStatus.running ? "secondary" : "default"}
-            disabled={busy}
+            disabled={busy || !isAndroid}
             onPress={() => void toggleLocalShield()}
           >
             <Text

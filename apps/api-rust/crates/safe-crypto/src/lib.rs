@@ -49,6 +49,8 @@ mod tests {
             org_id: Uuid::new_v4(),
             user_id: Uuid::new_v4(),
             vault_id: Uuid::new_v4(),
+            device_id: Uuid::new_v4(),
+            parent_head_hash: [0u8; 32],
             vault_epoch: 5,
             key_version: 1,
             item_count: 2,
@@ -97,6 +99,44 @@ mod tests {
             vault_head::check_server_epoch_advance(5, Some(5), Some(6)).unwrap(),
             6
         );
+    }
+
+    #[test]
+    fn test_vault_head_ancestry_chain_and_fork_rejection() {
+        let signer = HybridSigner::generate(suites::SUITE_MQG1_ED25519_MLDSA65).unwrap();
+        let root = vault_head::compute_vault_merkle_root(&[]);
+        let head5 = vault_head::VaultStateHead {
+            org_id: Uuid::new_v4(),
+            user_id: Uuid::new_v4(),
+            vault_id: Uuid::new_v4(),
+            device_id: Uuid::new_v4(),
+            parent_head_hash: [0u8; 32],
+            vault_epoch: 5,
+            key_version: 1,
+            item_count: 0,
+            merkle_root: root,
+            updated_at_unix: 1_798_000_000,
+        };
+        let bytes5 = head5.to_canonical_bytes();
+        assert_eq!(bytes5.len(), 161);
+        assert_eq!(
+            vault_head::VaultStateHead::from_canonical_bytes(&bytes5).unwrap(),
+            head5
+        );
+
+        let mut head6 = head5.clone();
+        head6.vault_epoch = 6;
+        head6.parent_head_hash = head5.head_hash();
+        let signed6 = vault_head::sign_vault_head(&signer, head6.clone()).unwrap();
+        assert!(vault_head::verify_vault_head_ancestry(head5.head_hash(), &signed6).is_ok());
+
+        let mut forked = head6;
+        forked.parent_head_hash = [0xAA; 32];
+        let signed_fork = vault_head::sign_vault_head(&signer, forked).unwrap();
+        assert!(matches!(
+            vault_head::verify_vault_head_ancestry(head5.head_hash(), &signed_fork),
+            Err(vault_head::VaultHeadError::ParentHeadMismatch)
+        ));
     }
 
     #[test]

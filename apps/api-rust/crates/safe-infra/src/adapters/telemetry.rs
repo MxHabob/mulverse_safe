@@ -163,6 +163,33 @@ impl TelemetryStore {
         Ok(())
     }
 
+    pub async fn purge_all_orgs(
+        &self,
+        default_days: u16,
+        overrides: &std::collections::HashMap<Uuid, u16>,
+    ) -> Result<usize, DbErr> {
+        let rows = self
+            .0
+            .query_all(sql(
+                "SELECT DISTINCT org FROM security_records UNION SELECT DISTINCT org FROM device_actions",
+                vec![],
+            ))
+            .await?;
+        let mut orgs: std::collections::HashSet<Uuid> = overrides.keys().copied().collect();
+        for row in rows {
+            if let Ok(org_str) = row.try_get::<String>("", "org")
+                && let Ok(org_id) = Uuid::parse_str(&org_str)
+            {
+                orgs.insert(org_id);
+            }
+        }
+        for org_id in &orgs {
+            let days = overrides.get(org_id).copied().unwrap_or(default_days);
+            self.purge(*org_id, days).await?;
+        }
+        Ok(orgs.len())
+    }
+
     pub async fn list<T: Projection>(&self, org: Uuid, days: u16) -> Result<Vec<T>, DbErr> {
         let cutoff = (Utc::now() - Duration::days(days.into())).timestamp_millis();
         let rows=self.0.query_all(sql("SELECT data FROM security_records WHERE org=? AND kind=? AND observed>? ORDER BY observed DESC,id LIMIT 1001",

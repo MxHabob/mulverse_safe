@@ -552,7 +552,8 @@
                 }
               }
             }
-          }
+          },
+          "401": { "description": "Unauthorized" }
         }
       }
     },
@@ -581,7 +582,9 @@
               }
             }
           },
-          "400": { "description": "Activation failed" }
+          "400": { "description": "Activation failed" },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" }
         }
       }
     },
@@ -599,7 +602,8 @@
                 }
               }
             }
-          }
+          },
+          "401": { "description": "Unauthorized" }
         }
       }
     },
@@ -616,7 +620,7 @@
           "required": true
         },
         "responses": {
-          "200": { "description": "Feedback recorded for adaptive engine" }
+          "200": { "description": "Feedback recorded for rule review" }
         }
       }
     },
@@ -1887,6 +1891,7 @@
           "updated_at_unix"
         ],
         "properties": {
+          "device_id": { "type": "string", "format": "uuid" },
           "item_count": { "type": "integer", "format": "int64", "minimum": 0 },
           "key_version": { "type": "integer", "format": "int32", "minimum": 0 },
           "merkle_root_hex": {
@@ -1894,6 +1899,10 @@
             "description": "64-char hex-encoded 32-byte SHA-256 Merkle root over encrypted vault items."
           },
           "org_id": { "type": "string", "format": "uuid" },
+          "parent_head_hash_hex": {
+            "type": "string",
+            "description": "64-char hex-encoded SHA-256 hash of parent canonical head (all zeros for genesis)."
+          },
           "updated_at_unix": {
             "type": "integer",
             "format": "int64",

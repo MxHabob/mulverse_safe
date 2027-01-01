@@ -54,6 +54,7 @@ pub struct Monitoring {
     pub(crate) hybrid_signer: Option<safe_crypto::ms_pqv::HybridSigner>,
     console_token_hash: Option<[u8; 32]>,
     pub console_token: Option<String>,
+    telemetry_tx: tokio::sync::broadcast::Sender<Uuid>,
 }
 
 pub type Monitor = Option<Arc<Monitoring>>;
@@ -121,6 +122,7 @@ impl Monitoring {
         let store = TelemetryStore::open(url)
             .await
             .map_err(|_| "cannot open monitoring database")?;
+        let (telemetry_tx, _) = tokio::sync::broadcast::channel(128);
         Ok(Self {
             store,
             grants,
@@ -129,6 +131,7 @@ impl Monitoring {
             hybrid_signer: None,
             console_token_hash: None,
             console_token: None,
+            telemetry_tx,
         })
     }
 
@@ -189,8 +192,9 @@ impl Monitoring {
                 generated
             });
         let console_hash: [u8; 32] = Sha256::digest(token.as_bytes()).into();
+        let (telemetry_tx, _) = tokio::sync::broadcast::channel(128);
 
-        Ok(Arc::new(Self {
+        let service = Arc::new(Self {
             store,
             grants: Vec::new(),
             response_devices: std::collections::HashMap::new(),
@@ -198,7 +202,40 @@ impl Monitoring {
             hybrid_signer,
             console_token_hash: Some(console_hash),
             console_token: Some(token),
-        }))
+            telemetry_tx,
+        });
+        Self::spawn_retention_task(&service, 90);
+        Ok(service)
+    }
+
+    fn spawn_retention_task(service: &Arc<Self>, default_retention_days: u16) {
+        let mut overrides = std::collections::HashMap::new();
+        for (_, grant) in &service.grants {
+            overrides.insert(grant.organization, grant.policy.retention_days);
+        }
+        let weak = Arc::downgrade(service);
+        tokio::spawn(async move {
+            while let Some(service) = weak.upgrade() {
+                if service
+                    .store
+                    .purge_all_orgs(default_retention_days, &overrides)
+                    .await
+                    .is_err()
+                {
+                    tracing::error!("Monitoring retention cleanup failed");
+                }
+                drop(service);
+                tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+            }
+        });
+    }
+
+    pub fn notify_telemetry_change(&self, organization_id: Uuid) {
+        let _ = self.telemetry_tx.send(organization_id);
+    }
+
+    pub fn subscribe_telemetry(&self) -> tokio::sync::broadcast::Receiver<Uuid> {
+        self.telemetry_tx.subscribe()
     }
 
     fn generate_32_bytes() -> [u8; 32] {
@@ -269,25 +306,7 @@ impl Monitoring {
             service = service.with_signer(seed);
         }
         let service = Arc::new(service);
-        let weak = Arc::downgrade(&service);
-        tokio::spawn(async move {
-            while let Some(service) = weak.upgrade() {
-                let mut seen = HashSet::new();
-                for (_, grant) in &service.grants {
-                    if seen.insert(grant.organization)
-                        && service
-                            .store
-                            .purge(grant.organization, grant.policy.retention_days)
-                            .await
-                            .is_err()
-                    {
-                        tracing::error!("Monitoring retention cleanup failed");
-                    }
-                }
-                drop(service);
-                tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
-            }
-        });
+        Self::spawn_retention_task(&service, 90);
         Some(service)
     }
 

@@ -24,12 +24,14 @@ import type {
   CreateOrganizationErrors,
   CreateOrganizationResponses,
   GetEntitlementsData,
+  GetEntitlementsErrors,
   GetEntitlementsResponses,
   GetLatestRulesData,
   GetLatestRulesResponses,
   GetLegacyPlanData,
   GetLegacyPlanResponses,
   GetLicenseStateData,
+  GetLicenseStateErrors,
   GetLicenseStateResponses,
   GetVaultStateData,
   GetVaultStateErrors,
@@ -453,10 +455,14 @@ export const syncEndpoint = <ThrowOnError extends boolean = false>(
 
 export const getEntitlements = <ThrowOnError extends boolean = false>(
   options?: Options<GetEntitlementsData, ThrowOnError>,
-): RequestResult<GetEntitlementsResponses, unknown, ThrowOnError> =>
+): RequestResult<
+  GetEntitlementsResponses,
+  GetEntitlementsErrors,
+  ThrowOnError
+> =>
   (options?.client ?? client).get<
     GetEntitlementsResponses,
-    unknown,
+    GetEntitlementsErrors,
     ThrowOnError
   >({ url: "/api/v1/entitlements", ...options });
 
@@ -482,10 +488,14 @@ export const activateLicense = <ThrowOnError extends boolean = false>(
 
 export const getLicenseState = <ThrowOnError extends boolean = false>(
   options?: Options<GetLicenseStateData, ThrowOnError>,
-): RequestResult<GetLicenseStateResponses, unknown, ThrowOnError> =>
+): RequestResult<
+  GetLicenseStateResponses,
+  GetLicenseStateErrors,
+  ThrowOnError
+> =>
   (options?.client ?? client).get<
     GetLicenseStateResponses,
-    unknown,
+    GetLicenseStateErrors,
     ThrowOnError
   >({ url: "/api/v1/license/state", ...options });
 

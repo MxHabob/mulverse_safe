@@ -87,9 +87,16 @@ const agentConfig = $derived({
     ? { policy_public_key_mqv1: bundle.policy_public_key_mqv1 }
     : {}),
   minimum_policy_version: bundle?.minimum_policy_version ?? 1,
+  version_anchor_path:
+    targetOs === "windows-x86_64"
+      ? "C:\\ProgramData\\MulverseSafe\\policy-version.anchor"
+      : targetOs === "macos-aarch64"
+        ? "/Library/Application Support/MulverseSafe/policy-version.anchor"
+        : "/etc/mulverse-safe/policy-version.anchor",
   api_url: normalizedApiUrl,
   management_ip: defaultMgmtIp(orgAgentUrl),
   enforce: enforceMode === "enforce",
+  allow_isolation: enforceMode === "enforce",
   detection: {
     malicious_sha256: [],
     malicious_ips: [],
@@ -213,13 +220,14 @@ Remove-Item $zipPath -Force
 @'
 ${configJson}
 '@.Replace("__AUTO_MGMT_IP__", $mgmtIp) | Set-Content -Path $cfgPath -Encoding UTF8
+icacls $cfgPath /inheritance:r /grant:r "SYSTEM:(F)" "Administrators:(F)" | Out-Null
 
 & "$installDir\\safe-agent.exe" --check-config $cfgPath
 if (Get-Service -Name "MulverseSafeAgent" -ErrorAction SilentlyContinue) {
   Stop-Service -Name "MulverseSafeAgent" -Force
   sc.exe delete "MulverseSafeAgent" | Out-Null
 }
-New-Service -Name "MulverseSafeAgent" -BinaryPathName "\`"$installDir\\safe-agent.exe\`" --service" -DisplayName "Mulverse Safe Endpoint Agent" -StartupType Automatic | Out-Null
+New-Service -Name "MulverseSafeAgent" -BinaryPathName "\`"$installDir\\safe-agent.exe\`" --service \`"$cfgPath\`"" -DisplayName "Mulverse Safe Endpoint Agent" -StartupType Automatic | Out-Null
 Start-Service -Name "MulverseSafeAgent"
 Write-Host "Mulverse Safe Agent installed and running."
 `;
@@ -244,7 +252,7 @@ async function copyText(text: string) {
 }
 
 const resolvedConfigJson = $derived(
-  configJson.replace("__AUTO_MGMT_IP__", defaultMgmtIp(serverUrl)),
+  configJson.replace("__AUTO_MGMT_IP__", defaultMgmtIp(orgAgentUrl)),
 );
 
 let preparingBundle = $state(false);
@@ -317,7 +325,7 @@ async function downloadInstaller() {
   const isWin = currentTarget === "windows-x86_64";
   const launcherName = isWin ? "run-agent.bat" : "run-agent.sh";
   const launcherScript = isWin
-    ? `@echo off\r\ncd /d "%~dp0"\r\n"%~dp0safe-agent.exe" --service "%~dp0agent.json"\r\npause\r\n`
+    ? `@echo off\r\nsetlocal\r\ncd /d "%~dp0"\r\nnet session >nul 2>&1\r\nif errorlevel 1 (\r\n  echo Please run this script as Administrator.\r\n  pause\r\n  exit /b 1\r\n)\r\n"%~dp0safe-agent.exe" --check-config "%~dp0agent.json"\r\nif errorlevel 1 (\r\n  echo Agent configuration check failed.\r\n  pause\r\n  exit /b 1\r\n)\r\nsc.exe stop MulverseSafeAgent >nul 2>&1\r\nsc.exe delete MulverseSafeAgent >nul 2>&1\r\nsc.exe create MulverseSafeAgent binPath= "\\"%~dp0safe-agent.exe\\" --service \\"%~dp0agent.json\\"" start= auto DisplayName= "Mulverse Safe Endpoint Agent"\r\nif errorlevel 1 (\r\n  echo Failed to create MulverseSafeAgent service.\r\n  pause\r\n  exit /b 1\r\n)\r\nsc.exe start MulverseSafeAgent\r\nif errorlevel 1 (\r\n  echo Failed to start MulverseSafeAgent service.\r\n  pause\r\n  exit /b 1\r\n)\r\necho Mulverse Safe Agent service installed and started.\r\npause\r\n`
     : `#!/usr/bin/env bash\nset -euo pipefail\nDIR="$(cd "$(dirname "$0")" && pwd)"\nchmod +x "$DIR/safe-agent" 2>/dev/null || true\nif [ "$(id -u)" -eq 0 ]; then\n  chown 0:0 "$DIR/agent.json" 2>/dev/null || true\nfi\nchmod 600 "$DIR/agent.json" 2>/dev/null || true\nexec "$DIR/safe-agent" --service "$DIR/agent.json"\n`;
 
   if (isDesktopRuntime()) {

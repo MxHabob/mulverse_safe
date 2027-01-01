@@ -11,12 +11,9 @@ import {
   enableCallShield,
   fetchCallShieldStatus,
   fetchInstalledAppsAudit,
-  fetchNotificationGuardState,
-  openNotificationGuardSettings,
   updateCallShieldRules,
   type CallShieldStatus,
   type InstalledAppAuditItem,
-  type NotificationAlertItem,
 } from "@/lib/security/device-guards";
 
 export default function SecurityCenterScreen() {
@@ -32,31 +29,19 @@ export default function SecurityCenterScreen() {
     "+882",
     "+881",
   ]);
-  const [notifEnabled, setNotifEnabled] = useState(false);
-  const [notifAlerts, setNotifAlerts] = useState<NotificationAlertItem[]>([]);
   const [apps, setApps] = useState<InstalledAppAuditItem[]>([]);
   const [scanningApps, setScanningApps] = useState(false);
 
   const refreshGuards = useCallback(async () => {
-    const [callState, notifState] = await Promise.all([
-      fetchCallShieldStatus(),
-      fetchNotificationGuardState(),
-    ]);
+    const callState = await fetchCallShieldStatus();
     setCallShield(callState);
-    setNotifEnabled(notifState.enabled);
-    setNotifAlerts(notifState.alerts);
   }, []);
 
   useEffect(() => {
     let active = true;
-    void Promise.all([
-      fetchCallShieldStatus(),
-      fetchNotificationGuardState(),
-    ]).then(([callState, notifState]) => {
+    void fetchCallShieldStatus().then((callState) => {
       if (!active) return;
       setCallShield(callState);
-      setNotifEnabled(notifState.enabled);
-      setNotifAlerts(notifState.alerts);
     });
     const sub = AppState.addEventListener("change", (next) => {
       if (next === "active") void refreshGuards();
@@ -160,63 +145,6 @@ export default function SecurityCenterScreen() {
               </Badge>
             ))}
           </View>
-        </View>
-
-        {/* Notification Guard */}
-        <View className="rounded-2xl bg-surface p-5 gap-4">
-          <View className="flex-row items-center justify-between gap-3">
-            <Text className="text-lg font-bold text-foreground">
-              {t("safe_center_notif_guard")}
-            </Text>
-            <Badge variant={notifEnabled ? "success" : "secondary"}>
-              {notifEnabled
-                ? t("safe_vpn_local_protected")
-                : t("safe_vpn_unprotected")}
-            </Badge>
-          </View>
-
-          {!notifEnabled ? (
-            <Button
-              size="lg"
-              onPress={() => void openNotificationGuardSettings()}
-            >
-              <Text className="text-base font-semibold text-primary-foreground">
-                {t("safe_center_enable_notif_guard")}
-              </Text>
-            </Button>
-          ) : notifAlerts.length === 0 ? (
-            <Text className="text-base text-muted-foreground">
-              {t("safe_center_notif_empty")}
-            </Text>
-          ) : (
-            <View className="gap-3">
-              {notifAlerts.slice(0, 6).map((item) => (
-                <View
-                  key={item.id}
-                  className="rounded-xl bg-background/70 p-4 gap-1.5"
-                >
-                  <View className="flex-row items-center justify-between gap-2">
-                    <Text className="text-base font-semibold text-foreground">
-                      {item.title || item.packageName}
-                    </Text>
-                    <Badge
-                      variant={item.suspicious ? "destructive" : "secondary"}
-                    >
-                      {item.suspicious
-                        ? t("safe_result_verdict_high_risk")
-                        : t("safe_result_verdict_safe")}
-                    </Badge>
-                  </View>
-                  <Text
-                    numberOfLines={2}
-                    className="text-sm text-muted-foreground"
-                  >
-                    {item.text}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
         </View>
 
         {/* App Signature Audit */}

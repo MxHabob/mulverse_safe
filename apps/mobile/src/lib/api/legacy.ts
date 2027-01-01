@@ -2,7 +2,7 @@ import { getApiBaseUrl } from "./client";
 import { getSecureItem, STORAGE_KEYS } from "./storage";
 
 // Zero-knowledge 2-of-3 modes ONLY: `single_digital` (server plaintext share) is permanently eliminated.
-export type LegacyMode = "single_paper" | "dual_heir";
+export type LegacyMode = "single_paper" | "dual_heir" | "heir_kem_2of3";
 
 export interface LegacyHeirSetupItem {
   email: string;

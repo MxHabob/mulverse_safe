@@ -1,4 +1,4 @@
-export function normalizeConfusables(host) {
+function normalizeConfusables(host) {
   return String(host || "")
     .trim()
     .toLowerCase()
@@ -30,7 +30,7 @@ function levenshtein(a, b) {
 /**
  * Detects lookalike / homograph domains against saved Mulverse Pass vault hosts.
  */
-export function detectLookalikeDomain(currentHost, vaultDomains = []) {
+function detectLookalikeDomain(currentHost, vaultDomains = []) {
   const cleanHost = String(currentHost || "")
     .trim()
     .toLowerCase();
@@ -76,7 +76,7 @@ export function detectLookalikeDomain(currentHost, vaultDomains = []) {
 /**
  * Flags password forms that submit credentials to a different origin/domain.
  */
-export function inspectFormSubmission(pageHost, actionUrl, hasPasswordField) {
+function inspectFormSubmission(pageHost, actionUrl, hasPasswordField) {
   if (!hasPasswordField || !actionUrl) {
     return { suspicious: false, reason: null };
   }
@@ -103,7 +103,7 @@ export function inspectFormSubmission(pageHost, actionUrl, hasPasswordField) {
   return { suspicious: false, reason: null };
 }
 
-export function isSensitiveActionElement(el) {
+function isSensitiveActionElement(el) {
   if (!el) return false;
   const tag = (el.tagName || "").toUpperCase();
   const type = (el.getAttribute?.("type") || "").toLowerCase();
@@ -115,3 +115,16 @@ export function isSensitiveActionElement(el) {
   }
   return false;
 }
+
+(function attachMulverseSafeDetector() {
+  const api = {
+    normalizeConfusables,
+    detectLookalikeDomain,
+    inspectFormSubmission,
+    isSensitiveActionElement,
+  };
+  globalThis.__MULVERSE_SAFE_DETECTOR__ = api;
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = api;
+  }
+})();

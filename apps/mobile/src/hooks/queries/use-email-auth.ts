@@ -24,7 +24,7 @@ export function useEmailAuth() {
       setError(null);
       setOtp("");
       setStep("otp");
-      if (res.dev_code) {
+      if (__DEV__ && res.dev_code) {
         toast.info(`OTP: ${res.dev_code}`);
       }
     },

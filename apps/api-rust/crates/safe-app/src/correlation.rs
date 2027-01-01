@@ -3,6 +3,7 @@ use safe_domain::entities::security::{
     IncidentStatus, PacketCaptureSession, SecurityIncident, ThreatSeverity, ZeekAlert,
 };
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::net::{IpAddr, Ipv4Addr};
 use uuid::Uuid;
@@ -301,17 +302,43 @@ pub fn compute_rule_effectiveness(
     }
 }
 
+fn deterministic_incident_id(rule_id: &str, src: &str, dst: &str, bucket: i64) -> Uuid {
+    let mut hasher = Sha256::new();
+    hasher.update(b"mulverse-safe|soc-incident|");
+    hasher.update(rule_id.as_bytes());
+    hasher.update(b"|");
+    hasher.update(src.as_bytes());
+    hasher.update(b"|");
+    hasher.update(dst.as_bytes());
+    hasher.update(b"|");
+    hasher.update(bucket.to_be_bytes());
+    let digest = hasher.finalize();
+    let mut bytes = [0u8; 16];
+    bytes.copy_from_slice(&digest[..16]);
+    // Set RFC 4122 version 5 and variant 1 bits.
+    bytes[6] = (bytes[6] & 0x0f) | 0x50;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    Uuid::from_bytes(bytes)
+}
+
 /// Evaluates normalized network alerts against dynamic SOC correlation rules
-/// and emits grouped `SecurityIncident`s.
+/// and emits grouped `SecurityIncident`s within each rule's `window_seconds`.
 pub fn correlate_alerts(alerts: &[ZeekAlert], rules: &[CorrelationRule]) -> Vec<SecurityIncident> {
     let now = Utc::now();
     let mut incidents = Vec::new();
+    let mut seen: HashSet<(String, String, String)> = HashSet::new();
 
     for rule in rules.iter().filter(|r| r.enabled) {
+        let window_secs = rule.window_seconds.max(1);
+        let cutoff = now - chrono::Duration::seconds(window_secs);
+        let bucket = now.timestamp().div_euclid(window_secs);
         let min_rank = severity_rank(rule.min_severity);
         let mut grouped: HashMap<(String, String), Vec<&ZeekAlert>> = HashMap::new();
 
         for alert in alerts {
+            if alert.detected_at < cutoff {
+                continue;
+            }
             if severity_rank(alert.severity) < min_rank {
                 continue;
             }
@@ -330,6 +357,9 @@ pub fn correlate_alerts(alerts: &[ZeekAlert], rules: &[CorrelationRule]) -> Vec<
             if matched.len() < rule.min_alert_count.max(1) {
                 continue;
             }
+            if !seen.insert((rule.id.clone(), src.clone(), dst.clone())) {
+                continue;
+            }
             let max_sev = matched
                 .iter()
                 .map(|a| a.severity)
@@ -342,7 +372,7 @@ pub fn correlate_alerts(alerts: &[ZeekAlert], rules: &[CorrelationRule]) -> Vec<
                 .unwrap_or("Correlated Anomaly");
 
             incidents.push(SecurityIncident {
-                id: Uuid::new_v4(),
+                id: deterministic_incident_id(&rule.id, &src, &dst, bucket),
                 title: format!("{}: {} -> {}", rule.name, src, dst),
                 description: format!(
                     "{} ({} correlated alerts; sample: {})",
@@ -539,5 +569,53 @@ mod tests {
     fn rule_effectiveness_computes_precision() {
         let eff = compute_rule_effectiveness("c2-beacon", 9, 1);
         assert!((eff.precision - 0.9).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn correlate_alerts_enforces_window_seconds_and_deterministic_dedupe() {
+        let now = Utc::now();
+        let rules = vec![CorrelationRule {
+            id: "test-c2".into(),
+            name: "Test C2".into(),
+            enabled: true,
+            protocol: Some("tcp".into()),
+            min_severity: ThreatSeverity::High,
+            min_alert_count: 1,
+            action: "alert".into(),
+            description: "Windowed test".into(),
+            window_seconds: 300,
+            auto_respond: false,
+            ttl_seconds: 900,
+        }];
+
+        let stale = ZeekAlert {
+            id: Uuid::new_v4(),
+            uid: "stale".into(),
+            protocol: "tcp".into(),
+            source_ip: "10.0.0.1".into(),
+            destination_ip: "198.51.100.1".into(),
+            destination_port: 4444,
+            signature: "Old alert".into(),
+            severity: ThreatSeverity::High,
+            detected_at: now - chrono::Duration::seconds(600),
+        };
+        assert!(correlate_alerts(&[stale], &rules).is_empty());
+
+        let fresh = ZeekAlert {
+            id: Uuid::new_v4(),
+            uid: "fresh".into(),
+            protocol: "tcp".into(),
+            source_ip: "10.0.0.2".into(),
+            destination_ip: "198.51.100.2".into(),
+            destination_port: 4444,
+            signature: "Fresh alert".into(),
+            severity: ThreatSeverity::High,
+            detected_at: now - chrono::Duration::seconds(30),
+        };
+        let first = correlate_alerts(std::slice::from_ref(&fresh), &rules);
+        let second = correlate_alerts(std::slice::from_ref(&fresh), &rules);
+        assert_eq!(first.len(), 1);
+        assert_eq!(second.len(), 1);
+        assert_eq!(first[0].id, second[0].id);
     }
 }

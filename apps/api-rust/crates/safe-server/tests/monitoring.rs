@@ -415,3 +415,116 @@ async fn file_findings_never_authorize_isolation_and_sensor_health_is_device_sco
     assert_eq!(call(&router, 'e', "agents", None).await.0, 403);
     assert_eq!(call(&router, 'q', &panel, None).await.0, 404);
 }
+
+#[tokio::test]
+async fn stream_soc_telemetry_is_event_driven_and_pushes_on_ingest() {
+    use futures_util::StreamExt;
+    use std::time::Duration;
+
+    let device = Uuid::new_v4();
+    let router = app(&config(device), "sqlite::memory:").await;
+    let stream_req = Request::builder()
+        .uri("/desktop/stream")
+        .method("GET")
+        .header("authorization", format!("Bearer {}", "a".repeat(48)))
+        .body(Body::empty())
+        .unwrap();
+    let resp = router.clone().oneshot(stream_req).await.unwrap();
+    assert_eq!(resp.status().as_u16(), 200);
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    assert!(content_type.contains("text/event-stream"));
+
+    let mut body = resp.into_body().into_data_stream();
+
+    // 1. Initial telemetry snapshot arrives immediately.
+    let first = tokio::time::timeout(Duration::from_secs(2), body.next())
+        .await
+        .expect("initial SSE frame timed out")
+        .expect("SSE stream ended early")
+        .expect("SSE chunk error");
+    let first_text = String::from_utf8_lossy(&first);
+    assert!(first_text.contains("event: telemetry"), "got: {first_text}");
+    assert!(
+        first_text.contains("\"incidents_count\":0"),
+        "got: {first_text}"
+    );
+
+    // 2. Idle stream emits no polling frames.
+    let idle = tokio::time::timeout(Duration::from_millis(250), body.next()).await;
+    assert!(idle.is_err(), "unexpected idle polling frame emitted");
+
+    // 3. Ingesting a new event for the same org pushes a fresh telemetry frame immediately.
+    let record = finding(device, Uuid::new_v4(), "confirmed_malicious_connection");
+    assert_eq!(call(&router, 'g', "events", Some(record)).await.0, 200);
+
+    let updated = tokio::time::timeout(Duration::from_secs(2), body.next())
+        .await
+        .expect("updated SSE frame timed out")
+        .expect("SSE stream ended early")
+        .expect("SSE chunk error");
+    let updated_text = String::from_utf8_lossy(&updated);
+    assert!(
+        updated_text.contains("event: telemetry"),
+        "got: {updated_text}"
+    );
+    assert!(
+        updated_text.contains("\"incidents_count\":1"),
+        "got: {updated_text}"
+    );
+}
+
+#[tokio::test]
+async fn telemetry_purge_all_orgs_cleans_dynamic_orgs() {
+    use safe_app::defense::{Policy, Principal};
+    use safe_domain::entities::security::SecurityIncident;
+    use safe_domain::entities::telemetry::{EvidenceKind, Finding, Observation, TelemetryEvent};
+    use safe_infra::adapters::telemetry::TelemetryStore;
+    use std::collections::HashMap;
+
+    let store = TelemetryStore::open("sqlite::memory:").await.unwrap();
+    let dynamic_org = Uuid::new_v4();
+    let device = Uuid::new_v4();
+    let old_time = chrono::Utc::now() - chrono::Duration::days(120);
+    let event = TelemetryEvent {
+        event_id: Uuid::new_v4(),
+        payload: Observation::Finding(Finding {
+            device_id: device,
+            correlation_id: Uuid::new_v4(),
+            kind: EvidenceKind::ConfirmedMaliciousConnection,
+            sysmon_record_id: None,
+            destination_ip: None,
+            observed_at: old_time,
+        }),
+    };
+    let policy = Policy {
+        version: 1,
+        auto_isolate: false,
+        retention_days: 365,
+    };
+    store
+        .ingest(dynamic_org, Principal::Gateway, policy, event)
+        .await
+        .unwrap();
+    assert_eq!(
+        store
+            .list::<SecurityIncident>(dynamic_org, 365)
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+
+    let purged_orgs = store.purge_all_orgs(90, &HashMap::new()).await.unwrap();
+    assert_eq!(purged_orgs, 1);
+    assert!(
+        store
+            .list::<SecurityIncident>(dynamic_org, 365)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}

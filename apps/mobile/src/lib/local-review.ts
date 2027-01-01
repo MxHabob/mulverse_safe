@@ -38,8 +38,64 @@ const reasonText = {
     "يتضمن الرمز إجراءً على الجهاز. تحقّق من مصدره أولًا.",
     "This code contains a device action. Verify the source first.",
   ],
+  blocked_domain: [
+    "النطاق مدرج ضمن قائمة الحظر الموقّعة (MS-PQV MQG1).",
+    "This domain is listed on the signed MS-PQV MQG1 blocklist.",
+  ],
+  signed_keyword: [
+    "تحتوي الرسالة على كلمة مفتاحية مشبوهة من حزمة القواعد الموقّعة.",
+    "The message matches a suspicious keyword from the signed rule bundle.",
+  ],
 };
 type Reason = keyof typeof reasonText;
+
+export interface DynamicRuleOverlay {
+  version: string;
+  blockedDomains: string[];
+  scamKeywords: string[];
+}
+
+const DYNAMIC_WEIGHTS = {
+  blocked_domain: 80,
+  signed_keyword: 45,
+} as const;
+
+let activeRuleOverlay: DynamicRuleOverlay | null = null;
+
+function normalizeArabicText(input: string): string {
+  return input
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا");
+}
+
+export function applySignedRuleOverlay(
+  overlay: DynamicRuleOverlay | null,
+): void {
+  activeRuleOverlay = overlay
+    ? {
+        version: overlay.version,
+        blockedDomains: overlay.blockedDomains
+          .map((d) =>
+            d
+              .trim()
+              .toLowerCase()
+              .replace(/^www\./, "")
+              .replace(/\.$/, ""),
+          )
+          .filter(Boolean),
+        scamKeywords: overlay.scamKeywords
+          .map((k) => normalizeArabicText(k.trim()))
+          .filter(Boolean),
+      }
+    : null;
+}
+
+export function getActiveRuleOverlay(): DynamicRuleOverlay | null {
+  return activeRuleOverlay;
+}
 
 export type QrPayloadMeta =
   | { kind: "url"; url: string; host: string }
@@ -104,22 +160,33 @@ export function classifyQrPayload(raw: string): QrPayloadMeta {
 }
 
 function hasMixedScript(host: string): boolean {
-  return /[a-z]/i.test(host) && /[\u0370-\u04FF]/.test(host);
+  const hasLatin = /[a-z]/i.test(host);
+  const hasGreekOrCyrillic = /[\u0370-\u04FF]/.test(host);
+  const hasArabicBlock = /[\u0600-\u06FF]/.test(host);
+  if (hasLatin && (hasGreekOrCyrillic || hasArabicBlock)) return true;
+
+  // Detect Arabic mixed with visually confusable Persian/Urdu letters (ک/ی/پ/چ/ژ/گ/ہ/ے)
+  const hasStandardArabic = /[\u0621-\u064A]/.test(host);
+  const hasPersianConfusable =
+    /[\u067E\u0686\u0698\u06A9\u06AF\u06CC\u06C1\u06D2]/.test(host);
+  return hasStandardArabic && hasPersianConfusable;
 }
 
-export function reviewContent(input: string) {
+export function reviewContent(
+  input: string,
+  overlayOverride?: DynamicRuleOverlay | null,
+) {
   if (!input.trim() || input.length > 8192)
     throw new RangeError("Unsupported input length");
+  const overlay =
+    overlayOverride !== undefined ? overlayOverride : activeRuleOverlay;
   const reasons = new Set<Reason>();
   const hosts = new Set<string>();
   const invisible = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
   const text = input.normalize("NFKC").trim();
   const clean = text.replace(invisible, "");
   if (clean !== text) reasons.add("hidden");
-  const normalized = clean
-    .toLowerCase()
-    .replace(/[\u064B-\u065F\u0640]/g, "")
-    .replace(/[أإآ]/g, "ا");
+  const normalized = normalizeArabicText(clean);
   const request = normalized.replace(new RegExp(patterns.negated, "giu"), "");
   if (match(patterns.secret, request)) reasons.add("secret");
   if (match(patterns.pressure, normalized)) reasons.add("pressure");
@@ -128,6 +195,11 @@ export function reviewContent(input: string) {
   const links: string[] = clean.match(new RegExp(patterns.links, "giu")) ?? [];
   if (!links.length && match(patterns.bare, clean)) links.push(clean);
   for (const link of links) {
+    const rawHostMatch = /^(?:https?:\/\/)?([^/?#:@\s]+)/i.exec(link);
+    const rawHost = rawHostMatch?.[1] ?? "";
+    if (rawHost && hasMixedScript(rawHost)) {
+      reasons.add("identity");
+    }
     try {
       const url = new URL(/^https?:/i.test(link) ? link : "https://" + link);
       const host = url.hostname.toLowerCase().replace(/\.$/, "");
@@ -142,13 +214,41 @@ export function reviewContent(input: string) {
         reasons.add("identity");
       if (match(patterns.redirect, host)) reasons.add("redirect");
       if (url.protocol === "http:") reasons.add("insecure");
+      if (overlay?.blockedDomains.length) {
+        const hostBase = host.replace(/^www\./, "");
+        if (
+          overlay.blockedDomains.some(
+            (blocked) =>
+              hostBase === blocked || hostBase.endsWith(`.${blocked}`),
+          )
+        ) {
+          reasons.add("blocked_domain");
+        }
+      }
     } catch {
       reasons.add("opaque");
     }
   }
+  if (overlay?.scamKeywords.length) {
+    if (
+      overlay.scamKeywords.some(
+        (kw) => kw.length > 0 && normalized.includes(kw),
+      )
+    ) {
+      reasons.add("signed_keyword");
+    }
+  }
+  const weights = rules.weights as Record<string, number>;
   const risk_score = Math.min(
     100,
-    [...reasons].reduce((sum, id) => sum + rules.weights[id], 0),
+    [...reasons].reduce(
+      (sum, id) =>
+        sum +
+        (weights[id] ??
+          DYNAMIC_WEIGHTS[id as keyof typeof DYNAMIC_WEIGHTS] ??
+          0),
+      0,
+    ),
   );
   const verdict: ReviewVerdict =
     risk_score >= rules.highRisk
@@ -162,7 +262,9 @@ export function reviewContent(input: string) {
     risk_score,
     verdict,
     action,
-    rule_version: rules.version,
+    rule_version: overlay
+      ? `${rules.version}+${overlay.version}`
+      : rules.version,
     indicators: [...reasons],
     hosts: [...hosts],
     reasons: [...reasons].map((reason) => reasonText[reason]),

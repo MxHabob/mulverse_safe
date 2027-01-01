@@ -279,6 +279,31 @@ fn simulate(path: &Path) -> Result<(), ()> {
         .block_on(run(cfg, Simulation, true))
 }
 
+pub(crate) fn resolve_windows_config_path(
+    explicit: Option<&Path>,
+    exe_path: Option<&Path>,
+    program_data: Option<&str>,
+) -> Option<std::path::PathBuf> {
+    if let Some(path) = explicit {
+        return Some(path.to_path_buf());
+    }
+    if let Some(exe) = exe_path {
+        let adjacent = exe.with_file_name("agent.json");
+        if adjacent.is_file() {
+            return Some(adjacent);
+        }
+    }
+    if let Some(pd) = program_data.filter(|s| !s.trim().is_empty()) {
+        let pd_cfg = std::path::PathBuf::from(pd)
+            .join("MulverseSafe")
+            .join("agent.json");
+        if pd_cfg.is_file() {
+            return Some(pd_cfg);
+        }
+    }
+    exe_path.map(|exe| exe.with_file_name("agent.json"))
+}
+
 fn main() -> std::process::ExitCode {
     let args: Vec<_> = std::env::args_os().collect();
     let result = match args.as_slice() {
@@ -298,10 +323,14 @@ fn main() -> std::process::ExitCode {
         #[cfg(unix)]
         [_, mode, path] if mode == "--inspect-once" => detection::inspect_once(Path::new(path)),
         #[cfg(windows)]
-        [_, mode] if mode == "--service" => windows::dispatch(),
+        [_, mode] if mode == "--service" => windows::dispatch(None),
+        #[cfg(windows)]
+        [_, mode, path] if mode == "--service" => {
+            windows::dispatch(Some(std::path::PathBuf::from(path)))
+        }
         _ => {
             eprintln!(
-                "Usage: safe-agent --check-config CONFIG | --inspect-log CONFIG EVENT.xml ... | --simulate-once CONFIG | --service (Windows SCM) | --service CONFIG | --inspect-once CONFIG (Linux/macOS)"
+                "Usage: safe-agent --check-config CONFIG | --inspect-log CONFIG EVENT.xml ... | --simulate-once CONFIG | --service [CONFIG] (Windows SCM) | --service CONFIG | --inspect-once CONFIG (Linux/macOS)"
             );
             Err(())
         }

@@ -51,6 +51,70 @@ public class MsPqvNativeModule: Module {
     return UInt64(value)
   }
 
+  private func isCFBoolean(_ number: NSNumber) -> Bool {
+    return CFGetTypeID(number) == CFBooleanGetTypeID()
+  }
+
+  private func optString(_ dict: [String: Any], _ key: String) -> String? {
+    guard let value = dict[key], !(value is NSNull) else { return nil }
+    return value as? String
+  }
+
+  private func optBool(_ dict: [String: Any], _ key: String) -> Bool? {
+    guard let value = dict[key], !(value is NSNull) else { return nil }
+    if let b = value as? Bool { return b }
+    if let num = value as? NSNumber, isCFBoolean(num) { return num.boolValue }
+    return nil
+  }
+
+  private func optInt(_ dict: [String: Any], _ key: String) throws -> Int? {
+    guard let value = dict[key], !(value is NSNull) else { return nil }
+    if value is Bool {
+      throw NSError(domain: "MsPqvNative", code: 3, userInfo: [NSLocalizedDescriptionKey: "\(key) must be an integer, got boolean"])
+    }
+    if let i = value as? Int { return i }
+    if let num = value as? NSNumber {
+      if isCFBoolean(num) {
+        throw NSError(domain: "MsPqvNative", code: 3, userInfo: [NSLocalizedDescriptionKey: "\(key) must be an integer, got boolean"])
+      }
+      let d = num.doubleValue
+      guard d.isFinite, d.rounded(.towardZero) == d, d >= Double(Int.min), d <= Double(Int.max) else {
+        throw NSError(domain: "MsPqvNative", code: 3, userInfo: [NSLocalizedDescriptionKey: "\(key) must be an exact integer: \(d)"])
+      }
+      return Int(d)
+    }
+    if let d = value as? Double {
+      guard d.isFinite, d.rounded(.towardZero) == d, d >= Double(Int.min), d <= Double(Int.max) else {
+        throw NSError(domain: "MsPqvNative", code: 3, userInfo: [NSLocalizedDescriptionKey: "\(key) must be an exact integer: \(d)"])
+      }
+      return Int(d)
+    }
+    throw NSError(domain: "MsPqvNative", code: 3, userInfo: [NSLocalizedDescriptionKey: "\(key) must be an integer"])
+  }
+
+  private func optUInt64(_ dict: [String: Any], _ key: String) throws -> UInt64? {
+    guard let value = dict[key], !(value is NSNull) else { return nil }
+    if value is Bool {
+      throw NSError(domain: "MsPqvNative", code: 3, userInfo: [NSLocalizedDescriptionKey: "\(key) must be a non-negative integer u64, got boolean"])
+    }
+    if let i = value as? Int {
+      guard i >= 0 else {
+        throw NSError(domain: "MsPqvNative", code: 3, userInfo: [NSLocalizedDescriptionKey: "\(key) must be a non-negative integer u64: \(i)"])
+      }
+      return UInt64(i)
+    }
+    if let num = value as? NSNumber {
+      if isCFBoolean(num) {
+        throw NSError(domain: "MsPqvNative", code: 3, userInfo: [NSLocalizedDescriptionKey: "\(key) must be a non-negative integer u64, got boolean"])
+      }
+      return try toUInt64(num.doubleValue, key)
+    }
+    if let d = value as? Double {
+      return try toUInt64(d, key)
+    }
+    throw NSError(domain: "MsPqvNative", code: 3, userInfo: [NSLocalizedDescriptionKey: "\(key) must be a non-negative integer u64"])
+  }
+
   public func definition() -> ModuleDefinition {
     Name("MsPqvNative")
 
@@ -129,15 +193,21 @@ public class MsPqvNativeModule: Module {
       return sig.base64EncodedString()
     }
 
-    AsyncFunction("sigVerify") { (mqv1B64: String, signatureB64: String, payloadB64: String, expectedDomain: String, nowUnix: Double?, maxClockSkewSecs: Double, requireTimeBounds: Bool, expectedNonceB64: String?, minCounter: Double?, policy: String) -> [String: Any] in
+    AsyncFunction("sigVerify") { (mqv1B64: String, signatureB64: String, payloadB64: String, options: [String: Any], policy: String) -> [String: Any] in
+      let expectedDomain = optString(options, "expectedDomain") ?? ""
+      let nowUnix = try optUInt64(options, "nowUnix")
+      let maxClockSkewSecs = try optUInt64(options, "maxClockSkewSecs") ?? 300
+      let requireTimeBounds = optBool(options, "requireTimeBounds") ?? false
+      let expectedNonceB64 = optString(options, "expectedNonceB64")
+      let minCounter = try optUInt64(options, "minCounter")
       let ctx = FfiVerifyContext(
         expectedDomain: expectedDomain,
-        nowUnix: try nowUnix.map { try toUInt64($0, "nowUnix") },
-        maxClockSkewSecs: try toUInt64(maxClockSkewSecs, "maxClockSkewSecs"),
+        nowUnix: nowUnix,
+        maxClockSkewSecs: maxClockSkewSecs,
         requireTimeBounds: requireTimeBounds,
         allowUncheckedTimeBounds: false,
         expectedNonce: try expectedNonceB64.map { try fromB64($0) },
-        minCounter: try minCounter.map { try toUInt64($0, "minCounter") }
+        minCounter: minCounter
       )
       let meta = try ffiSigVerify(
         mqv1Blob: try fromB64(mqv1B64),
@@ -146,18 +216,21 @@ public class MsPqvNativeModule: Module {
         ctx: ctx,
         policy: try parsePolicy(policy)
       )
-      var result: [String: Any] = [
+      let counterValue: Any = meta.counter.map { Double($0) } ?? NSNull()
+      return [
         "suiteId": Int(meta.suiteId),
         "keyIdB64": meta.keyId.base64EncodedString(),
         "domainPurpose": meta.domainPurpose,
+        "counter": counterValue,
       ]
-      if let ctr = meta.counter {
-        result["counter"] = Double(ctr)
-      }
-      return result
     }
 
-    AsyncFunction("sealPortable") { (passwordUtf8: String, plaintextB64: String, askB64: String?, aadB64: String, suiteId: Int, memoryKib: Int, timeCost: Int, parallelism: Int, bucketPadding: Bool) -> String in
+    AsyncFunction("sealPortable") { (passwordUtf8: String, plaintextB64: String, askB64: String?, aadB64: String, options: [String: Any]) -> String in
+      let suiteId = try optInt(options, "suiteId") ?? 0
+      let memoryKib = try optInt(options, "memoryKib") ?? 65536
+      let timeCost = try optInt(options, "timeCost") ?? 3
+      let parallelism = try optInt(options, "parallelism") ?? 1
+      let bucketPadding = optBool(options, "bucketPadding") ?? true
       let profile = FfiArgon2Profile(
         memoryKib: try toUInt32(memoryKib, "memoryKib"),
         timeCost: try toUInt32(timeCost, "timeCost"),
