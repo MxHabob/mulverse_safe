@@ -220,6 +220,31 @@ async function archiveRelease() {
       );
     }
     upload(metadataPath, "mulverse.json", "application/json");
+    if (mobile) {
+      const mobileLatestKey = new URL(
+        "mobile/latest.json",
+        normalizeUpdaterEndpoint(process.env.TAURI_UPDATER_ENDPOINT),
+      ).pathname.slice(1);
+      execFileSync(
+        "aws",
+        [
+          "s3",
+          "cp",
+          metadataPath,
+          `s3://${bucket}/${mobileLatestKey}`,
+          "--endpoint-url",
+          `https://${account}.r2.cloudflarestorage.com`,
+          "--region",
+          "auto",
+          "--cache-control",
+          "no-cache, no-store, must-revalidate",
+          "--content-type",
+          "application/json",
+          "--only-show-errors",
+        ],
+        { stdio: "inherit" },
+      );
+    }
     pruneOutdatedReleases({
       account,
       bucket,

@@ -225,7 +225,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const session = await unwrap(
         api.login({ body: { email: email.trim(), password } }),
       );
-      return applySdkSession(session);
+      return applySdkSession(session as AuthSessionResponse);
     },
     [applySdkSession],
   );
@@ -252,7 +252,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           },
         }),
       );
-      return applySdkSession(session);
+      return applySdkSession(session as AuthSessionResponse);
     },
     [applySdkSession],
   );
@@ -285,7 +285,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           },
         }),
       );
-      return applySdkSession(session);
+      return applySdkSession(session as AuthSessionResponse);
     },
     [applySdkSession],
   );
@@ -295,7 +295,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const session = await unwrap(
         api.createOrganization({ body: { name: name.trim() } }),
       );
-      return applySdkSession(session);
+      return applySdkSession(session as AuthSessionResponse);
     },
     [applySdkSession],
   );
@@ -305,7 +305,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const session = await unwrap(
         api.switchOrganization({ body: { organization_id: organizationId } }),
       );
-      return applySdkSession(session);
+      return applySdkSession(session as AuthSessionResponse);
     },
     [applySdkSession],
   );

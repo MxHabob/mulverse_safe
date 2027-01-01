@@ -450,12 +450,16 @@ export async function verifyMqg1Hex(params: {
     bytesToBase64(params.verificationBlob),
     bytesToBase64(sigBytes),
     bytesToBase64(params.payload),
-    params.domain,
-    params.nowUnix ?? null,
-    params.maxClockSkewSecs ?? 0,
-    params.requireTimeBounds ?? false,
-    params.expectedNonce ? bytesToBase64(params.expectedNonce) : null,
-    params.minCounter ?? null,
+    {
+      expectedDomain: params.domain,
+      nowUnix: params.nowUnix ?? null,
+      maxClockSkewSecs: params.maxClockSkewSecs ?? 0,
+      requireTimeBounds: params.requireTimeBounds ?? false,
+      expectedNonceB64: params.expectedNonce
+        ? bytesToBase64(params.expectedNonce)
+        : null,
+      minCounter: params.minCounter ?? null,
+    },
     params.policy ?? "standard",
   );
 }

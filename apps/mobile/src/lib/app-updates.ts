@@ -5,8 +5,18 @@ import { getSecureItem, setSecureItem, STORAGE_KEYS } from "./api/storage";
 
 const MULVERSE_UPDATES_URL =
   "https://api.mulverse.com/api/v1/public/updates/check";
+const R2_SAFE_BASE_URL = "https://updates.mulverse.com/safe";
 const APPLICATION_KEY = "MULVERSE_SAFE";
 const REQUEST_TIMEOUT_MS = 10_000;
+
+type R2MobileMetadata = {
+  application?: string;
+  version?: string;
+  artifact?: {
+    downloadUrl?: string;
+    checksum?: string | null;
+  } | null;
+};
 
 type PublicUpdateCheckResponse = {
   update_available?: boolean;
@@ -99,51 +109,115 @@ export async function checkForMobileAppUpdate(
       },
     );
 
-    if (response.status === 404) {
-      return { status: "no_mobile_release" };
-    }
-    if (!response.ok) {
+    if (response.ok) {
+      const payload = (await response.json()) as PublicUpdateCheckResponse;
+      const latestVersion = payload.latest_version?.trim();
+      const latestParts = latestVersion ? parseSemver(latestVersion) : null;
+      const downloadUrl = payload.artifact?.download_url?.trim() ?? "";
+      if (latestVersion && latestParts) {
+        if (
+          payload.update_available &&
+          compareSemver(latestParts, currentParts) > 0 &&
+          (platform === "ios"
+            ? downloadUrl.startsWith("https://apps.apple.com/")
+            : isTrustedDownloadUrl(downloadUrl))
+        ) {
+          return {
+            status: "update_available",
+            currentVersion,
+            latestVersion,
+            releaseUrl: downloadUrl,
+            checksum:
+              (
+                payload.artifact?.checksum_sha256 ?? payload.artifact?.checksum
+              )?.trim() ?? "",
+          };
+        }
+        if (compareSemver(latestParts, currentParts) <= 0) {
+          return {
+            status: "up_to_date",
+            currentVersion,
+            latestVersion,
+          };
+        }
+      }
+    } else if (response.status !== 404) {
       throw new Error(`Update check failed (${response.status}).`);
     }
 
-    const payload = (await response.json()) as PublicUpdateCheckResponse;
-    const latestVersion = payload.latest_version?.trim();
-    if (!latestVersion) {
+    if (platform !== "android") {
       return { status: "no_mobile_release" };
     }
 
-    const latestParts = parseSemver(latestVersion);
-    if (!latestParts) {
-      return { status: "no_mobile_release" };
+    // Fallback to R2 release metadata directly (`mobile/latest.json` or `latest.json` -> `releases/v<ver>/mobile/mulverse.json`).
+    const mobileLatestResp = await fetch(
+      `${R2_SAFE_BASE_URL}/mobile/latest.json`,
+      {
+        headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+        signal: controller.signal,
+      },
+    );
+    let r2Mobile: R2MobileMetadata | null = null;
+    if (mobileLatestResp.ok) {
+      r2Mobile = (await mobileLatestResp.json()) as R2MobileMetadata;
+    } else {
+      const rootLatestResp = await fetch(`${R2_SAFE_BASE_URL}/latest.json`, {
+        headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+        signal: controller.signal,
+      });
+      if (!rootLatestResp.ok) {
+        return { status: "no_mobile_release" };
+      }
+      const rootLatest = (await rootLatestResp.json()) as { version?: string };
+      const candidateVersion = rootLatest.version?.trim();
+      const candidateParts = candidateVersion
+        ? parseSemver(candidateVersion)
+        : null;
+      if (!candidateVersion || !candidateParts) {
+        return { status: "no_mobile_release" };
+      }
+      if (compareSemver(candidateParts, currentParts) <= 0) {
+        return {
+          status: "up_to_date",
+          currentVersion,
+          latestVersion: candidateVersion,
+        };
+      }
+      const releaseMetaResp = await fetch(
+        `${R2_SAFE_BASE_URL}/releases/v${candidateVersion}/mobile/mulverse.json`,
+        {
+          headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+          signal: controller.signal,
+        },
+      );
+      if (!releaseMetaResp.ok) {
+        return { status: "no_mobile_release" };
+      }
+      r2Mobile = (await releaseMetaResp.json()) as R2MobileMetadata;
     }
 
-    const downloadUrl = payload.artifact?.download_url?.trim() ?? "";
-    if (
-      payload.update_available &&
-      compareSemver(latestParts, currentParts) > 0 &&
-      (platform === "ios"
-        ? downloadUrl.startsWith("https://apps.apple.com/")
-        : isTrustedDownloadUrl(downloadUrl))
-    ) {
+    const r2Version = r2Mobile?.version?.trim();
+    const r2Parts = r2Version ? parseSemver(r2Version) : null;
+    const r2Url = r2Mobile?.artifact?.downloadUrl?.trim() ?? "";
+    if (!r2Version || !r2Parts) {
+      return { status: "no_mobile_release" };
+    }
+    if (compareSemver(r2Parts, currentParts) <= 0) {
       return {
-        status: "update_available",
+        status: "up_to_date",
         currentVersion,
-        latestVersion,
-        releaseUrl: downloadUrl,
-        checksum:
-          (
-            payload.artifact?.checksum_sha256 ?? payload.artifact?.checksum
-          )?.trim() ?? "",
+        latestVersion: r2Version,
       };
     }
-
-    if (compareSemver(latestParts, currentParts) > 0) {
+    if (!isTrustedDownloadUrl(r2Url)) {
       return { status: "no_mobile_release" };
     }
     return {
-      status: "up_to_date",
+      status: "update_available",
       currentVersion,
-      latestVersion,
+      latestVersion: r2Version,
+      releaseUrl: r2Url,
+      checksum: r2Mobile?.artifact?.checksum?.trim() ?? "",
     };
   } finally {
     clearTimeout(timeout);
