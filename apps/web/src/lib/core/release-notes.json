@@ -2,6 +2,46 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.1.8",
+      "releaseDate": "2027-01-01",
+      "title": "Mulverse Safe v0.1.8",
+      "subtitle": "Separates the SaaS Control Plane from the Organization Data Plane, embeds the local Organization Data Server into Mulverse Safe Desktop with full data sovereignty, and fixes agent enrollment and `safe-agent` LAN/sudo execution.",
+      "sections": [
+        {
+          "type": "feature",
+          "title": "Added",
+          "items": [
+            {
+              "title": "Added",
+              "description": "Embedded Organization Data Server in Mulverse Safe Desktop (`0.0.0.0:8019`) with automatic Ed25519 + MS-PQV1 policy signing keys and SQLite endpoint enrollment (`enrolled_endpoints`)."
+            },
+            {
+              "title": "Added",
+              "description": "Dynamic agent enrollment (`POST /desktop/agent/enroll`) and automatic separation of SaaS auth/licensing endpoints from organization SOC/telemetry endpoints."
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixed",
+          "items": [
+            {
+              "title": "Fixed",
+              "description": "Improved Agent Deploy Dialog layout, spacing, and UX without overlapping close button."
+            },
+            {
+              "title": "Fixed",
+              "description": "Stopped automatically opening the OS file manager when agent bundle preparation completes; completion now notifies via toast with instructions button."
+            },
+            {
+              "title": "Fixed",
+              "description": "Fixed `safe-agent` configuration checks for private LAN organization servers (`http://192.168.x.x` / `10.x.x.x`) and `sudo ./run-agent.sh` `agent.json` ownership/permissions."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.1.7",
       "releaseDate": "2027-01-01",
       "title": "Mulverse Safe v0.1.7",
