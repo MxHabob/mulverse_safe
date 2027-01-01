@@ -604,6 +604,20 @@ fn save_text_file(path: String, content: String) -> Result<(), String> {
     std::fs::write(&path, content).map_err(|e| format!("Failed to write file: {e}"))
 }
 
+fn write_replacing_file(path: &std::path::Path, contents: &[u8]) -> std::io::Result<()> {
+    if path.exists() {
+        if let Ok(meta) = std::fs::metadata(path) {
+            let mut perms = meta.permissions();
+            if perms.readonly() {
+                perms.set_readonly(false);
+                let _ = std::fs::set_permissions(path, perms);
+            }
+        }
+        let _ = std::fs::remove_file(path);
+    }
+    std::fs::write(path, contents)
+}
+
 #[tauri::command]
 async fn prepare_agent_bundle(
     dest_dir: String,
@@ -750,11 +764,11 @@ async fn prepare_agent_bundle(
     let resolved_cfg = serde_json::to_string_pretty(&cfg_val)
         .map_err(|e| format!("Failed to serialize agent.json: {e}"))?;
     let cfg_path = bundle_dir.join("agent.json");
-    std::fs::write(&cfg_path, resolved_cfg)
+    write_replacing_file(&cfg_path, resolved_cfg.as_bytes())
         .map_err(|e| format!("Failed to write agent.json: {e}"))?;
 
     let launcher_path = bundle_dir.join(&launcher_name);
-    std::fs::write(&launcher_path, launcher_script)
+    write_replacing_file(&launcher_path, launcher_script.as_bytes())
         .map_err(|e| format!("Failed to write launcher: {e}"))?;
 
     #[cfg(unix)]

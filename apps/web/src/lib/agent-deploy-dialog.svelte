@@ -93,7 +93,10 @@ const agentConfig = $derived({
   detection: {
     malicious_sha256: [],
     malicious_ips: [],
-    protected_files: [],
+    protected_files:
+      targetOs === "windows-x86_64"
+        ? ["C:\\Windows\\System32\\drivers\\etc\\hosts"]
+        : ["/etc/hosts"],
     confirm_established_peers: false,
   },
 });
