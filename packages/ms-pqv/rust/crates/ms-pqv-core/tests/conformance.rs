@@ -1138,6 +1138,33 @@ fn test_mqr1_rejected_unconditionally_everywhere() {
         ),
         Err(Error::UnsupportedCapability)
     ));
+
+    // Truncated / short `MQR1` blobs (< 61-byte common prefix) MUST also be
+    // rejected with `UnsupportedCapability` rather than `DecryptionFailed`.
+    let short_mqr1_blobs: Vec<Vec<u8>> = vec![
+        b"MQR1".to_vec(),
+        b"MQR1\x01".to_vec(),
+        b"MQR1\x01\xff\x01".to_vec(),
+        mqr1_blob[..23].to_vec(),
+        mqr1_blob[..60].to_vec(),
+    ];
+    for short_blob in &short_mqr1_blobs {
+        assert!(
+            matches!(
+                streaming::open_stream_two_pass(
+                    &StreamKey::Sym(&key),
+                    &mut Cursor::new(short_blob.as_slice()),
+                    &mut out,
+                    None,
+                    b"",
+                    &policy
+                ),
+                Err(Error::UnsupportedCapability)
+            ),
+            "short MQR1 blob of {} bytes must return UnsupportedCapability",
+            short_blob.len()
+        );
+    }
 }
 
 #[test]
