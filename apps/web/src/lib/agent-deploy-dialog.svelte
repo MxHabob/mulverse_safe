@@ -89,8 +89,13 @@ const agentConfig = $derived({
 
 const configJson = $derived(JSON.stringify(agentConfig, null, 2));
 const manifestUrl = $derived(
-  bundle?.release_manifest_url ||
-    "https://updates.mulverse.com/mulverse-safe/releases/latest-agent.json",
+  (
+    bundle?.release_manifest_url ||
+    "https://updates.mulverse.com/safe/releases/latest-agent.json"
+  ).replace(
+    "https://updates.mulverse.com/mulverse-safe/",
+    "https://updates.mulverse.com/safe/",
+  ),
 );
 
 const unixInstallerScript = $derived.by(() => {

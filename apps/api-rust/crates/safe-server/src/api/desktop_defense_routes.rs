@@ -532,7 +532,7 @@ pub async fn agent_bundle_info(
         minimum_policy_version: access.policy.version.max(1),
         policy_public_key,
         policy_public_key_mqv1,
-        release_manifest_url: "https://updates.mulverse.com/mulverse-safe/releases/latest-agent.json",
+        release_manifest_url: "https://updates.mulverse.com/safe/releases/latest-agent.json",
     }))
 }
 
