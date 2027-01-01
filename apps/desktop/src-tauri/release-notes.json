@@ -2,6 +2,94 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.1.9",
+      "releaseDate": "2027-01-01",
+      "title": "Mulverse Safe v0.1.9",
+      "subtitle": "Fixes desktop and mobile in-app update checks and installation, hardens MS-PQV/Legacy/Argon2 security controls, and fixes agent bundle `agent.json` permissions and default detection configuration.",
+      "sections": [
+        {
+          "type": "feature",
+          "title": "Added",
+          "items": [
+            {
+              "title": "Added",
+              "description": "enhance locale management and error handling"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixed",
+          "items": [
+            {
+              "title": "Fixed",
+              "description": "align sigVerify options object and register session type (mobile)"
+            },
+            {
+              "title": "Fixed",
+              "description": "wire Tauri v2 desktop updater commands and mobile R2 fallback (updater)"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Changed",
+          "items": [
+            {
+              "title": "Changed",
+              "description": "update ms-pqv usage, enhance legacy crypto verification, and add mobile vault sync/crypto utils"
+            },
+            {
+              "title": "Changed",
+              "description": "update ms-pqv wrapper, CI flows, and safe-crypto validation checks"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Documentation",
+          "items": [
+            {
+              "title": "Documentation",
+              "description": "add newline to README file list"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Maintenance",
+          "items": [
+            {
+              "title": "Maintenance",
+              "description": "update license to Mulverse Proprietary"
+            },
+            {
+              "title": "Maintenance",
+              "description": "downgrade workspace package versions to 0.1.1 in lockfile"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Other",
+          "items": [
+            {
+              "title": "Other",
+              "description": "Add file writing utility and update agent configuration for OS-specific protected files"
+            },
+            {
+              "title": "Other",
+              "description": "Refactor runtime type definitions and JavaScript implementation for cleaner syntax; update Cargo.toml files to use `license-file` instead of `license`; add integration test for auth admission gate to handle saturation scenario."
+            },
+            {
+              "title": "Other",
+              "description": "wip: partial security fixes and handoff for remaining tasks"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.1.8",
       "releaseDate": "2027-01-01",
       "title": "Mulverse Safe v0.1.8",
