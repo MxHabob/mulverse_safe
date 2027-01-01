@@ -458,8 +458,29 @@ fn parse_and_verify_header<R: Read>(
     policy: &LocalPolicy,
 ) -> Result<(AeadAlg, usize, [u8; 16], StreamMasterKeys)> {
     let mut prefix = [0u8; COMMON_PREFIX_LEN];
-    read_exact_or_decrypt_err(src, &mut prefix)?;
-    reject_if_reserved(&prefix[..4], None)?;
+
+    // Reserved capability `MQR1` / suite `0xFF01` MUST be rejected immediately
+    // with `UnsupportedCapability`, even when the blob is shorter than the
+    // 61-byte common prefix (e.g. a truncated `MQR1...` header).
+    let mut filled = 0usize;
+    while filled < COMMON_PREFIX_LEN {
+        match src.read(&mut prefix[filled..]) {
+            Ok(0) => break,
+            Ok(n) => filled += n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(Error::Io(e)),
+        }
+    }
+    if filled >= 4 {
+        reject_if_reserved(&prefix[..4], None)?;
+    }
+    if filled >= 7 && prefix[..4] == MAGIC_MQC1 {
+        let suite_id = u16::from_be_bytes([prefix[5], prefix[6]]);
+        reject_if_reserved(&prefix[..4], Some(suite_id))?;
+    }
+    if filled < COMMON_PREFIX_LEN {
+        return Err(Error::DecryptionFailed);
+    }
     if prefix[..4] != MAGIC_MQC1 {
         return Err(Error::DecryptionFailed);
     }

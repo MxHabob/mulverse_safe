@@ -298,6 +298,32 @@ export async function recordVaultTombstone(
   );
 }
 
+/**
+ * Remove tombstones that a committed vault sync has already persisted to the
+ * server. SecureStore values are capped at 2 KiB, so synced tombstones must be
+ * dropped after success to leave room for future deletions.
+ */
+export async function clearVaultTombstones(ids: string[]): Promise<void> {
+  const secureAvailable = await SecureStore.isAvailableAsync().catch(
+    () => false,
+  );
+  if (!secureAvailable) return;
+  const existing = await listVaultTombstones();
+  if (existing.length === 0) return;
+  const synced = new Set(ids);
+  const remaining = existing.filter((t) => !synced.has(t.id));
+  if (remaining.length === existing.length) return;
+  if (remaining.length === 0) {
+    await SecureStore.deleteItemAsync(VAULT_TOMBSTONES_STORAGE).catch(() => {});
+    return;
+  }
+  await SecureStore.setItemAsync(
+    VAULT_TOMBSTONES_STORAGE,
+    JSON.stringify(remaining),
+    { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY },
+  );
+}
+
 export async function getLocalVaultEpochAnchor(): Promise<number> {
   if (!(await SecureStore.isAvailableAsync())) return 0;
   const raw = await SecureStore.getItemAsync(VAULT_SYNC_EPOCH_STORAGE);

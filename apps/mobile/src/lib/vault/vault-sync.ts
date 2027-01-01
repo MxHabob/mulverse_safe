@@ -23,6 +23,7 @@ import {
 import { api } from "@/lib/api";
 import {
   advanceLocalVaultEpochAnchor,
+  clearVaultTombstones,
   getLocalVaultEpochAnchor,
   getOrCreateDerivedVaultKeys,
   listCredentials,
@@ -93,6 +94,15 @@ async function verifyServerState(params: {
 
   const returned = response.signed_vault_head;
   if (!returned) {
+    // Once this device has pinned a signed head epoch, silently dropping the
+    // signed head is a rollback downgrade and MUST fail closed before any
+    // anchor advancement (the server cannot prove it still holds the signed
+    // head this device previously observed).
+    if (localAnchor > 0) {
+      throw new Error(
+        "Vault rollback detected: server did not return a signed vault state head",
+      );
+    }
     if (requireHead) {
       throw new Error("Server did not return a signed vault state head");
     }
@@ -391,6 +401,9 @@ export async function syncVaultSnapshot(params: {
       response.server_epoch,
     );
     await advanceLocalVaultEpochAnchor(nextAnchor);
+    // The server head now commits to every tombstone in this snapshot;
+    // drop them from SecureStore so the 2 KiB item cap cannot fill up.
+    await clearVaultTombstones(tombstones.map((t) => t.id));
     return {
       serverEpoch: response.server_epoch,
       headEpoch: returnedHead.vault_epoch,
