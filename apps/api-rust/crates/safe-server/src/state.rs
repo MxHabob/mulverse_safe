@@ -63,8 +63,11 @@ impl AppState {
                 data_dir.join("safe-saas.db").display()
             )
         });
-        let jwt_secret = std::env::var("JWT_SECRET")
-            .unwrap_or_else(|_| "mulverse-safe-dev-jwt-secret-change-in-production".to_string());
+        let jwt_secret = resolve_jwt_secret_from(
+            std::env::var("JWT_SECRET").ok(),
+            !cfg!(debug_assertions),
+        )
+        .expect("Invalid JWT_SECRET configuration");
 
         let db = connect_database(&db_url)
             .await
@@ -104,5 +107,58 @@ impl AppState {
             otp_limiter,
             kdf_admission,
         }
+    }
+}
+
+const DEV_JWT_SECRET: &str = "mulverse-safe-dev-jwt-secret-change-in-production";
+
+fn resolve_jwt_secret_from(raw: Option<String>, is_release: bool) -> Result<String, &'static str> {
+    if let Some(secret) = raw {
+        let trimmed = secret.trim();
+        if !trimmed.is_empty() {
+            if is_release && (trimmed.len() < 32 || trimmed == DEV_JWT_SECRET) {
+                return Err(
+                    "JWT_SECRET must be >= 32 characters and not the dev default in release builds",
+                );
+            }
+            return Ok(trimmed.to_string());
+        }
+    }
+
+    if is_release {
+        return Err("JWT_SECRET must be configured with >= 32 characters in release builds");
+    }
+
+    tracing::warn!("JWT_SECRET not set; using development fallback secret");
+    Ok(DEV_JWT_SECRET.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn jwt_secret_resolution_fails_closed_in_release() {
+        assert!(resolve_jwt_secret_from(None, true).is_err());
+        assert!(resolve_jwt_secret_from(Some("".into()), true).is_err());
+        assert!(resolve_jwt_secret_from(Some("short-secret".into()), true).is_err());
+        assert!(resolve_jwt_secret_from(Some(DEV_JWT_SECRET.into()), true).is_err());
+        let valid = "a-very-strong-production-secret-key-0123456789";
+        assert_eq!(
+            resolve_jwt_secret_from(Some(valid.into()), true).unwrap(),
+            valid
+        );
+    }
+
+    #[test]
+    fn jwt_secret_resolution_allows_dev_fallback_in_debug() {
+        assert_eq!(
+            resolve_jwt_secret_from(None, false).unwrap(),
+            DEV_JWT_SECRET
+        );
+        assert_eq!(
+            resolve_jwt_secret_from(Some("dev-override".into()), false).unwrap(),
+            "dev-override"
+        );
     }
 }

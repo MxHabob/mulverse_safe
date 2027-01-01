@@ -831,9 +831,9 @@ async fn email_otp_and_organization_switching_work() {
     let db = connect_database("sqlite::memory:").await.unwrap();
     let auth = AuthRepository::new(db, "test-secret-otp".to_string());
 
-    let challenge = auth.request_email_code("user@mulverse.com").await.unwrap();
+    let (challenge, code) = auth.issue_email_code("user@mulverse.com").await.unwrap();
     assert!(challenge.sent);
-    let code = challenge.dev_code.unwrap();
+    assert!(challenge.dev_code.is_none());
 
     let session = auth
         .verify_email_code("user@mulverse.com", &code, Some("Ali"), Some("SecOrg"))
@@ -862,8 +862,8 @@ async fn two_fa_and_sessions_work() {
     let db = connect_database("sqlite::memory:").await.unwrap();
     let auth = AuthRepository::new(db, "test-jwt-secret".to_string());
 
-    let challenge = auth.request_email_code("sec@mulverse.com").await.unwrap();
-    let code = challenge.dev_code.unwrap();
+    let (challenge, code) = auth.issue_email_code("sec@mulverse.com").await.unwrap();
+    assert!(challenge.dev_code.is_none());
     let s1 = auth
         .verify_email_code("sec@mulverse.com", &code, Some("Sec"), Some("SecOrg"))
         .await

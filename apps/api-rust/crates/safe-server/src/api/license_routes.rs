@@ -1,14 +1,37 @@
 use axum::{
     Json, Router,
     extract::State,
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     routing::{get, post},
 };
+use safe_infra::repositories::AccessClaims;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+use super::auth_routes::extract_claims;
 use crate::state::AppState;
+
+type ApiError = (StatusCode, Json<serde_json::Value>);
+
+fn api_error(status: StatusCode, code: &str, message: impl Into<String>) -> ApiError {
+    (
+        status,
+        Json(serde_json::json!({ "code": code, "message": message.into() })),
+    )
+}
+
+fn require_license_admin(claims: &AccessClaims) -> Result<(), ApiError> {
+    if matches!(claims.role.to_ascii_lowercase().as_str(), "owner" | "admin") {
+        Ok(())
+    } else {
+        Err(api_error(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            "Owner or admin role is required to manage licenses",
+        ))
+    }
+}
 
 #[derive(Serialize, ToSchema)]
 pub struct LicenseStateResponse {
@@ -28,17 +51,22 @@ pub struct ActivateLicenseRequest {
     get,
     path = "/api/v1/license/state",
     responses(
-        (status = 200, description = "Current license state", body = LicenseStateResponse)
+        (status = 200, description = "Current license state", body = LicenseStateResponse),
+        (status = 401, description = "Unauthorized")
     )
 )]
-pub async fn get_license_state(State(state): State<AppState>) -> Json<LicenseStateResponse> {
+pub async fn get_license_state(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<LicenseStateResponse>, ApiError> {
+    let _claims = extract_claims(&state, &headers)?;
     let dto = state.license.current_state_dto();
-    Json(LicenseStateResponse {
+    Ok(Json(LicenseStateResponse {
         state: format!("{:?}", dto.state),
         installation_id: state.license.installation_id(),
         plan_code: dto.plan_name,
         expires_at: dto.valid_until.map(|d| d.to_rfc3339()),
-    })
+    }))
 }
 
 #[utoipa::path(
@@ -47,14 +75,28 @@ pub async fn get_license_state(State(state): State<AppState>) -> Json<LicenseSta
     request_body = ActivateLicenseRequest,
     responses(
         (status = 200, description = "License activated", body = LicenseStateResponse),
-        (status = 400, description = "Activation failed")
+        (status = 400, description = "Activation failed"),
+        (status = 401, description = "Unauthorized"),
+        (status = 403, description = "Forbidden")
     )
 )]
 pub async fn activate_license(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<ActivateLicenseRequest>,
-) -> Result<Json<LicenseStateResponse>, (StatusCode, String)> {
-    let org_id = payload.organization_id.unwrap_or_else(Uuid::new_v4);
+) -> Result<Json<LicenseStateResponse>, ApiError> {
+    let claims = extract_claims(&state, &headers)?;
+    require_license_admin(&claims)?;
+    if let Some(req_org) = payload.organization_id
+        && req_org != claims.org_id
+    {
+        return Err(api_error(
+            StatusCode::FORBIDDEN,
+            "org_mismatch",
+            "Cannot activate a license for another organization",
+        ));
+    }
+    let org_id = claims.org_id;
     match state
         .license
         .activate_product_key(&payload.product_key, org_id)
@@ -82,9 +124,15 @@ pub async fn activate_license(
                 .license
                 .redeem_product_key(&payload.product_key, profile)
                 .await
-                .map_err(|err| (StatusCode::BAD_REQUEST, err.to_string()))?;
+                .map_err(|err| api_error(StatusCode::BAD_REQUEST, "activation_failed", err.to_string()))?;
         }
-        Err(err) => return Err((StatusCode::BAD_REQUEST, err.to_string())),
+        Err(err) => {
+            return Err(api_error(
+                StatusCode::BAD_REQUEST,
+                "activation_failed",
+                err.to_string(),
+            ));
+        }
     }
 
     let dto = state.license.current_state_dto();
@@ -103,13 +151,25 @@ pub struct RefreshLicenseRequest {
 
 pub async fn refresh_license(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<RefreshLicenseRequest>,
-) -> Result<Json<LicenseStateResponse>, (StatusCode, String)> {
+) -> Result<Json<LicenseStateResponse>, ApiError> {
+    let claims = extract_claims(&state, &headers)?;
+    require_license_admin(&claims)?;
+    if let Some(req_org) = payload.organization_id
+        && req_org != claims.org_id
+    {
+        return Err(api_error(
+            StatusCode::FORBIDDEN,
+            "org_mismatch",
+            "Cannot refresh a license for another organization",
+        ));
+    }
     state
         .license
-        .refresh(payload.organization_id)
+        .refresh(Some(claims.org_id))
         .await
-        .map_err(|err| (StatusCode::BAD_REQUEST, err.to_string()))?;
+        .map_err(|err| api_error(StatusCode::BAD_REQUEST, "refresh_failed", err.to_string()))?;
 
     let dto = state.license.current_state_dto();
     Ok(Json(LicenseStateResponse {
@@ -122,12 +182,15 @@ pub async fn refresh_license(
 
 pub async fn deactivate_license(
     State(state): State<AppState>,
-) -> Result<Json<LicenseStateResponse>, (StatusCode, String)> {
+    headers: HeaderMap,
+) -> Result<Json<LicenseStateResponse>, ApiError> {
+    let claims = extract_claims(&state, &headers)?;
+    require_license_admin(&claims)?;
     state
         .license
         .deactivate()
         .await
-        .map_err(|err| (StatusCode::BAD_REQUEST, err.to_string()))?;
+        .map_err(|err| api_error(StatusCode::BAD_REQUEST, "deactivation_failed", err.to_string()))?;
 
     let dto = state.license.current_state_dto();
     Ok(Json(LicenseStateResponse {

@@ -77,7 +77,6 @@ const licenseOperational = $derived(
 
 const featureAllowed = $derived(
   !requiredFeature ||
-    entitlements.length === 0 ||
     entitlements.includes(requiredFeature) ||
     (license?.enabled_features?.includes(requiredFeature) ?? false),
 );

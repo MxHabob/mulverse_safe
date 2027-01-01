@@ -201,9 +201,14 @@ export function createAppContext() {
         headers: { Authorization: `Bearer ${accessKey}` },
       });
       const data = res.data as
-        | { modules?: Array<{ id: string; enabled?: boolean }> }
+        | {
+            enabled_modules?: string[];
+            modules?: Array<{ id: string; enabled?: boolean }>;
+          }
         | undefined;
-      if (Array.isArray(data?.modules)) {
+      if (Array.isArray(data?.enabled_modules)) {
+        entitlements = data.enabled_modules;
+      } else if (Array.isArray(data?.modules)) {
         entitlements = data.modules
           .filter((m) => m.enabled !== false)
           .map((m) => m.id);
@@ -300,7 +305,7 @@ export function createAppContext() {
   async function refreshLicense() {
     try {
       license = await fetchLicenseSummary();
-      if (license?.enabled_features?.length) {
+      if (license?.is_operational === true && license.enabled_features?.length) {
         const merged = new Set([...entitlements, ...license.enabled_features]);
         entitlements = [...merged];
       }

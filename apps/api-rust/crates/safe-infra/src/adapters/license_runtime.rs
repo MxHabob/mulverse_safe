@@ -99,8 +99,23 @@ pub fn verify_offline_license(
     public_key_base64: &str,
     current_installation_id: &str,
 ) -> Result<bool, LicenseVerificationError> {
+    verify_offline_license_with_policy(signed_doc, public_key_base64, current_installation_id, false)
+}
+
+/// Verifies a signed license offline while optionally enforcing a monotonic
+/// no-downgrade latch requiring `MS-PQV-v1-MQG1` hybrid signatures.
+pub fn verify_offline_license_with_policy(
+    signed_doc: &SignedEntitlement,
+    public_key_base64: &str,
+    current_installation_id: &str,
+    require_hybrid_mqg1: bool,
+) -> Result<bool, LicenseVerificationError> {
     if signed_doc.v != 1 || (signed_doc.alg != "Ed25519" && signed_doc.alg != "MS-PQV-v1-MQG1") {
         return Err(LicenseVerificationError::InvalidPayload);
+    }
+
+    if require_hybrid_mqg1 && signed_doc.alg != "MS-PQV-v1-MQG1" {
+        return Err(LicenseVerificationError::TamperedLicenseSignature);
     }
 
     // 1. فحص تطابق معرف التثبيت للجهاز
@@ -564,7 +579,17 @@ impl MulverseLicenseRuntime {
             .ok_or(LicenseVerificationError::UnknownKeyId)?;
 
         let current_id = self.installation_id();
-        verify_offline_license(entitlement, key_b64, &current_id)?;
+        let require_hybrid = self
+            .snapshot
+            .read()
+            .map(|s| {
+                s.require_hybrid_mqg1
+                    || s.signed_entitlement
+                        .as_ref()
+                        .is_some_and(|e| e.alg == "MS-PQV-v1-MQG1")
+            })
+            .unwrap_or(false);
+        verify_offline_license_with_policy(entitlement, key_b64, &current_id, require_hybrid)?;
 
         debug!(kid = %entitlement.kid, "Ed25519 signature verified successfully");
         Ok(())
@@ -758,7 +783,13 @@ impl MulverseLicenseRuntime {
             current.installation_id.clone(),
             self.app_version.clone(),
         );
+        let prev_latch = current.require_hybrid_mqg1
+            || current
+                .signed_entitlement
+                .as_ref()
+                .is_some_and(|e| e.alg == "MS-PQV-v1-MQG1");
         snapshot.signed_entitlement = Some(entitlement.clone());
+        snapshot.require_hybrid_mqg1 = prev_latch || entitlement.alg == "MS-PQV-v1-MQG1";
         snapshot.trial_started_at = Some(entitlement.payload.valid_from);
         snapshot.trial_policy.duration_days = self.trial_policy.duration_days;
         snapshot.last_sync_at = Some(Utc::now());
@@ -796,6 +827,9 @@ impl LicenseRuntime for MulverseLicenseRuntime {
                 match self.verify_entitlement_signature(entitlement) {
                     Ok(()) => {
                         debug!("Persisted signed entitlement verified");
+                        if entitlement.alg == "MS-PQV-v1-MQG1" {
+                            snapshot.require_hybrid_mqg1 = true;
+                        }
                     }
                     Err(e) => {
                         warn!("Persisted signed entitlement verification failed: {e}");
@@ -902,6 +936,16 @@ impl LicenseRuntime for MulverseLicenseRuntime {
             ));
         }
 
+        let prev_latch = self
+            .snapshot
+            .read()
+            .map(|s| {
+                s.require_hybrid_mqg1
+                    || s.signed_entitlement
+                        .as_ref()
+                        .is_some_and(|e| e.alg == "MS-PQV-v1-MQG1")
+            })
+            .unwrap_or(false);
         let mut snapshot = LicenseSnapshot {
             state: LicenseState::Active,
             signed_entitlement: Some(response.signed_entitlement.clone()),
@@ -912,6 +956,8 @@ impl LicenseRuntime for MulverseLicenseRuntime {
             installation_id,
             app_version: self.app_version.clone(),
             organization_profile: cached_org_profile,
+            require_hybrid_mqg1: prev_latch
+                || response.signed_entitlement.alg == "MS-PQV-v1-MQG1",
         };
 
         self.evaluate_state(&mut snapshot);
@@ -1095,7 +1141,9 @@ impl LicenseRuntime for MulverseLicenseRuntime {
             Ok(response) => {
                 if let Err(e) = self.verify_entitlement_signature(&response.signed_entitlement) {
                     warn!("Refreshed entitlement failed verification: {e}");
-                    return Ok(());
+                    return Err(DomainError::Internal(format!(
+                        "Refreshed license verification failed: {e}"
+                    )));
                 }
                 if organization_id.is_some_and(|expected| {
                     Uuid::parse_str(&response.signed_entitlement.payload.organization_id)
@@ -1121,6 +1169,13 @@ impl LicenseRuntime for MulverseLicenseRuntime {
                 }
 
                 let mut snapshot = current;
+                let prev_latch = snapshot.require_hybrid_mqg1
+                    || snapshot
+                        .signed_entitlement
+                        .as_ref()
+                        .is_some_and(|e| e.alg == "MS-PQV-v1-MQG1");
+                snapshot.require_hybrid_mqg1 =
+                    prev_latch || response.signed_entitlement.alg == "MS-PQV-v1-MQG1";
                 snapshot.signed_entitlement = Some(response.signed_entitlement);
                 snapshot.last_sync_at = Some(Utc::now());
                 snapshot.last_known_time = Utc::now();
@@ -1640,6 +1695,16 @@ mod tests {
         assert_eq!(
             verify_offline_license(&entitlement, "", "inst_test"),
             Err(LicenseVerificationError::InvalidPayload)
+        );
+    }
+
+    #[test]
+    fn hybrid_latch_rejects_ed25519_downgrade() {
+        let entitlement = signed_entitlement("inst_test", Utc::now() + chrono::Duration::days(1));
+        assert_eq!(entitlement.alg, "Ed25519");
+        assert_eq!(
+            verify_offline_license_with_policy(&entitlement, "", "inst_test", true),
+            Err(LicenseVerificationError::TamperedLicenseSignature)
         );
     }
 

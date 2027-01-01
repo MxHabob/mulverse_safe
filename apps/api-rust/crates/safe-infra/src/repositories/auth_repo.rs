@@ -439,21 +439,9 @@ impl AuthRepository {
 
         tracing::info!(target: "auth_otp", email = %email, "Issued email OTP challenge");
 
-        let has_live_email = [
-            "RESEND_API_KEY",
-            "POSTMARK_SERVER_TOKEN",
-            "EMAIL_WEBHOOK_URL",
-        ]
-        .iter()
-        .any(|k| {
-            std::env::var(k)
-                .map(|v| !v.trim().is_empty())
-                .unwrap_or(false)
-        });
-
         let expose_dev = std::env::var("SAFE_DEV_EXPOSE_OTP")
-            .map(|v| v != "0" && v.to_lowercase() != "false")
-            .unwrap_or(!has_live_email);
+            .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true"))
+            .unwrap_or(false);
 
         Ok((
             EmailCodeChallengeResult {
