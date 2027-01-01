@@ -117,6 +117,9 @@ class ToastStore {
     options: {
       loading?: string;
       success?: string | ((value: T) => string);
+      successDescription?: string | ((value: T) => string);
+      successAction?: (value: T) => ToastAction | undefined;
+      successDuration?: number;
       error?: string | ((error: unknown) => string);
       finally?: () => void | Promise<void>;
     } & ToastOptions = {},
@@ -134,8 +137,13 @@ class ToastStore {
             typeof options.success === "function"
               ? options.success(value)
               : (options.success ?? "Completed"),
+          description:
+            typeof options.successDescription === "function"
+              ? options.successDescription(value)
+              : options.successDescription,
+          action: options.successAction?.(value),
           variant: "success",
-          duration: 4000,
+          duration: options.successDuration ?? 4000,
         });
         return value;
       })

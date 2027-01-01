@@ -9,7 +9,12 @@ import type {
   SecurityIncident,
   ZeekAlert,
 } from "@safe/sdk";
-import { apiUrl, correlateSoc, type AutonomousDecision } from "#lib/api/client";
+import {
+  correlateSoc,
+  getOrgDataHeaders,
+  getOrgDataUrl,
+  type AutonomousDecision,
+} from "#lib/api/client";
 import { safeQueries, safeQueryKeys } from "#lib/core/queries";
 import { l } from "#lib/i18n.svelte";
 
@@ -43,10 +48,10 @@ const soarMutation = createMutation(() => ({
 const pcapMutation = createMutation(() => ({
   mutationFn: async (file: File) => {
     const buffer = await file.arrayBuffer();
-    const res = await fetch(`${apiUrl}/api/v1/desktop/pcap/analyze`, {
+    const res = await fetch(`${getOrgDataUrl()}/api/v1/desktop/pcap/analyze`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${accessKey}`,
+        ...getOrgDataHeaders(accessKey),
         "Content-Type": "application/octet-stream",
       },
       body: buffer,

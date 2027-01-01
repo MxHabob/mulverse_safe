@@ -1,20 +1,36 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { createMutation, createQuery } from "@tanstack/svelte-query";
+import { toast } from "@safe/ui";
 import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import { Input } from "@safe/ui/input";
 import * as Select from "@safe/ui/select";
 import ActivationDialog from "#lib/activation-dialog.svelte";
-import { listUserOrganizations } from "#lib/api/client";
+import {
+  getOrgDataUrl,
+  listUserOrganizations,
+  setOrgDataUrl,
+} from "#lib/api/client";
 import { getAppContext } from "#lib/core/app-context.svelte";
 import { safeQueryKeys } from "#lib/core/queries";
-import { l } from "#lib/i18n.svelte";
+import { l, localeState } from "#lib/i18n.svelte";
 import SettingsFieldRow from "#lib/shared/settings-field-row.svelte";
 import SettingsSection from "#lib/shared/settings-section.svelte";
 
 const app = getAppContext();
+const ar = $derived(localeState.locale === "ar");
 let activationOpen = $state(false);
+let orgDataServerInput = $state(
+  typeof localStorage !== "undefined"
+    ? (localStorage.getItem("safe.org_data_url") ?? "")
+    : "",
+);
+let orgDataTokenInput = $state(
+  typeof localStorage !== "undefined"
+    ? (localStorage.getItem("safe.org_data_token") ?? "")
+    : "",
+);
 
 const orgsQuery = createQuery(() => ({
   queryKey: safeQueryKeys.organizations(app.accessKey),
@@ -77,6 +93,42 @@ const switchOrgMutation = createMutation(() => ({
       dir="ltr"
       class="max-w-md font-mono text-xs"
     />
+  </SettingsFieldRow>
+
+  <SettingsFieldRow
+    label={ar ? "خادم بيانات المؤسسة (SOC والوكلاء)" : "Organization Data Server (SOC & Agents)"}
+    description={ar
+      ? "اتركه فارغاً لاستخدام خادم المؤسسة المحلي المدمج تلقائياً، أو أدخل عنوان خادم المؤسسة الداخلي."
+      : "Leave empty to use the built-in local organization server, or enter your on-premise server URL."}
+  >
+    <div class="grid max-w-md gap-2">
+      <Input
+        bind:value={orgDataServerInput}
+        placeholder={getOrgDataUrl()}
+        dir="ltr"
+        class="font-mono text-xs"
+      />
+      <Input
+        bind:value={orgDataTokenInput}
+        type="password"
+        placeholder={ar ? "مفتاح الوصول المحلي (اختياري)" : "Org access token (optional)"}
+        dir="ltr"
+        class="font-mono text-xs"
+      />
+    </div>
+    {#snippet action()}
+      <Button
+        variant="outline"
+        size="sm"
+        onclick={() => {
+          setOrgDataUrl(orgDataServerInput, orgDataTokenInput);
+          void app.refreshSnapshot();
+          toast.success(ar ? "تم حفظ إعداد خادم المؤسسة" : "Organization server updated");
+        }}
+      >
+        {ar ? "حفظ" : "Save"}
+      </Button>
+    {/snippet}
   </SettingsFieldRow>
 
   <SettingsFieldRow label={l("safe_console_admin_account")}>

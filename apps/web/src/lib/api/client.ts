@@ -5,7 +5,13 @@ export const configuredApi =
   (import.meta as { env?: Record<string, string> }).env?.VITE_API_URL;
 
 const SERVER_URL_KEY = "safe.server_url";
+const ORG_DATA_URL_KEY = "safe.org_data_url";
+const ORG_DATA_TOKEN_KEY = "safe.org_data_token";
 const LAST_EMAIL_KEY = "safe.last_email";
+
+let embeddedOrgUrl = "";
+let embeddedOrgLanUrl = "";
+let embeddedOrgToken = "";
 
 export function readStorage(key: string): string {
   if (typeof localStorage === "undefined") return "";
@@ -98,11 +104,82 @@ function buildSafeClient(baseUrl: string) {
 export let apiUrl = getServerUrl();
 export let api = buildSafeClient(apiUrl);
 
+export function getOrgDataUrl(): string {
+  const custom = readStorage(ORG_DATA_URL_KEY).trim();
+  if (custom) return custom.replace(/\/+$/, "");
+  if (embeddedOrgUrl) return embeddedOrgUrl;
+  return getServerUrl();
+}
+
+export function getOrgAgentUrl(): string {
+  const custom = readStorage(ORG_DATA_URL_KEY).trim();
+  if (custom) return custom.replace(/\/+$/, "");
+  if (embeddedOrgLanUrl) return embeddedOrgLanUrl;
+  if (embeddedOrgUrl) return embeddedOrgUrl;
+  return getServerUrl();
+}
+
+export function getOrgDataHeaders(
+  fallbackAccessToken = "",
+  orgId = "",
+): Record<string, string> {
+  const customUrl = readStorage(ORG_DATA_URL_KEY).trim();
+  const customToken = readStorage(ORG_DATA_TOKEN_KEY).trim();
+  const resolvedOrgId = (orgId || readStorage("safe.org_id")).trim();
+  const token =
+    (!customUrl && embeddedOrgToken) ||
+    customToken ||
+    fallbackAccessToken ||
+    readStorage("safe.access_token");
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (resolvedOrgId) headers["X-Safe-Org-Id"] = resolvedOrgId;
+  return headers;
+}
+
+export function buildOrgSafeClient() {
+  return createSafeClient({
+    baseUrl: getOrgDataUrl(),
+    headers: (): Record<string, string> => getOrgDataHeaders(),
+  });
+}
+
+export let orgApi = buildOrgSafeClient();
+
+export function setOrgDataUrl(url: string, token?: string): void {
+  const normalized = url.trim().replace(/\/+$/, "");
+  writeStorage(ORG_DATA_URL_KEY, normalized);
+  if (token !== undefined) {
+    writeStorage(ORG_DATA_TOKEN_KEY, token.trim());
+  }
+  orgApi = buildOrgSafeClient();
+}
+
+export async function initEmbeddedOrgDataPlane(): Promise<void> {
+  if (!isDesktopRuntime()) return;
+  try {
+    const info = await invokeDesktop<{
+      url?: string;
+      lan_url?: string;
+      token?: string;
+    }>("get_embedded_org_server_info");
+    if (info?.url && info?.token) {
+      embeddedOrgUrl = info.url.replace(/\/+$/, "");
+      embeddedOrgLanUrl = (info.lan_url || info.url).replace(/\/+$/, "");
+      embeddedOrgToken = info.token;
+      orgApi = buildOrgSafeClient();
+    }
+  } catch {
+    // Embedded org server unavailable
+  }
+}
+
 export function setServerUrl(url: string): void {
   const normalized = url.trim().replace(/\/+$/, "");
   writeStorage(SERVER_URL_KEY, normalized);
   apiUrl = getServerUrl();
   api = buildSafeClient(apiUrl);
+  orgApi = buildOrgSafeClient();
 }
 
 type TauriGlobal = {
@@ -469,10 +546,10 @@ export async function correlateSoc(
   accessToken: string,
   safeIps: string[] = [],
 ): Promise<{ decisions: AutonomousDecision[] }> {
-  const res = await fetch(`${apiUrl}/api/v1/desktop/soc/correlate`, {
+  const res = await fetch(`${getOrgDataUrl()}/api/v1/desktop/soc/correlate`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      ...getOrgDataHeaders(accessToken),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ safe_ips: safeIps }),
@@ -490,8 +567,8 @@ export function subscribeSocStream(
   const controller = new AbortController();
   void (async () => {
     try {
-      const res = await fetch(`${getServerUrl()}/api/v1/desktop/stream`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
+      const res = await fetch(`${getOrgDataUrl()}/api/v1/desktop/stream`, {
+        headers: getOrgDataHeaders(accessToken),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) return;
@@ -538,17 +615,37 @@ export type AgentBundleInfo = {
 
 export async function fetchAgentBundleInfo(
   accessKey: string,
+  orgId = "",
 ): Promise<AgentBundleInfo | null> {
-  if (!accessKey) return null;
+  const headers = getOrgDataHeaders(accessKey, orgId);
+  if (!headers.Authorization) return null;
   const res = await fetch(
-    `${getServerUrl()}/api/v1/desktop/agent/bundle-info`,
+    `${getOrgDataUrl()}/api/v1/desktop/agent/bundle-info`,
     {
-      headers: { Authorization: `Bearer ${accessKey}` },
+      headers,
       cache: "no-store",
     },
   );
   if (!res.ok) return null;
   return (await res.json()) as AgentBundleInfo;
+}
+
+export async function enrollAgentWithOrgServer(
+  payload: { device_id: string; endpoint_key: string; enforce: boolean },
+  accessKey: string,
+  orgId = "",
+): Promise<boolean> {
+  const headers = getOrgDataHeaders(accessKey, orgId);
+  if (!headers.Authorization) return false;
+  const res = await fetch(`${getOrgDataUrl()}/api/v1/desktop/agent/enroll`, {
+    method: "POST",
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  return res.ok;
 }
 
 export type TotpSetupInfo = {

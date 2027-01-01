@@ -174,7 +174,7 @@ function runAudit() {
 </div>
 
 <Sheet.Root bind:open={detailOpen}>
-  <Sheet.Content class="sm:max-w-lg">
+  <Sheet.Content contentClass="sm:max-w-lg">
     {#if selectedItem}
       <Sheet.Header>
         <Sheet.Title>{selectedItem.name}</Sheet.Title>

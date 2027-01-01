@@ -96,6 +96,85 @@ async fn run_terminal_command(
 
 struct LicenseRuntimeState(tokio::sync::OnceCell<std::sync::Arc<MulverseLicenseRuntime>>);
 
+#[derive(Clone, Serialize)]
+struct EmbeddedOrgServerInfo {
+    url: String,
+    lan_url: String,
+    token: String,
+}
+
+struct EmbeddedOrgServerState(tokio::sync::OnceCell<EmbeddedOrgServerInfo>);
+
+fn detect_lan_ipv4() -> Option<String> {
+    let sock = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    sock.connect("8.8.8.8:80").ok()?;
+    let ip = sock.local_addr().ok()?.ip();
+    if ip.is_ipv4() && !ip.is_loopback() {
+        Some(ip.to_string())
+    } else {
+        None
+    }
+}
+
+async fn ensure_embedded_org_server(
+    app: &tauri::AppHandle,
+    state: &EmbeddedOrgServerState,
+) -> Result<EmbeddedOrgServerInfo, String> {
+    state
+        .0
+        .get_or_try_init(|| async {
+            let base_dir = app
+                .path()
+                .app_data_dir()
+                .unwrap_or_else(|_| std::env::temp_dir().join("mulverse-safe"))
+                .join("org-data");
+            let monitoring = safe_server::access::Monitoring::from_data_dir(&base_dir, None)
+                .await
+                .map_err(|e| e.to_string())?;
+            let token = monitoring.console_token.clone().unwrap_or_default();
+
+            let (listener, is_wildcard) = match tokio::net::TcpListener::bind("0.0.0.0:8019").await
+            {
+                Ok(l) => (l, true),
+                Err(_) => (
+                    tokio::net::TcpListener::bind("127.0.0.1:0")
+                        .await
+                        .map_err(|e| e.to_string())?,
+                    false,
+                ),
+            };
+            let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+            let local_url = format!("http://127.0.0.1:{port}");
+            let lan_url = if is_wildcard {
+                detect_lan_ipv4()
+                    .map(|ip| format!("http://{ip}:{port}"))
+                    .unwrap_or_else(|| local_url.clone())
+            } else {
+                local_url.clone()
+            };
+
+            tauri::async_runtime::spawn(async move {
+                let _ = safe_server::serve_org_router(listener, Some(monitoring)).await;
+            });
+
+            Ok(EmbeddedOrgServerInfo {
+                url: local_url,
+                lan_url,
+                token,
+            })
+        })
+        .await
+        .cloned()
+}
+
+#[tauri::command]
+async fn get_embedded_org_server_info(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, EmbeddedOrgServerState>,
+) -> Result<EmbeddedOrgServerInfo, String> {
+    ensure_embedded_org_server(&app, &state).await
+}
+
 fn license_summary_json(runtime: &MulverseLicenseRuntime) -> serde_json::Value {
     let dto = runtime.current_state_dto();
     let state_str = format!("{:?}", dto.state);
@@ -527,16 +606,13 @@ fn save_text_file(path: String, content: String) -> Result<(), String> {
 
 #[tauri::command]
 async fn prepare_agent_bundle(
-    app: tauri::AppHandle,
     dest_dir: String,
     manifest_url: String,
     target_os: String,
     config_json: String,
     launcher_script: String,
     launcher_name: String,
-) -> Result<String, String> {
-    use tauri_plugin_opener::OpenerExt;
-
+) -> Result<serde_json::Value, String> {
     let asset_suffix = match target_os.as_str() {
         "windows-x86_64" => "windows-x86_64.zip",
         "macos-aarch64" => "macos-aarch64.tar.gz",
@@ -559,20 +635,34 @@ async fn prepare_agent_bundle(
         .await
         .map_err(|e| format!("Invalid manifest JSON: {e}"))?;
 
+    let platform_key = match target_os.as_str() {
+        "windows-x86_64" => "windows-x86_64",
+        "macos-aarch64" => "darwin-aarch64",
+        _ => "linux-x86_64",
+    };
+
     let download_url = manifest
-        .get("artifacts")
-        .and_then(|v| v.as_array())
-        .and_then(|arr| {
-            arr.iter().find_map(|item| {
-                let name = item.get("file_name").and_then(|v| v.as_str())?;
-                if name.ends_with(asset_suffix) {
-                    item.get("download_url")
-                        .and_then(|v| v.as_str())
-                        .map(|s| s.to_string())
-                } else {
-                    None
-                }
-            })
+        .get("platforms")
+        .and_then(|p| p.get(platform_key))
+        .and_then(|entry| entry.get("url"))
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
+        .or_else(|| {
+            manifest
+                .get("artifacts")
+                .and_then(|v| v.as_array())
+                .and_then(|arr| {
+                    arr.iter().find_map(|item| {
+                        let name = item.get("file_name").and_then(|v| v.as_str())?;
+                        if name.ends_with(asset_suffix) {
+                            item.get("download_url")
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.to_string())
+                        } else {
+                            None
+                        }
+                    })
+                })
         })
         .ok_or_else(|| format!("No agent binary found for {target_os} in manifest."))?;
 
@@ -628,8 +718,39 @@ async fn prepare_agent_bundle(
         return Err("Downloaded archive could not be extracted on this OS.".to_string());
     }
 
-    let resolved_cfg = config_json.replace("__AUTO_MGMT_IP__", "127.0.0.1");
-    std::fs::write(bundle_dir.join("agent.json"), resolved_cfg)
+    let mut cfg_val: serde_json::Value = serde_json::from_str(&config_json)
+        .map_err(|e| format!("Invalid agent config JSON: {e}"))?;
+    let resolved_ip = cfg_val
+        .get("api_url")
+        .and_then(|v| v.as_str())
+        .and_then(|raw| reqwest::Url::parse(raw).ok())
+        .and_then(|u| {
+            let host = u.host_str()?;
+            let port = u.port_or_known_default().unwrap_or(443);
+            use std::net::ToSocketAddrs;
+            (host, port)
+                .to_socket_addrs()
+                .ok()?
+                .find(|a| !a.ip().is_loopback())
+                .map(|a| a.ip().to_string())
+        })
+        .unwrap_or_else(|| "127.0.0.1".to_string());
+    if let Some(obj) = cfg_val.as_object_mut() {
+        if obj
+            .get("management_ip")
+            .and_then(|v| v.as_str())
+            .is_none_or(|s| s == "__AUTO_MGMT_IP__" || s == "127.0.0.1")
+        {
+            obj.insert(
+                "management_ip".to_string(),
+                serde_json::Value::String(resolved_ip),
+            );
+        }
+    }
+    let resolved_cfg = serde_json::to_string_pretty(&cfg_val)
+        .map_err(|e| format!("Failed to serialize agent.json: {e}"))?;
+    let cfg_path = bundle_dir.join("agent.json");
+    std::fs::write(&cfg_path, resolved_cfg)
         .map_err(|e| format!("Failed to write agent.json: {e}"))?;
 
     let launcher_path = bundle_dir.join(&launcher_name);
@@ -639,6 +760,7 @@ async fn prepare_agent_bundle(
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&cfg_path, std::fs::Permissions::from_mode(0o600));
         for bin_name in ["safe-agent", launcher_name.as_str()] {
             let p = bundle_dir.join(bin_name);
             if p.exists() {
@@ -647,9 +769,18 @@ async fn prepare_agent_bundle(
         }
     }
 
+    let version = manifest
+        .get("version")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+
     let out_str = bundle_dir.to_string_lossy().to_string();
-    let _ = app.opener().open_path(&out_str, None::<&str>);
-    Ok(out_str)
+    Ok(serde_json::json!({
+        "path": out_str,
+        "version": version,
+        "target_os": target_os,
+    }))
 }
 
 #[tauri::command]
@@ -671,7 +802,16 @@ fn send_desktop_notification(
 pub fn run() {
     let builder = tauri::Builder::default()
         .manage(PtyManager::default())
-        .manage(LicenseRuntimeState(tokio::sync::OnceCell::new()));
+        .manage(LicenseRuntimeState(tokio::sync::OnceCell::new()))
+        .manage(EmbeddedOrgServerState(tokio::sync::OnceCell::new()))
+        .setup(|app| {
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                let state = handle.state::<EmbeddedOrgServerState>();
+                let _ = ensure_embedded_org_server(&handle, &state).await;
+            });
+            Ok(())
+        });
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -698,6 +838,7 @@ pub fn run() {
             get_app_release_info,
             save_text_file,
             prepare_agent_bundle,
+            get_embedded_org_server_info,
             send_desktop_notification,
             get_local_soc_status,
             get_local_soc_snapshot,

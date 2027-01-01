@@ -27,9 +27,7 @@
       "infoPlist": {
         "NSCameraUsageDescription": "Mulverse Safe uses your camera to scan QR codes for phishing and link risk analysis.",
         "NSLocalNetworkUsageDescription": "Mulverse Safe connects to your local security console on the local network.",
-        "NSBonjourServices": [
-          "_safe-api._tcp"
-        ],
+        "NSBonjourServices": ["_safe-api._tcp"],
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         }
@@ -78,14 +76,8 @@
         "expo-localization",
         {
           "supportedLocales": {
-            "ios": [
-              "ar",
-              "en"
-            ],
-            "android": [
-              "ar",
-              "en"
-            ]
+            "ios": ["ar", "en"],
+            "android": ["ar", "en"]
           },
           "supportsRTL": true
         }

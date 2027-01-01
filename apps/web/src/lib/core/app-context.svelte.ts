@@ -7,6 +7,7 @@ import {
   getSessionOrganizationId,
   getSessionRole,
   getSessionUserName,
+  initEmbeddedOrgDataPlane,
   isJwtExpiringSoon,
   readStorage,
   registerAuthHooks,
@@ -401,7 +402,11 @@ export function createAppContext() {
             }
             compact = readStorage(STORAGE_KEYS.compact) === "true";
           }
-          await Promise.all([hydrateSession(), refreshLicense()]);
+          await Promise.all([
+            initEmbeddedOrgDataPlane(),
+            hydrateSession(),
+            refreshLicense(),
+          ]);
         } finally {
           booting = false;
         }

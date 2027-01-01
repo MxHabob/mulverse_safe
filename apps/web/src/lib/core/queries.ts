@@ -1,12 +1,13 @@
 import {
-  api,
   fetchAgentBundleInfo,
   fetchLicenseSummary,
   get2faStatus,
-  getServerUrl,
+  getOrgDataHeaders,
+  getOrgDataUrl,
   invokeDesktop,
   listActiveSessions,
   listUserOrganizations,
+  orgApi,
 } from "#lib/api/client";
 import { loadSnapshot } from "#lib/monitoring";
 
@@ -70,12 +71,12 @@ export const safeQueries = {
   snapshot: (signal: AbortSignal, accessKey: string) =>
     loadSnapshot(signal, accessKey),
   agents: async (signal: AbortSignal, accessKey: string) => {
-    const response = await api.listAgents({
+    const response = await orgApi.listAgents({
       signal,
       throwOnError: true,
       redirect: "error",
       cache: "no-store",
-      headers: { Authorization: `Bearer ${accessKey}` },
+      headers: getOrgDataHeaders(accessKey),
     });
     return {
       contacts: response.data,
@@ -87,9 +88,10 @@ export const safeQueries = {
       (await invokeDesktop<LocalSocStatus>("get_local_soc_status")) ??
       undefined;
     let rules = localStatus?.rules ?? [];
-    if (accessKey) {
-      const res = await fetch(`${getServerUrl()}/api/v1/desktop/rules`, {
-        headers: { Authorization: `Bearer ${accessKey}` },
+    const headers = getOrgDataHeaders(accessKey);
+    if (headers.Authorization) {
+      const res = await fetch(`${getOrgDataUrl()}/api/v1/desktop/rules`, {
+        headers,
       });
       if (res.ok) {
         rules = (await res.json()) as CorrelationRule[];
@@ -100,9 +102,11 @@ export const safeQueries = {
   organizations: () => listUserOrganizations(),
   twoFaStatus: (accessKey: string) => get2faStatus(accessKey),
   sessions: (accessKey: string) => listActiveSessions(accessKey),
-  agentBundle: (accessKey: string) => fetchAgentBundleInfo(accessKey),
+  agentBundle: (accessKey: string, orgId = "") =>
+    fetchAgentBundleInfo(accessKey, orgId),
   compliance: async (accessKey: string): Promise<AuditReport> => {
-    if (!accessKey) {
+    const headers = getOrgDataHeaders(accessKey);
+    if (!headers.Authorization) {
       const localReport = await invokeDesktop<AuditReport>(
         "run_local_compliance_audit",
       );
@@ -112,11 +116,11 @@ export const safeQueries = {
     const software =
       (await invokeDesktop<unknown[]>("list_installed_software")) ?? [];
     const res = await fetch(
-      `${getServerUrl()}/api/v1/desktop/compliance/audit`,
+      `${getOrgDataUrl()}/api/v1/desktop/compliance/audit`,
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${accessKey}`,
+          ...headers,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({

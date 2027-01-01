@@ -12,7 +12,7 @@ type Report<T> = Result<([(&'static str, &'static str); 2], Json<Vec<T>>), Statu
 
 async fn report<T: Projection>(service: Monitor, headers: HeaderMap) -> Report<T> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let access = service.authorize(&headers, true)?;
+    let access = service.authorize_async(&headers, true).await?;
     let mut rows = service
         .store
         .list::<T>(access.organization, access.policy.retention_days)
@@ -96,7 +96,7 @@ pub async fn ingest_event(
     Json(event): Json<TelemetryEvent>,
 ) -> Result<Json<Receipt>, StatusCode> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let access = service.authorize(&headers, false)?;
+    let access = service.authorize_async(&headers, false).await?;
     service
         .store
         .ingest(access.organization, access.principal, access.policy, event)
@@ -112,6 +112,7 @@ pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
             get(response_panel).post(request_response),
         )
         .route("/desktop/agent/bundle-info", get(agent_bundle_info))
+        .route("/desktop/agent/enroll", post(enroll_agent))
         .route("/endpoint/sync", post(sync_endpoint))
         .route("/desktop/agents", get(list_agents))
         .route("/desktop/devices", get(list_devices))
@@ -185,7 +186,7 @@ pub async fn list_soc_rules(
     headers: HeaderMap,
 ) -> Result<Json<Vec<CorrelationRule>>, StatusCode> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let _access = service.authorize(&headers, true)?;
+    let _access = service.authorize_async(&headers, true).await?;
     Ok(Json(default_soc_rules()))
 }
 
@@ -197,7 +198,7 @@ pub async fn get_soc_posture(
     headers: HeaderMap,
 ) -> Result<Json<SocPostureSummary>, StatusCode> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let access = service.authorize(&headers, true)?;
+    let access = service.authorize_async(&headers, true).await?;
     let retention = access.policy.retention_days;
     let (devices, alerts, incidents, sessions) = tokio::try_join!(
         service
@@ -261,7 +262,7 @@ pub async fn analyze_pcap_upload(
     body: axum::body::Bytes,
 ) -> Result<Json<PcapUploadSummary>, StatusCode> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let _access = service.authorize(&headers, true)?;
+    let _access = service.authorize_async(&headers, true).await?;
     let rules = default_soc_rules();
     let summary = inspect_pcap_for_soc(&body, "upload", &rules)
         .map_err(|_| StatusCode::UNPROCESSABLE_ENTITY)?;
@@ -277,7 +278,7 @@ pub async fn correlate_soc_events(
     Json(req): Json<CorrelateRequest>,
 ) -> Result<Json<AutonomousPlaybookReport>, StatusCode> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let access = service.authorize(&headers, true)?;
+    let access = service.authorize_async(&headers, true).await?;
     let alerts = service
         .store
         .list::<ZeekAlert>(access.organization, access.policy.retention_days)
@@ -313,7 +314,7 @@ pub async fn backtest_policy_route(
     Json(req): Json<BacktestRequest>,
 ) -> Result<Json<BacktestSummary>, StatusCode> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let _access = service.authorize(&headers, true)?;
+    let _access = service.authorize_async(&headers, true).await?;
     Ok(Json(backtest_policy(&req.policy, &req.events)))
 }
 
@@ -323,7 +324,7 @@ pub async fn audit_compliance_route(
     Json(req): Json<ComplianceAuditRequest>,
 ) -> Result<Json<ComplianceAuditReport>, StatusCode> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let _access = service.authorize(&headers, true)?;
+    let _access = service.authorize_async(&headers, true).await?;
     Ok(Json(audit_software_inventory(
         &req.software,
         &req.trusted_certs,
@@ -335,7 +336,7 @@ pub async fn stream_soc_telemetry(
     headers: HeaderMap,
 ) -> Result<Sse<impl futures_util::Stream<Item = Result<Event, Infallible>>>, StatusCode> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let access = service.authorize(&headers, true)?;
+    let access = service.authorize_async(&headers, true).await?;
     let org = access.organization;
     let retention = access.policy.retention_days;
 
@@ -387,7 +388,7 @@ pub async fn incident_history(
     Path(id): Path<Uuid>,
 ) -> Result<([(&'static str, &'static str); 1], Json<IncidentHistory>), StatusCode> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let access = service.authorize(&headers, true)?;
+    let access = service.authorize_async(&headers, true).await?;
     let history = service
         .store
         .history(
@@ -418,7 +419,7 @@ pub async fn update_incident(
     Json(update): Json<IncidentUpdate>,
 ) -> Result<Json<SecurityIncident>, StatusCode> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let access = service.authorize(&headers, true)?;
+    let access = service.authorize_async(&headers, true).await?;
     let (Principal::Analyst(actor) | Principal::Responder(actor)) = access.principal else {
         return Err(StatusCode::FORBIDDEN);
     };
@@ -454,7 +455,7 @@ pub async fn response_panel(
     Path(id): Path<Uuid>,
 ) -> Private<ResponsePanel> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let access = service.authorize(&headers, true)?;
+    let access = service.authorize_async(&headers, true).await?;
     private(
         service
             .store
@@ -483,7 +484,7 @@ pub async fn request_response(
     Json(request): Json<ActionRequest>,
 ) -> Private<Command> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let access = service.authorize(&headers, true)?;
+    let access = service.authorize_async(&headers, true).await?;
     let Principal::Responder(actor) = access.principal else {
         return Err(StatusCode::FORBIDDEN);
     };
@@ -512,12 +513,59 @@ pub struct AgentBundleInfo {
     pub release_manifest_url: &'static str,
 }
 
+#[derive(Deserialize, ToSchema)]
+pub struct EnrollAgentRequest {
+    pub device_id: Uuid,
+    pub endpoint_key: String,
+    #[serde(default)]
+    pub enforce: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct EnrollAgentResponse {
+    pub enrolled: bool,
+    pub organization_id: Uuid,
+    pub device_id: Uuid,
+}
+
+pub async fn enroll_agent(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+    Json(payload): Json<EnrollAgentRequest>,
+) -> Result<Json<EnrollAgentResponse>, StatusCode> {
+    use sha2::{Digest, Sha256};
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let access = service.authorize_async(&headers, true).await?;
+    if payload.device_id.is_nil()
+        || !(32..=256).contains(&payload.endpoint_key.len())
+        || !payload.endpoint_key.bytes().all(|b| b.is_ascii_graphic())
+    {
+        return Err(StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    let key_hash = hex::encode(Sha256::digest(payload.endpoint_key.as_bytes()));
+    service
+        .store
+        .enroll_endpoint(
+            access.organization,
+            payload.device_id,
+            &key_hash,
+            payload.enforce,
+        )
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(Json(EnrollAgentResponse {
+        enrolled: true,
+        organization_id: access.organization,
+        device_id: payload.device_id,
+    }))
+}
+
 pub async fn agent_bundle_info(
     Extension(service): Extension<Monitor>,
     headers: HeaderMap,
 ) -> Result<Json<AgentBundleInfo>, StatusCode> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let access = service.authorize(&headers, true)?;
+    let access = service.authorize_async(&headers, true).await?;
     let policy_public_key = service
         .signer
         .as_ref()
@@ -547,7 +595,7 @@ pub async fn sync_endpoint(
     Json(request): Json<SyncRequest>,
 ) -> Private<SignedPolicy> {
     let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    let access = service.authorize(&headers, false)?;
+    let access = service.authorize_async(&headers, false).await?;
     let Principal::Endpoint(device) = access.principal else {
         return Err(StatusCode::FORBIDDEN);
     };

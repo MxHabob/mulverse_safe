@@ -3,7 +3,11 @@ use safe_app::defense::{Policy, Principal};
 use safe_infra::adapters::telemetry::TelemetryStore;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::{collections::HashSet, path::PathBuf, sync::Arc};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 use subtle::ConstantTimeEq;
 use uuid::Uuid;
 
@@ -48,6 +52,8 @@ pub struct Monitoring {
     response_devices: std::collections::HashMap<Uuid, Vec<Uuid>>,
     pub(crate) signer: Option<ed25519_dalek::SigningKey>,
     pub(crate) hybrid_signer: Option<safe_crypto::ms_pqv::HybridSigner>,
+    console_token_hash: Option<[u8; 32]>,
+    pub console_token: Option<String>,
 }
 
 pub type Monitor = Option<Arc<Monitoring>>;
@@ -121,7 +127,87 @@ impl Monitoring {
             response_devices,
             signer: None,
             hybrid_signer: None,
+            console_token_hash: None,
+            console_token: None,
         })
+    }
+
+    pub async fn from_data_dir(
+        directory: &Path,
+        explicit_console_token: Option<String>,
+    ) -> Result<Arc<Self>, &'static str> {
+        let _ = std::fs::create_dir_all(directory);
+        let database = directory.join("monitoring.db");
+        let store = TelemetryStore::open(&format!("sqlite://{}?mode=rwc", database.display()))
+            .await
+            .map_err(|_| "cannot open monitoring database")?;
+
+        let ed_key_path = directory.join("org_policy_ed25519.key");
+        let ed_seed: [u8; 32] = if let Ok(raw) = std::fs::read_to_string(&ed_key_path) {
+            let mut buf = [0u8; 32];
+            if hex::decode_to_slice(raw.trim(), &mut buf).is_ok() {
+                buf
+            } else {
+                let fresh = Self::generate_32_bytes();
+                let _ = std::fs::write(&ed_key_path, hex::encode(fresh));
+                fresh
+            }
+        } else {
+            let fresh = Self::generate_32_bytes();
+            let _ = std::fs::write(&ed_key_path, hex::encode(fresh));
+            fresh
+        };
+        let signer = ed25519_dalek::SigningKey::from_bytes(&ed_seed);
+
+        let mqv_key_path = directory.join("org_policy_mqs1.blob");
+        let hybrid_signer = if let Ok(raw) = std::fs::read(&mqv_key_path) {
+            safe_crypto::ms_pqv::HybridSigner::from_signing_blob(&raw).ok()
+        } else {
+            None
+        }
+        .or_else(|| {
+            let generated = safe_crypto::ms_pqv::HybridSigner::generate(
+                safe_crypto::ms_pqv::suites::SUITE_MQG1_ED25519_MLDSA65,
+            )
+            .ok()?;
+            let _ = std::fs::write(&mqv_key_path, generated.signing_blob());
+            Some(generated)
+        });
+
+        let console_key_path = directory.join("org_console.key");
+        let token = explicit_console_token
+            .filter(|t| t.trim().len() >= 32)
+            .unwrap_or_else(|| {
+                if let Ok(existing) = std::fs::read_to_string(&console_key_path) {
+                    let trimmed = existing.trim().to_string();
+                    if trimmed.len() >= 32 {
+                        return trimmed;
+                    }
+                }
+                let generated = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
+                let _ = std::fs::write(&console_key_path, &generated);
+                generated
+            });
+        let console_hash: [u8; 32] = Sha256::digest(token.as_bytes()).into();
+
+        Ok(Arc::new(Self {
+            store,
+            grants: Vec::new(),
+            response_devices: std::collections::HashMap::new(),
+            signer: Some(signer),
+            hybrid_signer,
+            console_token_hash: Some(console_hash),
+            console_token: Some(token),
+        }))
+    }
+
+    fn generate_32_bytes() -> [u8; 32] {
+        let a = *Uuid::new_v4().as_bytes();
+        let b = *Uuid::new_v4().as_bytes();
+        let mut out = [0u8; 32];
+        out[..16].copy_from_slice(&a);
+        out[16..].copy_from_slice(&b);
+        out
     }
 
     pub fn with_signer(mut self, key: [u8; 32]) -> Self {
@@ -145,11 +231,27 @@ impl Monitoring {
     }
 
     pub async fn from_env() -> Monitor {
-        let path = std::env::var_os("SAFE_TENANTS_FILE")?;
-        // The license runtime has a temporary fallback. Never use it for organization data.
-        let directory = PathBuf::from(
-            std::env::var_os("SAFE_DATA_DIR").expect("SAFE_DATA_DIR required for monitoring"),
-        );
+        let mode = std::env::var("SAFE_SERVER_MODE")
+            .unwrap_or_default()
+            .to_lowercase();
+        if mode == "saas" {
+            tracing::info!("SAFE_SERVER_MODE=saas: monitoring/SOC data plane disabled on SaaS");
+            return None;
+        }
+
+        let directory = std::env::var_os("SAFE_DATA_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| std::env::temp_dir().join("mulverse-safe"));
+        let _ = std::fs::create_dir_all(&directory);
+
+        let Some(path) = std::env::var_os("SAFE_TENANTS_FILE") else {
+            if mode == "org" || mode == "all" {
+                let console_token = std::env::var("SAFE_ORG_CONSOLE_TOKEN").ok();
+                return Self::from_data_dir(&directory, console_token).await.ok();
+            }
+            return None;
+        };
+
         let json = std::fs::read(path).expect("cannot read tenant configuration");
         let database = directory.join("monitoring.db");
         let mut service = Self::load(&json, &format!("sqlite://{}?mode=rwc", database.display()))
@@ -187,6 +289,75 @@ impl Monitoring {
             }
         });
         Some(service)
+    }
+
+    pub async fn authorize_async(
+        &self,
+        headers: &HeaderMap,
+        read: bool,
+    ) -> Result<Access, StatusCode> {
+        let key = headers
+            .get(header::AUTHORIZATION)
+            .and_then(|h| h.to_str().ok())
+            .and_then(|h| h.strip_prefix("Bearer "))
+            .filter(|k| (32..=512).contains(&k.len()) && k.bytes().all(|b| b.is_ascii_graphic()))
+            .ok_or(StatusCode::UNAUTHORIZED)?;
+        let digest = Sha256::digest(key.as_bytes());
+
+        if let Some(ref console_hash) = self.console_token_hash {
+            if bool::from(console_hash[..].ct_eq(&digest[..])) {
+                let org_id = headers
+                    .get("x-safe-org-id")
+                    .and_then(|h| h.to_str().ok())
+                    .and_then(|s| Uuid::parse_str(s.trim()).ok())
+                    .filter(|id| !id.is_nil())
+                    .unwrap_or_else(|| Uuid::from_u128(1));
+                return Ok(Access {
+                    organization: org_id,
+                    principal: Principal::Analyst(org_id),
+                    policy: Policy {
+                        version: 1,
+                        auto_isolate: false,
+                        retention_days: 90,
+                    },
+                });
+            }
+        }
+
+        let mut found = None;
+        for (hash, access) in &self.grants {
+            if bool::from(hash[..].ct_eq(&digest[..])) {
+                found = Some(*access);
+            }
+        }
+        if let Some(access) = found {
+            if matches!(
+                access.principal,
+                Principal::Reader | Principal::Analyst(_) | Principal::Responder(_)
+            ) != read
+            {
+                return Err(StatusCode::FORBIDDEN);
+            }
+            return Ok(access);
+        }
+
+        let hex_hash = hex::encode(digest);
+        if let Ok(Some((org, device_id, enforce))) = self.store.lookup_endpoint(&hex_hash).await {
+            if read {
+                return Err(StatusCode::FORBIDDEN);
+            }
+            return Ok(Access {
+                organization: org,
+                principal: Principal::Endpoint(device_id),
+                policy: Policy {
+                    version: 1,
+                    auto_isolate: enforce,
+                    retention_days: 90,
+                },
+            });
+        }
+
+        Err(StatusCode::UNAUTHORIZED)
     }
 
     pub fn authorize(&self, headers: &HeaderMap, read: bool) -> Result<Access, StatusCode> {

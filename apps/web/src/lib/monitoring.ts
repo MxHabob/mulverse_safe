@@ -5,7 +5,12 @@ import type {
   ThreatSeverity,
   ZeekAlert,
 } from "@safe/sdk";
-import { api, getServerUrl, invokeDesktop } from "./api/client";
+import {
+  getOrgDataHeaders,
+  getOrgDataUrl,
+  invokeDesktop,
+  orgApi,
+} from "./api/client";
 
 export type SocPosture = {
   engines: string[];
@@ -65,7 +70,8 @@ export function getSectionFromPath(pathname: string): Section {
 export const levels: ThreatSeverity[] = ["critical", "high", "medium", "low"];
 
 export async function loadSnapshot(signal: AbortSignal, authToken = "") {
-  if (!authToken.trim()) {
+  const headers = getOrgDataHeaders(authToken);
+  if (!headers.Authorization) {
     const local = await invokeDesktop<Snapshot>("get_local_soc_snapshot");
     if (local) {
       return { snapshot: local, truncated: false };
@@ -86,19 +92,19 @@ export async function loadSnapshot(signal: AbortSignal, authToken = "") {
     throwOnError: true,
     redirect: "error",
     cache: "no-store",
-    headers: { Authorization: "Bearer " + authToken },
+    headers,
   } as const;
 
-  const baseUrl = getServerUrl();
+  const baseUrl = getOrgDataUrl();
   const [devicesRes, incidentsRes, alertsRes, sessionsRes, postureRes] =
     await Promise.allSettled([
-      api.listDevices(options),
-      api.listIncidents(options),
-      api.listZeekAlerts(options),
-      api.listPcapSessions(options),
+      orgApi.listDevices(options),
+      orgApi.listIncidents(options),
+      orgApi.listZeekAlerts(options),
+      orgApi.listPcapSessions(options),
       fetch(`${baseUrl}/api/v1/desktop/posture`, {
         signal,
-        headers: { Authorization: "Bearer " + authToken },
+        headers,
       }),
     ]);
 

@@ -18,7 +18,7 @@ const ar = $derived(localeState.locale === "ar");
 </script>
 
 <Sheet.Root bind:open>
-  <Sheet.Content class="sm:max-w-md">
+  <Sheet.Content contentClass="sm:max-w-md">
     <Sheet.Header>
       <Sheet.Title>
         {member ? member.display_name || member.email : l("safe_members_invite")}

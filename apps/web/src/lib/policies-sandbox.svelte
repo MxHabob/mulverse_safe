@@ -4,7 +4,12 @@ import { Badge } from "@safe/ui/badge";
 import { Button } from "@safe/ui/button";
 import * as Card from "@safe/ui/card";
 import type { ZeekAlert } from "@safe/sdk";
-import { apiUrl, invokeDesktop, isDesktopRuntime } from "#lib/api/client";
+import {
+  getOrgDataHeaders,
+  getOrgDataUrl,
+  invokeDesktop,
+  isDesktopRuntime,
+} from "#lib/api/client";
 import { l } from "#lib/i18n.svelte";
 import StatCard from "#lib/shared/stat-card.svelte";
 
@@ -55,7 +60,8 @@ let policyJson = $state(
 async function runBacktest() {
   running = true;
   try {
-    if (!accessKey) {
+    const orgHeaders = getOrgDataHeaders(accessKey);
+    if (!orgHeaders.Authorization) {
       const localSummary = await invokeDesktop<BacktestSummary>(
         "run_local_backtest",
         { policyJson },
@@ -66,8 +72,9 @@ async function runBacktest() {
     }
 
     const parsedPolicy = JSON.parse(policyJson);
-    const alertsRes = await fetch(`${apiUrl}/api/v1/desktop/zeek/alerts`, {
-      headers: { Authorization: `Bearer ${accessKey}` },
+    const orgUrl = getOrgDataUrl();
+    const alertsRes = await fetch(`${orgUrl}/api/v1/desktop/zeek/alerts`, {
+      headers: orgHeaders,
     });
     if (!alertsRes.ok) {
       if (isDesktopRuntime()) {
@@ -95,10 +102,10 @@ async function runBacktest() {
       },
     }));
 
-    const res = await fetch(`${apiUrl}/api/v1/desktop/policies/backtest`, {
+    const res = await fetch(`${orgUrl}/api/v1/desktop/policies/backtest`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${accessKey}`,
+        ...orgHeaders,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ policy: parsedPolicy, events }),
