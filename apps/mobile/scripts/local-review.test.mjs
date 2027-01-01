@@ -1,9 +1,6 @@
 import { expect, test } from "bun:test";
 import cases from "../../../packages/schemas/src/review-cases.json";
-import {
-  applySignedRuleOverlay,
-  reviewContent,
-} from "../src/lib/local-review";
+import { applySignedRuleOverlay, reviewContent } from "../src/lib/local-review";
 
 for (const [text, verdict, indicators, score] of cases) {
   test(text, () => {

@@ -552,7 +552,8 @@
                 }
               }
             }
-          }
+          },
+          "401": { "description": "Unauthorized" }
         }
       }
     },
@@ -581,7 +582,9 @@
               }
             }
           },
-          "400": { "description": "Activation failed" }
+          "400": { "description": "Activation failed" },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" }
         }
       }
     },
@@ -599,7 +602,8 @@
                 }
               }
             }
-          }
+          },
+          "401": { "description": "Unauthorized" }
         }
       }
     },

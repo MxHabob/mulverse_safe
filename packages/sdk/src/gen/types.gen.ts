@@ -1158,6 +1158,13 @@ export type GetEntitlementsData = {
   url: "/api/v1/entitlements";
 };
 
+export type GetEntitlementsErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+};
+
 export type GetEntitlementsResponses = {
   /**
    * Active module entitlements
@@ -1180,6 +1187,14 @@ export type ActivateLicenseErrors = {
    * Activation failed
    */
   400: unknown;
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Forbidden
+   */
+  403: unknown;
 };
 
 export type ActivateLicenseResponses = {
@@ -1197,6 +1212,13 @@ export type GetLicenseStateData = {
   path?: never;
   query?: never;
   url: "/api/v1/license/state";
+};
+
+export type GetLicenseStateErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
 };
 
 export type GetLicenseStateResponses = {

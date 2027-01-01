@@ -78,7 +78,13 @@ export function applySignedRuleOverlay(
     ? {
         version: overlay.version,
         blockedDomains: overlay.blockedDomains
-          .map((d) => d.trim().toLowerCase().replace(/^www\./, "").replace(/\.$/, ""))
+          .map((d) =>
+            d
+              .trim()
+              .toLowerCase()
+              .replace(/^www\./, "")
+              .replace(/\.$/, ""),
+          )
           .filter(Boolean),
         scamKeywords: overlay.scamKeywords
           .map((k) => normalizeArabicText(k.trim()))
@@ -161,7 +167,8 @@ function hasMixedScript(host: string): boolean {
 
   // Detect Arabic mixed with visually confusable Persian/Urdu letters (ک/ی/پ/چ/ژ/گ/ہ/ے)
   const hasStandardArabic = /[\u0621-\u064A]/.test(host);
-  const hasPersianConfusable = /[\u067E\u0686\u0698\u06A9\u06AF\u06CC\u06C1\u06D2]/.test(host);
+  const hasPersianConfusable =
+    /[\u067E\u0686\u0698\u06A9\u06AF\u06CC\u06C1\u06D2]/.test(host);
   return hasStandardArabic && hasPersianConfusable;
 }
 
@@ -224,7 +231,9 @@ export function reviewContent(
   }
   if (overlay?.scamKeywords.length) {
     if (
-      overlay.scamKeywords.some((kw) => kw.length > 0 && normalized.includes(kw))
+      overlay.scamKeywords.some(
+        (kw) => kw.length > 0 && normalized.includes(kw),
+      )
     ) {
       reasons.add("signed_keyword");
     }
@@ -253,7 +262,9 @@ export function reviewContent(
     risk_score,
     verdict,
     action,
-    rule_version: overlay ? `${rules.version}+${overlay.version}` : rules.version,
+    rule_version: overlay
+      ? `${rules.version}+${overlay.version}`
+      : rules.version,
     indicators: [...reasons],
     hosts: [...hosts],
     reasons: [...reasons].map((reason) => reasonText[reason]),

@@ -604,18 +604,196 @@ fn save_text_file(path: String, content: String) -> Result<(), String> {
     std::fs::write(&path, content).map_err(|e| format!("Failed to write file: {e}"))
 }
 
-fn write_replacing_file(path: &std::path::Path, contents: &[u8]) -> std::io::Result<()> {
-    if path.exists() {
-        if let Ok(meta) = std::fs::metadata(path) {
-            let mut perms = meta.permissions();
-            if perms.readonly() {
-                perms.set_readonly(false);
-                let _ = std::fs::set_permissions(path, perms);
+const MAX_MANIFEST_BYTES: usize = 2 * 1024 * 1024;
+const MAX_AGENT_ARCHIVE_BYTES: usize = 64 * 1024 * 1024;
+
+fn validate_https_url(raw: &str, label: &str) -> Result<reqwest::Url, String> {
+    let url = reqwest::Url::parse(raw.trim()).map_err(|e| format!("Invalid {label} URL: {e}"))?;
+    if url.scheme() != "https" {
+        return Err(format!("{label} URL must use HTTPS."));
+    }
+    if url.host_str().is_none_or(|h| h.is_empty()) {
+        return Err(format!("{label} URL must include a valid host."));
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(format!(
+            "{label} URL must not contain embedded credentials."
+        ));
+    }
+    Ok(url)
+}
+
+fn validate_target_os(target_os: &str) -> Result<(&'static str, &'static str), String> {
+    match target_os {
+        "windows-x86_64" => Ok(("windows-x86_64", "windows-x86_64.zip")),
+        "macos-aarch64" => Ok(("darwin-aarch64", "macos-aarch64.tar.gz")),
+        "linux-x86_64" => Ok(("linux-x86_64", "linux-x86_64.tar.gz")),
+        _ => Err(format!("Unsupported target OS: {target_os}")),
+    }
+}
+
+fn validate_launcher_name(launcher_name: &str) -> Result<&str, String> {
+    match launcher_name {
+        "run-agent.sh" | "run-agent.bat" => Ok(launcher_name),
+        _ => Err(format!("Invalid launcher name: {launcher_name}")),
+    }
+}
+
+fn extract_manifest_artifact(
+    manifest: &serde_json::Value,
+    platform_key: &str,
+    asset_suffix: &str,
+) -> Result<(String, Option<String>, Option<u64>), String> {
+    if let Some(entry) = manifest.get("platforms").and_then(|p| p.get(platform_key)) {
+        if let Some(url) = entry.get("url").and_then(|v| v.as_str()) {
+            let sha256 = entry
+                .get("sha256")
+                .or_else(|| entry.get("checksum_sha256"))
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            let size_bytes = entry.get("size_bytes").and_then(|v| v.as_u64());
+            return Ok((url.to_string(), sha256, size_bytes));
+        }
+    }
+
+    if let Some(item) = manifest
+        .get("artifacts")
+        .and_then(|v| v.as_array())
+        .and_then(|arr| {
+            arr.iter().find(|item| {
+                item.get("file_name")
+                    .and_then(|v| v.as_str())
+                    .is_some_and(|name| name.ends_with(asset_suffix))
+            })
+        })
+    {
+        if let Some(url) = item
+            .get("download_url")
+            .or_else(|| item.get("url"))
+            .and_then(|v| v.as_str())
+        {
+            let sha256 = item
+                .get("sha256")
+                .or_else(|| item.get("checksum_sha256"))
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            let size_bytes = item.get("size_bytes").and_then(|v| v.as_u64());
+            return Ok((url.to_string(), sha256, size_bytes));
+        }
+    }
+
+    Err(format!(
+        "No agent binary found for {platform_key} in manifest."
+    ))
+}
+
+fn verify_sha256_hex(bytes: &[u8], expected_hex: &str) -> Result<(), String> {
+    use sha2::Digest;
+    let normalized = expected_hex.trim().to_ascii_lowercase();
+    if normalized.len() != 64 || !normalized.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("Manifest SHA-256 checksum is malformed.".to_string());
+    }
+    let actual = hex::encode(sha2::Sha256::digest(bytes));
+    if actual != normalized {
+        return Err(format!(
+            "Downloaded agent archive failed SHA-256 verification (expected {normalized}, got {actual})."
+        ));
+    }
+    Ok(())
+}
+
+fn validate_archive_entries(listing: &str) -> Result<(), String> {
+    for raw_line in listing.lines() {
+        let entry = raw_line.trim();
+        if entry.is_empty() {
+            continue;
+        }
+        if entry.starts_with('/') || entry.starts_with('\\') {
+            return Err(format!("Unsafe archive entry (absolute path): {entry}"));
+        }
+        let mut parts = entry.split(['/', '\\']);
+        if let Some(first) = parts.next() {
+            if first.contains(':') {
+                return Err(format!("Unsafe archive entry (drive prefix): {entry}"));
+            }
+            if first == ".." {
+                return Err(format!("Unsafe archive entry (path traversal): {entry}"));
             }
         }
-        let _ = std::fs::remove_file(path);
+        if parts.any(|segment| segment == "..") {
+            return Err(format!("Unsafe archive entry (path traversal): {entry}"));
+        }
     }
-    std::fs::write(path, contents)
+    Ok(())
+}
+
+async fn download_bounded_bytes(
+    mut resp: reqwest::Response,
+    max_bytes: usize,
+    label: &str,
+) -> Result<Vec<u8>, String> {
+    if resp
+        .content_length()
+        .is_some_and(|len| len > max_bytes as u64)
+    {
+        return Err(format!(
+            "{label} exceeds maximum allowed size ({max_bytes} bytes)."
+        ));
+    }
+    let mut buf = Vec::new();
+    while let Some(chunk) = resp
+        .chunk()
+        .await
+        .map_err(|e| format!("Failed reading {label} stream: {e}"))?
+    {
+        if buf.len().saturating_add(chunk.len()) > max_bytes {
+            return Err(format!(
+                "{label} exceeds maximum allowed size ({max_bytes} bytes)."
+            ));
+        }
+        buf.extend_from_slice(&chunk);
+    }
+    Ok(buf)
+}
+
+fn write_replacing_file(path: &std::path::Path, contents: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| std::path::Path::new("."));
+    let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
+    let tmp_path = parent.join(format!(
+        "{file_name}.tmp.{}.{}",
+        std::process::id(),
+        uuid::Uuid::new_v4()
+    ));
+
+    let write_res = (|| -> std::io::Result<()> {
+        let mut tmp_file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp_path)?;
+        tmp_file.write_all(contents)?;
+        tmp_file.sync_all()?;
+        drop(tmp_file);
+
+        if path.exists() {
+            if let Ok(meta) = std::fs::metadata(path) {
+                let mut perms = meta.permissions();
+                if perms.readonly() {
+                    perms.set_readonly(false);
+                    let _ = std::fs::set_permissions(path, perms);
+                }
+            }
+        }
+        std::fs::rename(&tmp_path, path)
+    })();
+
+    if write_res.is_err() {
+        let _ = std::fs::remove_file(&tmp_path);
+    }
+    write_res
 }
 
 #[tauri::command]
@@ -627,69 +805,52 @@ async fn prepare_agent_bundle(
     launcher_script: String,
     launcher_name: String,
 ) -> Result<serde_json::Value, String> {
-    let asset_suffix = match target_os.as_str() {
-        "windows-x86_64" => "windows-x86_64.zip",
-        "macos-aarch64" => "macos-aarch64.tar.gz",
-        _ => "linux-x86_64.tar.gz",
-    };
+    let (platform_key, asset_suffix) = validate_target_os(&target_os)?;
+    let launcher_name = validate_launcher_name(&launcher_name)?;
+    let manifest_url = validate_https_url(&manifest_url, "Manifest")?;
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(120))
         .build()
         .map_err(|e| format!("HTTP client error: {e}"))?;
 
-    let manifest: serde_json::Value = client
-        .get(&manifest_url)
+    let manifest_resp = client
+        .get(manifest_url)
         .send()
         .await
         .map_err(|e| format!("Failed to fetch agent manifest: {e}"))?
         .error_for_status()
-        .map_err(|e| format!("Manifest server error: {e}"))?
-        .json()
-        .await
+        .map_err(|e| format!("Manifest server error: {e}"))?;
+    let manifest_bytes =
+        download_bounded_bytes(manifest_resp, MAX_MANIFEST_BYTES, "Agent manifest").await?;
+    let manifest: serde_json::Value = serde_json::from_slice(&manifest_bytes)
         .map_err(|e| format!("Invalid manifest JSON: {e}"))?;
 
-    let platform_key = match target_os.as_str() {
-        "windows-x86_64" => "windows-x86_64",
-        "macos-aarch64" => "darwin-aarch64",
-        _ => "linux-x86_64",
-    };
+    let (raw_download_url, expected_sha256, expected_size) =
+        extract_manifest_artifact(&manifest, platform_key, asset_suffix)?;
+    let download_url = validate_https_url(&raw_download_url, "Agent download")?;
 
-    let download_url = manifest
-        .get("platforms")
-        .and_then(|p| p.get(platform_key))
-        .and_then(|entry| entry.get("url"))
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string())
-        .or_else(|| {
-            manifest
-                .get("artifacts")
-                .and_then(|v| v.as_array())
-                .and_then(|arr| {
-                    arr.iter().find_map(|item| {
-                        let name = item.get("file_name").and_then(|v| v.as_str())?;
-                        if name.ends_with(asset_suffix) {
-                            item.get("download_url")
-                                .and_then(|v| v.as_str())
-                                .map(|s| s.to_string())
-                        } else {
-                            None
-                        }
-                    })
-                })
-        })
-        .ok_or_else(|| format!("No agent binary found for {target_os} in manifest."))?;
-
-    let bytes = client
-        .get(&download_url)
+    let download_resp = client
+        .get(download_url)
         .send()
         .await
         .map_err(|e| format!("Failed to download agent binary: {e}"))?
         .error_for_status()
-        .map_err(|e| format!("Download failed: {e}"))?
-        .bytes()
-        .await
-        .map_err(|e| format!("Failed reading download stream: {e}"))?;
+        .map_err(|e| format!("Download failed: {e}"))?;
+    let bytes =
+        download_bounded_bytes(download_resp, MAX_AGENT_ARCHIVE_BYTES, "Agent archive").await?;
+
+    if let Some(size) = expected_size {
+        if bytes.len() as u64 != size {
+            return Err(format!(
+                "Downloaded agent archive size mismatch (expected {size} bytes, got {} bytes).",
+                bytes.len()
+            ));
+        }
+    }
+    if let Some(ref sha) = expected_sha256 {
+        verify_sha256_hex(&bytes, sha)?;
+    }
 
     let bundle_dir =
         std::path::PathBuf::from(&dest_dir).join(format!("mulverse-safe-agent-{target_os}"));
@@ -698,6 +859,38 @@ async fn prepare_agent_bundle(
 
     let archive_path = bundle_dir.join(asset_suffix);
     std::fs::write(&archive_path, &bytes).map_err(|e| format!("Failed to write archive: {e}"))?;
+
+    let list_output = if asset_suffix.ends_with(".tar.gz") {
+        std::process::Command::new("tar")
+            .arg("-tzf")
+            .arg(&archive_path)
+            .output()
+    } else if cfg!(windows) {
+        std::process::Command::new("tar")
+            .arg("-tf")
+            .arg(&archive_path)
+            .output()
+    } else {
+        std::process::Command::new("unzip")
+            .arg("-Z1")
+            .arg(&archive_path)
+            .output()
+    };
+
+    let listing_res = list_output
+        .map_err(|e| format!("Failed to inspect downloaded archive: {e}"))
+        .and_then(|out| {
+            if !out.status.success() {
+                return Err("Downloaded archive listing failed.".to_string());
+            }
+            let listing = String::from_utf8(out.stdout)
+                .map_err(|_| "Downloaded archive contains non-UTF-8 entry names.".to_string())?;
+            validate_archive_entries(&listing)
+        });
+    if let Err(err) = listing_res {
+        let _ = std::fs::remove_file(&archive_path);
+        return Err(err);
+    }
 
     let extract_ok = if asset_suffix.ends_with(".tar.gz") {
         std::process::Command::new("tar")
@@ -760,6 +953,15 @@ async fn prepare_agent_bundle(
                 serde_json::Value::String(resolved_ip),
             );
         }
+        obj.insert(
+            "version_anchor_path".to_string(),
+            serde_json::Value::String(
+                bundle_dir
+                    .join("policy-version.anchor")
+                    .to_string_lossy()
+                    .to_string(),
+            ),
+        );
     }
     let resolved_cfg = serde_json::to_string_pretty(&cfg_val)
         .map_err(|e| format!("Failed to serialize agent.json: {e}"))?;
@@ -767,7 +969,7 @@ async fn prepare_agent_bundle(
     write_replacing_file(&cfg_path, resolved_cfg.as_bytes())
         .map_err(|e| format!("Failed to write agent.json: {e}"))?;
 
-    let launcher_path = bundle_dir.join(&launcher_name);
+    let launcher_path = bundle_dir.join(launcher_name);
     write_replacing_file(&launcher_path, launcher_script.as_bytes())
         .map_err(|e| format!("Failed to write launcher: {e}"))?;
 
@@ -775,7 +977,7 @@ async fn prepare_agent_bundle(
     {
         use std::os::unix::fs::PermissionsExt;
         let _ = std::fs::set_permissions(&cfg_path, std::fs::Permissions::from_mode(0o600));
-        for bin_name in ["safe-agent", launcher_name.as_str()] {
+        for bin_name in ["safe-agent", launcher_name] {
             let p = bundle_dir.join(bin_name);
             if p.exists() {
                 let _ = std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755));
@@ -912,4 +1114,90 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running Mulverse Safe desktop application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validate_https_url_enforces_https_and_no_credentials() {
+        assert!(
+            validate_https_url("https://updates.mulverse.com/safe/latest.json", "Manifest").is_ok()
+        );
+        assert!(
+            validate_https_url("http://updates.mulverse.com/safe/latest.json", "Manifest").is_err()
+        );
+        assert!(validate_https_url("file:///etc/passwd", "Manifest").is_err());
+        assert!(
+            validate_https_url("https://user:pass@updates.mulverse.com/a", "Manifest").is_err()
+        );
+    }
+
+    #[test]
+    fn validate_target_os_uses_strict_allowlist() {
+        assert_eq!(
+            validate_target_os("windows-x86_64").unwrap(),
+            ("windows-x86_64", "windows-x86_64.zip")
+        );
+        assert_eq!(
+            validate_target_os("macos-aarch64").unwrap(),
+            ("darwin-aarch64", "macos-aarch64.tar.gz")
+        );
+        assert_eq!(
+            validate_target_os("linux-x86_64").unwrap(),
+            ("linux-x86_64", "linux-x86_64.tar.gz")
+        );
+        assert!(validate_target_os("../evil").is_err());
+    }
+
+    #[test]
+    fn validate_launcher_name_rejects_traversal_and_unknown_files() {
+        assert_eq!(
+            validate_launcher_name("run-agent.sh").unwrap(),
+            "run-agent.sh"
+        );
+        assert_eq!(
+            validate_launcher_name("run-agent.bat").unwrap(),
+            "run-agent.bat"
+        );
+        assert!(validate_launcher_name("../evil.sh").is_err());
+        assert!(validate_launcher_name("/tmp/x").is_err());
+        assert!(validate_launcher_name("evil.exe").is_err());
+    }
+
+    #[test]
+    fn verify_sha256_hex_validates_digest_and_format() {
+        let data = b"mulverse-safe-agent";
+        use sha2::Digest;
+        let expected = hex::encode(sha2::Sha256::digest(data));
+        assert!(verify_sha256_hex(data, &expected).is_ok());
+        assert!(verify_sha256_hex(b"tampered", &expected).is_err());
+        assert!(verify_sha256_hex(data, "not-hex").is_err());
+    }
+
+    #[test]
+    fn validate_archive_entries_blocks_traversal_and_absolute_paths() {
+        assert!(validate_archive_entries("safe-agent\nbin/helper\nVERSION\n").is_ok());
+        assert!(validate_archive_entries("../escape").is_err());
+        assert!(validate_archive_entries("foo/../../bar").is_err());
+        assert!(validate_archive_entries("/etc/passwd").is_err());
+        assert!(validate_archive_entries("C:\\Windows\\evil.dll").is_err());
+    }
+
+    #[test]
+    fn write_replacing_file_writes_and_overwrites_atomically() {
+        let dir =
+            std::env::temp_dir().join(format!("safe-desktop-atomic-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let target = dir.join("agent.json");
+
+        write_replacing_file(&target, b"{\"v\":1}").unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), b"{\"v\":1}");
+
+        write_replacing_file(&target, b"{\"v\":2}").unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), b"{\"v\":2}");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

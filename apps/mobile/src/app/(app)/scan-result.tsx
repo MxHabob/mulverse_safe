@@ -310,7 +310,8 @@ export default function ScanResultScreen() {
 
         {/* Actions */}
         <View className="gap-3 pt-1">
-          {(effectiveVerdict === "high_risk" || scan.behavioral.rescueTrigger) &&
+          {(effectiveVerdict === "high_risk" ||
+            scan.behavioral.rescueTrigger) &&
           settings.guardianContact.trim() ? (
             <Button
               size="lg"

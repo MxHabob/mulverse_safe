@@ -292,3 +292,52 @@ fn hybrid_mqg1_policy_rejects_ed25519_downgrade_and_persists_rollback_anchor() {
 
     let _ = std::fs::remove_file(anchor_path);
 }
+
+#[test]
+fn windows_config_path_prefers_explicit_then_adjacent_then_program_data() {
+    let base = std::env::temp_dir().join(format!("safe-agent-win-cfg-{}", Uuid::new_v4()));
+    let exe_dir = base.join("ProgramFiles").join("MulverseSafe");
+    let pd_root = base.join("ProgramData");
+    let pd_dir = pd_root.join("MulverseSafe");
+    std::fs::create_dir_all(&exe_dir).unwrap();
+    std::fs::create_dir_all(&pd_dir).unwrap();
+
+    let exe_path = exe_dir.join("safe-agent.exe");
+    let adjacent_cfg = exe_dir.join("agent.json");
+    let pd_cfg = pd_dir.join("agent.json");
+    let explicit_cfg = base.join("custom-agent.json");
+
+    // 1. Neither exists yet -> falls back to exe-adjacent path
+    assert_eq!(
+        crate::resolve_windows_config_path(None, Some(&exe_path), pd_root.to_str()),
+        Some(adjacent_cfg.clone())
+    );
+
+    // 2. Only ProgramData config exists -> picks ProgramData config
+    std::fs::write(&pd_cfg, "{}").unwrap();
+    assert_eq!(
+        crate::resolve_windows_config_path(None, Some(&exe_path), pd_root.to_str()),
+        Some(pd_cfg.clone())
+    );
+
+    // 3. Both adjacent and ProgramData exist -> prefers exe-adjacent
+    std::fs::write(&adjacent_cfg, "{}").unwrap();
+    assert_eq!(
+        crate::resolve_windows_config_path(None, Some(&exe_path), pd_root.to_str()),
+        Some(adjacent_cfg.clone())
+    );
+
+    // 4. Explicit path always wins
+    assert_eq!(
+        crate::resolve_windows_config_path(Some(&explicit_cfg), Some(&exe_path), pd_root.to_str()),
+        Some(explicit_cfg)
+    );
+
+    // 5. No explicit path and no exe path -> None when ProgramData config absent
+    assert_eq!(
+        crate::resolve_windows_config_path(None, None, Some("")),
+        None
+    );
+
+    let _ = std::fs::remove_dir_all(&base);
+}

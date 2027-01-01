@@ -549,9 +549,12 @@ function runComponents(componentSpecs) {
             : filename.includes("apple-darwin") || filename.includes("macos")
               ? "darwin-aarch64"
               : filename;
+        const { sha256, sizeBytes } = sha256File(filePath);
         platforms[platformKey] = {
           filename,
           url: new URL(`/${key}`, endpoint.origin).toString(),
+          sha256,
+          size_bytes: sizeBytes,
         };
       }
 
