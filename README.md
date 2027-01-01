@@ -18,3 +18,4 @@ Monorepo powered by `Bun + Turborepo + Rust Axum + SvelteKit + Tauri v2 + Expo R
 - **`apps/desktop`**: Native Tauri v2 desktop host for Network & Device Monitoring, Zeek Protocol Analysis, Full Packet Capture, and Threat Hunting / Incident Management.
 - **`apps/mobile`**: Expo React Native mobile shield featuring on-device Scam/Phishing/QR inspection, **Mulverse Pass** (Zero-Knowledge password vault, TOTP 2FA, secret notes, Digital Legacy), VPN server map, and Ed25519-signed protection rules.
 - **`packages/*`**: Shared packages (`@safe/ui`, `@safe/sdk`, `@safe/icons`, `@safe/i18n`, `@safe/schemas`, `@safe/tokens`, `@safe/utils`, `@safe/tsconfig`).
+
