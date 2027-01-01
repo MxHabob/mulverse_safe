@@ -415,3 +415,64 @@ async fn file_findings_never_authorize_isolation_and_sensor_health_is_device_sco
     assert_eq!(call(&router, 'e', "agents", None).await.0, 403);
     assert_eq!(call(&router, 'q', &panel, None).await.0, 404);
 }
+
+#[tokio::test]
+async fn stream_soc_telemetry_is_event_driven_and_pushes_on_ingest() {
+    use futures_util::StreamExt;
+    use std::time::Duration;
+
+    let device = Uuid::new_v4();
+    let router = app(&config(device), "sqlite::memory:").await;
+    let stream_req = Request::builder()
+        .uri("/desktop/stream")
+        .method("GET")
+        .header("authorization", format!("Bearer {}", "a".repeat(48)))
+        .body(Body::empty())
+        .unwrap();
+    let resp = router.clone().oneshot(stream_req).await.unwrap();
+    assert_eq!(resp.status().as_u16(), 200);
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    assert!(content_type.contains("text/event-stream"));
+
+    let mut body = resp.into_body().into_data_stream();
+
+    // 1. Initial telemetry snapshot arrives immediately.
+    let first = tokio::time::timeout(Duration::from_secs(2), body.next())
+        .await
+        .expect("initial SSE frame timed out")
+        .expect("SSE stream ended early")
+        .expect("SSE chunk error");
+    let first_text = String::from_utf8_lossy(&first);
+    assert!(first_text.contains("event: telemetry"), "got: {first_text}");
+    assert!(
+        first_text.contains("\"incidents_count\":0"),
+        "got: {first_text}"
+    );
+
+    // 2. Idle stream emits no polling frames.
+    let idle = tokio::time::timeout(Duration::from_millis(250), body.next()).await;
+    assert!(idle.is_err(), "unexpected idle polling frame emitted");
+
+    // 3. Ingesting a new event for the same org pushes a fresh telemetry frame immediately.
+    let record = finding(device, Uuid::new_v4(), "confirmed_malicious_connection");
+    assert_eq!(call(&router, 'g', "events", Some(record)).await.0, 200);
+
+    let updated = tokio::time::timeout(Duration::from_secs(2), body.next())
+        .await
+        .expect("updated SSE frame timed out")
+        .expect("SSE stream ended early")
+        .expect("SSE chunk error");
+    let updated_text = String::from_utf8_lossy(&updated);
+    assert!(
+        updated_text.contains("event: telemetry"),
+        "got: {updated_text}"
+    );
+    assert!(
+        updated_text.contains("\"incidents_count\":1"),
+        "got: {updated_text}"
+    );
+}

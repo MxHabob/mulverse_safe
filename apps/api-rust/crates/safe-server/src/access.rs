@@ -54,6 +54,7 @@ pub struct Monitoring {
     pub(crate) hybrid_signer: Option<safe_crypto::ms_pqv::HybridSigner>,
     console_token_hash: Option<[u8; 32]>,
     pub console_token: Option<String>,
+    telemetry_tx: tokio::sync::broadcast::Sender<Uuid>,
 }
 
 pub type Monitor = Option<Arc<Monitoring>>;
@@ -121,6 +122,7 @@ impl Monitoring {
         let store = TelemetryStore::open(url)
             .await
             .map_err(|_| "cannot open monitoring database")?;
+        let (telemetry_tx, _) = tokio::sync::broadcast::channel(128);
         Ok(Self {
             store,
             grants,
@@ -129,6 +131,7 @@ impl Monitoring {
             hybrid_signer: None,
             console_token_hash: None,
             console_token: None,
+            telemetry_tx,
         })
     }
 
@@ -189,6 +192,7 @@ impl Monitoring {
                 generated
             });
         let console_hash: [u8; 32] = Sha256::digest(token.as_bytes()).into();
+        let (telemetry_tx, _) = tokio::sync::broadcast::channel(128);
 
         Ok(Arc::new(Self {
             store,
@@ -198,7 +202,16 @@ impl Monitoring {
             hybrid_signer,
             console_token_hash: Some(console_hash),
             console_token: Some(token),
+            telemetry_tx,
         }))
+    }
+
+    pub fn notify_telemetry_change(&self, organization_id: Uuid) {
+        let _ = self.telemetry_tx.send(organization_id);
+    }
+
+    pub fn subscribe_telemetry(&self) -> tokio::sync::broadcast::Receiver<Uuid> {
+        self.telemetry_tx.subscribe()
     }
 
     fn generate_32_bytes() -> [u8; 32] {
