@@ -194,7 +194,7 @@ impl Monitoring {
         let console_hash: [u8; 32] = Sha256::digest(token.as_bytes()).into();
         let (telemetry_tx, _) = tokio::sync::broadcast::channel(128);
 
-        Ok(Arc::new(Self {
+        let service = Arc::new(Self {
             store,
             grants: Vec::new(),
             response_devices: std::collections::HashMap::new(),
@@ -203,7 +203,31 @@ impl Monitoring {
             console_token_hash: Some(console_hash),
             console_token: Some(token),
             telemetry_tx,
-        }))
+        });
+        Self::spawn_retention_task(&service, 90);
+        Ok(service)
+    }
+
+    fn spawn_retention_task(service: &Arc<Self>, default_retention_days: u16) {
+        let mut overrides = std::collections::HashMap::new();
+        for (_, grant) in &service.grants {
+            overrides.insert(grant.organization, grant.policy.retention_days);
+        }
+        let weak = Arc::downgrade(service);
+        tokio::spawn(async move {
+            while let Some(service) = weak.upgrade() {
+                if service
+                    .store
+                    .purge_all_orgs(default_retention_days, &overrides)
+                    .await
+                    .is_err()
+                {
+                    tracing::error!("Monitoring retention cleanup failed");
+                }
+                drop(service);
+                tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+            }
+        });
     }
 
     pub fn notify_telemetry_change(&self, organization_id: Uuid) {
@@ -282,25 +306,7 @@ impl Monitoring {
             service = service.with_signer(seed);
         }
         let service = Arc::new(service);
-        let weak = Arc::downgrade(&service);
-        tokio::spawn(async move {
-            while let Some(service) = weak.upgrade() {
-                let mut seen = HashSet::new();
-                for (_, grant) in &service.grants {
-                    if seen.insert(grant.organization)
-                        && service
-                            .store
-                            .purge(grant.organization, grant.policy.retention_days)
-                            .await
-                            .is_err()
-                    {
-                        tracing::error!("Monitoring retention cleanup failed");
-                    }
-                }
-                drop(service);
-                tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
-            }
-        });
+        Self::spawn_retention_task(&service, 90);
         Some(service)
     }
 

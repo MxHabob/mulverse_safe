@@ -1208,3 +1208,92 @@ async fn legacy_enforces_grace_period_quorum_and_atomic_revocation() {
         Err(RepoError::Unauthorized(_))
     ));
 }
+
+#[tokio::test]
+async fn argon2id_password_upgrade_and_salted_otp_hashes_work() {
+    use safe_infra::entities::{email_otp_challenges, users};
+    use safe_infra::repositories::AuthRepository;
+    use sea_orm::{
+        ActiveModelTrait, ActiveValue::Set, ColumnTrait, EntityTrait, QueryFilter, QueryOrder,
+    };
+
+    let db = connect_database("sqlite::memory:").await.unwrap();
+    Migrator::up(&db, None).await.unwrap();
+    let auth = AuthRepository::new(db.clone(), "test-secret-argon2id-upgrade-123456".into());
+
+    // 1. New registrations use Argon2id PHC strings, never bcrypt.
+    let reg = auth
+        .register(
+            "argon@mulverse.com",
+            "StrongPass!2027",
+            "Argon User",
+            "ArgonOrg",
+        )
+        .await
+        .unwrap();
+    let user = users::Entity::find_by_id(reg.user_id.to_string())
+        .one(&db)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(
+        user.password_hash.starts_with("$argon2id$v=19$"),
+        "expected argon2id hash, got: {}",
+        user.password_hash
+    );
+    assert!(
+        auth.login("argon@mulverse.com", "StrongPass!2027")
+            .await
+            .is_ok()
+    );
+    assert!(
+        auth.login("argon@mulverse.com", "WrongPassword!")
+            .await
+            .is_err()
+    );
+
+    // 2. Legacy bcrypt hash logs in AND transparently upgrades to Argon2id.
+    let legacy_bcrypt = bcrypt::hash("LegacyPass!2027", bcrypt::DEFAULT_COST).unwrap();
+    assert!(legacy_bcrypt.starts_with("$2"));
+    let mut active: users::ActiveModel = user.into();
+    active.password_hash = Set(legacy_bcrypt);
+    active.update(&db).await.unwrap();
+
+    assert!(
+        auth.login("argon@mulverse.com", "LegacyPass!2027")
+            .await
+            .is_ok()
+    );
+    let upgraded_user = users::Entity::find_by_id(reg.user_id.to_string())
+        .one(&db)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(
+        upgraded_user.password_hash.starts_with("$argon2id$v=19$"),
+        "expected transparent upgrade to argon2id, got: {}",
+        upgraded_user.password_hash
+    );
+
+    // 3. OTP challenges use salted v2 hashes and verify cleanly.
+    let (_ch1, code1) = auth.issue_email_code("argon@mulverse.com").await.unwrap();
+    let (_ch2, _code2) = auth.issue_email_code("argon@mulverse.com").await.unwrap();
+    let rows = email_otp_challenges::Entity::find()
+        .filter(email_otp_challenges::Column::Email.eq("argon@mulverse.com"))
+        .order_by_asc(email_otp_challenges::Column::CreatedAt)
+        .all(&db)
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(rows[0].code_hash.starts_with("v2:"));
+    assert!(rows[1].code_hash.starts_with("v2:"));
+    assert_ne!(rows[0].code_hash, rows[1].code_hash);
+    // Latest challenge matches code2; mark it consumed? No, just verify code1 fails or re-issue once.
+    let (_ch3, code3) = auth.issue_email_code("argon@mulverse.com").await.unwrap();
+    assert_ne!(code1, "");
+    assert!(
+        auth.verify_email_code("argon@mulverse.com", &code3, None, None)
+            .await
+            .is_ok()
+    );
+}

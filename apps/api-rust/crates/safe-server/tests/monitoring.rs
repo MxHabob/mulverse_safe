@@ -476,3 +476,55 @@ async fn stream_soc_telemetry_is_event_driven_and_pushes_on_ingest() {
         "got: {updated_text}"
     );
 }
+
+#[tokio::test]
+async fn telemetry_purge_all_orgs_cleans_dynamic_orgs() {
+    use safe_app::defense::{Policy, Principal};
+    use safe_domain::entities::security::SecurityIncident;
+    use safe_domain::entities::telemetry::{EvidenceKind, Finding, Observation, TelemetryEvent};
+    use safe_infra::adapters::telemetry::TelemetryStore;
+    use std::collections::HashMap;
+
+    let store = TelemetryStore::open("sqlite::memory:").await.unwrap();
+    let dynamic_org = Uuid::new_v4();
+    let device = Uuid::new_v4();
+    let old_time = chrono::Utc::now() - chrono::Duration::days(120);
+    let event = TelemetryEvent {
+        event_id: Uuid::new_v4(),
+        payload: Observation::Finding(Finding {
+            device_id: device,
+            correlation_id: Uuid::new_v4(),
+            kind: EvidenceKind::ConfirmedMaliciousConnection,
+            sysmon_record_id: None,
+            destination_ip: None,
+            observed_at: old_time,
+        }),
+    };
+    let policy = Policy {
+        version: 1,
+        auto_isolate: false,
+        retention_days: 365,
+    };
+    store
+        .ingest(dynamic_org, Principal::Gateway, policy, event)
+        .await
+        .unwrap();
+    assert_eq!(
+        store
+            .list::<SecurityIncident>(dynamic_org, 365)
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+
+    let purged_orgs = store.purge_all_orgs(90, &HashMap::new()).await.unwrap();
+    assert_eq!(purged_orgs, 1);
+    assert!(
+        store
+            .list::<SecurityIncident>(dynamic_org, 365)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}

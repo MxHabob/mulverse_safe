@@ -158,10 +158,19 @@ fn eval_condition(features: &BTreeMap<String, Value>, cond: &Condition) -> bool 
     }
 }
 
+const MAX_TREE_DEPTH: usize = 64;
+
 fn eval_tree(
     node: &DecisionTreeNode,
     features: &BTreeMap<String, Value>,
+    depth: usize,
 ) -> (PolicyVerdict, String) {
+    if depth >= MAX_TREE_DEPTH {
+        return (
+            PolicyVerdict::Review,
+            "DecisionTree exceeded maximum depth".into(),
+        );
+    }
     match node {
         DecisionTreeNode::Leaf { verdict, reason } => (*verdict, reason.clone()),
         DecisionTreeNode::Branch {
@@ -170,9 +179,9 @@ fn eval_tree(
             else_branch,
         } => {
             if eval_condition(features, condition) {
-                eval_tree(then_branch, features)
+                eval_tree(then_branch, features, depth + 1)
             } else {
-                eval_tree(else_branch, features)
+                eval_tree(else_branch, features, depth + 1)
             }
         }
     }
@@ -229,7 +238,7 @@ pub fn evaluate_policy(
             }
         }
         PolicyStrategy::DecisionTree { root } => {
-            let (verdict, reason) = eval_tree(root, features);
+            let (verdict, reason) = eval_tree(root, features, 0);
             PolicyEvaluation {
                 policy_id: policy.id.clone(),
                 verdict,
@@ -246,7 +255,9 @@ pub fn evaluate_policy(
             default_verdict,
         } => {
             for row in rows {
-                if row.conditions.iter().all(|c| eval_condition(features, c)) {
+                if !row.conditions.is_empty()
+                    && row.conditions.iter().all(|c| eval_condition(features, c))
+                {
                     return PolicyEvaluation {
                         policy_id: policy.id.clone(),
                         verdict: row.verdict,
@@ -420,5 +431,54 @@ mod tests {
         };
         let eval = evaluate_policy(&tree, &BTreeMap::from([("unsigned".into(), json!(true))]));
         assert_eq!(eval.verdict, PolicyVerdict::Block);
+    }
+
+    #[test]
+    fn decision_table_empty_conditions_never_match_all() {
+        let table = PolicyDocument {
+            id: "tbl-1".into(),
+            name: "Table".into(),
+            version: 1,
+            strategy: PolicyStrategy::DecisionTable {
+                rows: vec![DecisionTableRow {
+                    conditions: vec![],
+                    verdict: PolicyVerdict::Block,
+                    reason: "Empty row must never match".into(),
+                }],
+                default_verdict: PolicyVerdict::Allow,
+            },
+        };
+        let eval = evaluate_policy(&table, &BTreeMap::new());
+        assert_eq!(eval.verdict, PolicyVerdict::Allow);
+    }
+
+    #[test]
+    fn decision_tree_caps_excessive_recursion_depth() {
+        let mut node = DecisionTreeNode::Leaf {
+            verdict: PolicyVerdict::Block,
+            reason: "deep".into(),
+        };
+        for _ in 0..70 {
+            node = DecisionTreeNode::Branch {
+                condition: Condition {
+                    field: "flag".into(),
+                    op: ConditionOp::Eq,
+                    value: json!(true),
+                },
+                then_branch: Box::new(node),
+                else_branch: Box::new(DecisionTreeNode::Leaf {
+                    verdict: PolicyVerdict::Allow,
+                    reason: "no".into(),
+                }),
+            };
+        }
+        let tree = PolicyDocument {
+            id: "deep-tree".into(),
+            name: "Deep".into(),
+            version: 1,
+            strategy: PolicyStrategy::DecisionTree { root: node },
+        };
+        let eval = evaluate_policy(&tree, &BTreeMap::from([("flag".into(), json!(true))]));
+        assert_eq!(eval.verdict, PolicyVerdict::Review);
     }
 }

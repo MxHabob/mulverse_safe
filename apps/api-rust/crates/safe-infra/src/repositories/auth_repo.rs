@@ -1,6 +1,11 @@
+use argon2::{Algorithm, Argon2, Params, Version};
+use base64::{Engine as _, engine::general_purpose::STANDARD_NO_PAD};
 use chrono::{DateTime, Duration, Utc};
-use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
+use jsonwebtoken::{
+    Algorithm as JwtAlgorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode,
+};
 use rand::RngCore;
+use safe_crypto::ms_pqv::kdf;
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
     QueryOrder, TransactionTrait,
@@ -57,7 +62,126 @@ pub struct AuthRepository {
     jwt_secret: Vec<u8>,
 }
 
+const ARGON2_MEMORY_KIB: u32 = 19_456;
+const ARGON2_TIME_COST: u32 = 2;
+const ARGON2_PARALLELISM: u32 = 1;
+
 impl AuthRepository {
+    pub(crate) fn hash_password(password: &str) -> Result<String, RepoError> {
+        let mut salt = [0u8; 16];
+        rand::thread_rng().fill_bytes(&mut salt);
+        let params = Params::new(
+            ARGON2_MEMORY_KIB,
+            ARGON2_TIME_COST,
+            ARGON2_PARALLELISM,
+            Some(32),
+        )
+        .map_err(|e| RepoError::Internal(e.to_string()))?;
+        let mut out = [0u8; 32];
+        Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
+            .hash_password_into(password.as_bytes(), &salt, &mut out)
+            .map_err(|e| RepoError::Internal(e.to_string()))?;
+        let salt_b64 = STANDARD_NO_PAD.encode(salt);
+        let hash_b64 = STANDARD_NO_PAD.encode(out);
+        Ok(format!(
+            "$argon2id$v=19$m={ARGON2_MEMORY_KIB},t={ARGON2_TIME_COST},p={ARGON2_PARALLELISM}${salt_b64}${hash_b64}"
+        ))
+    }
+
+    pub(crate) fn verify_password(password: &str, stored: &str) -> Result<bool, RepoError> {
+        if stored.starts_with("$argon2id$") {
+            let parts: Vec<&str> = stored.split('$').collect();
+            if parts.len() != 6 || parts[1] != "argon2id" || parts[2] != "v=19" {
+                return Ok(false);
+            }
+            let mut m: Option<u32> = None;
+            let mut t: Option<u32> = None;
+            let mut p: Option<u32> = None;
+            for kv in parts[3].split(',') {
+                if let Some(val) = kv.strip_prefix("m=") {
+                    m = val.parse().ok();
+                } else if let Some(val) = kv.strip_prefix("t=") {
+                    t = val.parse().ok();
+                } else if let Some(val) = kv.strip_prefix("p=") {
+                    p = val.parse().ok();
+                }
+            }
+            let (Some(m), Some(t), Some(p)) = (m, t, p) else {
+                return Ok(false);
+            };
+            if !(8..=262_144).contains(&m) || !(1..=10).contains(&t) || !(1..=8).contains(&p) {
+                return Ok(false);
+            }
+            let Ok(salt) = STANDARD_NO_PAD.decode(parts[4]) else {
+                return Ok(false);
+            };
+            let Ok(expected) = STANDARD_NO_PAD.decode(parts[5]) else {
+                return Ok(false);
+            };
+            if salt.len() < 8 || expected.len() != 32 {
+                return Ok(false);
+            }
+            let Ok(params) = Params::new(m, t, p, Some(32)) else {
+                return Ok(false);
+            };
+            let mut actual = [0u8; 32];
+            if Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
+                .hash_password_into(password.as_bytes(), &salt, &mut actual)
+                .is_err()
+            {
+                return Ok(false);
+            }
+            return Ok(kdf::ct_eq(&actual, &expected));
+        }
+
+        if stored.starts_with("$2") {
+            return bcrypt::verify(password, stored)
+                .map_err(|e| RepoError::Internal(e.to_string()));
+        }
+
+        Ok(false)
+    }
+
+    fn hash_otp_salted(email: &str, code: &str) -> String {
+        let mut salt = [0u8; 16];
+        rand::thread_rng().fill_bytes(&mut salt);
+        let digest = kdf::sha256_parts(&[
+            b"mulverse-safe|otp|v2|",
+            &salt,
+            b"|",
+            email.as_bytes(),
+            b":",
+            code.as_bytes(),
+        ]);
+        format!("v2:{}:{}", hex::encode(salt), hex::encode(digest))
+    }
+
+    fn verify_otp_hash(email: &str, code: &str, stored: &str) -> bool {
+        if let Some(rest) = stored.strip_prefix("v2:") {
+            let Some((salt_hex, digest_hex)) = rest.split_once(':') else {
+                return false;
+            };
+            let (Ok(salt), Ok(expected)) = (hex::decode(salt_hex), hex::decode(digest_hex)) else {
+                return false;
+            };
+            if salt.len() != 16 || expected.len() != 32 {
+                return false;
+            }
+            let actual = kdf::sha256_parts(&[
+                b"mulverse-safe|otp|v2|",
+                &salt,
+                b"|",
+                email.as_bytes(),
+                b":",
+                code.as_bytes(),
+            ]);
+            return kdf::ct_eq(&actual, &expected);
+        }
+
+        let legacy = Self::hash_refresh(&format!("{email}:{code}"));
+        kdf::ct_eq(legacy.as_bytes(), stored.as_bytes())
+    }
+
     pub fn new(db: DatabaseConnection, jwt_secret: String) -> Self {
         Self {
             db,
@@ -95,7 +219,7 @@ impl AuthRepository {
             iat: now.timestamp() as usize,
         };
         encode(
-            &Header::new(Algorithm::HS256),
+            &Header::new(JwtAlgorithm::HS256),
             &claims,
             &EncodingKey::from_secret(&self.jwt_secret),
         )
@@ -106,7 +230,7 @@ impl AuthRepository {
         let data = decode::<AccessClaims>(
             token,
             &DecodingKey::from_secret(&self.jwt_secret),
-            &Validation::new(Algorithm::HS256),
+            &Validation::new(JwtAlgorithm::HS256),
         )
         .map_err(|_| RepoError::Unauthorized("Invalid or expired access token".into()))?;
         Ok(data.claims)
@@ -134,8 +258,7 @@ impl AuthRepository {
             return Err(RepoError::Conflict("Email already registered".into()));
         }
 
-        let password_hash = bcrypt::hash(password, bcrypt::DEFAULT_COST)
-            .map_err(|e| RepoError::Internal(e.to_string()))?;
+        let password_hash = Self::hash_password(password)?;
         let user_id = Uuid::new_v4();
         let org_id = Uuid::new_v4();
         let now = Utc::now().to_rfc3339();
@@ -218,10 +341,17 @@ impl AuthRepository {
             .await?
             .ok_or_else(|| RepoError::Unauthorized("Invalid credentials".into()))?;
 
-        let valid = bcrypt::verify(password, &user.password_hash)
-            .map_err(|e| RepoError::Internal(e.to_string()))?;
+        let valid = Self::verify_password(password, &user.password_hash)?;
         if !valid {
             return Err(RepoError::Unauthorized("Invalid credentials".into()));
+        }
+
+        if user.password_hash.starts_with("$2") {
+            let upgraded = Self::hash_password(password)?;
+            let mut active: users::ActiveModel = user.clone().into();
+            active.password_hash = Set(upgraded);
+            active.updated_at = Set(Some(Utc::now().to_rfc3339()));
+            let _ = active.update(&self.db).await;
         }
 
         if user.mfa_enabled != 0 {
@@ -421,7 +551,7 @@ impl AuthRepository {
         rand::thread_rng().fill_bytes(&mut raw);
         let code_num = u32::from_be_bytes(raw) % 1_000_000;
         let code = format!("{code_num:06}");
-        let code_hash = Self::hash_refresh(&format!("{email}:{code}"));
+        let code_hash = Self::hash_otp_salted(&email, &code);
         let now = Utc::now();
         let expires_at = (now + Duration::minutes(10)).to_rfc3339();
 
@@ -498,8 +628,7 @@ impl AuthRepository {
             return Err(RepoError::Unauthorized("Too many invalid attempts".into()));
         }
 
-        let expected_hash = Self::hash_refresh(&format!("{email}:{code}"));
-        if challenge.code_hash != expected_hash {
+        if !Self::verify_otp_hash(&email, code, &challenge.code_hash) {
             let next_attempts = challenge.attempts + 1;
             let mut active: email_otp_challenges::ActiveModel = challenge.into();
             active.attempts = Set(next_attempts);
@@ -582,8 +711,7 @@ impl AuthRepository {
         );
 
         let random_pw = Self::generate_refresh_token();
-        let password_hash = bcrypt::hash(random_pw, bcrypt::DEFAULT_COST)
-            .map_err(|e| RepoError::Internal(e.to_string()))?;
+        let password_hash = Self::hash_password(&random_pw)?;
 
         let txn = self.db.begin().await?;
         organizations::ActiveModel {
@@ -1079,8 +1207,7 @@ impl AuthRepository {
                 .unwrap_or("Member")
                 .to_string();
             let random_pw = Self::generate_refresh_token();
-            let pw_hash = bcrypt::hash(&random_pw, bcrypt::DEFAULT_COST)
-                .map_err(|e| RepoError::Internal(e.to_string()))?;
+            let pw_hash = Self::hash_password(&random_pw)?;
             users::ActiveModel {
                 id: Set(new_uid.clone()),
                 email: Set(clean_email.clone()),
