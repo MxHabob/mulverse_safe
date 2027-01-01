@@ -779,7 +779,10 @@ async fn legacy_signed_manifest_and_owner_identity_binding_work() {
     ));
 
     // Revoking the v1 plan must NOT reset policy_version back to 1; next plan must be v2.
-    legacy.revoke_plan(session.user_id, &plan_id.to_string()).await.unwrap();
+    legacy
+        .revoke_plan(session.user_id, &plan_id.to_string())
+        .await
+        .unwrap();
     let reset_attempt = make_manifest(Uuid::new_v4(), session.organization_id, 1);
     let reset_signed = sign_legacy_manifest(&owner_signer, reset_attempt).unwrap();
     assert!(matches!(

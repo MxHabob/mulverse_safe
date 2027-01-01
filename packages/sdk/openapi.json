@@ -53,7 +53,8 @@
               }
             }
           },
-          "401": { "description": "Invalid or expired code" }
+          "401": { "description": "Invalid or expired code" },
+          "429": { "description": "Server KDF queue full; retry later" }
         }
       }
     },
@@ -78,7 +79,8 @@
               }
             }
           },
-          "401": { "description": "Invalid credentials" }
+          "401": { "description": "Invalid credentials" },
+          "429": { "description": "Server KDF queue full; retry later" }
         }
       }
     },
@@ -220,7 +222,8 @@
         "responses": {
           "403": {
             "description": "Direct unverified registration is disabled; use email OTP verification"
-          }
+          },
+          "429": { "description": "Server KDF queue full; retry later" }
         }
       }
     },

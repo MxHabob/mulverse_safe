@@ -563,6 +563,10 @@ export type VerifyEmailCodeErrors = {
    * Invalid or expired code
    */
   401: unknown;
+  /**
+   * Server KDF queue full; retry later
+   */
+  429: unknown;
 };
 
 export type VerifyEmailCodeResponses = {
@@ -587,6 +591,10 @@ export type LoginErrors = {
    * Invalid credentials
    */
   401: unknown;
+  /**
+   * Server KDF queue full; retry later
+   */
+  429: unknown;
 };
 
 export type LoginResponses = {
@@ -742,6 +750,10 @@ export type RegisterErrors = {
    * Direct unverified registration is disabled; use email OTP verification
    */
   403: unknown;
+  /**
+   * Server KDF queue full; retry later
+   */
+  429: unknown;
 };
 
 export type ListAgentsData = {
