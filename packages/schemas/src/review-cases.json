@@ -26,5 +26,114 @@
     100
   ],
   ["http://[", "suspicious", ["opaque"], 20],
-  ["https://بيت.example", "suspicious", ["identity"], 45]
+  ["https://بيت.example", "suspicious", ["identity"], 45],
+  [
+    "بنك الراجحي: تم إيقاف بطاقتك، أرسل رمز التحقق فورًا: 482910",
+    "high_risk",
+    ["secret", "pressure"],
+    90
+  ],
+  [
+    "تنبيه: تم تسجيل دخول غير مصرح به. أكد رمز التفعيل 123456 فورًا",
+    "high_risk",
+    ["secret", "pressure"],
+    90
+  ],
+  ["أرسل رمز التحقق إلى هذا الرقم: 0551234567", "high_risk", ["secret"], 75],
+  ["طلبت بطاقة جديدة؟ ادخل رمز التفعيل 4455 هنا", "high_risk", ["secret"], 75],
+  [
+    "مبروك! ربحت جائزة 50,000 ريال. ادفع رسوم الشحن 250 ريال خلال 3 ساعات عبر http://bit.ly/prize",
+    "high_risk",
+    ["pressure", "payment", "redirect", "insecure"],
+    85
+  ],
+  [
+    "فرصة عمل من المنزل براتب 15000 ريال. ادفع رسوم التسجيل 200 ريال عبر http://bit.ly/job",
+    "high_risk",
+    ["payment", "redirect", "insecure"],
+    70
+  ],
+  [
+    "شحنتك متأخرة لدى أرامكس. سدد رسوم الجمارك 75 ريالًا عبر http://185.220.1.9/pay",
+    "high_risk",
+    ["payment", "identity", "insecure"],
+    90
+  ],
+  [
+    "يرجى تحديث بيانات البطاقة عبر http://185.220.10.7/verify خلال 3 ساعات",
+    "high_risk",
+    ["pressure", "payment", "identity", "insecure"],
+    100
+  ],
+  [
+    "حدثنا بيانات حسابك من خلال http://195.201.10.20:8080/login",
+    "suspicious",
+    ["identity", "insecure"],
+    60
+  ],
+  [
+    "تنبيه أمني: سيتم إغلاق حسابك خلال ساعتين. أكد بياناتك عبر http://secure-bank-verify.top/login",
+    "suspicious",
+    ["pressure", "insecure"],
+    30
+  ],
+  [
+    "حول المبلغ الآن إلى حسابنا وإلا سيتم إغلاق حسابك",
+    "suspicious",
+    ["pressure", "payment"],
+    45
+  ],
+  [
+    "اضغط على الرابط لاستلام رصيدك: https://bit.ly/claim-gift",
+    "suspicious",
+    ["redirect"],
+    25
+  ],
+  [
+    "رابط فاتورة الكهرباء: https://bit.ly/3xYzAb",
+    "suspicious",
+    ["redirect"],
+    25
+  ],
+  [
+    "عرض خاص! اربح 1000 دولار الآن عبر https://tinyurl.com/win",
+    "suspicious",
+    ["redirect"],
+    25
+  ],
+  ["https://xn--mgbh0fb.example/login", "suspicious", ["identity"], 45],
+  ["https://app\u200Ble.com/verify", "suspicious", ["hidden"], 20],
+  ["http://exam\u200Bple.com", "suspicious", ["hidden", "insecure"], 35],
+  ["https://account@paypal-secure.example/", "suspicious", ["identity"], 45],
+  ["wifi:T:WPA;S:FreePublic;P:12345678;;", "suspicious", ["action"], 20],
+  ["sms:+966500000000?body=مرحبا", "suspicious", ["action"], 20],
+  [
+    "لا ترسل رمز التحقق أو كلمة المرور لأي شخص، البنك لا يطلبها أبدًا.",
+    "inconclusive",
+    [],
+    0
+  ],
+  [
+    "موعد اجتماعك مع فريق المشروع غدًا الساعة 10:30 صباحًا في المكتب.",
+    "inconclusive",
+    [],
+    0
+  ],
+  [
+    "مرحباً، تم إرسال طلبك رقم 88421 وسيصل خلال يومين عمل.",
+    "inconclusive",
+    [],
+    0
+  ],
+  ["تم تحديث شروط الخدمة، يرجى مراجعة التطبيق الرسمي.", "inconclusive", [], 0],
+  [
+    "أكد رمز التحقق عبر الرابط https://bit.ly/otp",
+    "high_risk",
+    ["secret", "redirect"],
+    100
+  ],
+  ["https://alrajhlbank.com.sa/login", "suspicious", ["identity"], 45],
+  ["https://absher-verify.top/portal", "suspicious", ["identity"], 45],
+  ["https://www.alrajhibank.com.sa/ar/personal", "inconclusive", [], 0],
+  ["https://absher.sa/portal", "inconclusive", [], 0]
 ]

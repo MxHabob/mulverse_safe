@@ -60,6 +60,40 @@ class DeviceAppsModule : Module() {
       true
     }
 
+    AsyncFunction("getInstalledAppsAuditAsync") {
+      val context = appContext.reactContext ?: return@AsyncFunction emptyList<Map<String, String>>()
+      val pm = context.packageManager
+      val intent = Intent(Intent.ACTION_MAIN, null).apply {
+        addCategory(Intent.CATEGORY_LAUNCHER)
+      }
+
+      val resolved = pm.queryIntentActivities(intent, 0)
+      val seen = HashSet<String>()
+      val apps = ArrayList<Map<String, String>>()
+
+      for (info in resolved) {
+        val pkg = info.activityInfo?.packageName ?: continue
+        if (pkg == context.packageName || !seen.add(pkg)) continue
+
+        val label = info.loadLabel(pm)?.toString()?.trim().orEmpty()
+        if (label.isEmpty()) continue
+
+        val certSha256 = getPackageSha256(pm, pkg)
+        val dangerousCount = countDangerousPermissions(pm, pkg)
+        apps.add(
+          mapOf(
+            "name" to label,
+            "packageName" to pkg,
+            "sha256" to certSha256,
+            "dangerousPermissions" to dangerousCount.toString()
+          )
+        )
+      }
+
+      apps.sortBy { it["name"]?.lowercase() }
+      apps
+    }
+
     AsyncFunction("getInstalledAppsAsync") {
       val context = appContext.reactContext ?: return@AsyncFunction emptyList<Map<String, String>>()
       val pm = context.packageManager
@@ -79,15 +113,11 @@ class DeviceAppsModule : Module() {
         if (label.isEmpty()) continue
 
         val iconBase64 = drawableToBase64(info.loadIcon(pm))
-        val certSha256 = getPackageSha256(pm, pkg)
-        val dangerousCount = countDangerousPermissions(pm, pkg)
         apps.add(
           mapOf(
             "name" to label,
             "packageName" to pkg,
-            "iconUri" to "data:image/png;base64,$iconBase64",
-            "sha256" to certSha256,
-            "dangerousPermissions" to dangerousCount.toString()
+            "iconUri" to "data:image/webp;base64,$iconBase64"
           )
         )
       }
@@ -251,18 +281,34 @@ class DeviceAppsModule : Module() {
   }
 
   private fun drawableToBase64(drawable: Drawable): String {
-    val size = 72
+    val size = 48
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    if (drawable is BitmapDrawable && drawable.bitmap != null) {
-      val scaled = Bitmap.createScaledBitmap(drawable.bitmap, size, size, true)
-      canvas.drawBitmap(scaled, 0f, 0f, null)
-    } else {
-      drawable.setBounds(0, 0, size, size)
-      drawable.draw(canvas)
+    var scaled: Bitmap? = null
+    return try {
+      val canvas = Canvas(bitmap)
+      if (drawable is BitmapDrawable && drawable.bitmap != null) {
+        scaled = Bitmap.createScaledBitmap(drawable.bitmap, size, size, true)
+        canvas.drawBitmap(scaled, 0f, 0f, null)
+      } else {
+        drawable.setBounds(0, 0, size, size)
+        drawable.draw(canvas)
+      }
+      val stream = ByteArrayOutputStream()
+      val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        Bitmap.CompressFormat.WEBP_LOSSY
+      } else {
+        @Suppress("DEPRECATION")
+        Bitmap.CompressFormat.WEBP
+      }
+      bitmap.compress(format, 70, stream)
+      Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
+    } finally {
+      if (scaled != null && scaled !== (drawable as? BitmapDrawable)?.bitmap && !scaled.isRecycled) {
+        scaled.recycle()
+      }
+      if (!bitmap.isRecycled) {
+        bitmap.recycle()
+      }
     }
-    val stream = ByteArrayOutputStream()
-    bitmap.compress(Bitmap.CompressFormat.PNG, 90, stream)
-    return Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
   }
 }

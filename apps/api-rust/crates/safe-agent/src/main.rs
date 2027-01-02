@@ -178,6 +178,19 @@ async fn bounded_json<T: serde::de::DeserializeOwned>(
     serde_json::from_slice(&bytes).map_err(|_| ())
 }
 
+pub(crate) fn next_adaptive_backoff(
+    had_activity: bool,
+    current: Duration,
+    min: Duration,
+    max: Duration,
+) -> Duration {
+    if had_activity {
+        min
+    } else {
+        current.saturating_mul(2).min(max).max(min)
+    }
+}
+
 async fn run<F: Firewall>(cfg: Config, firewall: F, once: bool) -> Result<(), ()> {
     let url = cfg.endpoint()?;
     let address = SocketAddr::new(cfg.management_ip, url.port_or_known_default().ok_or(())?);
@@ -210,8 +223,13 @@ async fn run<F: Firewall>(cfg: Config, firewall: F, once: bool) -> Result<(), ()
         let key = cfg.endpoint_key.clone();
         let mut tailer = ingest::live_tail::LiveLogTailer::new(eve_path, true);
         tokio::spawn(async move {
+            let mut poll_delay = Duration::from_millis(500);
+            let min_delay = Duration::from_millis(500);
+            let max_delay = Duration::from_secs(2);
             while !STOP.load(Ordering::Acquire) {
-                for alert in tailer.poll_alerts(64) {
+                let alerts = tailer.poll_alerts(64);
+                let had_alerts = !alerts.is_empty();
+                for alert in alerts {
                     let event = safe_domain::entities::telemetry::TelemetryEvent {
                         event_id: alert.id,
                         payload: safe_domain::entities::telemetry::Observation::Alert(alert),
@@ -223,7 +241,13 @@ async fn run<F: Firewall>(cfg: Config, firewall: F, once: bool) -> Result<(), ()
                         .send()
                         .await;
                 }
-                tokio::time::sleep(Duration::from_millis(500)).await;
+                poll_delay = next_adaptive_backoff(had_alerts, poll_delay, min_delay, max_delay);
+                let mut remaining = poll_delay;
+                while !remaining.is_zero() && !STOP.load(Ordering::Acquire) {
+                    let step = remaining.min(Duration::from_millis(250));
+                    tokio::time::sleep(step).await;
+                    remaining = remaining.saturating_sub(step);
+                }
             }
         });
     }
