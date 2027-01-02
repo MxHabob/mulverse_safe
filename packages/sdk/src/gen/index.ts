@@ -225,6 +225,7 @@ export type {
   SignedRuleBundle,
   SignedVaultHeadDto,
   SubmitFeedbackData,
+  SubmitFeedbackErrors,
   SubmitFeedbackResponses,
   SwitchOrganizationData,
   SwitchOrganizationErrors,

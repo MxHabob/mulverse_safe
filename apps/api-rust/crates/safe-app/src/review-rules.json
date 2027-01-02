@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.4",
+  "version": "2026.12.5",
   "highRisk": 65,
   "weights": {
     "secret": 75,
@@ -9,6 +9,7 @@
     "redirect": 25,
     "identity": 45,
     "brand_impersonation": 70,
+    "suspicious_tld": 25,
     "insecure": 15,
     "opaque": 20,
     "action": 20
@@ -38,6 +39,7 @@
     "action": "^(?:wifi|tel|sms|smsto|intent|javascript|data|file|mailto|otpauth|geo|market|facetime|whatsapp|bitcoin|upi|tg):",
     "links": "(?:https?://|www\\.)[^\\s<>\"'،]+",
     "bare": "^[^\\s/]+\\.[a-z]{2,}(?:[/?#]\\S*)?$",
-    "redirect": "^(?:www\\.)?(?:bit\\.ly|t\\.co|tinyurl\\.com|is\\.gd|shorturl\\.at|rb\\.gy|cutt\\.ly|rebrand\\.ly|ow\\.ly|goo\\.gl|tiny\\.cc|lnkd\\.in|buff\\.ly|s\\.id|short\\.io)$"
+    "redirect": "^(?:www\\.)?(?:bit\\.ly|t\\.co|tinyurl\\.com|is\\.gd|shorturl\\.at|rb\\.gy|cutt\\.ly|rebrand\\.ly|ow\\.ly|goo\\.gl|tiny\\.cc|lnkd\\.in|buff\\.ly|s\\.id|short\\.io)$",
+    "suspicious_tld": "\\.(?:top|xyz|click|tk|ml|ga|cf|gq|zip|mov|icu|buzz|work|loan|rest|cam|cfd|sbs|mom|shop|vip)$"
   }
 }

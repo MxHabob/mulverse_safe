@@ -93,7 +93,15 @@ pub fn analyze(channel: &str, content: &str) -> Option<ScamAnalysisResult> {
     if channel == "link" && (links.len() != 1 || links[0] != clean) {
         return None;
     }
-    for link in links {
+    for raw_link in links {
+        let link = trim_trailing_link_punctuation(raw_link);
+        if link.is_empty() {
+            continue;
+        }
+        let raw_host = extract_raw_authority_host(link);
+        if !raw_host.is_empty() && has_mixed_script(raw_host) {
+            add("identity");
+        }
         let raw = if link.to_ascii_lowercase().starts_with("http://")
             || link.to_ascii_lowercase().starts_with("https://")
         {
@@ -122,6 +130,9 @@ pub fn analyze(channel: &str, content: &str) -> Option<ScamAnalysisResult> {
         }
         if brand_impersonation {
             add("brand_impersonation");
+        }
+        if PATTERNS["suspicious_tld"].is_match(host) {
+            add("suspicious_tld");
         }
         if PATTERNS["redirect"].is_match(host) {
             add("redirect");
@@ -252,10 +263,15 @@ fn is_brand_impersonation(host: &str) -> bool {
     }) {
         return false;
     }
-    let labels: Vec<&str> = base_host
+    let all_labels: Vec<&str> = base_host
         .split('.')
         .filter(|label| !label.is_empty())
         .collect();
+    let labels = if all_labels.len() >= 2 {
+        &all_labels[..all_labels.len() - 1]
+    } else {
+        &all_labels[..]
+    };
     for brand in &RULES.protected_brands {
         let official = normalize_host(brand);
         let brand_label = extract_registrable_label(&official);
@@ -267,6 +283,30 @@ fn is_brand_impersonation(host: &str) -> bool {
         }
     }
     false
+}
+
+fn trim_trailing_link_punctuation(raw: &str) -> &str {
+    raw.trim_end_matches(|c: char| matches!(c, '.' | ',' | ';' | '!' | '?' | '؟' | ')' | '}'))
+}
+
+fn extract_raw_authority_host(link: &str) -> &str {
+    let without_scheme = if link.len() >= 8 && link[..8].eq_ignore_ascii_case("https://") {
+        &link[8..]
+    } else if link.len() >= 7 && link[..7].eq_ignore_ascii_case("http://") {
+        &link[7..]
+    } else {
+        link
+    };
+    let authority = without_scheme.split(['/', '?', '#']).next().unwrap_or("");
+    let host_port = authority
+        .rsplit_once('@')
+        .map_or(authority, |(_, after)| after);
+    if host_port.is_empty() || host_port.starts_with('[') {
+        return "";
+    }
+    host_port
+        .split_once(':')
+        .map_or(host_port, |(host, _)| host)
 }
 
 fn has_mixed_script(host: &str) -> bool {

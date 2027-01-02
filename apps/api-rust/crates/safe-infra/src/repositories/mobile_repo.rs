@@ -101,6 +101,26 @@ impl MobileRepository {
             }
             revision = revision.saturating_add(1);
         };
+        let existing_rows = rule_bundles::Entity::find().all(&txn).await?;
+        let mut max_counter = existing_rows.len() as u64;
+        for row in &existing_rows {
+            if let Ok(sig) = hex::decode(row.signature_ed25519.trim()) {
+                if let Ok(meta) = verify_mobile_rules_bundle(
+                    &verification_blob,
+                    &sig,
+                    row.rules_json.as_bytes(),
+                    now_unix,
+                    None,
+                    &LocalPolicy::standard(),
+                ) {
+                    if let Some(c) = meta.counter {
+                        max_counter = max_counter.max(c);
+                    }
+                }
+            }
+        }
+        let next_counter = max_counter.saturating_add(1).max(1);
+
         let blocked_domains = [
             "login-verify-security.example",
             "paypa1-support.example",
@@ -109,14 +129,12 @@ impl MobileRepository {
             "anydesk-support-help.com",
         ];
         let scam_keywords = [
-            "otp",
-            "pin",
             "urgent transfer",
             "anydesk",
             "teamviewer",
             "تحويل فوري",
             "مشاركة الشاشة",
-            "رمز التحقق",
+            "ارسل رمز التحقق",
         ];
         let rules_count = (blocked_domains.len() + scam_keywords.len()) as i32;
         let rules_json = serde_json::json!({
@@ -129,7 +147,7 @@ impl MobileRepository {
         let mqg1_sig = sign_mobile_rules_bundle(
             &self.rule_signer,
             rules_json.as_bytes(),
-            1,
+            next_counter,
             Some(now_unix),
             Some(now_unix.saturating_add(30 * 86_400)),
         )

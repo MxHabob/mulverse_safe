@@ -46,10 +46,44 @@ describe("Phase 1 behavioral scam engine & PII redactor", () => {
 
   it("redacts sensitive query parameters from URLs before consented cloud checks", () => {
     const safeUrl = redactUrlQuerySecrets(
-      "https://example.com/reset?token=abc123&otp=998877&lang=ar",
+      "https://example.com/reset?token=abc123&otp=998877&lang=ar#access_token=xyz789",
     );
     expect(safeUrl).not.toContain("abc123");
     expect(safeUrl).not.toContain("998877");
+    expect(safeUrl).not.toContain("xyz789");
     expect(safeUrl).toContain("lang=ar");
+  });
+
+  it("matches hamza variants in rescue and verification trap patterns while preserving original text highlights", () => {
+    const sample = "اضغط هنا للتأكيد ثم أعطيته الرمز عبر الهاتف";
+    const res = evaluateBehavioralScam(sample);
+    const ids = res.signals.map((s) => s.id);
+
+    expect(ids).toContain("remote_verification_trap");
+    expect(res.rescueTrigger).toBe(true);
+    expect(res.highlights.map((h) => h.text).join("")).toBe(sample);
+    expect(
+      res.highlights.some((h) => h.danger && h.text.includes("للتأكيد")),
+    ).toBe(true);
+  });
+
+  it("does not attribute a single generic urgency signal to a multi-signal playbook", () => {
+    const res = evaluateBehavioralScam("عاجل جدًا: اجتماع الفريق يبدأ الآن");
+    expect(res.signals.length).toBe(1);
+    expect(res.ragCase).toBeNull();
+  });
+
+  it("redacts embedded URL query secrets, spaced IBANs, and Arabic-Indic OTP digits inside SMS text", () => {
+    const input =
+      "ادخل https://evil.example/reset?token=supersecret&lang=ar رمز التأكيد = ٤٨٢٩١٠ IBAN SA44 2000 0001 2345 6789 1234";
+    const redacted = redactPiiLocally(input);
+
+    expect(redacted.redactedText).not.toContain("supersecret");
+    expect(redacted.redactedText).toContain("lang=ar");
+    expect(redacted.redactedText).toContain("[REDACTED_OTP]");
+    expect(redacted.redactedText).not.toContain("٤٨٢٩١٠");
+    expect(redacted.redactedText).toContain("[REDACTED_IBAN]");
+    expect(redacted.redactedText).not.toContain("SA44");
+    expect(redacted.redactedCount).toBeGreaterThanOrEqual(3);
   });
 });

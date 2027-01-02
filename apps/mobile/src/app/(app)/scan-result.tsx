@@ -12,6 +12,7 @@ import {
   useLatestScanResult,
 } from "@/hooks/queries/use-home-shield";
 import { useI18n } from "@/lib/i18n";
+import { getReviewReasonText } from "@/lib/local-review";
 import { useProfileSettings } from "@/lib/settings/profile-settings";
 
 export default function ScanResultScreen() {
@@ -39,37 +40,26 @@ export default function ScanResultScreen() {
   }
 
   const isHttpUrl = /^https?:\/\/[^\s]+$/i.test(scan.content);
-  const redirectHost = (() => {
-    if (!scan.redirectedTo) return null;
-    try {
-      return new URL(scan.redirectedTo).hostname.toLowerCase();
-    } catch {
-      return null;
-    }
-  })();
-  const originalHost = scan.local.hosts[0]?.toLowerCase() ?? null;
-  const hasCrossDomainRedirect = Boolean(
-    redirectHost && originalHost && redirectHost !== originalHost,
-  );
 
   const riskScore = Math.max(
     scan.remote?.risk_score ?? 0,
     scan.local.risk_score,
     scan.behavioral.score,
-    hasCrossDomainRedirect ? 45 : 0,
   );
 
   const unverifiedOffline =
-    !scan.isAnalyzingRemote && scan.remoteError && !scan.remote;
+    !scan.isAnalyzingRemote && scan.offline && !scan.remote;
 
   const effectiveVerdict: "high_risk" | "suspicious" | "inconclusive" =
     scan.remote?.verdict === "high_risk" ||
     scan.local.verdict === "high_risk" ||
-    riskScore >= 65
+    riskScore >= 65 ||
+    (scan.behavioral.rescueTrigger && riskScore > 0)
       ? "high_risk"
       : scan.remote?.verdict === "suspicious" ||
           scan.local.verdict === "suspicious" ||
-          riskScore >= 30 ||
+          riskScore > 0 ||
+          scan.behavioral.rescueTrigger ||
           (unverifiedOffline && isHttpUrl)
         ? "suspicious"
         : "inconclusive";
@@ -110,15 +100,17 @@ export default function ScanResultScreen() {
 
   const isHttps = /^https:\/\//i.test(scan.content);
 
+  const localIndicatorSet = new Set<string>(scan.local.indicators);
+  const remoteReasonTexts = (scan.remote?.indicators ?? [])
+    .filter((id) => !localIndicatorSet.has(id))
+    .map((id) => getReviewReasonText(id, isArabic))
+    .filter((msg): msg is string => Boolean(msg));
+
   const combinedReasons = Array.from(
     new Set([
       ...scan.local.reasons.map((r) => (isArabic ? r[0] : r[1])),
       ...scan.behavioral.signals.map((s) => (isArabic ? s.titleAr : s.titleEn)),
-      ...(hasCrossDomainRedirect
-        ? [`${t("safe_result_redirect_mismatch")}: ${redirectHost}`]
-        : []),
-      ...(scan.remote?.indicators ?? []),
-      ...(scan.remote?.limitations ?? []),
+      ...remoteReasonTexts,
     ]),
   );
 
@@ -212,9 +204,11 @@ export default function ScanResultScreen() {
                 ? t("safe_scanner_analyzing")
                 : scan.remote
                   ? t("safe_result_cloud_done")
-                  : scan.remoteError
+                  : scan.offline
                     ? t("safe_result_cloud_failed")
-                    : t("safe_result_cloud_local_only")}
+                    : scan.remoteError
+                      ? t("common_error")
+                      : t("safe_result_cloud_local_only")}
             </Text>
           </View>
 
@@ -227,6 +221,53 @@ export default function ScanResultScreen() {
             </Text>
           </View>
         </View>
+
+        {/* QR Payload Metadata Card */}
+        {scan.qrMeta && scan.qrMeta.kind !== "text" ? (
+          <View className="rounded-2xl bg-surface p-5 gap-2.5">
+            <Text className="text-sm font-semibold text-muted-foreground">
+              {t("safe_result_channel_qr")}
+            </Text>
+            {scan.qrMeta.kind === "otpauth" ? (
+              <View className="gap-1">
+                <Text className="text-base font-semibold text-foreground">
+                  {isArabic
+                    ? "إعداد مصادقة ثنائية (OTPAuth)"
+                    : "2FA Setup (OTPAuth)"}
+                </Text>
+                <Text className="text-sm text-muted-foreground">
+                  {`${isArabic ? "المُصدر" : "Issuer"}: ${scan.qrMeta.issuer}`}
+                </Text>
+                {scan.qrMeta.account ? (
+                  <Text className="text-sm text-muted-foreground">
+                    {`${isArabic ? "الحساب" : "Account"}: ${scan.qrMeta.account}`}
+                  </Text>
+                ) : null}
+              </View>
+            ) : scan.qrMeta.kind === "wifi" ? (
+              <View className="gap-1">
+                <Text className="text-base font-semibold text-foreground">
+                  {isArabic ? "شبكة Wi-Fi" : "Wi-Fi Network"}
+                </Text>
+                <Text className="text-sm text-muted-foreground">
+                  {`SSID: ${scan.qrMeta.ssid} (${scan.qrMeta.security})`}
+                </Text>
+              </View>
+            ) : scan.qrMeta.kind === "payment" ? (
+              <Text className="text-base font-semibold text-foreground">
+                {`${isArabic ? "إجراء دفع" : "Payment action"}: ${scan.qrMeta.scheme.toUpperCase()}`}
+              </Text>
+            ) : scan.qrMeta.kind === "device_action" ? (
+              <Text className="text-base font-semibold text-foreground">
+                {`${isArabic ? "إجراء على الجهاز" : "Device action"}: ${scan.qrMeta.scheme}`}
+              </Text>
+            ) : scan.qrMeta.kind === "url" ? (
+              <Text className="text-sm text-muted-foreground">
+                {`${t("safe_result_domain_label")}: ${scan.qrMeta.host}`}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
 
         {/* Behavioral Playbook Match (RAG Case) */}
         {scan.behavioral.ragCase ? (
@@ -289,6 +330,29 @@ export default function ScanResultScreen() {
                 {isArabic
                   ? "أوافق — أرسل للتحقق السحابي"
                   : "I Consent — Run Cloud Check"}
+              </Text>
+            </Button>
+          </View>
+        ) : null}
+
+        {/* Cloud Verification Retry (online error only) */}
+        {scan.remoteError &&
+        !scan.offline &&
+        !scan.remote &&
+        !scan.isAnalyzingRemote ? (
+          <View className="rounded-2xl bg-surface p-5 gap-3">
+            <Text className="text-sm text-muted-foreground leading-6">
+              {isArabic
+                ? "تعذّر إتمام التحقق السحابي مؤقتاً. يمكنك المحاولة مرة أخرى."
+                : "Cloud verification failed. You can retry the check."}
+            </Text>
+            <Button
+              size="md"
+              variant="secondary"
+              onPress={requestCloudVerification}
+            >
+              <Text className="text-sm font-semibold text-foreground">
+                {t("common_retry")}
               </Text>
             </Button>
           </View>

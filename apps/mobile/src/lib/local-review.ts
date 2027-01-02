@@ -33,6 +33,10 @@ const reasonText = {
     "ينتحل الرابط هوية علامة تجارية أو جهة رسمية محمية.",
     "The link impersonates a protected brand or official institution.",
   ],
+  suspicious_tld: [
+    "يستخدم الرابط نطاق مستوى أعلى (TLD) يُستغل بكثرة في التصيّد.",
+    "The link uses a top-level domain (TLD) commonly abused in phishing.",
+  ],
   insecure: [
     "يستخدم الرابط اتصال HTTP غير مشفّر.",
     "This link uses unencrypted HTTP.",
@@ -52,6 +56,65 @@ const reasonText = {
   ],
 };
 type Reason = keyof typeof reasonText;
+
+export function getReviewReasonText(
+  indicator: string,
+  isArabic: boolean,
+): string | null {
+  const entry = reasonText[indicator as Reason];
+  if (!entry) return null;
+  return isArabic ? entry[0] : entry[1];
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function keywordMatchesRequest(request: string, keyword: string): boolean {
+  if (!keyword) return false;
+  if (/^[a-z0-9\s-]+$/i.test(keyword)) {
+    const pattern = new RegExp(
+      `(?:^|[^a-z0-9])${escapeRegExp(keyword)}(?:$|[^a-z0-9])`,
+      "i",
+    );
+    return pattern.test(request);
+  }
+  return request.includes(keyword);
+}
+
+function trimTrailingLinkPunctuation(raw: string): string {
+  let end = raw.length;
+  while (end > 0) {
+    const ch = raw[end - 1];
+    if (
+      ch === "." ||
+      ch === "," ||
+      ch === ";" ||
+      ch === "!" ||
+      ch === "?" ||
+      ch === "؟" ||
+      ch === ")" ||
+      ch === "}"
+    ) {
+      end -= 1;
+      continue;
+    }
+    break;
+  }
+  return raw.slice(0, end);
+}
+
+function extractRawAuthorityHost(link: string): string {
+  const withoutScheme = link.replace(/^https?:\/\//i, "");
+  const authorityEnd = withoutScheme.search(/[/?#]/);
+  const authority =
+    authorityEnd === -1 ? withoutScheme : withoutScheme.slice(0, authorityEnd);
+  const atIdx = authority.lastIndexOf("@");
+  const hostPort = atIdx === -1 ? authority : authority.slice(atIdx + 1);
+  if (!hostPort || hostPort.startsWith("[")) return "";
+  const colonIdx = hostPort.indexOf(":");
+  return colonIdx === -1 ? hostPort : hostPort.slice(0, colonIdx);
+}
 
 export interface DynamicRuleOverlay {
   version: string;
@@ -251,7 +314,8 @@ function isBrandImpersonation(host: string): boolean {
   ) {
     return false;
   }
-  const labels = baseHost.split(".").filter(Boolean);
+  const allLabels = baseHost.split(".").filter(Boolean);
+  const labels = allLabels.length >= 2 ? allLabels.slice(0, -1) : allLabels;
   for (const brand of PROTECTED_BRANDS) {
     const brandLabel = extractRegistrableLabel(normalizeHost(brand));
     if (labels.some((label) => brandMatchesLabel(label, brandLabel))) {
@@ -296,9 +360,10 @@ export function reviewContent(
   if (match(patterns.action, clean)) reasons.add("action");
   const links: string[] = clean.match(new RegExp(patterns.links, "giu")) ?? [];
   if (!links.length && match(patterns.bare, clean)) links.push(clean);
-  for (const link of links) {
-    const rawHostMatch = /^(?:https?:\/\/)?([^/?#:@\s]+)/i.exec(link);
-    const rawHost = rawHostMatch?.[1] ?? "";
+  for (const rawLink of links) {
+    const link = trimTrailingLinkPunctuation(rawLink);
+    if (!link) continue;
+    const rawHost = extractRawAuthorityHost(link);
     if (rawHost && hasMixedScript(rawHost)) {
       reasons.add("identity");
     }
@@ -316,6 +381,7 @@ export function reviewContent(
       )
         reasons.add("identity");
       if (brandImpersonation) reasons.add("brand_impersonation");
+      if (match(patterns.suspicious_tld, host)) reasons.add("suspicious_tld");
       if (match(patterns.redirect, host)) reasons.add("redirect");
       if (url.protocol === "http:") reasons.add("insecure");
       if (overlay?.blockedDomains.length) {
@@ -334,9 +400,13 @@ export function reviewContent(
     }
   }
   if (overlay?.scamKeywords.length) {
+    const keywordRequest = normalized.replace(
+      new RegExp(`${patterns.negated}[^.،!؟\\n]*`, "giu"),
+      "",
+    );
     if (
-      overlay.scamKeywords.some(
-        (kw) => kw.length > 0 && normalized.includes(kw),
+      overlay.scamKeywords.some((kw) =>
+        keywordMatchesRequest(keywordRequest, kw),
       )
     ) {
       reasons.add("signed_keyword");
