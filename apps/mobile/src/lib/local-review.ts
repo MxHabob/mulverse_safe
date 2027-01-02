@@ -29,6 +29,10 @@ const reasonText = {
     "عنوان الرابط قد يخفي هوية الموقع.",
     "The link may disguise the identity of the site.",
   ],
+  brand_impersonation: [
+    "ينتحل الرابط هوية علامة تجارية أو جهة رسمية محمية.",
+    "The link impersonates a protected brand or official institution.",
+  ],
   insecure: [
     "يستخدم الرابط اتصال HTTP غير مشفّر.",
     "This link uses unencrypted HTTP.",
@@ -210,36 +214,48 @@ const PROTECTED_BRANDS: string[] = Array.isArray(
   ? (rules as { protectedBrands: string[] }).protectedBrands
   : [];
 
-function isBrandImpersonation(host: string): boolean {
-  const baseHost = host
+function normalizeHost(host: string): string {
+  return host
     .toLowerCase()
-    .replace(/^www\./, "")
-    .replace(/\.$/, "");
+    .replace(/\.$/, "")
+    .replace(/^www\./, "");
+}
+
+function brandMatchesLabel(label: string, brandLabel: string): boolean {
+  if (!brandLabel) return false;
+  if (label === brandLabel) return true;
+  if (brandLabel.length >= 4 && label.includes(brandLabel)) {
+    return true;
+  }
+  if (brandLabel.length >= 5) {
+    const maxDist = brandLabel.length >= 7 ? 2 : 1;
+    const dist = levenshteinDistance(label, brandLabel);
+    if (dist > 0 && dist <= maxDist) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isBrandImpersonation(host: string): boolean {
+  const baseHost = normalizeHost(host);
   if (!baseHost || PROTECTED_BRANDS.length === 0) return false;
   if (
     PROTECTED_BRANDS.some((brand) => {
-      const b = brand
-        .toLowerCase()
-        .replace(/^www\./, "")
-        .replace(/\.$/, "");
-      return baseHost === b || baseHost.endsWith(`.${b}`);
+      const official = normalizeHost(brand);
+      return (
+        !!official &&
+        (baseHost === official || baseHost.endsWith(`.${official}`))
+      );
     })
   ) {
     return false;
   }
-  const label = extractRegistrableLabel(baseHost);
-  if (label.length < 4) return false;
+  const labels = baseHost.split(".").filter(Boolean);
   for (const brand of PROTECTED_BRANDS) {
-    const brandLabel = extractRegistrableLabel(brand);
-    if (brandLabel.length >= 4 && label.includes(brandLabel)) {
+    const brandLabel = extractRegistrableLabel(normalizeHost(brand));
+    if (labels.some((label) => brandMatchesLabel(label, brandLabel))) {
       return true;
-    }
-    if (brandLabel.length >= 5) {
-      const maxDist = brandLabel.length >= 7 ? 2 : 1;
-      const dist = levenshteinDistance(label, brandLabel);
-      if (dist > 0 && dist <= maxDist) {
-        return true;
-      }
     }
   }
   return false;
@@ -291,14 +307,15 @@ export function reviewContent(
       const host = url.hostname.toLowerCase().replace(/\.$/, "");
       if (!host) throw new Error("Missing host");
       hosts.add(host);
+      const brandImpersonation = isBrandImpersonation(host);
       if (
         url.username ||
         url.password ||
         /(^|\.)xn--|^\d+\.\d+\.\d+\.\d+$|^\[/.test(host) ||
-        hasMixedScript(host) ||
-        isBrandImpersonation(host)
+        hasMixedScript(host)
       )
         reasons.add("identity");
+      if (brandImpersonation) reasons.add("brand_impersonation");
       if (match(patterns.redirect, host)) reasons.add("redirect");
       if (url.protocol === "http:") reasons.add("insecure");
       if (overlay?.blockedDomains.length) {

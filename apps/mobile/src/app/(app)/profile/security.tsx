@@ -1,5 +1,6 @@
-import * as Clipboard from "expo-clipboard";
+import rules from "@safe/schemas/review-rules.json";
 import { useQueryClient } from "@tanstack/react-query";
+import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
@@ -30,6 +31,10 @@ import {
   isSystemAutofillEnabled,
   requestSystemAutofill,
 } from "@/lib/vault/autofill-bridge";
+import {
+  parseRecoveryKitJson,
+  resolveRecoveryKitForm,
+} from "@/lib/vault/recovery-kit";
 import type { ExportedVaultRecoveryKit } from "@/lib/vault/vault-crypto";
 
 export default function ProfileSecurityScreen() {
@@ -74,15 +79,24 @@ export default function ProfileSecurityScreen() {
     }
   }
 
+  function handleRestoreEnvelopeChange(value: string) {
+    const parsedKit = parseRecoveryKitJson(value);
+    if (parsedKit) {
+      setRestoreEnvelope(parsedKit.recoveryEnvelopeB64);
+      setRestoreVaultId(parsedKit.vaultId);
+      setRestoreKeyVersion(String(parsedKit.keyVersion));
+      return;
+    }
+    setRestoreEnvelope(value);
+  }
+
   async function handleRestoreKit() {
-    const keyVersion = Number.parseInt(restoreKeyVersion, 10);
-    if (
-      !restoreEnvelope.trim() ||
-      !restoreVaultId.trim() ||
-      !Number.isInteger(keyVersion) ||
-      keyVersion < 1 ||
-      restorePassword.length < 12
-    ) {
+    const resolved = resolveRecoveryKitForm({
+      envelope: restoreEnvelope,
+      vaultId: restoreVaultId,
+      keyVersion: restoreKeyVersion,
+    });
+    if (!resolved || restorePassword.length < 12) {
       toast.error(
         isArabic
           ? "تحقق من حزمة الاستعادة ومعرّف الخزنة ورقم الإصدار وكلمة المرور."
@@ -92,9 +106,9 @@ export default function ProfileSecurityScreen() {
     }
     try {
       const outcome = await restoreFromRecoveryKit({
-        recoveryEnvelopeB64: restoreEnvelope.trim(),
-        vaultId: restoreVaultId.trim(),
-        keyVersion,
+        recoveryEnvelopeB64: resolved.recoveryEnvelopeB64,
+        vaultId: resolved.vaultId,
+        keyVersion: resolved.keyVersion,
         masterPassword: restorePassword,
       });
       setRestorePassword("");
@@ -122,7 +136,7 @@ export default function ProfileSecurityScreen() {
   useScreenCaptureGuard(settings.screenBlock, "profile-security");
 
   const rulesQuery = useLatestRulesQuery();
-  const rulesVersion = rulesQuery.data?.version ?? "2026.12.29.1";
+  const rulesVersion = rulesQuery.data?.version ?? rules.version;
 
   useEffect(() => {
     void isSystemAutofillEnabled().then(setAutofillActive);
@@ -290,14 +304,14 @@ export default function ProfileSecurityScreen() {
                 <Input
                   label={
                     isArabic
-                      ? "مظروف الاستعادة (Base64)"
-                      : "Recovery envelope (Base64)"
+                      ? "مظروف الاستعادة (Base64 أو JSON الحزمة كاملة)"
+                      : "Recovery envelope (Base64 or full kit JSON)"
                   }
-                  placeholder="MQP1..."
+                  placeholder="MQP1... / JSON"
                   autoCapitalize="none"
                   inputDirection="ltr"
                   value={restoreEnvelope}
-                  onChangeText={setRestoreEnvelope}
+                  onChangeText={handleRestoreEnvelopeChange}
                 />
                 <Input
                   label={isArabic ? "معرّف الخزنة (UUID)" : "Vault ID (UUID)"}

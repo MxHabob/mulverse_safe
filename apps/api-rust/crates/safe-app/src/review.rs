@@ -110,15 +110,18 @@ pub fn analyze(channel: &str, content: &str) -> Option<ScamAnalysisResult> {
             continue;
         };
         let host = domain.trim_end_matches('.');
+        let brand_impersonation = is_brand_impersonation(host);
         if !url.username().is_empty()
             || url.password().is_some()
             || host.split('.').any(|s| s.starts_with("xn--"))
             || host.parse::<std::net::IpAddr>().is_ok()
             || host.starts_with('[')
             || has_mixed_script(host)
-            || is_brand_impersonation(host)
         {
             add("identity");
+        }
+        if brand_impersonation {
+            add("brand_impersonation");
         }
         if PATTERNS["redirect"].is_match(host) {
             add("redirect");
@@ -210,38 +213,57 @@ fn levenshtein_distance(a: &str, b: &str) -> usize {
     prev[b_chars.len()]
 }
 
-fn is_brand_impersonation(host: &str) -> bool {
-    let lower = host.to_ascii_lowercase();
+fn normalize_host(host: &str) -> String {
+    let lower = host.trim().to_ascii_lowercase();
     let trimmed = lower.trim_end_matches('.');
-    let base_host = trimmed.strip_prefix("www.").unwrap_or(trimmed);
+    trimmed.strip_prefix("www.").unwrap_or(trimmed).to_string()
+}
+
+fn brand_matches_label(label: &str, brand_label: &str) -> bool {
+    if brand_label.is_empty() {
+        return false;
+    }
+    if label == brand_label {
+        return true;
+    }
+    let brand_len = brand_label.chars().count();
+    if brand_len >= 4 && label.contains(brand_label) {
+        return true;
+    }
+    if brand_len >= 5 {
+        let max_dist = if brand_len >= 7 { 2 } else { 1 };
+        let dist = levenshtein_distance(label, brand_label);
+        if dist > 0 && dist <= max_dist {
+            return true;
+        }
+    }
+    false
+}
+
+fn is_brand_impersonation(host: &str) -> bool {
+    let base_host = normalize_host(host);
     if base_host.is_empty() || RULES.protected_brands.is_empty() {
         return false;
     }
     if RULES.protected_brands.iter().any(|brand| {
-        let bl = brand.to_ascii_lowercase();
-        let bt = bl.trim_end_matches('.');
-        let bb = bt.strip_prefix("www.").unwrap_or(bt);
-        base_host == bb || base_host.ends_with(&format!(".{bb}"))
+        let official = normalize_host(brand);
+        !official.is_empty()
+            && (base_host == official || base_host.ends_with(&format!(".{official}")))
     }) {
         return false;
     }
-    let label = extract_registrable_label(base_host);
-    if label.chars().count() < 4 {
-        return false;
-    }
+    let labels: Vec<&str> = base_host
+        .split('.')
+        .filter(|label| !label.is_empty())
+        .collect();
     for brand in &RULES.protected_brands {
-        let bl = brand.to_ascii_lowercase();
-        let brand_label = extract_registrable_label(&bl);
-        let brand_len = brand_label.chars().count();
-        if brand_len >= 4 && label.contains(brand_label) {
+        let official = normalize_host(brand);
+        let brand_label = extract_registrable_label(&official);
+        if labels
+            .iter()
+            .any(|label| brand_matches_label(label, brand_label))
+        {
             return true;
-        }
-        if brand_len >= 5 {
-            let max_dist = if brand_len >= 7 { 2 } else { 1 };
-            let dist = levenshtein_distance(label, brand_label);
-            if dist > 0 && dist <= max_dist {
-                return true;
-            }
         }
     }
     false

@@ -104,7 +104,12 @@
   ["https://xn--mgbh0fb.example/login", "suspicious", ["identity"], 45],
   ["https://app\u200Ble.com/verify", "suspicious", ["hidden"], 20],
   ["http://exam\u200Bple.com", "suspicious", ["hidden", "insecure"], 35],
-  ["https://account@paypal-secure.example/", "suspicious", ["identity"], 45],
+  [
+    "https://account@paypal-secure.example/",
+    "high_risk",
+    ["identity", "brand_impersonation"],
+    100
+  ],
   ["wifi:T:WPA;S:FreePublic;P:12345678;;", "suspicious", ["action"], 20],
   ["sms:+966500000000?body=مرحبا", "suspicious", ["action"], 20],
   [
@@ -132,8 +137,38 @@
     ["secret", "redirect"],
     100
   ],
-  ["https://alrajhlbank.com.sa/login", "suspicious", ["identity"], 45],
-  ["https://absher-verify.top/portal", "suspicious", ["identity"], 45],
+  [
+    "https://alrajhlbank.com.sa/login",
+    "high_risk",
+    ["brand_impersonation"],
+    70
+  ],
+  [
+    "https://absher-verify.top/portal",
+    "high_risk",
+    ["brand_impersonation"],
+    70
+  ],
   ["https://www.alrajhibank.com.sa/ar/personal", "inconclusive", [], 0],
-  ["https://absher.sa/portal", "inconclusive", [], 0]
+  ["https://absher.sa/portal", "inconclusive", [], 0],
+  [
+    "https://alrajhibank.com.sa.evil.com/login",
+    "high_risk",
+    ["brand_impersonation"],
+    70
+  ],
+  [
+    "https://paypal.com.secure-login.xyz/verify",
+    "high_risk",
+    ["brand_impersonation"],
+    70
+  ],
+  [
+    "https://absher.sa.evil.com/portal",
+    "high_risk",
+    ["brand_impersonation"],
+    70
+  ],
+  ["https://stcpay.com.sa.evil.net/", "high_risk", ["brand_impersonation"], 70],
+  ["https://alahli.com.evil.org/", "high_risk", ["brand_impersonation"], 70]
 ]

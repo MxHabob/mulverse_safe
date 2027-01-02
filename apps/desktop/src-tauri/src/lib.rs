@@ -29,11 +29,69 @@ struct TerminalExecResult {
     cwd: String,
 }
 
+fn local_terminal_enabled() -> bool {
+    std::env::var("SAFE_ENABLE_LOCAL_TERMINAL")
+        .map(|v| {
+            let trimmed = v.trim();
+            trimmed == "1" || trimmed.eq_ignore_ascii_case("true")
+        })
+        .unwrap_or(false)
+}
+
+fn embedded_bind_lan_enabled() -> bool {
+    std::env::var("SAFE_EMBEDDED_BIND_LAN")
+        .map(|v| {
+            let trimmed = v.trim();
+            trimmed == "1" || trimmed.eq_ignore_ascii_case("true")
+        })
+        .unwrap_or(false)
+}
+
+fn embedded_bind_addr(allow_lan: bool) -> &'static str {
+    if allow_lan {
+        "0.0.0.0:8019"
+    } else {
+        "127.0.0.1:8019"
+    }
+}
+
+fn validate_export_path(path: &str) -> Result<std::path::PathBuf, String> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() || trimmed.contains('\0') {
+        return Err("Export path is empty or invalid.".to_string());
+    }
+    let pb = std::path::PathBuf::from(trimmed);
+    if pb
+        .components()
+        .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err("Export path must not contain parent directory traversal.".to_string());
+    }
+    let ext = pb
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .unwrap_or_default();
+    if !matches!(
+        ext.as_str(),
+        "json" | "csv" | "txt" | "log" | "md" | "yaml" | "yml" | "sh" | "bat" | "ps1"
+    ) {
+        return Err(format!("Unsupported export file extension '.{ext}'."));
+    }
+    Ok(pb)
+}
+
 #[tauri::command]
 async fn run_terminal_command(
     cwd: Option<String>,
     command: String,
 ) -> Result<TerminalExecResult, String> {
+    if !local_terminal_enabled() {
+        return Err(
+            "Local terminal execution is disabled by default. Set SAFE_ENABLE_LOCAL_TERMINAL=1 to enable."
+                .to_string(),
+        );
+    }
     let base_dir = cwd
         .map(std::path::PathBuf::from)
         .filter(|p| p.is_dir())
@@ -133,9 +191,10 @@ async fn ensure_embedded_org_server(
                 .map_err(|e| e.to_string())?;
             let token = monitoring.console_token.clone().unwrap_or_default();
 
-            let (listener, is_wildcard) = match tokio::net::TcpListener::bind("0.0.0.0:8019").await
-            {
-                Ok(l) => (l, true),
+            let allow_lan = embedded_bind_lan_enabled();
+            let bind_addr = embedded_bind_addr(allow_lan);
+            let (listener, is_wildcard) = match tokio::net::TcpListener::bind(bind_addr).await {
+                Ok(l) => (l, allow_lan),
                 Err(_) => (
                     tokio::net::TcpListener::bind("127.0.0.1:0")
                         .await
@@ -527,11 +586,23 @@ fn pty_spawn(
     rows: u16,
     cols: u16,
 ) -> Result<u32, String> {
+    if !local_terminal_enabled() {
+        return Err(
+            "Local terminal execution is disabled by default. Set SAFE_ENABLE_LOCAL_TERMINAL=1 to enable."
+                .to_string(),
+        );
+    }
     state.spawn(app, rows, cols)
 }
 
 #[tauri::command]
 fn pty_write(state: tauri::State<'_, PtyManager>, id: u32, data: String) -> Result<(), String> {
+    if !local_terminal_enabled() {
+        return Err(
+            "Local terminal execution is disabled by default. Set SAFE_ENABLE_LOCAL_TERMINAL=1 to enable."
+                .to_string(),
+        );
+    }
     state.write(id, &data)
 }
 
@@ -542,6 +613,12 @@ fn pty_resize(
     rows: u16,
     cols: u16,
 ) -> Result<(), String> {
+    if !local_terminal_enabled() {
+        return Err(
+            "Local terminal execution is disabled by default. Set SAFE_ENABLE_LOCAL_TERMINAL=1 to enable."
+                .to_string(),
+        );
+    }
     state.resize(id, rows, cols)
 }
 
@@ -601,7 +678,11 @@ fn get_app_release_info() -> serde_json::Value {
 
 #[tauri::command]
 fn save_text_file(path: String, content: String) -> Result<(), String> {
-    std::fs::write(&path, content).map_err(|e| format!("Failed to write file: {e}"))
+    if content.len() > 8 * 1024 * 1024 {
+        return Err("Export content exceeds 8 MiB limit.".to_string());
+    }
+    let target = validate_export_path(&path)?;
+    std::fs::write(&target, content).map_err(|e| format!("Failed to write file: {e}"))
 }
 
 const MAX_MANIFEST_BYTES: usize = 2 * 1024 * 1024;
@@ -1199,5 +1280,23 @@ mod tests {
         assert_eq!(std::fs::read(&target).unwrap(), b"{\"v\":2}");
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn embedded_bind_addr_defaults_to_loopback_unless_lan_enabled() {
+        assert_eq!(embedded_bind_addr(false), "127.0.0.1:8019");
+        assert_eq!(embedded_bind_addr(true), "0.0.0.0:8019");
+    }
+
+    #[test]
+    fn validate_export_path_blocks_traversal_and_unsafe_extensions() {
+        assert!(validate_export_path("/tmp/report.json").is_ok());
+        assert!(validate_export_path("export.CSV").is_ok());
+        assert!(validate_export_path("run-agent.sh").is_ok());
+        assert!(validate_export_path("").is_err());
+        assert!(validate_export_path("report.json\0.txt").is_err());
+        assert!(validate_export_path("../escape.json").is_err());
+        assert!(validate_export_path("/tmp/evil.exe").is_err());
+        assert!(validate_export_path("/tmp/noext").is_err());
     }
 }

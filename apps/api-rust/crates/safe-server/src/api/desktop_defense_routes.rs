@@ -125,6 +125,7 @@ pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/desktop/incidents/:id/status", post(update_incident))
         .route("/desktop/rules", get(list_soc_rules))
         .route("/desktop/posture", get(get_soc_posture))
+        .route("/desktop/attack-map", get(get_attack_map))
         .route("/desktop/soc/correlate", post(correlate_soc_events))
         .route("/desktop/stream", get(stream_soc_telemetry))
         .route("/desktop/policies/backtest", post(backtest_policy_route))
@@ -154,6 +155,314 @@ use std::convert::Infallible;
 use std::time::Duration;
 use utoipa::ToSchema;
 use uuid::Uuid;
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct GeoPoint {
+    pub lat: f64,
+    pub lon: f64,
+    pub label: String,
+    pub country_code: String,
+    pub is_private: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct AttackMapFlow {
+    pub id: Uuid,
+    pub source_ip: String,
+    pub destination_ip: String,
+    pub destination_port: u16,
+    pub protocol: String,
+    pub signature: String,
+    pub severity: ThreatSeverity,
+    pub detected_at: chrono::DateTime<chrono::Utc>,
+    pub source_geo: GeoPoint,
+    pub destination_geo: GeoPoint,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct AttackMapResponse {
+    pub simulation_mode: bool,
+    pub geoip_loaded: bool,
+    pub hq: GeoPoint,
+    pub flows: Vec<AttackMapFlow>,
+    pub counts_by_severity: std::collections::BTreeMap<String, usize>,
+}
+
+struct GeoIpCidrEntry {
+    network: u32,
+    mask: u32,
+    prefix_len: u8,
+    country_code: String,
+    label: String,
+    lat: f64,
+    lon: f64,
+}
+
+fn parse_ipv4_cidr(raw: &str) -> Option<(u32, u32, u8)> {
+    let (ip_str, prefix_str) = raw.trim().split_once('/')?;
+    let ip: std::net::Ipv4Addr = ip_str.trim().parse().ok()?;
+    let prefix_len: u8 = prefix_str.trim().parse().ok()?;
+    if prefix_len > 32 {
+        return None;
+    }
+    let mask = if prefix_len == 0 {
+        0u32
+    } else {
+        u32::MAX << (32 - prefix_len)
+    };
+    let network = u32::from(ip) & mask;
+    Some((network, mask, prefix_len))
+}
+
+fn load_geoip_csv_entries() -> &'static Vec<GeoIpCidrEntry> {
+    static ENTRIES: std::sync::OnceLock<Vec<GeoIpCidrEntry>> = std::sync::OnceLock::new();
+    ENTRIES.get_or_init(|| {
+        let Ok(path) = std::env::var("SAFE_GEOIP_CSV") else {
+            return Vec::new();
+        };
+        let Ok(content) = std::fs::read_to_string(path.trim()) else {
+            return Vec::new();
+        };
+        let mut entries = Vec::new();
+        for line in content.lines() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() || trimmed.starts_with('#') {
+                continue;
+            }
+            let parts: Vec<&str> = trimmed.split(',').collect();
+            if parts.len() < 5 {
+                continue;
+            }
+            let Some((network, mask, prefix_len)) = parse_ipv4_cidr(parts[0]) else {
+                continue;
+            };
+            let Ok(lat) = parts[3].trim().parse::<f64>() else {
+                continue;
+            };
+            let Ok(lon) = parts[4].trim().parse::<f64>() else {
+                continue;
+            };
+            entries.push(GeoIpCidrEntry {
+                network,
+                mask,
+                prefix_len,
+                country_code: parts[1].trim().to_ascii_uppercase(),
+                label: parts[2].trim().to_string(),
+                lat,
+                lon,
+            });
+        }
+        entries.sort_by(|a, b| b.prefix_len.cmp(&a.prefix_len));
+        entries
+    })
+}
+
+pub fn org_hq_geo() -> GeoPoint {
+    let lat = std::env::var("SAFE_ORG_HQ_LAT")
+        .ok()
+        .and_then(|v| v.parse::<f64>().ok())
+        .filter(|v| (-90.0..=90.0).contains(v))
+        .unwrap_or(24.7136);
+    let lon = std::env::var("SAFE_ORG_HQ_LON")
+        .ok()
+        .and_then(|v| v.parse::<f64>().ok())
+        .filter(|v| (-180.0..=180.0).contains(v))
+        .unwrap_or(46.6753);
+    let label = std::env::var("SAFE_ORG_HQ_LABEL")
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| "HQ / LAN".to_string());
+    let country_code = std::env::var("SAFE_ORG_HQ_COUNTRY")
+        .ok()
+        .map(|v| v.trim().to_ascii_uppercase())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| "SA".to_string());
+    GeoPoint {
+        lat,
+        lon,
+        label,
+        country_code,
+        is_private: true,
+    }
+}
+
+fn is_non_public_ip(ip: std::net::IpAddr) -> bool {
+    match ip {
+        std::net::IpAddr::V4(v4) => {
+            v4.is_loopback() || v4.is_private() || v4.is_link_local() || v4.is_unspecified()
+        }
+        std::net::IpAddr::V6(v6) => {
+            let seg0 = v6.segments()[0];
+            v6.is_loopback()
+                || v6.is_unspecified()
+                || (seg0 & 0xfe00) == 0xfc00
+                || (seg0 & 0xffc0) == 0xfe80
+        }
+    }
+}
+
+pub fn classify_ip_geo(ip: &str, hq: &GeoPoint) -> GeoPoint {
+    let Ok(addr) = ip.trim().parse::<std::net::IpAddr>() else {
+        return hq.clone();
+    };
+    if is_non_public_ip(addr) {
+        return hq.clone();
+    }
+    if let std::net::IpAddr::V4(v4) = addr {
+        let val = u32::from(v4);
+        for entry in load_geoip_csv_entries() {
+            if (val & entry.mask) == entry.network {
+                return GeoPoint {
+                    lat: entry.lat,
+                    lon: entry.lon,
+                    label: entry.label.clone(),
+                    country_code: entry.country_code.clone(),
+                    is_private: false,
+                };
+            }
+        }
+        let first = v4.octets()[0];
+        let (lat, lon, label) = match first {
+            // Standard IANA /8 RIR approximations (used only when no offline GeoIP CSV is loaded)
+            1
+            | 14
+            | 27
+            | 36
+            | 39
+            | 42
+            | 49
+            | 58..=61
+            | 101
+            | 103
+            | 106
+            | 110..=126
+            | 133
+            | 150
+            | 153
+            | 163
+            | 175
+            | 180
+            | 182
+            | 183
+            | 202
+            | 203
+            | 210
+            | 211
+            | 218..=223 => (22.3, 114.2, "APNIC Region"),
+            2
+            | 5
+            | 25
+            | 31
+            | 37
+            | 46
+            | 51
+            | 53
+            | 57
+            | 62
+            | 77..=95
+            | 109
+            | 141
+            | 145
+            | 151
+            | 176
+            | 178
+            | 185
+            | 188
+            | 193..=195
+            | 212
+            | 213
+            | 217 => (48.8, 18.0, "RIPE NCC Region"),
+            41 | 102 | 105 | 154 | 196 | 197 => (6.5, 19.0, "AFRINIC Region"),
+            177 | 179 | 181 | 186 | 187 | 189..=191 | 200 | 201 => (-14.2, -51.9, "LACNIC Region"),
+            _ => (39.8, -98.5, "ARIN Region"),
+        };
+        GeoPoint {
+            lat,
+            lon,
+            label: label.to_string(),
+            country_code: "RIR".to_string(),
+            is_private: false,
+        }
+    } else {
+        GeoPoint {
+            lat: 30.0,
+            lon: 15.0,
+            label: "Global IPv6".to_string(),
+            country_code: "IP6".to_string(),
+            is_private: false,
+        }
+    }
+}
+
+pub fn build_attack_flows(alerts: &[ZeekAlert], hq: &GeoPoint, limit: usize) -> Vec<AttackMapFlow> {
+    let mut sorted: Vec<&ZeekAlert> = alerts.iter().collect();
+    sorted.sort_by(|a, b| b.detected_at.cmp(&a.detected_at));
+    sorted
+        .into_iter()
+        .take(limit)
+        .map(|alert| AttackMapFlow {
+            id: alert.id,
+            source_ip: alert.source_ip.clone(),
+            destination_ip: alert.destination_ip.clone(),
+            destination_port: alert.destination_port,
+            protocol: alert.protocol.clone(),
+            signature: alert.signature.clone(),
+            severity: alert.severity.clone(),
+            detected_at: alert.detected_at,
+            source_geo: classify_ip_geo(&alert.source_ip, hq),
+            destination_geo: classify_ip_geo(&alert.destination_ip, hq),
+        })
+        .collect()
+}
+
+#[utoipa::path(get,path="/api/v1/desktop/attack-map",security(("monitoring_key"=[])),responses(
+    (status=200,description="Geographic attack flow visualization payload derived from tenant Zeek/endpoint alerts",body=AttackMapResponse)
+))]
+pub async fn get_attack_map(
+    Extension(service): Extension<Monitor>,
+    headers: HeaderMap,
+) -> Result<Json<AttackMapResponse>, StatusCode> {
+    let service = service.ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    let access = service.authorize_async(&headers, true).await?;
+    let retention = access.policy.retention_days;
+    let (devices, alerts, sessions) = tokio::try_join!(
+        service
+            .store
+            .list::<NetworkDevice>(access.organization, retention),
+        service
+            .store
+            .list::<ZeekAlert>(access.organization, retention),
+        service
+            .store
+            .list::<PacketCaptureSession>(access.organization, retention),
+    )
+    .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+
+    let hq = org_hq_geo();
+    let flows = build_attack_flows(&alerts, &hq, 80);
+    let mut counts_by_severity = std::collections::BTreeMap::new();
+    for key in ["critical", "high", "medium", "low"] {
+        counts_by_severity.insert(key.to_string(), 0usize);
+    }
+    for alert in &alerts {
+        let key = match alert.severity {
+            ThreatSeverity::Critical => "critical",
+            ThreatSeverity::High => "high",
+            ThreatSeverity::Medium => "medium",
+            ThreatSeverity::Low => "low",
+        };
+        *counts_by_severity.entry(key.to_string()).or_insert(0) += 1;
+    }
+
+    Ok(Json(AttackMapResponse {
+        simulation_mode: devices.is_empty() && alerts.is_empty() && sessions.is_empty(),
+        geoip_loaded: !load_geoip_csv_entries().is_empty(),
+        hq,
+        flows,
+        counts_by_severity,
+    }))
+}
 
 #[derive(Deserialize, ToSchema)]
 pub struct CorrelateRequest {
@@ -236,6 +545,7 @@ pub async fn get_soc_posture(
         })
         .count();
     let rules = default_soc_rules();
+    let simulation_mode = devices.is_empty() && alerts.is_empty() && sessions.is_empty();
     Ok(Json(SocPostureSummary {
         engines: vec![
             "pcap".into(),
@@ -244,7 +554,7 @@ pub async fn get_soc_posture(
             "endpoint".into(),
         ],
         active_rule_count: rules.iter().filter(|r| r.enabled).count(),
-        simulation_mode: true,
+        simulation_mode,
         devices_count: devices.len(),
         alerts_count: alerts.len(),
         open_incidents_count,
@@ -343,10 +653,13 @@ async fn build_soc_telemetry_event(
     )
     .ok()?;
     let decisions = evaluate_autonomous_playbook(&alerts, &default_soc_rules(), &[]);
+    let hq = org_hq_geo();
+    let recent_flows = build_attack_flows(&alerts, &hq, 40);
     let payload = serde_json::json!({
         "alerts_count": alerts.len(),
         "incidents_count": incidents.len(),
         "decisions": decisions,
+        "recent_flows": recent_flows,
         "ts": chrono::Utc::now().to_rfc3339(),
     });
     serde_json::to_string(&payload)

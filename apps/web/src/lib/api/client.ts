@@ -1,4 +1,7 @@
 import { createSafeClient } from "@safe/sdk";
+import type { AttackMapFlow, AttackMapResponse } from "#lib/attack-map-geo";
+
+export type { AttackMapFlow, AttackMapResponse };
 
 export const configuredApi =
   typeof import.meta !== "undefined" &&
@@ -562,8 +565,22 @@ export type TelemetryStreamPayload = {
   alerts_count: number;
   incidents_count: number;
   decisions: AutonomousDecision[];
+  recent_flows?: AttackMapFlow[];
   ts: string;
 };
+
+export async function fetchAttackMap(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<AttackMapResponse | null> {
+  const res = await fetch(`${getOrgDataUrl()}/api/v1/desktop/attack-map`, {
+    headers: getOrgDataHeaders(accessToken),
+    signal,
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  return (await res.json()) as AttackMapResponse;
+}
 
 export async function correlateSoc(
   accessToken: string,

@@ -33,9 +33,7 @@ async fn main() {
         tracing::warn!("Failed to ensure default mobile rule bundle: {err:?}");
     }
 
-    tracing::info!(
-        "Mulverse Safe Worker running (SOC correlation, MS-PQV v1 MQG1 rule sync, legacy monitor)"
-    );
+    tracing::info!("Mulverse Safe Worker running (MS-PQV v1 MQG1 mobile rule bundle sync)");
 
     let mut ticker = tokio::time::interval(Duration::from_secs(60));
     loop {

@@ -9,6 +9,7 @@ import { useZodForm } from "@/hooks/use-form-validation";
 import { useTheme } from "@/hooks/use-theme";
 import type { LegacyMode, LegacyPlanResponse } from "@/lib/api/legacy";
 import { useI18n } from "@/lib/i18n";
+import { isValidMqk1PublicKeyHex } from "@/lib/vault/mqk1";
 
 export function LegacySetupForm({
   mode,
@@ -73,34 +74,43 @@ export function LegacySetupForm({
     },
   ];
 
-  const schema = useMemo(
-    () =>
-      z.object({
-        heirName: z.string().trim().min(2, t("safe_legacy_missing_heir")),
-        heirEmail: z.string().trim().email(t("safe_legacy_missing_heir")),
-        coHeirName:
-          mode === "dual_heir"
-            ? z.string().trim().min(2, t("safe_legacy_missing_co_heir"))
-            : z.string(),
-        coHeirEmail:
-          mode === "dual_heir"
-            ? z.string().trim().email(t("safe_legacy_missing_co_heir"))
-            : z.string(),
-        heirKemPublicHex:
-          mode === "heir_kem_2of3"
-            ? z
-                .string()
-                .trim()
-                .regex(
-                  /^[0-9a-fA-F]{8,}$/,
-                  isArabic
-                    ? "مفتاح MQK1 العام للوريث مطلوب (hex)."
-                    : "Heir MQK1 public key (hex) is required.",
-                )
-            : z.string(),
-      }),
-    [isArabic, mode, t],
-  );
+  const schema = useMemo(() => {
+    const mqk1InvalidMessage = isArabic
+      ? "مفتاح MQK1 العام غير صالح: يجب أن يبدأ بـ 4d514b31 وأن يكون بطول 2444 أو 3212 حرفًا hex."
+      : "Invalid MQK1 public key: expected 4d514b31 prefix and 2444 or 3212 hex characters.";
+    const optionalMqk1 = z
+      .string()
+      .trim()
+      .refine((value) => value === "" || isValidMqk1PublicKeyHex(value), {
+        message: mqk1InvalidMessage,
+      });
+    const requiredMqk1 = z
+      .string()
+      .trim()
+      .min(
+        1,
+        isArabic
+          ? "مفتاح MQK1 العام للوريث مطلوب (hex)."
+          : "Heir MQK1 public key (hex) is required.",
+      )
+      .refine((value) => isValidMqk1PublicKeyHex(value), {
+        message: mqk1InvalidMessage,
+      });
+    return z.object({
+      heirName: z.string().trim().min(2, t("safe_legacy_missing_heir")),
+      heirEmail: z.string().trim().email(t("safe_legacy_missing_heir")),
+      coHeirName:
+        mode === "dual_heir"
+          ? z.string().trim().min(2, t("safe_legacy_missing_co_heir"))
+          : z.string(),
+      coHeirEmail:
+        mode === "dual_heir"
+          ? z.string().trim().email(t("safe_legacy_missing_co_heir"))
+          : z.string(),
+      heirKemPublicHex: mode === "heir_kem_2of3" ? requiredMqk1 : optionalMqk1,
+      coHeirKemPublicHex: optionalMqk1,
+    });
+  }, [isArabic, mode, t]);
 
   const form = useZodForm({
     schema,
@@ -110,6 +120,7 @@ export function LegacySetupForm({
       coHeirName,
       coHeirEmail,
       heirKemPublicHex,
+      coHeirKemPublicHex,
     },
   });
 
@@ -132,6 +143,10 @@ export function LegacySetupForm({
   const handleHeirKem = (v: string) => {
     form.setValue("heirKemPublicHex", v);
     setHeirKemPublicHex(v);
+  };
+  const handleCoHeirKem = (v: string) => {
+    form.setValue("coHeirKemPublicHex", v);
+    setCoHeirKemPublicHex(v);
   };
 
   function submit() {
@@ -345,7 +360,13 @@ export function LegacySetupForm({
           autoCapitalize="none"
           inputDirection="ltr"
           value={coHeirKemPublicHex}
-          onChangeText={setCoHeirKemPublicHex}
+          onChangeText={handleCoHeirKem}
+          onBlur={() => form.markTouched("coHeirKemPublicHex")}
+          error={
+            form.touched.coHeirKemPublicHex
+              ? form.errors.coHeirKemPublicHex
+              : undefined
+          }
         />
       ) : null}
 
