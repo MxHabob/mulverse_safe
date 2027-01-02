@@ -16,7 +16,7 @@ export function SignInForm({ onSuccess }: { onSuccess?: () => void }) {
     errorMessage,
     isSubmitting,
     handleSignIn,
-    goToForgotPassword,
+    goToEmailOtp,
   } = useSignInForm();
 
   return (
@@ -49,9 +49,9 @@ export function SignInForm({ onSuccess }: { onSuccess?: () => void }) {
           {t("safe_auth_sign_in_btn")}
         </Text>
       </Button>
-      <Pressable onPress={goToForgotPassword} className="items-center py-2">
+      <Pressable onPress={goToEmailOtp} className="items-center py-2">
         <Text className="text-xs font-medium text-primary">
-          {t("safe_auth_forgot_password")}
+          {t("safe_auth_continue_email")}
         </Text>
       </Pressable>
     </View>

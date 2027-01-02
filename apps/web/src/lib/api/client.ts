@@ -70,10 +70,7 @@ export function isJwtExpiringSoon(token: string, skewSeconds = 60): boolean {
 export function getServerUrl(): string {
   const saved = readStorage(SERVER_URL_KEY).trim();
   if (saved) return saved.replace(/\/+$/, "");
-  return (configuredApi || "https://p01--safa--6mxqvhvxzltc.code.run").replace(
-    /\/+$/,
-    "",
-  );
+  return (configuredApi || "http://127.0.0.1:8018").replace(/\/+$/, "");
 }
 
 type AuthHooks = {

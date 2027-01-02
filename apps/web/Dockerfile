@@ -6,6 +6,8 @@ COPY packages ./packages
 COPY apps/web ./apps/web
 
 RUN bun install --frozen-lockfile --ignore-scripts
+ARG VITE_API_URL
+ENV VITE_API_URL=$VITE_API_URL
 RUN bun run --cwd apps/web build
 
 FROM nginx:1.27-alpine AS runtime

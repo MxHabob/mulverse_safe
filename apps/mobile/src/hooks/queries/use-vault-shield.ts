@@ -3,9 +3,10 @@ import { useCameraPermissions } from "expo-camera";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AppState, Platform } from "react-native";
+import { Alert, AppState, Platform } from "react-native";
 import { useToast } from "@/components/ui/toast";
 import { queryKeys, useAuth } from "@/lib/api";
+import { getSecureItem, setSecureItem, STORAGE_KEYS } from "@/lib/api/storage";
 import { useI18n } from "@/lib/i18n";
 import { reviewContent } from "@/lib/local-review";
 import { parseOtpAuthUri } from "@/lib/vault/totp";
@@ -42,8 +43,13 @@ export type VaultSection = "passwords" | "totp" | "notes" | "health";
 
 const VAULT_UNLOCKED_KEY = ["vault", "unlocked"] as const;
 
+const recoveryKitExportedKey = (org: string, user: string) =>
+  `${STORAGE_KEYS.RECOVERY_KIT_EXPORTED}:${org}:${user}`;
+const recoveryKitPromptedKey = (org: string, user: string) =>
+  `${STORAGE_KEYS.RECOVERY_KIT_PROMPTED}:${org}:${user}`;
+
 export function useVaultShield(options?: { section?: VaultSection }) {
-  const { t } = useI18n();
+  const { isArabic, t } = useI18n();
   const toast = useToast();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -317,13 +323,48 @@ export function useVaultShield(options?: { section?: VaultSection }) {
           queryClient.invalidateQueries({ queryKey: queryKeys.vault.notes() }),
         ]);
         toast.success(t("safe_vault_sync_done"));
+        const [exported, prompted] = await Promise.all([
+          getSecureItem(recoveryKitExportedKey(orgId, userId)),
+          getSecureItem(recoveryKitPromptedKey(orgId, userId)),
+        ]);
+        if (!exported && !prompted) {
+          await setSecureItem(recoveryKitPromptedKey(orgId, userId), "1");
+          Alert.alert(
+            isArabic
+              ? "أنشئ عدة الاستعادة الطارئة"
+              : "Create Emergency Recovery Kit",
+            isArabic
+              ? "تمت مزامنة خزنتك المشفّرة بنجاح. بدون تصدير عدة الاستعادة، لن تتمكن من استعادة خزنتك على جهاز آخر إذا فقدت هذا الجهاز."
+              : "Your encrypted vault is synced. Without exporting a Recovery Kit, you will not be able to restore your vault on another device if you lose this one.",
+            [
+              {
+                text: isArabic ? "لاحقًا" : "Later",
+                style: "cancel",
+              },
+              {
+                text: isArabic ? "أنشئ الآن" : "Create Now",
+                onPress: () => router.push("/(app)/profile/security" as never),
+              },
+            ],
+          );
+        }
       } catch (err) {
         toast.error(err instanceof Error ? err.message : t("common_error"));
       } finally {
         setIsSyncing(false);
       }
     })();
-  }, [isAuthenticated, isSyncing, orgId, queryClient, t, toast, userId]);
+  }, [
+    isArabic,
+    isAuthenticated,
+    isSyncing,
+    orgId,
+    queryClient,
+    router,
+    t,
+    toast,
+    userId,
+  ]);
 
   const copyValue = useCallback(
     async (value: string) => {
@@ -375,13 +416,15 @@ export function useVaultShield(options?: { section?: VaultSection }) {
         setUnlocked(true);
       }
       const bundle = await getOrCreateVaultRootBundle();
-      return exportVaultRootKitNative({
+      const kit = await exportVaultRootKitNative({
         bundle,
         masterPassword: params.masterPassword,
         accountSecretKey: params.accountSecretKey,
         orgId,
         userId,
       });
+      await setSecureItem(recoveryKitExportedKey(orgId, userId), "1");
+      return kit;
     },
     [orgId, setUnlocked, t, unlocked, userId],
   );
@@ -401,6 +444,7 @@ export function useVaultShield(options?: { section?: VaultSection }) {
           orgId,
           userId,
         });
+        await setSecureItem(recoveryKitExportedKey(orgId, userId), "1");
         await Promise.all([
           queryClient.invalidateQueries({
             queryKey: queryKeys.vault.items(userId),

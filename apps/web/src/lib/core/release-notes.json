@@ -2,8 +2,108 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.2.0",
+      "releaseDate": "2027-01-02",
+      "title": "Mulverse Safe v0.2.0",
+      "subtitle": "MVP security, Zero-Knowledge, and SOC milestone: adds the Live Attack Map (`/attack-map` with event-driven SSE and optional local GeoIP CSV / IANA RIR fallback), Arabic and brand-as-subdomain phishing protection (`2026.12.4`), Zero-Knowledge `opaque` vault envelopes with independent `safe verify-vault` offline verification, Emergency Recovery Kit (`MQP1`) UI with `MQK1` heir key validation and offline recovery dry-run, strict `SAFE_CORS_ORIGINS` allowlisting, Argon2id/salted-OTP auth hardening, Desktop loopback/IPC hardening, and `safe-agent` adaptive backoff plus Android VPN and app-audit performance upgrades.",
+      "sections": [
+        {
+          "type": "feature",
+          "title": "Added",
+          "items": [
+            {
+              "title": "Added",
+              "description": "add vault item codec, MQK1 support, and attack map components"
+            },
+            {
+              "title": "Added",
+              "description": "enhance vault verification with offline snapshot support and obfuscation of item types"
+            },
+            {
+              "title": "Added",
+              "description": "implement Argon2id password hashing and OTP verification, enhance telemetry data purging"
+            },
+            {
+              "title": "Added",
+              "description": "add optional device_id and parent_head_hash_hex to VaultStateHeadDto"
+            },
+            {
+              "title": "Added",
+              "description": "Refactor content.js for improved shield configuration and warning display"
+            },
+            {
+              "title": "Added",
+              "description": "Enhance mobile repository with dynamic rule overlay for scam detection"
+            },
+            {
+              "title": "Added",
+              "description": "enhance vault and legacy repository functionality"
+            },
+            {
+              "title": "Added",
+              "description": "enhance license management and entitlement verification with hybrid signature support"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Changed",
+          "items": [
+            {
+              "title": "Changed",
+              "description": "streamline function signatures and improve code readability"
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "title": "Other",
+          "items": [
+            {
+              "title": "Other",
+              "description": "Enhance security features and improve phishing detection"
+            },
+            {
+              "title": "Other",
+              "description": "Update release notes for v0.1.8 and v0.1.9 to include known issues and platform-specific requirements"
+            },
+            {
+              "title": "Other",
+              "description": "Refactor macOS TCP socket enumeration and telemetry notification system"
+            }
+          ]
+        },
+        {
+          "type": "known",
+          "title": "Known Issues",
+          "items": [
+            {
+              "title": "Known Issues",
+              "description": "iOS native `MsPqvFfi.xcframework` requires macOS/Xcode (built as a CI artifact on `macos-latest` in `ms-pqv-ci.yml`); Android is the primary mobile release target."
+            },
+            {
+              "title": "Known Issues",
+              "description": "Mobile Local DNS Shield is an on-device Android IPv4 UDP/53 domain filter (not a remote exit-node VPN)."
+            },
+            {
+              "title": "Known Issues",
+              "description": "Linux and macOS endpoint isolation requires an external local firewall actuator; full WFP enforcement is Windows-only."
+            },
+            {
+              "title": "Known Issues",
+              "description": "Desktop local terminal/PTY commands are disabled by default (`SAFE_ENABLE_LOCAL_TERMINAL=1`) and the embedded server binds `127.0.0.1:8019` by default (`SAFE_EMBEDDED_BIND_LAN=1`)."
+            },
+            {
+              "title": "Known Issues",
+              "description": "Live Attack Map uses an optional local `SAFE_GEOIP_CSV` file for city/country precision and falls back to coarse IANA RIR regions when unconfigured."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.1.9",
-      "releaseDate": "2027-01-01",
+      "releaseDate": "2027-01-02",
       "title": "Mulverse Safe v0.1.9",
       "subtitle": "Fixes desktop and mobile in-app update checks and installation, hardens MS-PQV/Legacy/Argon2 security controls, and fixes agent bundle `agent.json` permissions and default detection configuration.",
       "sections": [
@@ -86,12 +186,34 @@
               "description": "wip: partial security fixes and handoff for remaining tasks"
             }
           ]
+        },
+        {
+          "type": "known",
+          "title": "Known Issues",
+          "items": [
+            {
+              "title": "Known Issues",
+              "description": "iOS native `MsPqvFfi.xcframework` must be built on macOS with Xcode; Android is the primary mobile release target."
+            },
+            {
+              "title": "Known Issues",
+              "description": "Mobile Local DNS Shield is an on-device Android IPv4 UDP/53 domain filter (not a remote exit-node VPN)."
+            },
+            {
+              "title": "Known Issues",
+              "description": "Linux and macOS endpoint isolation requires an external local firewall actuator; full WFP enforcement is Windows-only."
+            },
+            {
+              "title": "Known Issues",
+              "description": "Desktop Local SOC includes simulation views alongside live listener/PCAP inspection tools."
+            }
+          ]
         }
       ]
     },
     {
       "version": "0.1.8",
-      "releaseDate": "2027-01-01",
+      "releaseDate": "2027-01-02",
       "title": "Mulverse Safe v0.1.8",
       "subtitle": "Separates the SaaS Control Plane from the Organization Data Plane, embeds the local Organization Data Server into Mulverse Safe Desktop with full data sovereignty, and fixes agent enrollment and `safe-agent` LAN/sudo execution.",
       "sections": [
@@ -124,6 +246,28 @@
             {
               "title": "Fixed",
               "description": "Fixed `safe-agent` configuration checks for private LAN organization servers (`http://192.168.x.x` / `10.x.x.x`) and `sudo ./run-agent.sh` `agent.json` ownership/permissions."
+            }
+          ]
+        },
+        {
+          "type": "known",
+          "title": "Known Issues",
+          "items": [
+            {
+              "title": "Known Issues",
+              "description": "iOS native `MsPqvFfi.xcframework` must be built on macOS with Xcode; Android is the primary mobile release target."
+            },
+            {
+              "title": "Known Issues",
+              "description": "Mobile Local DNS Shield is an on-device Android IPv4 UDP/53 domain filter (not a remote exit-node VPN)."
+            },
+            {
+              "title": "Known Issues",
+              "description": "Linux and macOS endpoint isolation requires an external local firewall actuator; full WFP enforcement is Windows-only."
+            },
+            {
+              "title": "Known Issues",
+              "description": "Desktop Local SOC includes simulation views alongside live listener/PCAP inspection tools."
             }
           ]
         }
@@ -159,7 +303,7 @@
     },
     {
       "version": "0.1.6",
-      "releaseDate": "2026-12-31",
+      "releaseDate": "2027-01-01",
       "title": "Mulverse Safe v0.1.6",
       "subtitle": "Fixes changelog rendering, local desktop fallback for policy backtesting and compliance auditing, double-click row inspection, ready-to-run agent bundle downloads, native Linux/desktop notifications, toast sound feedback, and organization settings cleanup.",
       "sections": [
@@ -177,7 +321,7 @@
     },
     {
       "version": "0.1.5",
-      "releaseDate": "2026-12-31",
+      "releaseDate": "2027-01-01",
       "title": "Mulverse Safe v0.1.5",
       "subtitle": "Bundle release notes directly inside the web application for containerized builds, along with Red/Blue Team themes, separate user account console, and OrbisGrid members management.",
       "sections": [
@@ -205,7 +349,7 @@
     },
     {
       "version": "0.1.4",
-      "releaseDate": "2026-12-31",
+      "releaseDate": "2027-01-01",
       "title": "Mulverse Safe v0.1.4",
       "subtitle": "Red/Blue Team workspace themes with dynamic logo switching, separate user account & 2FA console, OrbisGrid members management with Sheets & Zod validation, toast error reporting, dynamic changelog & updater checks, and Android Play Protect sideloading compatibility.",
       "sections": [
@@ -227,7 +371,7 @@
     },
     {
       "version": "0.1.2",
-      "releaseDate": "2026-12-31",
+      "releaseDate": "2027-01-01",
       "title": "Mulverse Safe v0.1.2",
       "subtitle": "Mulverse Safe v0.1.2 introduces MS-PQV v1 hybrid post-quantum vault encryption, local mobile VPN DNS shield, call screening, notification guard, app SHA-256 audit, Digital Legacy 2-of-3 recovery, and unified auth/licensing across web, desktop, and mobile.",
       "sections": [
@@ -329,9 +473,9 @@
     },
     {
       "version": "0.1.1",
-      "releaseDate": "2026-12-30",
+      "releaseDate": "2027-01-01",
       "title": "Mulverse Safe v0.1.1",
-      "subtitle": "Initial public release of Mulverse Safe featuring Zero-Knowledge Mulverse Pass, 2-of-3 Shamir Digital Legacy, on-device scam/link/QR shield, on-device Local DNS Shield, and the Rust defense API server.",
+      "subtitle": "Initial public release of Mulverse Safe featuring Zero-Knowledge Mulverse Pass, 2-of-3 Shamir Digital Legacy, on-device scam/link/QR shield, VPN server map, and the Rust defense API server.",
       "sections": [
         {
           "type": "feature",

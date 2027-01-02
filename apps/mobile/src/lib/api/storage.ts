@@ -26,6 +26,8 @@ export const STORAGE_KEYS = {
   INSTITUTION_SESSIONS: "orbis_institution_sessions",
   LIVE_PREFERENCES: "orbis_live_preferences",
   LAST_SEEN_VERSION: "orbis_last_seen_version",
+  RECOVERY_KIT_EXPORTED: "orbis_recovery_kit_exported",
+  RECOVERY_KIT_PROMPTED: "orbis_recovery_kit_prompted",
 } as const;
 
 export interface InstitutionSessionSnapshot {

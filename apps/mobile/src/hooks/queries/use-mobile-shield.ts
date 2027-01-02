@@ -9,17 +9,27 @@ import {
   type VaultSyncResponse,
 } from "@safe/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { api, queryKeys, useAuth } from "@/lib/api";
+import { getActiveRuleOverlay } from "@/lib/local-review";
 import { verifySignedRuleBundle } from "@/lib/security/rules-bundle";
 
 export function useLatestRulesQuery() {
-  return useQuery<SignedRuleBundle>({
+  const query = useQuery<SignedRuleBundle>({
     queryKey: queryKeys.mobile.rules(),
     queryFn: async () =>
       verifySignedRuleBundle(await unwrap(api.getLatestRules())),
     staleTime: 1000 * 60 * 15,
     retry: 1,
   });
+
+  useEffect(() => {
+    if (query.data && !getActiveRuleOverlay()) {
+      void verifySignedRuleBundle(query.data).catch(() => {});
+    }
+  }, [query.data]);
+
+  return query;
 }
 
 export function useAnalyzeScamMutation() {

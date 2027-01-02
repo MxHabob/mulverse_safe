@@ -2,13 +2,13 @@
   "expo": {
     "name": "Mulverse Safe",
     "slug": "mulverse-safe",
-    "version": "0.1.9",
+    "version": "0.2.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "mulverse-safe",
     "userInterfaceStyle": "automatic",
     "android": {
-      "versionCode": 9,
+      "versionCode": 10,
       "permissions": [
         "android.permission.ACCESS_LOCAL_NETWORK",
         "android.permission.CAMERA"
@@ -26,6 +26,7 @@
       "bundleIdentifier": "com.mulverse.safe",
       "infoPlist": {
         "NSCameraUsageDescription": "Mulverse Safe uses your camera to scan QR codes for phishing and link risk analysis.",
+        "NSFaceIDUsageDescription": "Mulverse Safe uses Face ID to unlock your encrypted vault and protect sensitive credentials.",
         "NSLocalNetworkUsageDescription": "Mulverse Safe connects to your local security console on the local network.",
         "NSBonjourServices": ["_safe-api._tcp"],
         "NSAppTransportSecurity": {

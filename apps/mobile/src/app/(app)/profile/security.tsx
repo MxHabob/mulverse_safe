@@ -1,6 +1,7 @@
 import rules from "@safe/schemas/review-rules.json";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
+import * as Crypto from "expo-crypto";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
@@ -32,6 +33,8 @@ import {
   requestSystemAutofill,
 } from "@/lib/vault/autofill-bridge";
 import {
+  encodeAccountSecretKey,
+  parseOptionalAccountSecretKey,
   parseRecoveryKitJson,
   resolveRecoveryKitForm,
 } from "@/lib/vault/recovery-kit";
@@ -49,6 +52,8 @@ export default function ProfileSecurityScreen() {
   const [autofillActive, setAutofillActive] = useState(false);
 
   const [kitPassword, setKitPassword] = useState("");
+  const [kitAsk, setKitAsk] = useState("");
+  const [exportedAsk, setExportedAsk] = useState<string | null>(null);
   const [isExportingKit, setIsExportingKit] = useState(false);
   const [exportedKit, setExportedKit] =
     useState<ExportedVaultRecoveryKit | null>(null);
@@ -57,6 +62,17 @@ export default function ProfileSecurityScreen() {
   const [restoreVaultId, setRestoreVaultId] = useState("");
   const [restoreKeyVersion, setRestoreKeyVersion] = useState("1");
   const [restorePassword, setRestorePassword] = useState("");
+  const [restoreAsk, setRestoreAsk] = useState("");
+
+  async function handleGenerateAsk() {
+    try {
+      const randomBytes = await Crypto.getRandomBytesAsync(32);
+      const code = await encodeAccountSecretKey(randomBytes);
+      setKitAsk(code);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("common_error"));
+    }
+  }
 
   async function handleExportKit() {
     if (kitPassword.length < 12) {
@@ -67,16 +83,34 @@ export default function ProfileSecurityScreen() {
       );
       return;
     }
+    let accountSecretKey: Uint8Array | null = null;
+    try {
+      accountSecretKey = await parseOptionalAccountSecretKey(kitAsk);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("common_error"));
+      return;
+    }
+    const usedAsk = kitAsk.trim() || null;
     setIsExportingKit(true);
     try {
-      const kit = await exportRecoveryKit({ masterPassword: kitPassword });
+      const kit = await exportRecoveryKit({
+        masterPassword: kitPassword,
+        accountSecretKey,
+      });
       setExportedKit(kit);
+      setExportedAsk(usedAsk);
       setKitPassword("");
+      setKitAsk("");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("common_error"));
     } finally {
       setIsExportingKit(false);
     }
+  }
+
+  function closeExportedKitDrawer() {
+    setExportedKit(null);
+    setExportedAsk(null);
   }
 
   function handleRestoreEnvelopeChange(value: string) {
@@ -104,14 +138,23 @@ export default function ProfileSecurityScreen() {
       );
       return;
     }
+    let accountSecretKey: Uint8Array | null = null;
+    try {
+      accountSecretKey = await parseOptionalAccountSecretKey(restoreAsk);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("common_error"));
+      return;
+    }
     try {
       const outcome = await restoreFromRecoveryKit({
         recoveryEnvelopeB64: resolved.recoveryEnvelopeB64,
         vaultId: resolved.vaultId,
         keyVersion: resolved.keyVersion,
         masterPassword: restorePassword,
+        accountSecretKey,
       });
       setRestorePassword("");
+      setRestoreAsk("");
       setShowRestoreForm(false);
       toast.success(
         isArabic
@@ -276,6 +319,29 @@ export default function ProfileSecurityScreen() {
               value={kitPassword}
               onChangeText={setKitPassword}
             />
+            <Input
+              label={
+                isArabic
+                  ? "مفتاح سر الحساب (اختياري — ASK)"
+                  : "Account Secret Key (Optional — ASK)"
+              }
+              placeholder="MSPQV-AK1-..."
+              autoCapitalize="none"
+              inputDirection="ltr"
+              value={kitAsk}
+              onChangeText={setKitAsk}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              onPress={() => void handleGenerateAsk()}
+            >
+              <Text className="text-sm font-semibold text-foreground">
+                {isArabic
+                  ? "توليد مفتاح سر حساب (ASK)"
+                  : "Generate Account Secret Key (ASK)"}
+              </Text>
+            </Button>
             <Button
               variant="secondary"
               size="lg"
@@ -334,6 +400,18 @@ export default function ProfileSecurityScreen() {
                   value={restorePassword}
                   onChangeText={setRestorePassword}
                 />
+                <Input
+                  label={
+                    isArabic
+                      ? "مفتاح سر الحساب (اختياري — ASK)"
+                      : "Account Secret Key (Optional — ASK)"
+                  }
+                  placeholder="MSPQV-AK1-..."
+                  autoCapitalize="none"
+                  inputDirection="ltr"
+                  value={restoreAsk}
+                  onChangeText={setRestoreAsk}
+                />
                 <Button
                   size="lg"
                   disabled={isSyncing}
@@ -385,10 +463,7 @@ export default function ProfileSecurityScreen() {
         </Button>
       </ScrollView>
 
-      <Drawer
-        visible={exportedKit !== null}
-        onClose={() => setExportedKit(null)}
-      >
+      <Drawer visible={exportedKit !== null} onClose={closeExportedKitDrawer}>
         <DrawerContent>
           <DrawerHeader>
             <DrawerTitle>
@@ -477,11 +552,44 @@ export default function ProfileSecurityScreen() {
                     </Text>
                   </Button>
                 </View>
+                {exportedAsk ? (
+                  <View className="rounded-2xl border border-warning/40 bg-warning/10 p-3.5 gap-2">
+                    <Text className="text-xs font-semibold text-warning">
+                      {isArabic
+                        ? "مفتاح سر الحساب (ASK) — احفظه بشكل منفصل"
+                        : "Account Secret Key (ASK) — Store Separately"}
+                    </Text>
+                    <Text className="text-xs text-muted-foreground leading-5">
+                      {isArabic
+                        ? "هذا المفتاح غير مُضمّن داخل رمز QR أو JSON الحزمة. احفظه في مكان مختلف عن عدة الاستعادة."
+                        : "This key is NOT embedded in the QR code or kit JSON. Store it separately from your Recovery Kit."}
+                    </Text>
+                    <Text
+                      selectable
+                      className="font-mono text-xs text-foreground"
+                    >
+                      {exportedAsk}
+                    </Text>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onPress={() => {
+                        void Clipboard.setStringAsync(exportedAsk).then(() =>
+                          toast.success(t("safe_vault_copied")),
+                        );
+                      }}
+                    >
+                      <Text className="text-sm font-semibold text-foreground">
+                        {isArabic ? "نسخ ASK" : "Copy ASK"}
+                      </Text>
+                    </Button>
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </DrawerScrollView>
           <DrawerFooter>
-            <Button size="lg" onPress={() => setExportedKit(null)}>
+            <Button size="lg" onPress={closeExportedKitDrawer}>
               <Text className="text-base font-semibold text-primary-foreground">
                 {t("common_close")}
               </Text>

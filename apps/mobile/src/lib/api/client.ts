@@ -11,8 +11,9 @@ import {
 } from "./storage";
 import { SafeError } from "./types";
 
-const DEFAULT_API_URL =
-  process.env.EXPO_PUBLIC_API_URL || "https://p01--safa--6mxqvhvxzltc.code.run";
+const DEFAULT_API_URL = (
+  process.env.EXPO_PUBLIC_API_URL || "http://127.0.0.1:8018"
+).replace(/\/+$/, "");
 
 let activeToken: string | null = null;
 let activeBaseUrl = DEFAULT_API_URL;
