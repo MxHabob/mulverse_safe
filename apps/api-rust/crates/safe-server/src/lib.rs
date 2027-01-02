@@ -2,11 +2,15 @@ pub mod api;
 pub mod rate_limit;
 pub mod state;
 
-use axum::{Router, extract::DefaultBodyLimit};
+use axum::{
+    Router,
+    extract::DefaultBodyLimit,
+    http::{HeaderName, HeaderValue, Method, header},
+};
 use safe_entitlements::{ModuleDescriptor, ModuleId, ModuleRegistry};
 use state::AppState;
 use tower_http::{
-    cors::{Any, CorsLayer},
+    cors::CorsLayer,
     request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer},
 };
 use utoipa::OpenApi;
@@ -177,13 +181,74 @@ pub fn compiled_module_registry() -> ModuleRegistry {
 )]
 pub struct ApiDoc;
 
-pub fn build_router(state: AppState) -> Router {
-    let cors = CorsLayer::new()
-        .expose_headers([axum::http::HeaderName::from_static("x-safe-truncated")])
-        .allow_origin(Any)
-        .allow_methods(Any)
-        .allow_headers(Any);
+const DEV_CORS_ORIGINS: &[&str] = &[
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "tauri://localhost",
+    "http://tauri.localhost",
+    "https://tauri.localhost",
+];
 
+/// Resolves the CORS allowlist from `SAFE_CORS_ORIGINS` (comma-separated exact
+/// origins). Wildcards are always rejected. When unset, development builds allow
+/// the local web/Tauri origins and release builds allow no cross-origin requests.
+pub fn resolve_cors_origins_from(raw: Option<&str>, is_release: bool) -> Vec<HeaderValue> {
+    if let Some(raw) = raw {
+        let origins: Vec<HeaderValue> = raw
+            .split(',')
+            .map(|origin| origin.trim().trim_end_matches('/'))
+            .filter(|origin| !origin.is_empty() && !origin.contains('*'))
+            .filter_map(|origin| HeaderValue::from_str(origin).ok())
+            .collect();
+        if !origins.is_empty() {
+            return origins;
+        }
+    }
+    if is_release {
+        return Vec::new();
+    }
+    DEV_CORS_ORIGINS
+        .iter()
+        .map(|origin| HeaderValue::from_static(origin))
+        .collect()
+}
+
+fn cors_origins_from_env() -> Vec<HeaderValue> {
+    let raw = std::env::var("SAFE_CORS_ORIGINS").ok();
+    resolve_cors_origins_from(raw.as_deref(), !cfg!(debug_assertions))
+}
+
+fn cors_layer(origins: Vec<HeaderValue>) -> CorsLayer {
+    CorsLayer::new()
+        .expose_headers([HeaderName::from_static("x-safe-truncated")])
+        .allow_origin(origins)
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
+        .allow_headers([
+            header::AUTHORIZATION,
+            header::CONTENT_TYPE,
+            header::ACCEPT,
+            header::ORIGIN,
+            header::CACHE_CONTROL,
+            HeaderName::from_static("x-request-id"),
+            HeaderName::from_static("x-safe-org-id"),
+            HeaderName::from_static("x-api-key"),
+        ])
+}
+
+pub fn build_router(state: AppState) -> Router {
+    build_router_with_origins(state, cors_origins_from_env())
+}
+
+pub fn build_router_with_origins(state: AppState, origins: Vec<HeaderValue>) -> Router {
     Router::new()
         .merge(api::health_routes::router())
         .nest("/api/v1", api::router())
@@ -191,26 +256,27 @@ pub fn build_router(state: AppState) -> Router {
         .layer(PropagateRequestIdLayer::x_request_id())
         .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
         .layer(axum::Extension(state.monitor.clone()))
-        .layer(cors)
+        .layer(cors_layer(origins))
         .with_state(state)
 }
 
 /// Builds a pure Organization Data Plane router (SOC, telemetry, agents, policy signing)
 /// without SaaS user/auth/licensing state, ensuring full organizational data sovereignty.
 pub fn build_org_router(monitor: crate::access::Monitor) -> Router {
-    let cors = CorsLayer::new()
-        .expose_headers([axum::http::HeaderName::from_static("x-safe-truncated")])
-        .allow_origin(Any)
-        .allow_methods(Any)
-        .allow_headers(Any);
+    build_org_router_with_origins(monitor, cors_origins_from_env())
+}
 
+pub fn build_org_router_with_origins(
+    monitor: crate::access::Monitor,
+    origins: Vec<HeaderValue>,
+) -> Router {
     Router::new()
         .nest("/api/v1", api::desktop_defense_routes::router())
         .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
         .layer(PropagateRequestIdLayer::x_request_id())
         .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
         .layer(axum::Extension(monitor))
-        .layer(cors)
+        .layer(cors_layer(origins))
 }
 
 /// Serves the pure Organization Data Plane router on the given TCP listener.

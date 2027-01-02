@@ -35,6 +35,15 @@ let status = $state(app.filterStatus);
   <div class="flex flex-wrap items-center gap-2">
     <Button
       variant="outline"
+      size="sm"
+      onclick={() => void goto(getSectionPath("attack-map"))}
+    >
+      {ar
+        ? `خريطة الهجمات (${app.recent?.alerts.length ?? 0})`
+        : `Attack Map (${app.recent?.alerts.length ?? 0})`}
+    </Button>
+    <Button
+      variant="outline"
       size="icon-sm"
       aria-label={l("safe_console_settings")}
       title={l("safe_console_settings")}

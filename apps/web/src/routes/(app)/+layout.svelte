@@ -67,6 +67,11 @@ const screens = $derived(
           icon: GlobeAlt,
         },
         {
+          id: "attack-map",
+          name: ar ? "خريطة الهجمات الحية" : "Live Attack Map",
+          icon: GlobeAlt,
+        },
+        {
           id: "sessions",
           name: l("safe_console_pcap_analysis"),
           icon: Clock,
@@ -93,6 +98,11 @@ const screens = $derived(
         {
           id: "alerts",
           name: l("safe_console_network_alerts"),
+          icon: GlobeAlt,
+        },
+        {
+          id: "attack-map",
+          name: ar ? "خريطة الهجمات الحية" : "Live Attack Map",
           icon: GlobeAlt,
         },
         {

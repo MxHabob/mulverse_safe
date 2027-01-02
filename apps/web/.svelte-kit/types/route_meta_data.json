@@ -15,6 +15,9 @@
 	"/(app)/alerts": [
 		"src/routes/+layout.ts"
 	],
+	"/(app)/attack-map": [
+		"src/routes/+layout.ts"
+	],
 	"/(app)/changelog": [
 		"src/routes/+layout.ts"
 	],

@@ -36,6 +36,7 @@ export type Section =
   | "devices"
   | "incidents"
   | "alerts"
+  | "attack-map"
   | "sessions"
   | "policies"
   | "compliance"
@@ -54,6 +55,7 @@ export function getSectionFromPath(pathname: string): Section {
     case "devices":
     case "incidents":
     case "alerts":
+    case "attack-map":
     case "sessions":
     case "policies":
     case "compliance":

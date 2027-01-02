@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.3",
+  "version": "2026.12.4",
   "highRisk": 65,
   "weights": {
     "secret": 75,
@@ -8,6 +8,7 @@
     "hidden": 20,
     "redirect": 25,
     "identity": 45,
+    "brand_impersonation": 70,
     "insecure": 15,
     "opaque": 20,
     "action": 20

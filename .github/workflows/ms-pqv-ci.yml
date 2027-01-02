@@ -170,6 +170,15 @@ jobs:
           chmod +x packages/ms-pqv/mobile/scripts/build-mobile-libs.sh
           packages/ms-pqv/mobile/scripts/build-mobile-libs.sh ios
           test -d packages/ms-pqv/mobile/ios/MsPqvFfi.xcframework
+          test -s packages/ms-pqv/mobile/ios/MsPqvNativeModule.swift
+          test -s packages/ms-pqv/mobile/ios/ms_pqv_ffi.swift
+      - name: Upload iOS XCFramework artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ms-pqv-ios-xcframework
+          path: packages/ms-pqv/mobile/ios/MsPqvFfi.xcframework
+          retention-days: 30
+          if-no-files-found: error
 
   nightly-fuzz:
     name: Nightly Cargo-Fuzz (All 6 Wire Parsers)

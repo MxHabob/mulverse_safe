@@ -22,6 +22,28 @@ import {
 } from "@safe/sdk";
 import { api } from "@/lib/api";
 import {
+  buildVaultItemAad,
+  buildVaultStateHeadBytes,
+  bytesToHex,
+  bytesToUuid,
+  computeVaultMerkleRoot,
+  computeVaultStateHeadHashHex,
+  type DerivedVaultKeys,
+  DOMAIN_VAULT_STATE_HEAD,
+  deriveVaultKeysNative,
+  importVaultRootKitNative,
+  openVaultItemNative,
+  sealVaultItemNative,
+  signMqg1Hex,
+  type VaultStateHeadWire,
+  verifyMqg1Hex,
+} from "./vault-crypto";
+import {
+  decodeServerVaultItem,
+  encodeOpaqueVaultEnvelope,
+  OPAQUE_SERVER_KIND,
+} from "./vault-item-codec";
+import {
   advanceLocalVaultEpochAnchor,
   clearVaultTombstones,
   getLocalVaultEpochAnchor,
@@ -32,30 +54,13 @@ import {
   listVaultNotes,
   listVaultTombstones,
   replaceVaultRootBundle,
+  type TotpAccount,
   upsertCredentialWithId,
   upsertTotpAccountWithId,
   upsertVaultNoteWithId,
-  type TotpAccount,
   type VaultCredential,
   type VaultNote,
 } from "./vault-store";
-import {
-  DOMAIN_VAULT_STATE_HEAD,
-  type DerivedVaultKeys,
-  type VaultStateHeadWire,
-  buildVaultItemAad,
-  buildVaultStateHeadBytes,
-  bytesToHex,
-  bytesToUuid,
-  computeVaultMerkleRoot,
-  computeVaultStateHeadHashHex,
-  deriveVaultKeysNative,
-  importVaultRootKitNative,
-  openVaultItemNative,
-  sealVaultItemNative,
-  signMqg1Hex,
-  verifyMqg1Hex,
-} from "./vault-crypto";
 
 export interface VaultSyncOutcome {
   serverEpoch: number;
@@ -73,13 +78,6 @@ interface VerifiedServerState {
 }
 
 const MAX_SYNC_ATTEMPTS = 2;
-const OPAQUE_SERVER_KIND = "opaque";
-
-interface OpaqueVaultEnvelopeV2 {
-  v: 2;
-  kind: "password" | "note" | "totp";
-  data: VaultCredential | VaultNote | TotpAccount;
-}
 
 async function verifyServerState(params: {
   response: VaultSyncResponse;
@@ -297,14 +295,11 @@ export async function syncVaultSnapshot(params: {
         keyVersion: rootBundle.keyVersion,
         itemVersion: nextEpoch,
       });
-      const envelope: OpaqueVaultEnvelopeV2 = {
-        v: 2,
-        kind: rec.kind,
-        data: rec.payload,
-      };
       const sealed = await sealVaultItemNative({
         derived,
-        plaintext: encoder.encode(JSON.stringify(envelope)),
+        plaintext: encoder.encode(
+          encodeOpaqueVaultEnvelope(rec.kind, rec.payload),
+        ),
         aad,
       });
       localItems.set(rec.id, {
@@ -507,45 +502,24 @@ async function importServerItemsLocally(params: {
         aad,
         policy: "mulverse_vault",
       });
-      const parsed = JSON.parse(decoder.decode(plainBytes)) as unknown;
-      let resolvedKind = item.kind;
-      let resolvedPayload: unknown = parsed;
-
-      if (item.kind === OPAQUE_SERVER_KIND) {
-        if (
-          typeof parsed !== "object" ||
-          parsed === null ||
-          (parsed as Partial<OpaqueVaultEnvelopeV2>).v !== 2 ||
-          typeof (parsed as Partial<OpaqueVaultEnvelopeV2>).data !== "object" ||
-          (parsed as Partial<OpaqueVaultEnvelopeV2>).data === null
-        ) {
-          skippedCount += 1;
-          continue;
-        }
-        const env = parsed as OpaqueVaultEnvelopeV2;
-        if (
-          env.kind !== "password" &&
-          env.kind !== "note" &&
-          env.kind !== "totp"
-        ) {
-          skippedCount += 1;
-          continue;
-        }
-        resolvedKind = env.kind;
-        resolvedPayload = env.data;
+      const decoded = decodeServerVaultItem(
+        item.kind,
+        decoder.decode(plainBytes),
+      );
+      if (!decoded) {
+        skippedCount += 1;
+        continue;
       }
 
-      if (resolvedKind === "password") {
-        await upsertCredentialWithId(resolvedPayload as VaultCredential);
+      if (decoded.kind === "password") {
+        await upsertCredentialWithId(decoded.payload as VaultCredential);
         importedCount += 1;
-      } else if (resolvedKind === "note") {
-        await upsertVaultNoteWithId(resolvedPayload as VaultNote);
-        importedCount += 1;
-      } else if (resolvedKind === "totp") {
-        await upsertTotpAccountWithId(resolvedPayload as TotpAccount);
+      } else if (decoded.kind === "note") {
+        await upsertVaultNoteWithId(decoded.payload as VaultNote);
         importedCount += 1;
       } else {
-        skippedCount += 1;
+        await upsertTotpAccountWithId(decoded.payload as TotpAccount);
+        importedCount += 1;
       }
     } catch {
       skippedCount += 1;

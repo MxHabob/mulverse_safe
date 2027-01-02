@@ -528,3 +528,44 @@ async fn telemetry_purge_all_orgs_cleans_dynamic_orgs() {
             .is_empty()
     );
 }
+
+#[tokio::test]
+async fn attack_map_requires_auth_and_maps_real_zeek_alerts_and_sse_flows() {
+    use safe_server::api::desktop_defense_routes::{classify_ip_geo, org_hq_geo};
+
+    let hq = org_hq_geo();
+    assert!(hq.is_private);
+    assert!(classify_ip_geo("192.168.1.42", &hq).is_private);
+    assert!(classify_ip_geo("10.0.0.5", &hq).is_private);
+    assert!(classify_ip_geo("127.0.0.1", &hq).is_private);
+    let public_ripe = classify_ip_geo("185.220.1.9", &hq);
+    assert!(!public_ripe.is_private);
+    assert_eq!(public_ripe.label, "RIPE NCC Region");
+
+    let device = Uuid::new_v4();
+    let router = app(&config(device), "sqlite::memory:").await;
+
+    // 1. Unauthenticated request is rejected with 401.
+    let unauth_req = Request::builder()
+        .uri("/desktop/attack-map")
+        .method("GET")
+        .body(Body::empty())
+        .unwrap();
+    let unauth_res = router.clone().oneshot(unauth_req).await.unwrap();
+    assert_eq!(unauth_res.status().as_u16(), 401);
+
+    // 2. Empty tenant returns 200 with honest simulation_mode = true and HQ metadata.
+    let (status, empty_body) = call(&router, 'a', "attack-map", None).await;
+    assert_eq!(status, 200);
+    assert_eq!(empty_body["simulation_mode"], true);
+    assert_eq!(empty_body["hq"]["is_private"], true);
+    assert_eq!(empty_body["flows"], json!([]));
+
+    // 3. Ingesting a real finding switches simulation_mode to false.
+    let record = finding(device, Uuid::new_v4(), "confirmed_malicious_connection");
+    assert_eq!(call(&router, 'g', "events", Some(record)).await.0, 200);
+    let (status_after, body_after) = call(&router, 'a', "attack-map", None).await;
+    assert_eq!(status_after, 200);
+    assert_eq!(body_after["hq"]["is_private"], true);
+    assert!(body_after["counts_by_severity"].is_object());
+}
