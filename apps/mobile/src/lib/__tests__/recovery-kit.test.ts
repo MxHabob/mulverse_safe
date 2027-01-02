@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  decodeAccountSecretKey,
+  encodeAccountSecretKey,
+  parseOptionalAccountSecretKey,
   parseRecoveryKitJson,
   resolveRecoveryKitForm,
 } from "../vault/recovery-kit";
@@ -83,5 +86,60 @@ describe("MQP1 recovery kit parsing", () => {
         keyVersion: "1",
       }),
     ).toBeNull();
+  });
+});
+
+describe("MS-PQV v1 Account Secret Key (ASK) helpers", () => {
+  const vectorAskHex =
+    "80a7af79878c8580bb86fbfd65e0fe6827d990c5916df00da66c3ee1e6ffac32";
+  const vectorAskCode =
+    "MSPQV-AK1-QCT2-66MH-RSCY-BO4G-7P6W-LYH6-NAT5-TEGF-SFW7-ADNG-NQ7O-DZX7-VQZA-IPGJ-EM";
+  const vectorAskBytes = Uint8Array.from(
+    vectorAskHex.match(/.{2}/g)!.map((b) => Number.parseInt(b, 16)),
+  );
+  const vectorAskB64 = btoa(String.fromCharCode(...vectorAskBytes));
+
+  test("encodes and decodes official MS-PQV v1 ASK vector", async () => {
+    expect(await encodeAccountSecretKey(vectorAskBytes)).toBe(vectorAskCode);
+    expect(await decodeAccountSecretKey(vectorAskCode)).toEqual(vectorAskBytes);
+    expect(
+      await decodeAccountSecretKey(
+        `  ${vectorAskCode.toLowerCase().replaceAll("-", " ")}  `,
+      ),
+    ).toEqual(vectorAskBytes);
+  });
+
+  test("rejects modified ASK checksum character and non-canonical trailing bits", async () => {
+    const tamperedChecksum =
+      vectorAskCode.slice(0, -2) +
+      (vectorAskCode.at(-2) === "E" ? "F" : "E") +
+      vectorAskCode.slice(-1);
+    await expect(decodeAccountSecretKey(tamperedChecksum)).rejects.toThrow(
+      /checksum/i,
+    );
+
+    const nonCanonical =
+      vectorAskCode.slice(0, -1) + (vectorAskCode.endsWith("M") ? "N" : "M");
+    await expect(decodeAccountSecretKey(nonCanonical)).rejects.toThrow(
+      /trailing bits/i,
+    );
+  });
+
+  test("parseOptionalAccountSecretKey handles empty, ASK code, hex, Base64, and invalid inputs", async () => {
+    expect(await parseOptionalAccountSecretKey("")).toBeNull();
+    expect(await parseOptionalAccountSecretKey("   ")).toBeNull();
+    expect(await parseOptionalAccountSecretKey(vectorAskCode)).toEqual(
+      vectorAskBytes,
+    );
+    expect(await parseOptionalAccountSecretKey(vectorAskHex)).toEqual(
+      vectorAskBytes,
+    );
+    expect(await parseOptionalAccountSecretKey(vectorAskB64)).toEqual(
+      vectorAskBytes,
+    );
+    await expect(parseOptionalAccountSecretKey("not-a-key")).rejects.toThrow();
+    await expect(
+      parseOptionalAccountSecretKey(btoa("too-short")),
+    ).rejects.toThrow();
   });
 });

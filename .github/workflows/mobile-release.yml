@@ -75,6 +75,7 @@ jobs:
       SAFE_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       SAFE_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       SAFE_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -136,6 +137,12 @@ jobs:
           fi
           chmod 600 "$SAFE_ANDROID_KEYSTORE_PATH"
           echo "SAFE_ANDROID_KEYSTORE_PATH=$SAFE_ANDROID_KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Warn if production API URL is unset
+        run: |
+          if [[ -z "${EXPO_PUBLIC_API_URL:-}" ]]; then
+            echo "::warning::EXPO_PUBLIC_API_URL repository variable is not set; mobile release will fall back to local dev URL."
+          fi
 
       - name: Generate Android project
         env:

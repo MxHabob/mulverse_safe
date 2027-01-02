@@ -11,7 +11,7 @@ export default function AuthLayout() {
       }}
     >
       <Stack.Screen name="sign-in" />
-      <Stack.Screen name="forgot-password" />
+      <Stack.Screen name="email-auth" />
       <Stack.Screen name="mfa-challenge" />
     </Stack>
   );

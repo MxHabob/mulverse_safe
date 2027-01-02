@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/error-boundary";
 import { SupportDrawer } from "@/components/support-drawer";
 import { OfflineStatusBanner } from "@/components/ui/offline-status-banner";
+import { useLatestRulesQuery } from "@/hooks/queries";
 import { useShakeToReport } from "@/hooks/use-shake-to-report";
 import { ThemedStatusBar } from "@/components/ui/themed-status-bar";
 import { ToastProvider } from "@/components/ui/toast";
@@ -105,6 +106,7 @@ function RootLayoutContent() {
   const isReady =
     isThemeReady && isLocaleReady && (fontsLoaded || Boolean(fontError));
 
+  useLatestRulesQuery();
   useShakeToReport(() => setShakeSupportOpen(true), isReady);
 
   const navigationTheme = useMemo(() => {

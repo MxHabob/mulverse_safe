@@ -37,8 +37,8 @@ export function useSignInForm() {
     router.replace("/(app)/(drawer)/(tabs)");
   }, [router]);
 
-  const goToForgotPassword = useCallback(() => {
-    router.push("/(auth)/forgot-password");
+  const goToEmailOtp = useCallback(() => {
+    router.push("/(auth)/email-auth" as never);
   }, [router]);
 
   return {
@@ -50,6 +50,6 @@ export function useSignInForm() {
     isSubmitting: loginMutation.isPending,
     handleSignIn,
     continueAsGuest,
-    goToForgotPassword,
+    goToEmailOtp,
   };
 }

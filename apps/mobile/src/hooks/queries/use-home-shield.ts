@@ -132,28 +132,6 @@ export function useCloudScanConsent() {
         { url: safeUrl, consent: true },
         { onSuccess, onError },
       );
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3500);
-      void fetch(current.content, {
-        method: "HEAD",
-        redirect: "follow",
-        signal: controller.signal,
-      })
-        .then((res) => {
-          queryClient.setQueryData<LatestScanState | null>(
-            LATEST_SCAN_KEY,
-            (prev) =>
-              prev && prev.scannedAt === scanTimestamp
-                ? {
-                    ...prev,
-                    redirectedTo: res.url || null,
-                    httpStatus: res.status || null,
-                  }
-                : prev,
-          );
-        })
-        .catch(() => {})
-        .finally(() => clearTimeout(timer));
     } else {
       analyzeMutation.mutate(
         {
