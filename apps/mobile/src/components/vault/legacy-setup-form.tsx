@@ -21,6 +21,11 @@ export function LegacySetupForm({
   setCoHeirName,
   coHeirEmail,
   setCoHeirEmail,
+  heirKemPublicHex,
+  setHeirKemPublicHex,
+  coHeirKemPublicHex,
+  setCoHeirKemPublicHex,
+  onCopyMyMqk1,
   plan,
   isLoadingPlan,
   isSaving,
@@ -40,6 +45,11 @@ export function LegacySetupForm({
   setCoHeirName: (v: string) => void;
   coHeirEmail: string;
   setCoHeirEmail: (v: string) => void;
+  heirKemPublicHex: string;
+  setHeirKemPublicHex: (v: string) => void;
+  coHeirKemPublicHex: string;
+  setCoHeirKemPublicHex: (v: string) => void;
+  onCopyMyMqk1: () => void;
   plan: LegacyPlanResponse | null;
   isLoadingPlan: boolean;
   isSaving: boolean;
@@ -49,12 +59,18 @@ export function LegacySetupForm({
   onRejectRequest: (requestId: string) => void;
   onOpenBundleSheet: () => void;
 }) {
-  const { t } = useI18n();
+  const { isArabic, t } = useI18n();
   const theme = useTheme();
 
   const modes: { id: LegacyMode; label: string }[] = [
     { id: "single_paper", label: t("safe_legacy_mode_paper") },
     { id: "dual_heir", label: t("safe_legacy_mode_dual") },
+    {
+      id: "heir_kem_2of3",
+      label: isArabic
+        ? "وراثة مشفّرة بمفاتيح الوريث (MQK1 2-of-3)"
+        : "Encrypted Heir Keys (MQK1 2-of-3)",
+    },
   ];
 
   const schema = useMemo(
@@ -70,13 +86,31 @@ export function LegacySetupForm({
           mode === "dual_heir"
             ? z.string().trim().email(t("safe_legacy_missing_co_heir"))
             : z.string(),
+        heirKemPublicHex:
+          mode === "heir_kem_2of3"
+            ? z
+                .string()
+                .trim()
+                .regex(
+                  /^[0-9a-fA-F]{8,}$/,
+                  isArabic
+                    ? "مفتاح MQK1 العام للوريث مطلوب (hex)."
+                    : "Heir MQK1 public key (hex) is required.",
+                )
+            : z.string(),
       }),
-    [mode, t],
+    [isArabic, mode, t],
   );
 
   const form = useZodForm({
     schema,
-    initialValues: { heirName, heirEmail, coHeirName, coHeirEmail },
+    initialValues: {
+      heirName,
+      heirEmail,
+      coHeirName,
+      coHeirEmail,
+      heirKemPublicHex,
+    },
   });
 
   const handleHeirName = (v: string) => {
@@ -94,6 +128,10 @@ export function LegacySetupForm({
   const handleCoHeirEmail = (v: string) => {
     form.setValue("coHeirEmail", v);
     setCoHeirEmail(v);
+  };
+  const handleHeirKem = (v: string) => {
+    form.setValue("heirKemPublicHex", v);
+    setHeirKemPublicHex(v);
   };
 
   function submit() {
@@ -265,6 +303,50 @@ export function LegacySetupForm({
             }
           />
         </>
+      ) : null}
+
+      <Button variant="outline" size="lg" onPress={onCopyMyMqk1}>
+        <Text className="text-base font-semibold text-foreground">
+          {isArabic ? "نسخ مفتاحي العام MQK1" : "Copy My MQK1 Public Key"}
+        </Text>
+      </Button>
+
+      <Input
+        label={
+          mode === "heir_kem_2of3"
+            ? isArabic
+              ? "مفتاح MQK1 العام للوريث (مطلوب)"
+              : "Heir MQK1 public key (required)"
+            : isArabic
+              ? "مفتاح MQK1 العام للوريث (اختياري)"
+              : "Heir MQK1 public key (optional)"
+        }
+        placeholder="4d514b31..."
+        autoCapitalize="none"
+        inputDirection="ltr"
+        value={heirKemPublicHex}
+        onChangeText={handleHeirKem}
+        onBlur={() => form.markTouched("heirKemPublicHex")}
+        error={
+          form.touched.heirKemPublicHex
+            ? form.errors.heirKemPublicHex
+            : undefined
+        }
+      />
+
+      {mode === "heir_kem_2of3" || mode === "dual_heir" ? (
+        <Input
+          label={
+            isArabic
+              ? "مفتاح MQK1 العام للوصي المشارك (اختياري)"
+              : "Co-heir MQK1 public key (optional)"
+          }
+          placeholder="4d514b31..."
+          autoCapitalize="none"
+          inputDirection="ltr"
+          value={coHeirKemPublicHex}
+          onChangeText={setCoHeirKemPublicHex}
+        />
       ) : null}
 
       <Button size="lg" disabled={isSaving} onPress={submit} className="mt-1">

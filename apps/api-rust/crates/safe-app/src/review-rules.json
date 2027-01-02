@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.2",
+  "version": "2026.12.3",
   "highRisk": 65,
   "weights": {
     "secret": 75,
@@ -12,10 +12,27 @@
     "opaque": 20,
     "action": 20
   },
+  "protectedBrands": [
+    "alrajhibank.com.sa",
+    "alahli.com",
+    "stcpay.com.sa",
+    "absher.sa",
+    "nafath.sa",
+    "splonline.com.sa",
+    "aramex.com",
+    "saudibanks.com.sa",
+    "snb.com.sa",
+    "riyadbank.com",
+    "nbk.com",
+    "qnb.com",
+    "emiratesnbd.com",
+    "adcb.com",
+    "paypal.com"
+  ],
   "patterns": {
     "negated": "(?:لا\\s+(?:تشارك|ترسل|تعط)|(?:do not|don't|never)\\s+(?:share|send|give))",
     "secret": "(?:ارسل|ادخل|شارك|اعطني|زودني|اكد|(?:^|[^a-z])(?:send|share|enter|provide|give me|confirm))[^.،!؟\\n]{0,48}(?:رمز|كود|كلمة (?:مرور|المرور|السر)|الرمز السري|رمز التفعيل|رمز التاكيد|otp|pin|cvv|verification code|password|passcode)",
-    "pressure": "فورا|تعليق حساب|ايقاف حساب|تجميد الحساب|حظر الحساب|اخر تحذير|سيتم اغلاق|خلال \\S+ (?:دقائق|دقيقة|ساعات)|urgent|immediately|final notice|unauthorized login|verify within|account (?:has been |will be )?(?:locked|suspended|closed)",
+    "pressure": "فورا|تعليق حساب|ايقاف حساب|ايقاف بطاقتك|تم ايقاف|تجميد الحساب|حظر الحساب|اخر تحذير|سيتم اغلاق|خلال ساعتين|خلال \\S+ (?:دقائق|دقيقة|ساعات)|urgent|immediately|final notice|unauthorized login|verify within|account (?:has been |will be )?(?:locked|suspended|closed)",
     "payment": "حول المبلغ|ادفع|دفع رسوم|رسوم الشحن|رسوم جمركية|سدد|تحديث بيانات البطاقة|ربحت جائزة|transfer money|pay (?:now|the fee)|customs fee|delivery fee|claim (?:your )?prize|update (?:your )?payment",
     "action": "^(?:wifi|tel|sms|smsto|intent|javascript|data|file|mailto|otpauth|geo|market|facetime|whatsapp|bitcoin|upi|tg):",
     "links": "(?:https?://|www\\.)[^\\s<>\"'،]+",

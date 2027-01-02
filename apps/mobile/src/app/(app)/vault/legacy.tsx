@@ -1,3 +1,4 @@
+import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -5,6 +6,7 @@ import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { KeyboardAwareView } from "@/components/ui/keyboard-aware-view";
 import { Text } from "@/components/ui/text";
+import { useToast } from "@/components/ui/toast";
 import { LegacyClaimForm } from "@/components/vault/legacy-claim-form";
 import { LegacySetupForm } from "@/components/vault/legacy-setup-form";
 import {
@@ -15,10 +17,16 @@ import { useDigitalLegacy } from "@/hooks/queries/use-digital-legacy";
 import { useScreenCaptureGuard } from "@/hooks/use-screen-capture-guard";
 import { useAuth } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { bytesToHex } from "@/lib/vault/vault-crypto";
+import {
+  authenticateVault,
+  getOrCreateDerivedVaultKeys,
+} from "@/lib/vault/vault-store";
 
 export default function VaultLegacyScreen() {
   const { isArabic, t } = useI18n();
   const router = useRouter();
+  const toast = useToast();
   const { isAuthenticated } = useAuth();
   const [section, setSection] = useState<"setup" | "claim">("setup");
   const [dismissedBundle, setDismissedBundle] = useState<object | null>(null);
@@ -37,6 +45,10 @@ export default function VaultLegacyScreen() {
     setCoHeirName,
     coHeirEmail,
     setCoHeirEmail,
+    heirKemPublicHex,
+    setHeirKemPublicHex,
+    coHeirKemPublicHex,
+    setCoHeirKemPublicHex,
     generatedBundle,
     claimedPayload,
     plan,
@@ -57,6 +69,18 @@ export default function VaultLegacyScreen() {
   } = useDigitalLegacy();
 
   useScreenCaptureGuard(true, "vault-legacy");
+
+  async function handleCopyMyMqk1() {
+    try {
+      const ok = await authenticateVault(t("safe_vault_unlock_prompt"));
+      if (!ok) return;
+      const { derived } = await getOrCreateDerivedVaultKeys();
+      await Clipboard.setStringAsync(bytesToHex(derived.userKemPublicBlob));
+      toast.success(t("safe_legacy_copied"));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("common_error"));
+    }
+  }
 
   const bundleSheetOpen =
     generatedBundle !== null && dismissedBundle !== generatedBundle;
@@ -120,6 +144,11 @@ export default function VaultLegacyScreen() {
                   setCoHeirName,
                   coHeirEmail,
                   setCoHeirEmail,
+                  heirKemPublicHex,
+                  setHeirKemPublicHex,
+                  coHeirKemPublicHex,
+                  setCoHeirKemPublicHex,
+                  onCopyMyMqk1: () => void handleCopyMyMqk1(),
                   plan,
                   isLoadingPlan,
                   isSaving,

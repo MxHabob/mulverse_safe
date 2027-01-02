@@ -15,6 +15,8 @@ struct Rules {
     version: String,
     high_risk: u8,
     weights: BTreeMap<String, u8>,
+    #[serde(default)]
+    protected_brands: Vec<String>,
     patterns: BTreeMap<String, String>,
 }
 
@@ -114,6 +116,7 @@ pub fn analyze(channel: &str, content: &str) -> Option<ScamAnalysisResult> {
             || host.parse::<std::net::IpAddr>().is_ok()
             || host.starts_with('[')
             || has_mixed_script(host)
+            || is_brand_impersonation(host)
         {
             add("identity");
         }
@@ -159,6 +162,89 @@ pub fn analyze(channel: &str, content: &str) -> Option<ScamAnalysisResult> {
         analyzed_at: Utc::now(),
         limitations: vec!["heuristics_only".into(), "no_live_reputation".into()],
     })
+}
+
+fn extract_registrable_label(host: &str) -> &str {
+    let trimmed = host
+        .trim_end_matches('.')
+        .strip_prefix("www.")
+        .unwrap_or(host.trim_end_matches('.'));
+    let parts: Vec<&str> = trimmed.split('.').filter(|p| !p.is_empty()).collect();
+    if parts.len() >= 3 {
+        let sld = parts[parts.len() - 2];
+        let tld = parts[parts.len() - 1];
+        if tld.len() == 2 && matches!(sld, "com" | "net" | "org" | "gov" | "edu" | "co") {
+            return parts[parts.len() - 3];
+        }
+    }
+    if parts.len() >= 2 {
+        parts[parts.len() - 2]
+    } else {
+        parts.first().copied().unwrap_or("")
+    }
+}
+
+fn levenshtein_distance(a: &str, b: &str) -> usize {
+    if a == b {
+        return 0;
+    }
+    let a_chars: Vec<char> = a.chars().collect();
+    let b_chars: Vec<char> = b.chars().collect();
+    if a_chars.is_empty() {
+        return b_chars.len();
+    }
+    if b_chars.is_empty() {
+        return a_chars.len();
+    }
+    let mut prev: Vec<usize> = (0..=b_chars.len()).collect();
+    for (i, &ac) in a_chars.iter().enumerate() {
+        let mut diag = prev[0];
+        prev[0] = i + 1;
+        for (j, &bc) in b_chars.iter().enumerate() {
+            let temp = prev[j + 1];
+            let cost = usize::from(ac != bc);
+            prev[j + 1] = (prev[j + 1] + 1).min(prev[j] + 1).min(diag + cost);
+            diag = temp;
+        }
+    }
+    prev[b_chars.len()]
+}
+
+fn is_brand_impersonation(host: &str) -> bool {
+    let lower = host.to_ascii_lowercase();
+    let trimmed = lower.trim_end_matches('.');
+    let base_host = trimmed.strip_prefix("www.").unwrap_or(trimmed);
+    if base_host.is_empty() || RULES.protected_brands.is_empty() {
+        return false;
+    }
+    if RULES.protected_brands.iter().any(|brand| {
+        let bl = brand.to_ascii_lowercase();
+        let bt = bl.trim_end_matches('.');
+        let bb = bt.strip_prefix("www.").unwrap_or(bt);
+        base_host == bb || base_host.ends_with(&format!(".{bb}"))
+    }) {
+        return false;
+    }
+    let label = extract_registrable_label(base_host);
+    if label.chars().count() < 4 {
+        return false;
+    }
+    for brand in &RULES.protected_brands {
+        let bl = brand.to_ascii_lowercase();
+        let brand_label = extract_registrable_label(&bl);
+        let brand_len = brand_label.chars().count();
+        if brand_len >= 4 && label.contains(brand_label) {
+            return true;
+        }
+        if brand_len >= 5 {
+            let max_dist = if brand_len >= 7 { 2 } else { 1 };
+            let dist = levenshtein_distance(label, brand_label);
+            if dist > 0 && dist <= max_dist {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 fn has_mixed_script(host: &str) -> bool {

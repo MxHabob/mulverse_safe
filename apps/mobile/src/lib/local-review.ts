@@ -159,6 +159,92 @@ export function classifyQrPayload(raw: string): QrPayloadMeta {
   return { kind: "text" };
 }
 
+function extractRegistrableLabel(host: string): string {
+  const parts = host
+    .toLowerCase()
+    .replace(/^www\./, "")
+    .replace(/\.$/, "")
+    .split(".")
+    .filter(Boolean);
+  if (parts.length >= 3) {
+    const sld = parts[parts.length - 2] ?? "";
+    const tld = parts[parts.length - 1] ?? "";
+    if (
+      tld.length === 2 &&
+      ["com", "net", "org", "gov", "edu", "co"].includes(sld)
+    ) {
+      return parts[parts.length - 3] ?? "";
+    }
+  }
+  if (parts.length >= 2) {
+    return parts[parts.length - 2] ?? "";
+  }
+  return parts[0] ?? "";
+}
+
+function levenshteinDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 0; i < a.length; i += 1) {
+    let diag = prev[0] ?? 0;
+    prev[0] = i + 1;
+    for (let j = 0; j < b.length; j += 1) {
+      const temp = prev[j + 1] ?? 0;
+      const cost = a[i] === b[j] ? 0 : 1;
+      prev[j + 1] = Math.min(
+        (prev[j + 1] ?? 0) + 1,
+        (prev[j] ?? 0) + 1,
+        diag + cost,
+      );
+      diag = temp;
+    }
+  }
+  return prev[b.length] ?? 0;
+}
+
+const PROTECTED_BRANDS: string[] = Array.isArray(
+  (rules as { protectedBrands?: string[] }).protectedBrands,
+)
+  ? (rules as { protectedBrands: string[] }).protectedBrands
+  : [];
+
+function isBrandImpersonation(host: string): boolean {
+  const baseHost = host
+    .toLowerCase()
+    .replace(/^www\./, "")
+    .replace(/\.$/, "");
+  if (!baseHost || PROTECTED_BRANDS.length === 0) return false;
+  if (
+    PROTECTED_BRANDS.some((brand) => {
+      const b = brand
+        .toLowerCase()
+        .replace(/^www\./, "")
+        .replace(/\.$/, "");
+      return baseHost === b || baseHost.endsWith(`.${b}`);
+    })
+  ) {
+    return false;
+  }
+  const label = extractRegistrableLabel(baseHost);
+  if (label.length < 4) return false;
+  for (const brand of PROTECTED_BRANDS) {
+    const brandLabel = extractRegistrableLabel(brand);
+    if (brandLabel.length >= 4 && label.includes(brandLabel)) {
+      return true;
+    }
+    if (brandLabel.length >= 5) {
+      const maxDist = brandLabel.length >= 7 ? 2 : 1;
+      const dist = levenshteinDistance(label, brandLabel);
+      if (dist > 0 && dist <= maxDist) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function hasMixedScript(host: string): boolean {
   const hasLatin = /[a-z]/i.test(host);
   const hasGreekOrCyrillic = /[\u0370-\u04FF]/.test(host);
@@ -209,7 +295,8 @@ export function reviewContent(
         url.username ||
         url.password ||
         /(^|\.)xn--|^\d+\.\d+\.\d+\.\d+$|^\[/.test(host) ||
-        hasMixedScript(host)
+        hasMixedScript(host) ||
+        isBrandImpersonation(host)
       )
         reasons.add("identity");
       if (match(patterns.redirect, host)) reasons.add("redirect");
