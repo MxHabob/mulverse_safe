@@ -341,3 +341,21 @@ fn windows_config_path_prefers_explicit_then_adjacent_then_program_data() {
 
     let _ = std::fs::remove_dir_all(&base);
 }
+
+#[test]
+fn adaptive_backoff_doubles_when_idle_and_resets_on_activity() {
+    let min = Duration::from_millis(500);
+    let max = Duration::from_secs(2);
+
+    let d1 = crate::next_adaptive_backoff(false, min, min, max);
+    assert_eq!(d1, Duration::from_secs(1));
+
+    let d2 = crate::next_adaptive_backoff(false, d1, min, max);
+    assert_eq!(d2, Duration::from_secs(2));
+
+    let d3 = crate::next_adaptive_backoff(false, d2, min, max);
+    assert_eq!(d3, Duration::from_secs(2));
+
+    let reset = crate::next_adaptive_backoff(true, d3, min, max);
+    assert_eq!(reset, min);
+}

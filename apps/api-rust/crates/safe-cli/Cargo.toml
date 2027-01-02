@@ -13,7 +13,8 @@ tokio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 uuid = { workspace = true }
+hex = { workspace = true }
+safe-crypto = { workspace = true }
 safe-domain = { workspace = true }
 safe-infra = { workspace = true }
 safe-app = { workspace = true }
-safe-entitlements = { workspace = true }

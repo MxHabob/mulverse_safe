@@ -82,6 +82,7 @@ pub(super) fn open_image(p: &Process) -> io::Result<File> {
 }
 
 // XNU <sys/proc_info.h> ABI subset for direct libproc TCP socket enumeration on macOS.
+#[cfg(target_os = "macos")]
 const PROC_PIDFDSOCKETINFO: i32 = 3;
 const SOCKINFO_TCP: i32 = 2;
 const TSI_S_ESTABLISHED: i32 = 4;
@@ -369,12 +370,10 @@ mod tests {
         v6.psi.soi_kind = SOCKINFO_TCP;
         let mapped =
             std::net::Ipv6Addr::from([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 198, 51, 100, 9]);
-        unsafe {
-            v6.psi.soi_proto.pri_tcp.tcpsi_state = TSI_S_ESTABLISHED;
-            v6.psi.soi_proto.pri_tcp.tcpsi_ini.insi_fport = 8443;
-            v6.psi.soi_proto.pri_tcp.tcpsi_ini.insi_vflag = INI_IPV6;
-            v6.psi.soi_proto.pri_tcp.tcpsi_ini.insi_faddr = mapped.octets();
-        }
+        v6.psi.soi_proto.pri_tcp.tcpsi_state = TSI_S_ESTABLISHED;
+        v6.psi.soi_proto.pri_tcp.tcpsi_ini.insi_fport = 8443;
+        v6.psi.soi_proto.pri_tcp.tcpsi_ini.insi_vflag = INI_IPV6;
+        v6.psi.soi_proto.pri_tcp.tcpsi_ini.insi_faddr = mapped.octets();
         assert_eq!(
             extract_established_tcp_peer(&v6),
             Some("198.51.100.9".parse().unwrap())
@@ -418,11 +417,9 @@ mod tests {
 
         let mut unspecified = zero_socket_fd_info();
         unspecified.psi.soi_kind = SOCKINFO_TCP;
-        unsafe {
-            unspecified.psi.soi_proto.pri_tcp.tcpsi_state = TSI_S_ESTABLISHED;
-            unspecified.psi.soi_proto.pri_tcp.tcpsi_ini.insi_fport = 443;
-            unspecified.psi.soi_proto.pri_tcp.tcpsi_ini.insi_vflag = INI_IPV4;
-        }
+        unspecified.psi.soi_proto.pri_tcp.tcpsi_state = TSI_S_ESTABLISHED;
+        unspecified.psi.soi_proto.pri_tcp.tcpsi_ini.insi_fport = 443;
+        unspecified.psi.soi_proto.pri_tcp.tcpsi_ini.insi_vflag = INI_IPV4;
         assert_eq!(extract_established_tcp_peer(&unspecified), None);
     }
 }

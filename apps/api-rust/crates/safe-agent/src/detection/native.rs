@@ -339,14 +339,25 @@ pub fn collect(
     emit: &mut impl FnMut(TelemetryEvent),
 ) {
     let mut scanner = Scanner::default();
+    let min_delay = Duration::from_secs(2);
+    let max_delay = Duration::from_secs(5);
+    let mut delay = min_delay;
     while !stopped() {
-        scanner.scan(engine, emit);
+        let mut emitted = false;
+        scanner.scan(engine, &mut |event| {
+            emitted = true;
+            emit(event);
+        });
         status.send_replace(engine.health.clone());
-        for _ in 0..20 {
+        delay = crate::next_adaptive_backoff(emitted, delay, min_delay, max_delay);
+        let mut remaining = delay;
+        while !remaining.is_zero() {
             if stopped() {
                 return;
             }
-            std::thread::sleep(Duration::from_millis(100));
+            let step = remaining.min(Duration::from_millis(100));
+            std::thread::sleep(step);
+            remaining = remaining.saturating_sub(step);
         }
     }
 }

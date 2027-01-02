@@ -25,6 +25,7 @@ export interface CallShieldStatus {
 }
 
 interface NativeDeviceGuardsModule {
+  getInstalledAppsAuditAsync?: () => Promise<InstalledAppAuditItem[]>;
   getInstalledAppsAsync?: () => Promise<InstalledAppAuditItem[]>;
   isCallShieldEnabledAsync?: () => Promise<boolean>;
   requestCallShieldRoleAsync?: () => Promise<boolean>;
@@ -51,6 +52,13 @@ export async function fetchInstalledAppsAudit(): Promise<
   InstalledAppAuditItem[]
 > {
   const mod = getGuardsModule();
+  if (mod?.getInstalledAppsAuditAsync) {
+    try {
+      return await mod.getInstalledAppsAuditAsync();
+    } catch {
+      return [];
+    }
+  }
   if (!mod?.getInstalledAppsAsync) return [];
   try {
     return await mod.getInstalledAppsAsync();
