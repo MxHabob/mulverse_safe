@@ -152,61 +152,94 @@
     document.documentElement.appendChild(host);
   }
 
-  // Pause -> Verify -> Replay on payment/transfer actions
+  // Pause -> Verify -> Replay on payment/transfer/login actions
   let replaying = false;
+
+  function checkActionAndIntercept(event, form, submitter, replayFn) {
+    if (!shieldConfig.enabled || replaying) return;
+    const hasPw = Boolean(form?.querySelector?.("input[type='password']"));
+    const actionUrl =
+      submitter?.getAttribute?.("formaction") ||
+      form?.getAttribute?.("action") ||
+      "";
+    const formCheck = inspectFormSubmission(
+      location.hostname,
+      actionUrl,
+      hasPw,
+      location.protocol,
+    );
+
+    if (formCheck.suspicious) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      incrementBlocked();
+      const isDowngrade = formCheck.reason === "insecure_password_downgrade";
+      showShadowWarning(
+        isDowngrade
+          ? "تحذير إرسال كلمة المرور عبر اتصال غير مشفّر"
+          : "تحذير تسريب كلمة المرور",
+        isDowngrade
+          ? "Insecure Password Submission Blocked"
+          : "Credential Exfiltration Blocked",
+        isDowngrade
+          ? "يحاول هذا النموذج إرسال كلمة مرورك عبر HTTP غير المشفّر."
+          : "يحاول هذا النموذج إرسال كلمة مرورك إلى نطاق خارجي مختلف عن الموقع الحالي.",
+        formCheck.targetHost || location.hostname,
+        replayFn,
+      );
+      return;
+    }
+
+    const domainCheck = detectLookalikeDomain(
+      location.hostname,
+      shieldConfig.vaultDomains,
+    );
+    if (domainCheck.suspicious) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      incrementBlocked();
+      showShadowWarning(
+        "انتحال نطاق محفوظ في Mulverse Pass",
+        "Suspicious Lookalike Domain",
+        `تم رصد تشابه مريب مع النطاق المحفوظ (${domainCheck.matchedDomain}). تحقّق من العنوان قبل الدفع أو الإرسال.`,
+        location.hostname,
+        replayFn,
+      );
+    }
+  }
+
   document.addEventListener(
     "click",
     (event) => {
       if (!shieldConfig.enabled || replaying) return;
       const target = event.target?.closest?.("button, input[type='submit']");
       if (!isSensitiveActionElement(target)) return;
-
       const form = target.closest?.("form");
-      const hasPw = Boolean(form?.querySelector?.("input[type='password']"));
-      const formCheck = inspectFormSubmission(
-        location.hostname,
-        form?.getAttribute?.("action") || "",
-        hasPw,
-      );
+      checkActionAndIntercept(event, form, target, () => {
+        replaying = true;
+        target.click();
+        replaying = false;
+      });
+    },
+    true,
+  );
 
-      if (formCheck.suspicious) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        incrementBlocked();
-        showShadowWarning(
-          "تحذير تسريب كلمة المرور",
-          "Credential Exfiltration Blocked",
-          "يحاول هذا النموذج إرسال كلمة مرورك إلى نطاق خارجي مختلف عن الموقع الحالي.",
-          formCheck.targetHost || location.hostname,
-          () => {
-            replaying = true;
-            target.click();
-            replaying = false;
-          },
-        );
-        return;
-      }
-
-      const domainCheck = detectLookalikeDomain(
-        location.hostname,
-        shieldConfig.vaultDomains,
-      );
-      if (domainCheck.suspicious) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        incrementBlocked();
-        showShadowWarning(
-          "انتحال نطاق محفوظ في Mulverse Pass",
-          "Suspicious Lookalike Domain",
-          `تم رصد تشابه مريب مع النطاق المحفوظ (${domainCheck.matchedDomain}). تحقّق من العنوان قبل الدفع أو الإرسال.`,
-          location.hostname,
-          () => {
-            replaying = true;
-            target.click();
-            replaying = false;
-          },
-        );
-      }
+  document.addEventListener(
+    "submit",
+    (event) => {
+      if (!shieldConfig.enabled || replaying) return;
+      const form = event.target;
+      if (!form || form.tagName !== "FORM") return;
+      const submitter = event.submitter || null;
+      checkActionAndIntercept(event, form, submitter, () => {
+        replaying = true;
+        if (typeof form.requestSubmit === "function") {
+          form.requestSubmit(submitter || undefined);
+        } else {
+          form.submit();
+        }
+        replaying = false;
+      });
     },
     true,
   );

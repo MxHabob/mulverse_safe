@@ -74,8 +74,8 @@
   [
     "تنبيه أمني: سيتم إغلاق حسابك خلال ساعتين. أكد بياناتك عبر http://secure-bank-verify.top/login",
     "suspicious",
-    ["pressure", "insecure"],
-    30
+    ["pressure", "suspicious_tld", "insecure"],
+    55
   ],
   [
     "حول المبلغ الآن إلى حسابنا وإلا سيتم إغلاق حسابك",
@@ -146,8 +146,8 @@
   [
     "https://absher-verify.top/portal",
     "high_risk",
-    ["brand_impersonation"],
-    70
+    ["brand_impersonation", "suspicious_tld"],
+    95
   ],
   ["https://www.alrajhibank.com.sa/ar/personal", "inconclusive", [], 0],
   ["https://absher.sa/portal", "inconclusive", [], 0],
@@ -160,8 +160,8 @@
   [
     "https://paypal.com.secure-login.xyz/verify",
     "high_risk",
-    ["brand_impersonation"],
-    70
+    ["brand_impersonation", "suspicious_tld"],
+    95
   ],
   [
     "https://absher.sa.evil.com/portal",
@@ -170,5 +170,8 @@
     70
   ],
   ["https://stcpay.com.sa.evil.net/", "high_risk", ["brand_impersonation"], 70],
-  ["https://alahli.com.evil.org/", "high_risk", ["brand_impersonation"], 70]
+  ["https://alahli.com.evil.org/", "high_risk", ["brand_impersonation"], 70],
+  ["https://login-portal.click/verify", "suspicious", ["suspicious_tld"], 25],
+  ["تحقق من الموقع (https://absher.sa).", "inconclusive", [], 0],
+  ["https://user@بنک.example/login", "suspicious", ["identity"], 45]
 ]

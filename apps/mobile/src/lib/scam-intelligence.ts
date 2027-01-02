@@ -49,6 +49,37 @@ export function normalizeArabicForMatching(input: string): string {
     .replace(/[أإآ]/g, "ا");
 }
 
+function normalizeArabicWithIndexMap(input: string): {
+  normalized: string;
+  starts: number[];
+  ends: number[];
+} {
+  let normalized = "";
+  const starts: number[] = [];
+  const ends: number[] = [];
+  const invisibleRe = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/;
+  const tashkeelOrTatweelRe = /[\u064B-\u065F\u0640]/;
+
+  let i = 0;
+  while (i < input.length) {
+    const cp = input.codePointAt(i) ?? 0;
+    const charLen = cp > 0xffff ? 2 : 1;
+    const rawChar = input.slice(i, i + charLen);
+    const nfkc = rawChar.normalize("NFKC").replace(/[أإآ]/g, "ا");
+    for (let k = 0; k < nfkc.length; k += 1) {
+      const ch = nfkc[k] ?? "";
+      if (invisibleRe.test(ch) || tashkeelOrTatweelRe.test(ch)) {
+        continue;
+      }
+      normalized += ch;
+      starts.push(i);
+      ends.push(i + charLen);
+    }
+    i += charLen;
+  }
+  return { normalized, starts, ends };
+}
+
 export const BEHAVIORAL_SIGNALS: BehavioralSignal[] = [
   {
     id: "screen_share",
@@ -112,7 +143,7 @@ export const BEHAVIORAL_SIGNALS: BehavioralSignal[] = [
     titleAr: "رابط تحقق أو دفع عاجل",
     titleEn: "Urgent external verification or payment link",
     pattern:
-      /اضغط\s*هنا\s*للتأكيد|رابط\s*التحقق|سدد\s*الرسوم|click\s*here\s*to\s*verify|pay\s*customs|reschedule\s*delivery/iu,
+      /اضغط\s*هنا\s*للت[أا]كيد|رابط\s*التحقق|سدد\s*الرسوم|click\s*here\s*to\s*verify|pay\s*customs|reschedule\s*delivery/iu,
   },
   {
     id: "authority_impersonation",
@@ -169,10 +200,11 @@ const SCAM_CASE_KB: Array<{
 ];
 
 const RESCUE_PATTERNS =
-  /حولت\s*(?:الفلوس|المبلغ|المال)|شاركت\s*(?:الشاشة|الرمز|الكود)|أعطيته\s*(?:الرمز|البطاقة)|already\s*(?:transferred|paid|sent|shared\s*screen)/iu;
+  /حولت\s*(?:لهم|الفلوس|المبلغ|المال)|شاركت\s*(?:الشاشة|الرمز|الكود)|(?:اعطيت(?:ه|هم)?|عطيت(?:ه|هم)?|سلمت(?:ه|هم)?)\s*(?:الرمز|الكود|البطاقة)|(?:ارسلت|ارسل)\s*(?:لهم\s*)?(?:الرمز|الكود|كلمة\s*المرور)|already\s*(?:transferred|paid|sent|shared\s*(?:my\s*)?(?:screen|code|otp)|gave\s*(?:the\s*)?(?:code|otp|card))/iu;
 
 export function highlightDangerPhrases(text: string): TextHighlightSegment[] {
   if (!text) return [];
+  const { normalized, starts, ends } = normalizeArabicWithIndexMap(text);
   const spans: Array<{
     start: number;
     end: number;
@@ -182,11 +214,16 @@ export function highlightDangerPhrases(text: string): TextHighlightSegment[] {
   for (const sig of BEHAVIORAL_SIGNALS) {
     const globalRe = new RegExp(sig.pattern.source, "giu");
     let m: RegExpExecArray | null;
-    while ((m = globalRe.exec(text)) !== null) {
+    while ((m = globalRe.exec(normalized)) !== null) {
       if (m[0].length === 0) break;
+      const matchStart = m.index;
+      const matchEnd = m.index + m[0].length - 1;
+      const origStart = starts[matchStart];
+      const origEnd = ends[matchEnd];
+      if (origStart === undefined || origEnd === undefined) continue;
       spans.push({
-        start: m.index,
-        end: m.index + m[0].length,
+        start: origStart,
+        end: origEnd,
         signalId: sig.id,
       });
     }
@@ -230,16 +267,30 @@ export function matchScamPlaybookCase(
   text: string,
   detected: BehavioralSignal[],
 ): ScamCaseMatch | null {
-  if (detected.length === 0) return null;
-  const ids = new Set(detected.map((s) => s.id));
-  const rescueRequired = RESCUE_PATTERNS.test(text);
+  if (detected.length < 2) return null;
+  const normalized = normalizeArabicForMatching(text);
+  const signalWeights = new Map<BehavioralSignalId, number>(
+    detected.map((s) => [s.id, s.weight]),
+  );
+  const rescueRequired = RESCUE_PATTERNS.test(normalized);
 
   let best: ScamCaseMatch | null = null;
+  let bestWeight = 0;
   for (const entry of SCAM_CASE_KB) {
-    const overlap = entry.signals.filter((id) => ids.has(id)).length;
-    if (overlap === 0) continue;
-    const similarity = Math.round((overlap / entry.signals.length) * 100);
-    if (!best || similarity > best.similarity) {
+    const matchedIds = entry.signals.filter((id) => signalWeights.has(id));
+    if (matchedIds.length < 2) continue;
+    const similarity = Math.round(
+      (matchedIds.length / entry.signals.length) * 100,
+    );
+    const overlapWeight = matchedIds.reduce(
+      (sum, id) => sum + (signalWeights.get(id) ?? 0),
+      0,
+    );
+    if (
+      !best ||
+      similarity > best.similarity ||
+      (similarity === best.similarity && overlapWeight > bestWeight)
+    ) {
       best = {
         id: entry.id,
         titleAr: entry.titleAr,
@@ -249,6 +300,7 @@ export function matchScamPlaybookCase(
         similarity,
         rescueRequired,
       };
+      bestWeight = overlapWeight;
     }
   }
   return best;
@@ -272,7 +324,7 @@ export function evaluateBehavioralScam(text: string): BehavioralAssessment {
   );
   const rawScore = signals.reduce((sum, sig) => sum + sig.weight, 0);
   const score = Math.min(100, rawScore);
-  const highlights = highlightDangerPhrases(normalized);
+  const highlights = highlightDangerPhrases(trimmed);
   const ragCase = matchScamPlaybookCase(normalized, signals);
   const rescueTrigger = RESCUE_PATTERNS.test(normalized);
 

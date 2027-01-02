@@ -10,7 +10,10 @@ import {
   reviewContent,
 } from "@/lib/local-review";
 import { getNetworkStatus } from "@/lib/network/online-manager";
-import { redactPiiLocally, redactUrlQuerySecrets } from "@/lib/pii-redactor";
+import {
+  redactPiiLocally,
+  redactUrlQuerySecretsWithCount,
+} from "@/lib/pii-redactor";
 import {
   type BehavioralAssessment,
   evaluateBehavioralScam,
@@ -35,8 +38,6 @@ export interface LatestScanState {
   remote: ScamAnalysisResult | null;
   remoteError: boolean;
   offline: boolean;
-  redirectedTo: string | null;
-  httpStatus: number | null;
   isAnalyzingRemote: boolean;
   scannedAt: number;
 }
@@ -66,7 +67,9 @@ export function useCloudScanConsent() {
     const current = queryClient.getQueryData<LatestScanState | null>(
       LATEST_SCAN_KEY,
     );
-    if (!current || current.isAnalyzingRemote || current.remote) return;
+    if (!current || current.isAnalyzingRemote || Boolean(current.remote)) {
+      return;
+    }
 
     const net = getNetworkStatus();
     if (net.isKnown && !net.isConnected) {
@@ -119,7 +122,7 @@ export function useCloudScanConsent() {
             ? {
                 ...prev,
                 remoteError: true,
-                offline: latestNet.isKnown ? !latestNet.isConnected : true,
+                offline: latestNet.isKnown ? !latestNet.isConnected : false,
                 isAnalyzingRemote: false,
               }
             : prev,
@@ -127,9 +130,9 @@ export function useCloudScanConsent() {
     };
 
     if (isPureUrl) {
-      const safeUrl = redactUrlQuerySecrets(current.content);
+      const { redactedUrl } = redactUrlQuerySecretsWithCount(current.content);
       checkLinkMutation.mutate(
-        { url: safeUrl, consent: true },
+        { url: redactedUrl, consent: true },
         { onSuccess, onError },
       );
     } else {
@@ -169,9 +172,15 @@ export function useHomeShield() {
       const local = reviewContent(trimmed);
       const behavioral = evaluateBehavioralScam(trimmed);
       const redacted = redactPiiLocally(trimmed);
-      const redactedPreview = isPureUrl
-        ? redactUrlQuerySecrets(trimmed)
+      const urlRedacted = isPureUrl
+        ? redactUrlQuerySecretsWithCount(trimmed)
+        : null;
+      const redactedPreview = urlRedacted
+        ? urlRedacted.redactedUrl
         : redacted.redactedText;
+      const redactionCount = urlRedacted
+        ? urlRedacted.redactedCount
+        : redacted.redactedCount;
       const net = getNetworkStatus();
       const isOfflineNow = net.isKnown && !net.isConnected;
       const initialState: LatestScanState = {
@@ -181,13 +190,11 @@ export function useHomeShield() {
         qrMeta,
         local,
         behavioral,
-        redactionCount: redacted.redactedCount,
+        redactionCount,
         cloudConsentGranted: false,
         remote: null,
         remoteError: false,
         offline: isOfflineNow,
-        redirectedTo: null,
-        httpStatus: null,
         isAnalyzingRemote: false,
         scannedAt: Date.now(),
       };

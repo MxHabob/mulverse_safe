@@ -81,9 +81,19 @@ addDomainBtn?.addEventListener("click", async () => {
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\//, "")
-    .replace(/\/.*$/, "")
-    .replace(/^www\./, "");
-  if (!val || state.vaultDomains.includes(val)) return;
+    .replace(/[/?#].*$/, "")
+    .replace(/^.*@/, "")
+    .replace(/:\d+$/, "")
+    .replace(/^www\./, "")
+    .replace(/\.+$/, "");
+  if (
+    !val ||
+    /\s/.test(val) ||
+    !val.includes(".") ||
+    state.vaultDomains.includes(val)
+  ) {
+    return;
+  }
   state.vaultDomains = [...state.vaultDomains, val];
   domainInput.value = "";
   await storage?.set({ vaultDomains: state.vaultDomains });

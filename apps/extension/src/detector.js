@@ -1,12 +1,47 @@
-function normalizeConfusables(host) {
+function normalizeHost(host) {
   return String(host || "")
     .trim()
     .toLowerCase()
-    .replace(/^www\./, "")
+    .replace(/\.$/, "")
+    .replace(/^www\./, "");
+}
+
+function normalizeConfusables(host) {
+  return normalizeHost(host)
     .replace(/0/g, "o")
     .replace(/1/g, "l")
     .replace(/rn/g, "m")
     .replace(/vv/g, "w");
+}
+
+function extractRegistrableLabel(host) {
+  const parts = normalizeHost(host).split(".").filter(Boolean);
+  if (parts.length >= 3) {
+    const sld = parts[parts.length - 2] || "";
+    const tld = parts[parts.length - 1] || "";
+    if (
+      tld.length === 2 &&
+      ["com", "net", "org", "gov", "edu", "co"].includes(sld)
+    ) {
+      return parts[parts.length - 3] || "";
+    }
+  }
+  if (parts.length >= 2) {
+    return parts[parts.length - 2] || "";
+  }
+  return parts[0] || "";
+}
+
+function hasMixedScript(host) {
+  const hasLatin = /[a-z]/i.test(host);
+  const hasGreekOrCyrillic = /[\u0370-\u04FF]/.test(host);
+  const hasArabicBlock = /[\u0600-\u06FF]/.test(host);
+  if (hasLatin && (hasGreekOrCyrillic || hasArabicBlock)) return true;
+
+  const hasStandardArabic = /[\u0621-\u064A]/.test(host);
+  const hasPersianConfusable =
+    /[\u067E\u0686\u0698\u06A9\u06AF\u06CC\u06C1\u06D2]/.test(host);
+  return hasStandardArabic && hasPersianConfusable;
 }
 
 function levenshtein(a, b) {
@@ -31,13 +66,12 @@ function levenshtein(a, b) {
  * Detects lookalike / homograph domains against saved Mulverse Pass vault hosts.
  */
 function detectLookalikeDomain(currentHost, vaultDomains = []) {
-  const cleanHost = String(currentHost || "")
-    .trim()
-    .toLowerCase();
-  if (!cleanHost)
+  const cleanHost = normalizeHost(currentHost);
+  if (!cleanHost) {
     return { suspicious: false, reason: null, matchedDomain: null };
+  }
 
-  if (cleanHost.includes("xn--")) {
+  if (/(^|\.)xn--/.test(cleanHost)) {
     return {
       suspicious: true,
       reason: "punycode_homograph",
@@ -45,23 +79,39 @@ function detectLookalikeDomain(currentHost, vaultDomains = []) {
     };
   }
 
+  if (hasMixedScript(cleanHost)) {
+    return {
+      suspicious: true,
+      reason: "mixed_script_homograph",
+      matchedDomain: cleanHost,
+    };
+  }
+
+  const normalizedSavedList = vaultDomains
+    .map((saved) => normalizeHost(saved))
+    .filter(Boolean);
+
+  if (
+    normalizedSavedList.some(
+      (cleanSaved) =>
+        cleanHost === cleanSaved || cleanHost.endsWith(`.${cleanSaved}`),
+    )
+  ) {
+    return { suspicious: false, reason: null, matchedDomain: null };
+  }
+
   const normalizedCurrent = normalizeConfusables(cleanHost);
-  for (const saved of vaultDomains) {
-    const cleanSaved = String(saved || "")
-      .trim()
-      .toLowerCase()
-      .replace(/^www\./, "");
-    if (
-      !cleanSaved ||
-      cleanHost === cleanSaved ||
-      cleanHost.endsWith(`.${cleanSaved}`)
-    ) {
-      continue;
-    }
+  const allLabels = cleanHost.split(".").filter(Boolean);
+  const hostLabels = (
+    allLabels.length >= 2 ? allLabels.slice(0, -1) : allLabels
+  ).map((label) => normalizeConfusables(label));
+
+  for (const cleanSaved of normalizedSavedList) {
     const normalizedSaved = normalizeConfusables(cleanSaved);
     if (
       normalizedCurrent === normalizedSaved ||
-      levenshtein(normalizedCurrent, normalizedSaved) <= 1
+      (normalizedSaved.length >= 6 &&
+        levenshtein(normalizedCurrent, normalizedSaved) <= 1)
     ) {
       return {
         suspicious: true,
@@ -69,23 +119,80 @@ function detectLookalikeDomain(currentHost, vaultDomains = []) {
         matchedDomain: cleanSaved,
       };
     }
+
+    const savedLabel = normalizeConfusables(
+      extractRegistrableLabel(cleanSaved),
+    );
+    if (!savedLabel) continue;
+    for (const label of hostLabels) {
+      if (savedLabel.length >= 3 && label === savedLabel) {
+        return {
+          suspicious: true,
+          reason: "vault_domain_impersonation",
+          matchedDomain: cleanSaved,
+        };
+      }
+      if (savedLabel.length >= 4 && label.includes(savedLabel)) {
+        return {
+          suspicious: true,
+          reason: "vault_domain_impersonation",
+          matchedDomain: cleanSaved,
+        };
+      }
+      if (savedLabel.length >= 5) {
+        const maxDist = savedLabel.length >= 7 ? 2 : 1;
+        const dist = levenshtein(label, savedLabel);
+        if (dist > 0 && dist <= maxDist) {
+          return {
+            suspicious: true,
+            reason: "vault_domain_impersonation",
+            matchedDomain: cleanSaved,
+          };
+        }
+      }
+    }
   }
+
   return { suspicious: false, reason: null, matchedDomain: null };
 }
 
 /**
- * Flags password forms that submit credentials to a different origin/domain.
+ * Flags password forms that submit credentials to a different origin/domain
+ * or downgrade from HTTPS to HTTP.
  */
-function inspectFormSubmission(pageHost, actionUrl, hasPasswordField) {
+function inspectFormSubmission(
+  pageHost,
+  actionUrl,
+  hasPasswordField,
+  pageProtocol = "https:",
+) {
   if (!hasPasswordField || !actionUrl) {
     return { suspicious: false, reason: null };
   }
+  const trimmedAction = String(actionUrl).trim();
+  if (/^(?:javascript|data):/i.test(trimmedAction)) {
+    return {
+      suspicious: true,
+      reason: "cross_origin_password_exfiltration",
+      targetHost: trimmedAction.split(":")[0].toLowerCase(),
+    };
+  }
+  const proto = String(pageProtocol || "https:")
+    .toLowerCase()
+    .endsWith(":")
+    ? String(pageProtocol || "https:").toLowerCase()
+    : `${String(pageProtocol).toLowerCase()}:`;
   try {
-    const target = new URL(actionUrl, `https://${pageHost}`);
-    const pageBase = String(pageHost || "")
-      .toLowerCase()
-      .replace(/^www\./, "");
-    const targetBase = target.hostname.toLowerCase().replace(/^www\./, "");
+    const target = new URL(trimmedAction, `${proto}//${pageHost}`);
+    const pageBase = normalizeHost(pageHost);
+    const targetBase = normalizeHost(target.hostname);
+    if (proto === "https:" && target.protocol === "http:") {
+      return {
+        suspicious: true,
+        reason: "insecure_password_downgrade",
+        targetHost: targetBase || pageBase,
+      };
+    }
     if (
       targetBase &&
       targetBase !== pageBase &&
@@ -109,7 +216,11 @@ function isSensitiveActionElement(el) {
   const type = (el.getAttribute?.("type") || "").toLowerCase();
   const text = (el.textContent || el.value || "").toLowerCase();
   if (tag === "BUTTON" || (tag === "INPUT" && type === "submit")) {
-    return /pay|checkout|transfer|confirm|send|submit|دفع|تحويل|تأكيد|إرسال/.test(
+    const form = el.closest?.("form");
+    if (form?.querySelector?.("input[type='password']")) {
+      return true;
+    }
+    return /pay|checkout|transfer|confirm|send|submit|sign\s*in|log\s*in|login|continue|verify|دفع|تحويل|تأكيد|تاكيد|إرسال|ارسال|تسجيل\s*الدخول|دخول|متابعة/i.test(
       text,
     );
   }
@@ -118,7 +229,10 @@ function isSensitiveActionElement(el) {
 
 (function attachMulverseSafeDetector() {
   const api = {
+    normalizeHost,
     normalizeConfusables,
+    extractRegistrableLabel,
+    hasMixedScript,
     detectLookalikeDomain,
     inspectFormSubmission,
     isSensitiveActionElement,

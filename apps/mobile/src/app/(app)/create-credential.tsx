@@ -105,16 +105,44 @@ export default function CreateCredentialScreen() {
     setScannerOpen(true);
   }
 
+  function isRiskyVaultDomain(candidate: string): boolean {
+    const trimmed = candidate.trim();
+    if (!trimmed) return false;
+    try {
+      const review = reviewContent(trimmed);
+      return (
+        review.verdict === "high_risk" ||
+        review.indicators.some(
+          (id) =>
+            id === "identity" ||
+            id === "brand_impersonation" ||
+            id === "blocked_domain",
+        )
+      );
+    } catch {
+      return true;
+    }
+  }
+
   function handleScannedService(raw: string) {
     setScannerOpen(false);
     try {
       const parsed = new URL(raw.trim());
       const host = parsed.hostname.replace(/^www\./, "");
+      if (isRiskyVaultDomain(raw.trim()) || isRiskyVaultDomain(host)) {
+        toast.error(t("safe_alerts_high_risk"));
+        return;
+      }
       const label = host.split(".")[0] || host;
       setDomain(host);
       setService(label.charAt(0).toUpperCase() + label.slice(1));
     } catch {
-      setService(raw.trim().slice(0, 40));
+      const fallback = raw.trim().slice(0, 40);
+      if (isRiskyVaultDomain(fallback)) {
+        toast.error(t("safe_alerts_high_risk"));
+        return;
+      }
+      setService(fallback);
     }
   }
 
@@ -131,16 +159,20 @@ export default function CreateCredentialScreen() {
 
   async function handleSave() {
     if (!service.trim() || !username.trim() || !password) return;
-    if (domain.trim()) {
-      const review = reviewContent(domain.trim());
-      if (review.verdict === "high_risk") {
-        toast.error(t("safe_alerts_high_risk"));
-        return;
-      }
+    const trimmedDomain = domain.trim();
+    const trimmedService = service.trim();
+    const domainToCheck =
+      trimmedDomain ||
+      (!trimmedService.includes(" ") && trimmedService.includes(".")
+        ? trimmedService
+        : "");
+    if (domainToCheck && isRiskyVaultDomain(domainToCheck)) {
+      toast.error(t("safe_alerts_high_risk"));
+      return;
     }
     const created = await addCredential({
-      service: service.trim(),
-      domain: domain.trim(),
+      service: trimmedService,
+      domain: trimmedDomain,
       username: username.trim(),
       password,
     });
@@ -183,6 +215,18 @@ export default function CreateCredentialScreen() {
               <Plus size={20} color={theme.text} />
             </Pressable>
           </View>
+
+          <Input
+            label={t("safe_vault_domain")}
+            value={domain}
+            onChangeText={setDomain}
+            placeholder="example.com"
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            keyboardType="url"
+            inputDirection="ltr"
+          />
 
           <Input
             label={t("safe_vault_username")}

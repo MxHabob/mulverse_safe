@@ -1243,6 +1243,13 @@ export type SubmitFeedbackData = {
   url: "/api/v1/mobile/feedback";
 };
 
+export type SubmitFeedbackErrors = {
+  /**
+   * Invalid feedback payload
+   */
+  422: unknown;
+};
+
 export type SubmitFeedbackResponses = {
   /**
    * Feedback recorded for rule review
@@ -1286,7 +1293,7 @@ export type GetLatestRulesData = {
 
 export type GetLatestRulesResponses = {
   /**
-   * Latest Ed25519-signed protection rule bundle
+   * Latest MS-PQV MQG1 hybrid-signed (Ed25519 + ML-DSA-65) protection rule bundle
    */
   200: SignedRuleBundle;
 };

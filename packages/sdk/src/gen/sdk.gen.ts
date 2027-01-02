@@ -97,6 +97,7 @@ import type {
   SetupLegacyPlanData,
   SetupLegacyPlanResponses,
   SubmitFeedbackData,
+  SubmitFeedbackErrors,
   SubmitFeedbackResponses,
   SwitchOrganizationData,
   SwitchOrganizationErrors,
@@ -501,10 +502,10 @@ export const getLicenseState = <ThrowOnError extends boolean = false>(
 
 export const submitFeedback = <ThrowOnError extends boolean = false>(
   options: Options<SubmitFeedbackData, ThrowOnError>,
-): RequestResult<SubmitFeedbackResponses, unknown, ThrowOnError> =>
+): RequestResult<SubmitFeedbackResponses, SubmitFeedbackErrors, ThrowOnError> =>
   (options.client ?? client).post<
     SubmitFeedbackResponses,
-    unknown,
+    SubmitFeedbackErrors,
     ThrowOnError
   >({
     url: "/api/v1/mobile/feedback",

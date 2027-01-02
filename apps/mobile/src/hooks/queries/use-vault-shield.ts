@@ -191,6 +191,25 @@ export function useVaultShield(options?: { section?: VaultSection }) {
     setScannerMode(null);
   }, []);
 
+  const isRiskyVaultDomain = useCallback((candidate: string): boolean => {
+    const trimmed = candidate.trim();
+    if (!trimmed) return false;
+    try {
+      const review = reviewContent(trimmed);
+      return (
+        review.verdict === "high_risk" ||
+        review.indicators.some(
+          (id) =>
+            id === "identity" ||
+            id === "brand_impersonation" ||
+            id === "blocked_domain",
+        )
+      );
+    } catch {
+      return true;
+    }
+  }, []);
+
   const handleScannedQr = useCallback(
     async (raw: string) => {
       const mode = scannerMode;
@@ -199,11 +218,20 @@ export function useVaultShield(options?: { section?: VaultSection }) {
         try {
           const parsedUrl = new URL(raw.trim());
           const host = parsedUrl.hostname.replace(/^www\./, "");
+          if (isRiskyVaultDomain(raw.trim()) || isRiskyVaultDomain(host)) {
+            toast.error(t("safe_alerts_high_risk"));
+            return;
+          }
           const label = host.split(".")[0] || host;
           setDomain(host);
           setService(label.charAt(0).toUpperCase() + label.slice(1));
         } catch {
-          setService(raw.trim().slice(0, 40));
+          const fallback = raw.trim().slice(0, 40);
+          if (isRiskyVaultDomain(fallback)) {
+            toast.error(t("safe_alerts_high_risk"));
+            return;
+          }
+          setService(fallback);
         }
         return;
       }
@@ -218,7 +246,7 @@ export function useVaultShield(options?: { section?: VaultSection }) {
         (prev = []) => [created, ...prev],
       );
     },
-    [queryClient, scannerMode, t, toast],
+    [isRiskyVaultDomain, queryClient, scannerMode, t, toast],
   );
 
   const removeTotp = useCallback(
@@ -245,12 +273,9 @@ export function useVaultShield(options?: { section?: VaultSection }) {
 
   const saveCredential = useCallback(async () => {
     if (!service.trim() || !username.trim() || !password) return;
-    if (domain.trim()) {
-      const review = reviewContent(domain.trim());
-      if (review.verdict === "high_risk") {
-        toast.error(t("safe_alerts_high_risk"));
-        return;
-      }
+    if (domain.trim() && isRiskyVaultDomain(domain.trim())) {
+      toast.error(t("safe_alerts_high_risk"));
+      return;
     }
     const created = await addCredential({
       service: service.trim(),
@@ -267,7 +292,16 @@ export function useVaultShield(options?: { section?: VaultSection }) {
     setUsername("");
     setPassword("");
     setAddingCred(false);
-  }, [domain, password, queryClient, service, t, toast, username]);
+  }, [
+    domain,
+    isRiskyVaultDomain,
+    password,
+    queryClient,
+    service,
+    t,
+    toast,
+    username,
+  ]);
 
   const removeCredential = useCallback(
     async (id: string) => {

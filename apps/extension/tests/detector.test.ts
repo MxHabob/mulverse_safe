@@ -44,12 +44,57 @@ describe("Mulverse Safe browser extension detector", () => {
     expect(res.reason).toBe("cross_origin_password_exfiltration");
   });
 
-  it("flags payment and transfer buttons for Pause-Verify-Replay", () => {
+  it("flags payment, transfer, and login buttons for Pause-Verify-Replay", () => {
     const btn = {
       tagName: "BUTTON",
       textContent: "تأكيد الدفع الآن",
       getAttribute: () => null,
     };
     expect(isSensitiveActionElement(btn)).toBe(true);
+
+    const loginEn = {
+      tagName: "BUTTON",
+      textContent: "Sign in",
+      getAttribute: () => null,
+    };
+    expect(isSensitiveActionElement(loginEn)).toBe(true);
+
+    const loginAr = {
+      tagName: "BUTTON",
+      textContent: "تسجيل الدخول",
+      getAttribute: () => null,
+    };
+    expect(isSensitiveActionElement(loginAr)).toBe(true);
+  });
+
+  it("detects subdomain, hyphenated, different-TLD, and mixed-script lookalikes while allowing trailing dot official hosts", () => {
+    const vault = ["paypal.com", "alrajhibank.com.sa"];
+
+    expect(detectLookalikeDomain("paypal.com.evil.com", vault).suspicious).toBe(
+      true,
+    );
+    expect(detectLookalikeDomain("paypal-login.com", vault).suspicious).toBe(
+      true,
+    );
+    expect(detectLookalikeDomain("paypal.net", vault).suspicious).toBe(true);
+    expect(detectLookalikeDomain("paypal.com.", vault).suspicious).toBe(false);
+    expect(detectLookalikeDomain("login.paypal.com", vault).suspicious).toBe(
+      false,
+    );
+
+    const mixed = detectLookalikeDomain("p\u0430ypal.com", vault);
+    expect(mixed.suspicious).toBe(true);
+    expect(mixed.reason).toBe("mixed_script_homograph");
+  });
+
+  it("flags HTTPS to HTTP password form downgrade", () => {
+    const res = inspectFormSubmission(
+      "bank.example.com",
+      "http://bank.example.com/login",
+      true,
+      "https:",
+    );
+    expect(res.suspicious).toBe(true);
+    expect(res.reason).toBe("insecure_password_downgrade");
   });
 });

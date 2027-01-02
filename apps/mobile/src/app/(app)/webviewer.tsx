@@ -37,17 +37,60 @@ export default function WebViewerScreen() {
   const isAppWebPage = Boolean(page);
 
   const urlOptions = { allowHttp: __DEV__ };
-  const initialUrl =
-    (requestedUrl ? normalizeWebUrl(requestedUrl, urlOptions) : null) ??
-    MULVERSE_WEB_URL;
-  const initialReview = !isAppWebPage ? reviewContent(initialUrl) : null;
-  const initialBlocked =
-    initialReview &&
-    (initialReview.risk_score >= 65 || initialReview.verdict === "high_risk")
-      ? initialReview.reasons[0]?.join(" — ") || t("safe_browser_blocked_desc")
-      : null;
 
-  const [addressInput, setAddressInput] = useState(initialUrl);
+  function isAllowedWebScheme(rawUrl: string): boolean {
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return false;
+    if (trimmed.toLowerCase() === "about:blank") return true;
+    try {
+      const parsed = new URL(trimmed);
+      return (
+        parsed.protocol === "https:" || (__DEV__ && parsed.protocol === "http:")
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  function evaluateWebUrl(rawUrl: string): string | null {
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return t("safe_webview_invalid_url");
+    if (trimmed.toLowerCase() === "about:blank") return null;
+    if (!isAllowedWebScheme(trimmed)) {
+      return t("safe_browser_blocked_desc");
+    }
+    try {
+      const review = reviewContent(trimmed);
+      if (review.risk_score >= 65 || review.verdict === "high_risk") {
+        const firstReason = review.reasons[0];
+        return firstReason
+          ? isArabic
+            ? firstReason[0]
+            : firstReason[1]
+          : t("safe_browser_blocked_desc");
+      }
+      return null;
+    } catch {
+      return t("safe_webview_invalid_url");
+    }
+  }
+
+  const normalizedRequestedUrl = requestedUrl
+    ? normalizeWebUrl(requestedUrl, urlOptions)
+    : null;
+  const initialUrl = requestedUrl
+    ? (normalizedRequestedUrl ?? requestedUrl.trim())
+    : MULVERSE_WEB_URL;
+  const initialBlocked = !isAppWebPage
+    ? requestedUrl && !normalizedRequestedUrl
+      ? (evaluateWebUrl(requestedUrl) ?? t("safe_webview_invalid_url"))
+      : evaluateWebUrl(initialUrl)
+    : null;
+
+  const [addressInput, setAddressInput] = useState(
+    normalizedRequestedUrl ??
+      (requestedUrl ? requestedUrl.trim() : MULVERSE_WEB_URL),
+  );
   const [activeUrl, setActiveUrl] = useState<string | null>(
     initialBlocked ? null : initialUrl,
   );
@@ -64,21 +107,26 @@ export default function WebViewerScreen() {
   function navigateToUrl(raw: string) {
     const candidate = raw.trim();
     if (!candidate) return;
+    if (/^[a-z][a-z\d+.-]*:/i.test(candidate) && !/^https?:/i.test(candidate)) {
+      setBlockedReason(t("safe_browser_blocked_desc"));
+      setActiveUrl(null);
+      return;
+    }
     const withScheme = /^https?:\/\//i.test(candidate)
       ? candidate
       : `https://${candidate}`;
     const normalized = normalizeWebUrl(withScheme, urlOptions);
     if (!normalized) {
-      setBlockedReason(t("safe_webview_invalid_url"));
+      setBlockedReason(
+        evaluateWebUrl(withScheme) ?? t("safe_webview_invalid_url"),
+      );
       setActiveUrl(null);
       return;
     }
 
-    const review = reviewContent(normalized);
-    if (review.risk_score >= 65 || review.verdict === "high_risk") {
-      setBlockedReason(
-        review.reasons[0]?.join(" — ") || t("safe_browser_blocked_desc"),
-      );
+    const blocked = evaluateWebUrl(normalized);
+    if (blocked) {
+      setBlockedReason(blocked);
       setActiveUrl(null);
       return;
     }
@@ -193,16 +241,24 @@ export default function WebViewerScreen() {
               javaScriptCanOpenWindowsAutomatically={false}
               onShouldStartLoadWithRequest={(req) => {
                 if (isAppWebPage) return true;
-                const review = reviewContent(req.url);
-                if (review.risk_score >= 65 || review.verdict === "high_risk") {
-                  setBlockedReason(
-                    review.reasons[0]?.join(" — ") ||
-                      t("safe_browser_blocked_desc"),
-                  );
+                const blocked = evaluateWebUrl(req.url);
+                if (blocked) {
+                  setBlockedReason(blocked);
                   setActiveUrl(null);
                   return false;
                 }
                 return true;
+              }}
+              onNavigationStateChange={(navState) => {
+                if (isAppWebPage || !navState.url) return;
+                if (navState.url.toLowerCase() === "about:blank") return;
+                const blocked = evaluateWebUrl(navState.url);
+                if (blocked) {
+                  setBlockedReason(blocked);
+                  setActiveUrl(null);
+                  return;
+                }
+                setAddressInput(navState.url);
               }}
               onLoadStart={() => {
                 setIsLoading(true);
