@@ -5,7 +5,7 @@ import {
   classifyClientIpGeo,
   computeArcControlPoint,
   projectEquirectangular,
-} from "./attack-map-geo";
+} from "../src/lib/attack-map-geo";
 
 describe("attack-map-geo helpers", () => {
   test("projects coordinates within canvas bounds", () => {

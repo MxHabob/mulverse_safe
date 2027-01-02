@@ -5,6 +5,7 @@
     ".svelte-kit",
     ".svelte-kit/output",
     "node_modules",
+    "tests",
     "src/lib/paraglide/**/*.js"
   ],
   "compilerOptions": {
